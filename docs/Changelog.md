@@ -1,3 +1,14 @@
+## Version 0.53.2 — A jump and a landing in the same quiet boots
+
+- The steps became quiet boots in 0.53.0, but a jump and coming down again still had Roblox's own plain sounds (0.65), far
+  louder than the steps round them. Now the same boots push off lightly (0.18) and land with both feet, lower and duller, by
+  the time spent in the air (an ordinary jump 0.30, a long fall up to 0.60), for every player, heard only near
+  (`configs/Audio.Steps`: `JumpMult`, `LandMult`, `LandPitch`; `BodyAnimController.onAir`, `AudioController`).
+- Roblox's step, jump and landing sounds go to a sound group whose volume is 0 (`TLK_Silent`): its script sets the landing's
+  volume itself at every landing, so turning the sound down would not have held.
+- Seen in play: a jump standing and a jump walking, each a push and a landing, steps before and after; all tests pass.
+- **Proposed, not in the game**: a prize for each of the twenty stops of the road to level 100 (`docs/systems/Profile.md`).
+
 ## Version 0.53.1 — Everybody walks as the Ranger
 
 The developer chose the second movement set (2026-11-15), after watching the three in `docs/media/moves` (videos rendered

@@ -64,6 +64,40 @@ tier, assists, friends raised, damage), one quiet line each, a thin bar and a la
 gold, the tens larger, the next one outlined) and says they are "still being forged". `RewardService` already works out which prize
 levels a gain passes (`Applied.prizeLevels`) and logs them: the day the prizes exist, that is where they are handed over.
 
+### The prizes, PROPOSED 2026-12-24 (waiting for the developer's yes; `LevelRewards` is still empty)
+
+Only things that already do something. Read before choosing: bandages, oil pots, arrows and dishes in the stash never reach a
+run (only the Tithe's kit does), so they are no prize; the Company's Signet and the Sexton's Key do nothing yet
+(`configs/Chapel.Charms` `Pending`). One weapon forged to the top costs 7,460 gold; the list gives 16,800 in all. Runs to a
+level: a full victory of about 2,300 XP each.
+
+| Level | Prize | Worth | Runs |
+|---|---|---|---|
+| 5 | 100 gold | the first forging of a weapon (80) | 1 |
+| **10** | Saint's Medal, 150 gold | one more bandage each run | 1 |
+| 15 | 60 Bone Dust | one Tithe | 1 |
+| **20** | Brass Stirrup, 300 gold | a faster walk out of a fight | 2 |
+| 25 | 1 Hollow Ember, 2 Grave Silver | one Blessed Edge | 4 |
+| **30** | Hollow Lantern, 500 gold | the dead notice you later | 6 |
+| 35 | 120 Bone Dust | two Tithes | 10 |
+| **40** | Mourner's Veil, 750 gold | survives one killing blow a run | 14 |
+| 45 | 2 Hollow Ember, 4 Grave Silver | two Blessed Edges | 20 |
+| **50** | 1,000 gold, 3 Hollow Ember, 6 Grave Silver | | 27 |
+| 55 | 180 Bone Dust | three Tithes | 35 |
+| **60** | 1,500 gold | | 45 |
+| 65 | 3 Hollow Ember, 6 Grave Silver | three Blessed Edges | 57 |
+| **70** | 2,000 gold | | 72 |
+| 75 | 240 Bone Dust | four Tithes | 91 |
+| **80** | 2,500 gold | | 113 |
+| 85 | 4 Hollow Ember, 8 Grave Silver | four Blessed Edges | 139 |
+| **90** | 3,000 gold | | 172 |
+| 95 | 5 Hollow Ember, 10 Grave Silver, 300 Bone Dust | five of each | 212 |
+| **100** | 5,000 gold | | 260 |
+
+Open: a charm the player has already found (give gold in its place); something others can SEE at 50 and at 100 (a cape, a
+sword of its own): it has to be made first. Putting the list in changes two tests that say it is empty
+(`Prizes.spec`, `LevelMilestones.spec`).
+
 ## 3. Renown: the whole player in one number (`configs/Profile.Renown`, `Domain/Renown`)
 
 Out of **9,475**, in eight parts, each with a ceiling so that no one thing can make a name: Rank (25 per level above 1, up to 2,475),

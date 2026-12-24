@@ -236,6 +236,12 @@ function BodyAnimController.onStep(fn: (character: Model, run: number, duck: num
 	stepHeard = fn
 end
 
+-- Told of a body leaving the ground in a jump (air = 0) and coming down again (air = the seconds it was off it).
+local airHeard: ((character: Model, air: number) -> ())? = nil
+function BodyAnimController.onAir(fn: (character: Model, air: number) -> ())
+	airHeard = fn
+end
+
 local function onGround(body: Body): boolean
 	local humanoid = body.humanoid
 	if body.mine then
@@ -274,6 +280,9 @@ local function chooseState(body: Body, now: number, along: number, v: Vector3): 
 		if body.airAt == nil then
 			body.airAt = now
 			body.jumped = v.Y > 4
+			if body.jumped and airHeard then
+				task.spawn(airHeard, body.character, 0)
+			end
 		end
 		local airAt = body.airAt :: number
 		if body.jumped and now - airAt < 0.55 and v.Y > -6 then
@@ -288,6 +297,9 @@ local function chooseState(body: Body, now: number, along: number, v: Vector3): 
 		-- down again: how hard, for the eyes
 		if now - (body.airAt :: number) > 0.25 then
 			body.landed = math.max(body.landed, math.abs(v.Y), 8)
+			if airHeard then
+				task.spawn(airHeard, body.character, now - (body.airAt :: number))
+			end
 		end
 		body.airAt = nil
 		body.jumped = false

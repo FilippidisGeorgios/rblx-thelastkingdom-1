@@ -34,6 +34,7 @@ local UNDEAD_TAG = "TLK_Undead"
 
 local effects: SoundGroup? = nil
 local ambience: SoundGroup? = nil
+local silent: SoundGroup? = nil -- what is never heard: Roblox's own body sounds the game has its own for
 
 local function group(name: string, volume: number): SoundGroup
 	local g = SoundService:FindFirstChild(name)
@@ -137,12 +138,18 @@ local function watchCharacter(character: Model, cfg: any)
 			sceneLeft = os.clock()
 		end
 	end)
-	-- Roblox's own footstep (a plain one, loud) gives way to the game's boots
+	-- Roblox's own footstep, jump and landing (plain ones, loud) give way to the game's boots. They are put in a group
+	-- whose volume is 0 rather than turned down themselves: Roblox's script sets a landing's volume at each landing.
 	task.spawn(function()
 		local root = character:WaitForChild("HumanoidRootPart", 10)
-		local running = root and root:WaitForChild("Running", 10)
-		if running and running:IsA("Sound") then
-			running.Volume = 0
+		if not root then
+			return
+		end
+		for _, name in { "Running", "Jumping", "Landing" } do
+			local own = root:WaitForChild(name, 10)
+			if own and own:IsA("Sound") then
+				own.SoundGroup = silent
+			end
 		end
 	end)
 	character:GetAttributeChangedSignal("WeaponDrawn"):Connect(function()
@@ -162,6 +169,7 @@ end
 function AudioController.Init()
 	effects = group("TLK_Effects", 1)
 	ambience = group("TLK_Ambience", 1)
+	silent = group("TLK_Silent", 0)
 end
 
 function AudioController.Start()
@@ -190,6 +198,23 @@ function AudioController.Start()
 				local loud = st.Volume * (1 + (st.RunMult - 1) * run) * (1 + (st.DuckMult - 1) * duck)
 				local id = st.Ids[math.random(1, #st.Ids)]
 				oneShot(id, foot, loud, st.PitchMin + math.random() * (st.PitchMax - st.PitchMin), st.RollOffMax or 26, st.RollOffMin or 3)
+			end
+		end)
+	end
+	-- a jump and the landing after it, anyone's: the same boots
+	if st and #st.Ids > 0 then
+		BodyAnimController.onAir(function(character: Model, air: number)
+			local at = character:FindFirstChild("RightFoot") or character:FindFirstChild("HumanoidRootPart")
+			if not (at and at:IsA("BasePart")) then
+				return
+			end
+			local id = st.Ids[math.random(1, #st.Ids)]
+			if air <= 0 then
+				oneShot(id, at, st.Volume * (st.JumpMult or 0.8), st.PitchMax, st.RollOffMax or 26, st.RollOffMin or 3)
+			else
+				-- a step off a stone is light, a long fall lands hard (an ordinary jump is about 0.6 s)
+				local hard = math.clamp(air / 0.6, 0.6, 1.6)
+				oneShot(id, at, st.Volume * (st.LandMult or 1.7) * hard, st.LandPitch or 0.68, st.RollOffMax or 26, st.RollOffMin or 3)
 			end
 		end)
 	end

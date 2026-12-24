@@ -64,6 +64,11 @@ local Audio = {
 		PitchMax = 0.92, -- lower: heavier, duller
 		RollOffMin = 3,
 		RollOffMax = 26,
+		-- a jump and coming down again (2026-12-24: the same boots; Roblox's own plain jump and landing, 0.65, stood
+		-- out over steps this quiet and are silenced): a light push off, then both feet, duller, by the time in the air
+		JumpMult = 0.8,
+		LandMult = 1.7,
+		LandPitch = 0.68,
 	},
 	-- the screen's own sounds (flat, not in the world): Client/UI/Sfx
 	Ui = {
