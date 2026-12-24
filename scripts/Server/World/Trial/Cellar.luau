@@ -39,7 +39,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local EnemyService = require(script.Parent.Parent.EnemyService)
 local CombatService = require(script.Parent.Parent.CombatService)
@@ -49,6 +48,7 @@ local Scaling = require(ReplicatedStorage.Shared.Scaling)
 local Gather = require(script.Parent.Gather)
 local Place = require(script.Parent.Place)
 local Util = require(script.Parent.Util)
+local PropModels = require(script.Parent.Parent.Parent.Domain.PropModels)
 
 local Cellar = {}
 
@@ -121,18 +121,7 @@ local function openLid(chest: Instance, degrees: number)
 	end)
 end
 
-local function glow(adornee: Instance)
-	local h = Instance.new("Highlight")
-	h.Name = "Glow"
-	h.FillColor = Color3.fromRGB(232, 216, 182)
-	h.FillTransparency = 0.9
-	h.OutlineColor = Color3.fromRGB(240, 230, 206)
-	h.OutlineTransparency = 0.9
-	h.DepthMode = Enum.HighlightDepthMode.Occluded
-	h.Adornee = adornee
-	h.Parent = adornee
-	TweenService:Create(h, TweenInfo.new(2.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { FillTransparency = 0.96 }):Play()
-end
+local glow = PropModels.glow
 
 function Cellar.create(ctx: any, def: any)
 	local connections: { RBXScriptConnection } = {}

@@ -1,0 +1,7 @@
+Rough Linen (rough_linen)
+Source:   https://polyhaven.com/a/rough_linen
+Author:   colormass, Rico Cilliers
+Licence:  CC0 1.0 (public domain; no credit needed)
+Size:     0.27 m x 0.27 m (one tile)
+Fetched:  2026-12-24 with tools/textures/polyhaven.js, resolution 1k
+Maps:     assets/Materials/rough_linen/Diffuse_1k.jpg (816 KB); assets/Materials/rough_linen/nor_gl_1k.jpg (895 KB); assets/Materials/rough_linen/Rough_1k.jpg (1058 KB)

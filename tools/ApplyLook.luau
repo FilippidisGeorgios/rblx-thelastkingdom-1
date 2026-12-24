@@ -10,7 +10,8 @@
 	  "DarkRealistic"        Look A.
 	  "StylizedDarkFantasy"  Look B.
 	  "ForgottenBaseline"    the Forgotten Lands as they were. Their undo.
-	  "ForgottenDusk"        the Forgotten Lands' look.
+	  "ForgottenMoon"        the Forgotten Lands' look since 2026-12-24 (a moonlit night).
+	  "ForgottenDusk"        the look before it. Its undo.
 
 	It reads `ReplicatedStorage.Config.Look`, which exists only once Rojo has synced
 	`configs/Look.luau` into the place (`rojo serve`, then Connect). Without it the tool
@@ -26,7 +27,7 @@
 	NOTE: a tool, not game code. Not synced by Rojo.
 ]]
 
-local PRESET = "Baseline"
+local PRESET = workspace:GetAttribute("TLK_LookPreset") or "Baseline" -- or write the name here
 
 --==========================================================================
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

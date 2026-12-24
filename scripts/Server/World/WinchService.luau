@@ -66,6 +66,7 @@ local Workspace = game:GetService("Workspace")
 local Server = script.Parent.Parent
 local GameService = require(Server.Services.GameService)
 local AreaService = require(script.Parent.AreaService)
+local PropModels = require(Server.Domain.PropModels)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Constants = require(ReplicatedStorage.Shared.Constants)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -207,6 +208,7 @@ local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, c
 	p.CFrame = cf
 	p.Color = colour
 	p.Material = material
+	PropModels.dress(p)
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Parent = parent
@@ -220,39 +222,16 @@ local function rod(parent: Instance, name: string, length: number, dia: number, 
 	return p
 end
 
-local function softGlow(adornee: Instance): Highlight
-	--[[
-		Pale, warm, and OCCLUDED — it does not draw through walls.
+--[[
+	Pale, warm, and OCCLUDED — it does not draw through walls.
 
-		That last part is the point of the area. Nine boxes lit up through the
-		stables from the doorway is not searching, it is reading a map: you walk
-		straight to the one you want and the room may as well not be there. Now
-		a box lights up when you can see it, so finding the handle costs a walk
-		round the stalls, which is the whole reason the winch is at the far end.
-	]]
-	local glow = Instance.new("Highlight")
-	glow.Name = "Glow"
-	glow.FillColor = Color3.fromRGB(232, 216, 182)
-	glow.FillTransparency = 0.86
-	glow.OutlineColor = Color3.fromRGB(240, 230, 206)
-	glow.OutlineTransparency = 0.88
-	glow.DepthMode = Enum.HighlightDepthMode.Occluded
-	glow.Adornee = adornee
-	glow.Parent = adornee
-
-	--[[
-		The FILL breathes, not the outline.
-
-		A hard bright edge round a barrel is a video game marker; a faint warmth
-		coming off the wood is a thing catching the light. The outline is turned
-		down to almost nothing — it is there to define the shape at a distance
-		and for no other reason.
-	]]
-	TweenService:Create(glow, TweenInfo.new(2.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
-		FillTransparency = 0.95,
-	}):Play()
-	return glow
-end
+	That last part is the point of the area. Nine boxes lit up through the
+	stables from the doorway is not searching, it is reading a map: you walk
+	straight to the one you want and the room may as well not be there. Now
+	a box lights up when you can see it, so finding the handle costs a walk
+	round the stalls, which is the whole reason the winch is at the far end.
+]]
+local softGlow = PropModels.glow
 
 local function hint(text: string?)
 	if hintEvent then
@@ -335,6 +314,11 @@ end
 -- THE PROPS
 --==========================================================================
 local function buildCrate(parent: Instance, at: CFrame): Model
+	local real = PropModels.place("Crate", parent, at, 4.2)
+	if real then
+		real.Name = "Crate"
+		return real
+	end
 	local m = Instance.new("Model")
 	m.Name = "Crate"
 	m.Parent = parent
@@ -353,6 +337,11 @@ local function buildCrate(parent: Instance, at: CFrame): Model
 end
 
 local function buildBarrel(parent: Instance, at: CFrame): Model
+	local real = PropModels.place("Barrel", parent, at, 5)
+	if real then
+		real.Name = "Barrel"
+		return real
+	end
 	local m = Instance.new("Model")
 	m.Name = "Barrel"
 	m.Parent = parent
@@ -366,6 +355,11 @@ local function buildBarrel(parent: Instance, at: CFrame): Model
 end
 
 local function buildBale(parent: Instance, at: CFrame): Model
+	local real = PropModels.place("HayBaleMesh", parent, at, 3.9)
+	if real then
+		real.Name = "Bale"
+		return real
+	end
 	local m = Instance.new("Model")
 	m.Name = "Bale"
 	m.Parent = parent
@@ -386,6 +380,11 @@ local function buildBale(parent: Instance, at: CFrame): Model
 end
 
 local function buildSacks(parent: Instance, at: CFrame): Model
+	local real = PropModels.place("Sacks", parent, at, 3.7)
+	if real then
+		real.Name = "Sacks"
+		return real
+	end
 	local m = Instance.new("Model")
 	m.Name = "Sacks"
 	m.Parent = parent
@@ -632,6 +631,25 @@ end
 --==========================================================================
 -- SEARCHING
 --==========================================================================
+-- A modelled box has no lid of its own to lift: somebody's arms are in it, so it rocks twice and stands again.
+local function rummage(model: Model)
+	local rest = model:GetPivot()
+	local box, size = model:GetBoundingBox()
+	local foot = CFrame.new(box.Position - Vector3.new(0, size.Y / 2, 0))
+	local away = rng:NextNumber(0, math.pi * 2)
+	task.spawn(function()
+		local t = 0
+		while t < 0.9 and model.Parent do
+			t = math.min(t + RunService.Heartbeat:Wait(), 0.9)
+			local a = math.sin(t / 0.9 * math.pi * 4) * (1 - t / 0.9) * math.rad(7)
+			model:PivotTo(foot * CFrame.Angles(math.cos(away) * a, 0, math.sin(away) * a) * foot:Inverse() * rest)
+		end
+		if model.Parent then
+			model:PivotTo(rest)
+		end
+	end)
+end
+
 function WinchService.search(point: SearchPoint, player: Player)
 	if point.searched then
 		return
@@ -645,7 +663,9 @@ function WinchService.search(point: SearchPoint, player: Player)
 
 	-- Something visibly happens either way: the lid tips, the sacks slump.
 	local lid = point.model:FindFirstChild("Lid") or point.model:FindFirstChild("Bale")
-	if lid and lid:IsA("BasePart") then
+	if not lid then
+		rummage(point.model)
+	elseif lid:IsA("BasePart") then
 		TweenService:Create(lid, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 			CFrame = lid.CFrame * CFrame.new(rng:NextNumber(-1.5, 1.5), 0.6, rng:NextNumber(1, 2.5))
 				* CFrame.Angles(math.rad(rng:NextNumber(10, 40)), 0, math.rad(rng:NextNumber(-25, 25))),

@@ -34,6 +34,7 @@ export type Hold = {
 	otherGrip: CFrame, -- the OTHER hand's grip point, in that hand's space
 	stringBack: number, -- (bow) studs from the grip back to the string at rest
 	stringDraw: number, -- (bow) studs the string comes back at a full draw
+	rest: number, -- (bow) how far up the stave the arrow lies: on top of the fist, not through it
 }
 
 local IDENTITY = CFrame.new()
@@ -183,7 +184,7 @@ function WeaponPose.bow(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, v: { [s
 		ClipPlayer.reach(rig, pose, drawer, chest:PointToObjectSpace(v.reach), chest:VectorToObjectSpace(elbow), reachOn)
 	end
 	if onString > 0 then
-		local nock = at + z * (hold.stringBack + pull)
+		local nock = at + y * hold.rest + z * (hold.stringBack + pull)
 		ClipPlayer.reach(rig, pose, drawer, chest:PointToObjectSpace(nock), chest:VectorToObjectSpace(elbow), onString)
 	end
 	return pull
@@ -193,7 +194,7 @@ end
 	What a body needs to know about the weapon in its hand to be posed (`Hold`), from configs/Gear and the body's own
 	hands. `gripFrame` is the six-number grip as a CFrame.
 ]]
-function WeaponPose.hold(character: Model, kind: string, side: string, gripFrame: CFrame, stringBack: number?, stringDraw: number?): Hold?
+function WeaponPose.hold(character: Model, kind: string, side: string, gripFrame: CFrame, stringBack: number?, stringDraw: number?, rest: number?): Hold?
 	local other = if side == "Right" then "Left" else "Right"
 	local hand = character:FindFirstChild(side .. "Hand")
 	local otherHand = character:FindFirstChild(other .. "Hand")
@@ -209,6 +210,7 @@ function WeaponPose.hold(character: Model, kind: string, side: string, gripFrame
 		otherGrip = otherGrip.CFrame,
 		stringBack = stringBack or 0,
 		stringDraw = stringDraw or 0,
+		rest = rest or 0,
 	}
 end
 

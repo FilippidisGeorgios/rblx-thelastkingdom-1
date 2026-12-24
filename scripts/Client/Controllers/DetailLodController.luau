@@ -61,7 +61,7 @@ type Entry = {
 	arrivedOn: boolean,
 	cut: boolean, -- true while this controller is holding it off
 	arrivedShadows: boolean?, -- a Light's own Shadows as it arrived
-	shadowed: boolean, -- true while this controller is making the light cast shadows (Ultra)
+	shadowed: boolean, -- true while this controller is making the light cast shadows (one of the nearest)
 	dynamic: boolean, -- the Hub's: position re-read each step, and "on" is whatever it was when it was cut
 }
 
@@ -71,8 +71,11 @@ local entries: { [Instance]: Entry } = {}
 -- fires stay lit, and on Ultra lets the lights near the camera cast shadows. Neither changes how bright a
 -- lit light is: only how far away it is still drawn.
 local rangeScale = 1
-local lightShadows = false
+-- How many lights cast shadows: the NEAREST ones. Without a shadow a candle in a house lights the ground outside its
+-- wall. One that casts keeps its place until another is nearer by SHADOW_STAY, so two at the same distance do not swap.
+local shadowLights = 0
 local SHADOW_RANGE = 45
+local SHADOW_STAY = 4
 
 local function worldPosition(instance: Instance): Vector3?
 	local parent = instance.Parent
@@ -149,12 +152,20 @@ local function unregister(instance: Instance)
 	end
 end
 
+local function setShadowed(entry: Entry, on: boolean)
+	if entry.shadowed ~= on then
+		entry.shadowed = on
+		;(entry.instance :: any).Shadows = if on then true else entry.arrivedShadows
+	end
+end
+
 local function step()
 	local camera = Workspace.CurrentCamera
 	if not camera then
 		return
 	end
 	local eye = camera.CFrame.Position
+	local near: { { entry: Entry, at: number } } = {}
 	for _, entry in entries do
 		if entry.dynamic then
 			local at = worldPosition(entry.instance)
@@ -179,12 +190,20 @@ local function step()
 		end
 
 		if entry.arrivedShadows ~= nil then
-			local want = lightShadows and not entry.cut and distance <= SHADOW_RANGE
-			if want ~= entry.shadowed then
-				entry.shadowed = want
-				;(entry.instance :: any).Shadows = if want then true else entry.arrivedShadows
+			if shadowLights > 0 and not entry.cut and distance <= SHADOW_RANGE and isOn(entry.instance) then
+				table.insert(near, { entry = entry, at = distance - (if entry.shadowed then SHADOW_STAY else 0) })
+			else
+				setShadowed(entry, false)
 			end
 		end
+	end
+	if #near > shadowLights then
+		table.sort(near, function(a, b)
+			return a.at < b.at
+		end)
+	end
+	for i, n in near do
+		setShadowed(n.entry, i <= shadowLights)
 	end
 end
 
@@ -193,9 +212,10 @@ function DetailLodController.setScale(scale: number)
 	rangeScale = math.clamp(scale, 0.3, 3)
 end
 
--- Ultra: the lights near the camera cast shadows (while the player's shadows switch is on).
-function DetailLodController.setLightShadows(on: boolean)
-	lightShadows = on
+-- How many of the lights nearest the camera cast shadows (Graphics.Tiers.*.LightShadows; 0 while the player's shadows
+-- switch is off).
+function DetailLodController.setLightShadows(count: number)
+	shadowLights = math.max(0, math.floor(count))
 end
 
 function DetailLodController.Init() end

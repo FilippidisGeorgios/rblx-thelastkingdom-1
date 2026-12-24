@@ -24,6 +24,14 @@
 	              the smoke seen from the hill) and anything with the attribute
 	              LodExempt = true is left alone.
 
+	  SHADOWS     Since the moon (0.54) a thing without a shadow looks pasted on the
+	              ground: a fence, a cart, a crate. Everything one can see that is at
+	              least SHADOW_STUDS on its longest side casts one; smaller things,
+	              glass, fire and invisible walls do not. Measured in Studio with
+	              LightingStyle = Realistic: 34,000 casters cost 0.3 ms of GPU more
+	              than 9,000. The low picture qualities drop the small ones again
+	              (Graphics.SmallPartStuds).
+
 	Rerunning on a clean place changes nothing. Undo with MODE = "undo".
 
 	NOTE: a tool, not game code. Not synced by Rojo.
@@ -36,6 +44,8 @@ local CollectionService = game:GetService("CollectionService")
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
 
 local TAG = "TLK_Lod"
+local SHADOW_STUDS = 1.6
+local NO_SHADOW = { [Enum.Material.Neon] = true, [Enum.Material.Glass] = true, [Enum.Material.ForceField] = true }
 
 local gameplay = workspace:FindFirstChild("Gameplay")
 assert(gameplay, "OptimiseCastle: no Workspace.Gameplay — is this the Forgotten Lands place?")
@@ -90,11 +100,35 @@ for _, d in gameplay:GetDescendants() do
 	end
 end
 
+-- Shadows.
+local casters, quiet = 0, 0
+if MODE == "apply" then
+	local i = 0
+	for _, d in gameplay:GetDescendants() do
+		i += 1
+		if i % 8000 == 0 then
+			task.wait()
+		end
+		if d:IsA("BasePart") and not d:IsA("Terrain") then
+			local s = d.Size
+			local on = d.Transparency < 0.5 and not NO_SHADOW[d.Material] and math.max(s.X, s.Y, s.Z) >= SHADOW_STUDS
+			if d.CastShadow ~= on then
+				d.CastShadow = on
+			end
+			if on then
+				casters += 1
+			else
+				quiet += 1
+			end
+		end
+	end
+end
+
 if recording then
 	ChangeHistoryService:FinishRecording(recording, Enum.FinishRecordingOperation.Commit)
 end
 
 print(
-	("[OptimiseCastle] %s — StreamingEnabled=%s, %d buildings atomic, %d persistent, %d lights/emitters %s, %d left alone")
-		:format(MODE, tostring(workspace.StreamingEnabled), atomic, persistent, tagged + untagged, if MODE == "apply" then "tagged" else "untagged", exempt)
+	("[OptimiseCastle] %s — StreamingEnabled=%s, %d buildings atomic, %d persistent, %d lights/emitters %s, %d left alone, %d parts cast a shadow, %d do not")
+		:format(MODE, tostring(workspace.StreamingEnabled), atomic, persistent, tagged + untagged, if MODE == "apply" then "tagged" else "untagged", exempt, casters, quiet)
 )

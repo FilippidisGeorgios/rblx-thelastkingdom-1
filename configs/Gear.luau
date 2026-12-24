@@ -84,8 +84,9 @@ local Gear = {
 			-- across the back the other way (leaning to the right shoulder), the stave against the back and the string behind it
 			Sheath = { Part = "UpperTorso", At = six(-0.2, 0.1, 0.74, 0, 0, -28) },
 			-- the string: studs from the grip to each tip along the stave, how far behind the grip it runs at rest, how far
-			-- it is pulled at a full draw, and how thick it is drawn
-			String = { Half = 2.72, Back = 0.3, Draw = 1.95, Width = 0.035, Color = Color3.fromRGB(214, 204, 178) },
+			-- it is pulled at a full draw, how far up the stave the arrow lies (on top of the fist: 2026-12-24, it went
+			-- through the hand and nobody saw it), and how thick it is drawn
+			String = { Half = 2.72, Back = 0.3, Rest = 0.52, Draw = 1.95, Width = 0.035, Color = Color3.fromRGB(214, 204, 178) },
 			Arrow = { Piece = "arrow", Scale = 1.15 },
 		},
 	},

@@ -390,8 +390,11 @@ function CampService.Start()
 		end
 	end)
 
-	-- a new run (a Play Again): the last run's camps are struck
-	DeathService.onRunBegin(function()
+	-- a new run: the last run's camps are struck (a run that goes on in the same castle keeps them)
+	DeathService.onRunBegin(function(resumed: boolean)
+		if resumed then
+			return
+		end
 		table.clear(camps)
 		local folder = Workspace:FindFirstChild("Camps")
 		if folder then

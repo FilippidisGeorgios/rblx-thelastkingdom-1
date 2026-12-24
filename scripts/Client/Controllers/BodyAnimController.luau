@@ -43,6 +43,8 @@ local ClipPlayer = require(ReplicatedStorage.Shared.Anim.ClipPlayer)
 local PlayerMoveAnims = require(ReplicatedStorage.Shared.Anim.PlayerMoveAnims)
 local PlayerActionAnims = require(ReplicatedStorage.Shared.Anim.PlayerActionAnims)
 local WeaponPose = require(ReplicatedStorage.Shared.Anim.WeaponPose)
+local ZombieAnims = require(ReplicatedStorage.Shared.Anim.ZombieAnims)
+local ZombieMotion = require(ReplicatedStorage.Shared.Anim.ZombieMotion)
 
 local BodyAnimController = {}
 
@@ -98,6 +100,8 @@ end
 type Layer = { time: number, weight: number }
 
 type Action = {
+	stopFrom: number?, -- it was stopped in something then ...
+	stopFor: number?, -- ... for this long (BodyAnimController.stop)
 	name: string,
 	clip: ClipPlayer.Clip?,
 	track: PlayerActionAnims.Track?,
@@ -107,7 +111,17 @@ type Action = {
 	after: string?, -- a track to go to when this one ends (the draw goes into the aim)
 }
 
+-- A body going down (World/DeathService.layDown says which way it was struck).
+type Fall = {
+	at: number,
+	clip: ClipPlayer.Clip?, -- nil until the server has said which fall
+	motion: ZombieMotion.Motion, -- sets it on the ground
+	last: { [string]: CFrame }, -- the pose it fell out of
+	told: boolean, -- it has touched the ground
+}
+
 type Body = {
+	fall: Fall?,
 	character: Model,
 	humanoid: Humanoid,
 	root: BasePart,
@@ -189,6 +203,7 @@ local VIEW_OFFSET: { [string]: { yaw: number, pitch: number, only: string? } } =
 local VIEW_FADE = 0.18
 local VIEW_PIVOT = Vector3.new(0, 0.55, 0) -- the chest's space: between the shoulders
 local viewWeight = 0
+local chestWeight = 0 -- how far your own chest is drawn back out of the picture (configs/View.Chest)
 
 function viewOffset(body: any, pose: { [string]: CFrame }, dt: number): { [string]: CFrame }
 	if not body.mine then
@@ -198,29 +213,40 @@ function viewOffset(body: any, pose: { [string]: CFrame }, dt: number): { [strin
 	local camera = Workspace.CurrentCamera
 	local head = character:FindFirstChild("Head")
 	local kind: string? = nil
-	if camera and head and head:IsA("BasePart") and (camera.CFrame.Position - head.Position).Magnitude < 1.6 and character:GetAttribute("WeaponDrawn") == true then
+	local inside = camera ~= nil and camera.CameraType == Enum.CameraType.Custom and head ~= nil and head:IsA("BasePart") and (camera.CFrame.Position - head.Position).Magnitude < 1.6
+	if inside and character:GetAttribute("WeaponDrawn") == true then
 		local id = character:GetAttribute("Weapon")
 		local def = if typeof(id) == "string" then Config.get("Gear").Weapons[id] else nil
 		kind = def and def.Kind or nil
 	end
 	local o = kind and VIEW_OFFSET[kind]
 	viewWeight = math.clamp(viewWeight + (if o then 1 else -1) * dt / VIEW_FADE, 0, 1)
-	if viewWeight <= 0 then
+	chestWeight = math.clamp(chestWeight + (if inside then 1 else -1) * dt / VIEW_FADE, 0, 1)
+	if viewWeight <= 0 and chestWeight <= 0 then
 		return pose
 	end
 	o = o or body.viewLast or VIEW_OFFSET.sword
 	body.viewLast = o
 	local w = viewWeight * viewWeight * (3 - 2 * viewWeight)
+	-- the chest: back and down as the body stands (not as the chest is turned), the arms and the head left where they are
+	local chest = Config.get("View").Chest
+	local looking = math.max(0, -math.sin(body.pitch))
+	local turned = (pose.LowerTorso or IDENTITY).Rotation * (pose.UpperTorso or IDENTITY).Rotation
+	local back = CFrame.new(turned:VectorToObjectSpace(Vector3.new(0, -chest.Down - chest.DownLooking * looking, chest.Back + chest.BackLooking * looking) * chestWeight))
+	local stay = back:Inverse()
 	local q = CFrame.new(VIEW_PIVOT)
 		* CFrame.fromAxisAngle(Vector3.yAxis, math.rad(o.yaw * w))
 		* CFrame.fromAxisAngle(Vector3.xAxis, math.rad(o.pitch * w))
 		* CFrame.new(-VIEW_PIVOT)
 	local shown = table.clone(pose)
-	for _, side in { "Right", "Left" } do
-		local part = side .. "UpperArm"
+	shown.UpperTorso = (pose.UpperTorso or IDENTITY) * back
+	-- (an arm that holds nothing hangs from the chest and goes back with it: its shoulder stood up in the picture)
+	local leftBusy = body.lantern > 0 or (body.weaponId ~= nil and body.drawn and body.kind ~= nil and PlayerActionAnims.KINDS[body.kind] ~= nil and PlayerActionAnims.KINDS[body.kind].tracks ~= nil)
+	for _, part in { "RightUpperArm", "LeftUpperArm", "Head" } do
 		local a0 = body.rig.a0[part]
-		if a0 and (o.only == nil or o.only == side) then
-			shown[part] = a0:Inverse() * q * a0 * (pose[part] or IDENTITY)
+		if a0 and (part ~= "LeftUpperArm" or leftBusy) then
+			local swung = part ~= "Head" and (o.only == nil or part == o.only .. "UpperArm")
+			shown[part] = a0:Inverse() * (if swung then stay * q else stay) * a0 * (pose[part] or IDENTITY)
 		end
 	end
 	return shown
@@ -508,8 +534,21 @@ local function readWeapon(body: Body)
 	if def and body.hold == nil and PlayerActionAnims.KINDS[def.Kind] and PlayerActionAnims.KINDS[def.Kind].tracks then
 		local g = def.Grip
 		local grip = CFrame.new(g.x, g.y, g.z) * CFrame.Angles(math.rad(g.pitch), math.rad(g.yaw), math.rad(g.roll))
-		body.hold = WeaponPose.hold(character, def.Kind, def.Hand, grip, def.String and def.String.Back, def.String and def.String.Draw)
+		body.hold = WeaponPose.hold(character, def.Kind, def.Hand, grip, def.String and def.String.Back, def.String and def.String.Draw, def.String and def.String.Rest)
 	end
+end
+
+-- Seconds since the body's move began, less the time it was stopped in something (BodyAnimController.stop).
+local function elapsed(action: Action, now: number): number
+	local held, from = action.stopFor, action.stopFrom
+	if held and from then
+		if now - from < held then
+			return from - action.start
+		end
+		action.start += held
+		action.stopFor = nil
+	end
+	return now - action.start
 end
 
 local function play(body: Body, name: string, rate: number, stay: boolean, after: string?)
@@ -606,7 +645,7 @@ local function stepHands(body: Body, dt: number, now: number, pose: { [string]: 
 	local action = body.action
 	local t = 0
 	if action then
-		t = (now - action.start) * action.rate
+		t = elapsed(action, now) * action.rate
 		local length = if action.clip then action.clip.length else (action.track :: PlayerActionAnims.Track).length
 		if t >= length then
 			if action.after then
@@ -650,7 +689,7 @@ local function stepTwoHands(body: Body, now: number, pose: { [string]: CFrame })
 		local action = body.action
 		local track = if action and action.track then action.track else PlayerActionAnims.track(kind.hold)
 		if track then
-			local t = if action and action.track then (now - action.start) * action.rate else now
+			local t = if action and action.track then elapsed(action, now) * action.rate else now
 			table.clear(scratchValues)
 			PlayerActionAnims.sample(track, t, scratchValues)
 			local weight = smooth(body.holdOn)
@@ -680,13 +719,14 @@ local function stepString(body: Body)
 		return
 	end
 	local back = def.String.Back + body.pull
+	local rest = def.String.Rest or 0
 	local nock = hilt:FindFirstChild("Nock")
 	if nock and nock:IsA("Attachment") then
-		nock.Position = Vector3.new(0, 0, back)
+		nock.Position = Vector3.new(0, rest, back)
 	end
 	local joint = hilt:FindFirstChild("ArrowNock")
 	if joint and joint:IsA("Motor6D") then
-		joint.C0 = CFrame.new(0, 0, back) * CFrame.Angles(0, math.rad(90), 0)
+		joint.C0 = CFrame.new(0, rest, back) * CFrame.Angles(0, math.rad(90), 0)
 	end
 	-- an arrow is on the string from the moment the hand is, until it is loosed
 	local action = body.action
@@ -752,11 +792,101 @@ local function startRoll(body: Body, now: number, worldWay: Vector3?)
 	easeFromNow(body, 0.05)
 end
 
+--==========================================================================
+-- A player falls
+--==========================================================================
+--[[
+	A dead player's joints stay whole (World/DeathService) and the body goes down as the dead of the castle do: one of
+	their falls, chosen by the side the blow came from, laid onto the floor limb by limb (ZombieMotion.lie). Your own body
+	too: your eyes go down with its head (ViewController).
+
+	THE JOINTS MUST BE SWITCHED ON AGAIN (measured 2026-12-24). With `BreakJointsOnDeath` off Roblox does not take the
+	joints apart, it DISABLES them (AnimationConstraint.Enabled) and lets the limbs hang on their ball sockets: a rag
+	tied to a root that is held still, sagging where it stands, on the server's clock. Enabled, they are kinematic again
+	and the body is ours to pose. Every client does it for itself: the switch is thrown on each machine by its engine.
+]]
+local function takeHold(body: Body)
+	for name, joint in body.rig.joints do
+		if joint:IsA("AnimationConstraint") and not joint.Enabled then
+			joint.Enabled = true
+		end
+		local part = body.character:FindFirstChild(name)
+		if part and part:IsA("BasePart") and part.CanCollide then
+			part.CanCollide = false -- nobody trips over the fallen
+		end
+	end
+end
+
+local fallClips: { ClipPlayer.Clip }? = nil
+
+BodyAnimController.onFell = nil :: ((character: Model) -> ())? -- HitFeelController: the weight on the ground, the dust
+
+local function stepFall(body: Body, dt: number, now: number)
+	local character = body.character
+	local fall = body.fall
+	takeHold(body)
+	if not fall then
+		-- (a body that was already lying there when this client first saw it is not dropped again)
+		local seen = now - body.checked > 1.5 or next(body.last) ~= nil
+		local made: Fall = {
+			at = if seen then now else now - 6,
+			clip = nil,
+			motion = ZombieMotion.new(body.rig, body.root, "shambler", 1, (body.owner.UserId % 89) / 89),
+			last = body.last,
+			told = not seen,
+		}
+		body.fall = made
+		body.rollAt = nil
+		body.action = nil
+		fall = made
+	end
+	local f = fall :: Fall
+	if not f.clip then
+		local which = character:GetAttribute("Fall")
+		if typeof(which) ~= "number" then
+			if now - f.at < 0.35 then
+				return -- the news is on its way
+			end
+			which = 3
+		elseif now - f.at < 1 then
+			f.at = now
+		end
+		local all = fallClips or ZombieAnims.falls(ClipPlayer)
+		fallClips = all
+		f.clip = all[which] or all[3]
+	end
+	local ground = character:GetAttribute("FallGround")
+	f.motion.ground = if typeof(ground) == "number" then ground else body.humanoid.HipHeight + body.root.Size.Y / 2
+	local t = now - f.at
+	local pose: { [string]: CFrame } = {}
+	ClipPlayer.sample(f.clip :: ClipPlayer.Clip, t, pose, 1)
+	if t < 0.18 then
+		local s = smooth(t / 0.18)
+		for bone in body.rig.joints do
+			pose[bone] = (f.last[bone] or IDENTITY):Lerp(pose[bone] or IDENTITY, s)
+		end
+	end
+	ZombieMotion.lie(f.motion, body.rig, pose, math.clamp(t / 0.18, 0, 1), dt, nil)
+	ClipPlayer.write(body.rig, pose, nil)
+	if not f.told and f.motion.down > 0 then
+		f.told = true
+		local told = BodyAnimController.onFell
+		if told then
+			task.spawn(told, character)
+		end
+	end
+end
+
 local function stepBody(body: Body, dt: number, now: number, clips: { [string]: ClipPlayer.Clip })
 	local humanoid = body.humanoid
-	if humanoid.Health <= 0 or not body.root.Parent then
+	if not body.root.Parent then
 		return
 	end
+	if humanoid.Health <= 0 then
+		stepFall(body, dt, now)
+		return
+	end
+	body.fall = nil
 	-- a body at work is posed by WorkPoseController
 	if body.character:GetAttribute("WorkPose") ~= nil then
 		return
@@ -873,6 +1003,7 @@ local function adopt(target: Player, character: Model)
 		ray.IgnoreWater = false
 		local look = root.CFrame.LookVector
 		bodies[character] = {
+			fall = nil,
 			character = character,
 			humanoid = humanoid,
 			root = root,
@@ -948,6 +1079,52 @@ end
 -- row it is (1, 2, ...) and how long it lasts. A callback, not a require: ViewController already requires this module.
 BodyAnimController.onLocalSwing = nil :: ((attack: number, seconds: number) -> ())?
 
+-- Your own arm stays where it is for `seconds` (the edge is in something): Client/Controllers/HitFeelController.
+function BodyAnimController.stop(seconds: number)
+	local body = myBody()
+	local action = body and body.action
+	if action and not action.stay and seconds > 0 then
+		-- (this comes a picture or two after the edge got there, and in that time the blade is already through: the arm
+		-- stops where it MET the body, not where it has got to)
+		local now = os.clock()
+		local at = PlayerActionAnims.CONTACT[action.name]
+		local met = if at then action.start + at / math.max(action.rate, 0.2) else now
+		action.stopFrom = if now - met < 0.06 then math.min(now, met) else now
+		action.stopFor = seconds + (now - (action.stopFrom :: number))
+	end
+end
+
+-- Which way your last cut goes across the picture: 1 to the left, -1 to the right.
+function BodyAnimController.cutSide(): number
+	local body = myBody()
+	return if body and body.attack % 2 == 0 then -1 else 1
+end
+
+--[[
+	The server has just said that `model` was struck: how long until the edge that struck it GETS there, on this screen?
+	The server decides at the click; the arm takes a quarter of a second to come round. 0 for an arrow, a fire or a fall.
+]]
+function BodyAnimController.blowDelay(model: Instance): number
+	if model:GetAttribute("HitFlying") == true then
+		return 0
+	end
+	local by = model:GetAttribute("HitBy")
+	local who = typeof(by) == "number" and Players:GetPlayerByUserId(by)
+	local body = who and who.Character and bodies[who.Character]
+	if not body then
+		return 0
+	end
+	local action = body.action
+	local at = action and PlayerActionAnims.CONTACT[action.name]
+	if action and at then
+		return math.clamp(at / math.max(action.rate, 0.2) - elapsed(action, os.clock()), 0, 0.7)
+	end
+	-- somebody else's cut, whose picture has not begun here yet (it comes with the same news)
+	local kind = body.kind and PlayerActionAnims.KINDS[body.kind]
+	local first = kind and kind.attacks and PlayerActionAnims.CONTACT[kind.attacks[1]]
+	return if first and who ~= Players.LocalPlayer then first / math.max(attackRate(body, kind), 0.2) else 0
+end
+
 function BodyAnimController.playLocalSwing()
 	local body = myBody()
 	if body and body.drawn then
@@ -979,6 +1156,13 @@ function BodyAnimController.localDraw(): number
 	local def = body.weaponId and gearCfg.Weapons[body.weaponId]
 	local full = (def and def.String and def.String.Draw) or 1
 	return math.clamp(body.pull / full, 0, 1)
+end
+
+-- Is your drawing hand on its way to the string, on it, or just off it?
+function BodyAnimController.localDrawing(): boolean
+	local body = myBody()
+	local action = body and body.action
+	return action ~= nil and body ~= nil and body.kind == "bow" and string.sub(action.name, 1, 4) == "bow_" and action.name ~= "bow_hold"
 end
 
 --[[

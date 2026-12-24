@@ -768,6 +768,9 @@ function King.create(ctx: any, def: any)
 			end
 		end
 		lightSeams(m, false, 3)
+		-- he looks up, a breath goes out of him, and he goes down (Shared/Anim/ZombieAnims.deathClips, 9)
+		m:SetAttribute("Fall", 9)
+		visual(m, "Death", 0)
 		-- the crown slips from his head and rolls on the stones, and its gold goes dull
 		local crown = m:FindFirstChild("Crown")
 		if crown then
@@ -841,7 +844,7 @@ function King.create(ctx: any, def: any)
 		frost = {}
 		restoreSpeed()
 		-- he does not fall: the kneeling clip, held
-		m:SetAttribute("Fall", 3)
+		m:SetAttribute("Fall", 8)
 		visual(m, "Death", 0)
 		ctx.hint("Release him")
 		ctx.note("He does not fall. He kneels. The light in him is going out, slowly, and it hurts.", 7)

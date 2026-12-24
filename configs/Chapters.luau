@@ -12,7 +12,7 @@
 local Chapters = {
 	chapter_one = {
 		id = "chapter_one",
-		title = "[PLACEHOLDER] Chapter 1 - The Return Home",
+		title = "Book One: the Return",
 		missions = {
 			"chapter_one_return",
 		},

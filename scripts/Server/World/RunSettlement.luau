@@ -14,9 +14,19 @@
 	         quarters of the gold; the star shards and the pages come home all the
 	         same; no bonus.
 
+	  LEFT   (DeathService.onLeft, one of several who went down and would not wait) the
+	         same as wiped, for that player alone; the others go on.
+
+	WHO RIDES AGAIN (2026-12-24). A castle that has been walked through cannot be put back,
+	so another try is another castle: after the card of a lost run each player is asked
+	(`RequestPlayAgain`), and those who say so are sent TOGETHER to a fresh Forgotten Lands
+	with the same difficulty; the others go to the lobby. When Roblox cannot move them (a
+	test in Studio) the card lifts and `onStranded` is told (ChapterService goes on from
+	the last camp).
+
 	It happens ONCE per run: a run is a server's life (the party arrives in a fresh
-	Forgotten Lands and leaves it). Only a Play Again, which starts a new run in the same
-	server, re-arms it (and cancels the way home still pending from the last one).
+	Forgotten Lands and leaves it). Only a run that goes on in the same server re-arms it
+	(and cancels the way home still pending from the last one).
 
 	The rules are the pure `Domain/Settlement` (spec-tested); this owns the players,
 	the saving, the card (`EndingEvent`, one payload per player: it is their own
@@ -58,8 +68,14 @@ local log = Logger.new("RunSettlement")
 -- Seconds the party is left to read the end of the card, before the way home.
 local READ_AFTER = 6
 
+-- Seconds a lost party has to say whether it rides again, once the card has been read.
+local CHOICE_SECONDS = 20
+
 local settled = false
 local runNumber = 0
+local settledAlone: { [Player]: boolean } = {} -- who left early and has been paid already
+local again: { [Player]: boolean } = {} -- who rides again (true) or goes home (false); nil: has not said
+local strandedHandlers: { (outcome: string, players: { Player }) -> () } = {}
 
 local function ledgerLines(ledger: Settlement.Ledger, prisonerAlive: boolean): { string }
 	local items = Config.get("Items")
@@ -142,7 +158,20 @@ local function cardFor(outcome: string, ledger: Settlement.Ledger, prisonerAlive
 			footer = "To be continued",
 		}
 	end
+	if outcome == "left" then
+		return {
+			title = "You Turned Back",
+			subtitle = "The others go on",
+			lines = {
+				"The castle keeps three quarters of your gold. The star and every page you found come home with you.",
+			},
+			ledgerTitle = "You carry home",
+			ledger = ledgerLines(ledger, prisonerAlive),
+			footer = "The train is waiting",
+		}
+	end
 	return {
+		choose = CHOICE_SECONDS, -- ride again, or home (UI/EndingUi asks when the card is done)
 		title = "The Run Is Over",
 		subtitle = "The castle keeps what it keeps",
 		lines = {
@@ -174,6 +203,121 @@ local function cardSeconds(card: any): number
 	return t + 2.6
 end
 
+-- What `player` carried out is banked, what they did is counted, and it is saved. Returns their ledger.
+local function bank(player: Player, outcome: Settlement.Outcome): Settlement.Ledger
+	local loot = Config.get("Loot").Rules
+	local rules: Settlement.Rules = { keepFraction = loot.WipeKeepsGold, bonus = loot.PrisonerGoldBonus }
+	local prisonerAlive = RunModService.getFlag("prisonerAlive") == true
+	local ledger = Settlement.compute(BackpackService.get(player), outcome, rules, prisonerAlive)
+	local profile = DataService.get(player)
+	if profile then
+		Settlement.apply(profile :: any, ledger)
+		-- what the run was worth in experience, and what they did in it (World/RunStatsService)
+		local snap = RunStatsService.snapshot(player)
+		local xp = RunXp.compute({
+			kills = snap.kills,
+			cleared = snap.cleared,
+			deeds = snap.deeds,
+			damage = snap.damage,
+			assists = snap.assists,
+			revives = snap.revives,
+			activeSeconds = snap.activeSeconds,
+		}, outcome, Config.get("Experience").Sources)
+		local paid = RewardService.applyTo(player, { xp = xp.total })
+		ledger.xp = xp.total
+		ledger.level = (profile :: any).level
+		ledger.levelsGained = if paid then paid.levelsGained else 0
+		PlayerStats.addRun((profile :: any).stats, snap, outcome, ledger.gold + ledger.bonusGold, xp.total)
+		SaveService.save(player)
+	else
+		log:warn(player.Name .. " has no profile: nothing was banked")
+	end
+	BackpackService.reset(player)
+	local kinds = 0
+	for _ in ledger.items do
+		kinds += 1
+	end
+	log:info(("%s: %s, %d gold + %d bonus, %d kinds of thing"):format(player.Name, outcome, ledger.gold, ledger.bonusGold, kinds))
+	return ledger
+end
+
+local function here(players: { Player }): { Player }
+	local out: { Player } = {}
+	for _, player in players do
+		if player.Parent then
+			table.insert(out, player)
+		end
+	end
+	return out
+end
+
+-- The road is shut for these players: the card lifts, and whoever listens gets the game going again.
+local function strand(players: { Player }, outcome: string)
+	if #players == 0 then
+		return
+	end
+	log:warn("the party could not be moved out of this server")
+	local event = Net.getEvent("EndingEvent")
+	for _, handler in strandedHandlers do
+		task.spawn(handler, outcome, players)
+	end
+	for _, player in players do
+		event:FireClient(player, { release = true })
+		if outcome == "left" then
+			settledAlone[player] = nil
+			DeathService.putBack(player)
+		end
+	end
+end
+
+-- Roblox may take the order and still not move them (the move fails on the player's own machine): whoever is here
+-- after this long was not moved.
+local MOVED_BY = 45
+
+local function moved(players: { Player }, outcome: string, ok: boolean)
+	if not ok then
+		strand(here(players), outcome)
+		return
+	end
+	local thisRun = runNumber
+	task.delay(MOVED_BY, function()
+		if thisRun == runNumber then
+			strand(here(players), outcome)
+		end
+	end)
+end
+
+local function goHome(players: { Player }, outcome: string)
+	if #players > 0 then
+		local ok, sent = pcall(TeleportService.returnToHub, players, { outcome = outcome })
+		moved(players, outcome, ok and sent)
+	end
+end
+
+-- Those who ride again, together, into a fresh castle with the difficulty they had.
+local function rideAgain(players: { Player }, outcome: string)
+	if #players == 0 then
+		return
+	end
+	local ids: { number } = {}
+	local was: any = nil
+	for _, player in players do
+		table.insert(ids, player.UserId)
+		local ok, data = pcall(TeleportService.getArrivingData, player)
+		if not was and ok and typeof(data) == "table" then
+			was = data
+		end
+	end
+	local settings = Config.get("Settings")
+	local missionId = if was and typeof(was.missionId) == "string" then was.missionId else "chapter_one_return"
+	local data = TeleportService.buildOutboundData(("again_%d"):format(os.time()), missionId, ids, {
+		chapterId = if was and typeof(was.chapterId) == "string" then was.chapterId else settings.Campaign.StartChapter,
+		difficulty = if was and typeof(was.difficulty) == "string" then was.difficulty else nil,
+	})
+	local ok, sent = pcall(TeleportService.teleportPartyToWorld, players, data)
+	moved(players, outcome, ok and sent)
+end
+
 --[[
 	Settles the run. `players` defaults to everyone in the server. Returns the ledger of
 	each player (for a test), or nil when it was already settled.
@@ -184,9 +328,9 @@ function RunSettlement.finish(outcome: Settlement.Outcome, players: { Player }?)
 	end
 	settled = true
 
+	table.clear(again)
+
 	local group = players or Players:GetPlayers()
-	local loot = Config.get("Loot").Rules
-	local rules: Settlement.Rules = { keepFraction = loot.WipeKeepsGold, bonus = loot.PrisonerGoldBonus }
 	local prisonerAlive = RunModService.getFlag("prisonerAlive") == true
 	local event = Net.getEvent("EndingEvent")
 	local out: { [Player]: Settlement.Ledger } = {}
@@ -195,54 +339,70 @@ function RunSettlement.finish(outcome: Settlement.Outcome, players: { Player }?)
 	local honour = if outcome == "won" then honourRoll(group) else nil
 
 	for _, player in group do
-		if player.Parent then
-			local ledger = Settlement.compute(BackpackService.get(player), outcome, rules, prisonerAlive)
-			local profile = DataService.get(player)
-			if profile then
-				Settlement.apply(profile :: any, ledger)
-				-- what the run was worth in experience, and what they did in it (World/RunStatsService)
-				local snap = RunStatsService.snapshot(player)
-				local xp = RunXp.compute({
-					kills = snap.kills,
-					cleared = snap.cleared,
-					deeds = snap.deeds,
-					damage = snap.damage,
-					assists = snap.assists,
-					revives = snap.revives,
-					activeSeconds = snap.activeSeconds,
-				}, outcome, Config.get("Experience").Sources)
-				local paid = RewardService.applyTo(player, { xp = xp.total })
-				ledger.xp = xp.total
-				ledger.level = (profile :: any).level
-				ledger.levelsGained = if paid then paid.levelsGained else 0
-				PlayerStats.addRun((profile :: any).stats, snap, outcome, ledger.gold + ledger.bonusGold, xp.total)
-				SaveService.save(player)
-			else
-				log:warn(player.Name .. " has no profile: nothing was banked")
-			end
-			BackpackService.reset(player)
+		if player.Parent and not settledAlone[player] then
+			local ledger = bank(player, outcome)
 			out[player] = ledger
 			local card = cardFor(outcome, ledger, prisonerAlive, honour)
 			cardTime = math.max(cardTime, cardSeconds(card))
 			event:FireClient(player, card)
-			log:info(("%s: %s, %d gold + %d bonus, %d kinds of thing"):format(player.Name, outcome, ledger.gold, ledger.bonusGold, (function()
-				local n = 0
-				for _ in ledger.items do
-					n += 1
-				end
-				return n
-			end)()))
 		end
 	end
 
 	RunModService.setFlag("runOutcome", outcome)
 	local thisRun = runNumber
-	task.delay(cardTime + READ_AFTER, function()
-		if thisRun == runNumber then -- a Play Again in between cancels the way home
-			pcall(TeleportService.returnToHub, group, { outcome = outcome })
+	task.spawn(function()
+		task.wait(cardTime)
+		if outcome == "won" then
+			task.wait(READ_AFTER)
+		else
+			-- wait for everybody's word, or the end of the time they have
+			local waited = 0
+			while waited < CHOICE_SECONDS do
+				local open = false
+				for player in out do
+					if player.Parent and again[player] == nil then
+						open = true
+					end
+				end
+				if not open then
+					break
+				end
+				waited += task.wait(0.25)
+			end
 		end
+		if thisRun ~= runNumber then
+			return -- a run has begun again in between: nobody is sent away from it
+		end
+		local ride: { Player }, home: { Player } = {}, {}
+		for player in out do
+			if player.Parent then
+				table.insert(if again[player] then ride else home, player)
+			end
+		end
+		task.spawn(goHome, home, outcome)
+		rideAgain(ride, outcome)
 	end)
 	return out
+end
+
+-- One who went down and will not wait, while others of the party still stand: paid alone and sent home alone.
+function RunSettlement.leave(player: Player)
+	if settled or settledAlone[player] or not player.Parent then
+		return
+	end
+	settledAlone[player] = true
+	local card = cardFor("left", bank(player, "wiped"), false, nil)
+	Net.getEvent("EndingEvent"):FireClient(player, card)
+	task.wait(cardSeconds(card) + READ_AFTER)
+	if player.Parent then
+		goHome({ player }, "left")
+	end
+	-- (goHome tells `strand` when it could not)
+end
+
+-- Called (outcome, players) when Roblox could not move a party whose run is over.
+function RunSettlement.onStranded(handler: (outcome: string, players: { Player }) -> ())
+	table.insert(strandedHandlers, handler)
 end
 
 function RunSettlement.isSettled(): boolean
@@ -261,7 +421,18 @@ function RunSettlement.Start()
 	-- a run begins (the first, or a Play Again): the last one's settlement is behind us
 	DeathService.onRunBegin(function()
 		settled = false
+		table.clear(settledAlone)
 		runNumber += 1
+	end)
+	DeathService.onLeft(RunSettlement.leave)
+	Net.getEvent("RequestPlayAgain").OnServerEvent:Connect(function(player: Player, ride: any)
+		if settled and again[player] == nil then
+			again[player] = ride == true
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		settledAlone[player] = nil
+		again[player] = nil
 	end)
 	log:info("ready")
 end

@@ -39,6 +39,7 @@ export type DamageRequest = {
 	amount: number, -- base amount before the pipeline
 	damageType: DamageType,
 	flags: DamageFlags?,
+	flying: boolean?, -- an arrow or a thrown thing: it is there at once (a blade takes a moment to come round)
 }
 
 -- The authoritative outcome of a resolved hit.

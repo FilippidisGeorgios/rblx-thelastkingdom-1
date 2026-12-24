@@ -20,7 +20,7 @@ local Server = script.Parent.Parent
 local GameService = require(Server.Services.GameService)
 local MissionRuntimeService = require(script.Parent.MissionRuntimeService)
 local IntroService = require(script.Parent.IntroService)
-local Net = require(ReplicatedStorage.Shared.Net)
+local RunSettlement = require(script.Parent.RunSettlement)
 local Constants = require(ReplicatedStorage.Shared.Constants)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
@@ -37,6 +37,7 @@ local START_DELAY = 2
 local activeChapterId: string? = nil
 local lastChapterId: string? = nil -- the chapter to retry after a run-over (Play Again)
 local missionQueue: { string } = {}
+local resuming = false -- the next mission goes on in the same castle (DeathService.beginRun)
 
 local function startNextMission()
 	local missionId = table.remove(missionQueue, 1)
@@ -45,18 +46,20 @@ local function startNextMission()
 		activeChapterId = nil
 		return
 	end
+	local resumed = resuming
+	resuming = false
 	MissionRuntimeService.startMission(missionId, Players:GetPlayers(), function(completed)
 		if completed then
 			task.wait(START_DELAY)
 			startNextMission()
 		else
-			-- Run-over: HALT (no auto-restart). Remember the chapter so players can
-			-- Play Again on request; DeathService has respawned them idle at spawn.
-			log:info("mission failed; chapter halted (awaiting Play Again): " .. tostring(activeChapterId))
+			-- Run-over: HALT. RunSettlement closes the screen, asks who rides again and sends everybody on; the
+			-- chapter is remembered in case that road is shut (below).
+			log:info("mission failed; chapter halted: " .. tostring(activeChapterId))
 			lastChapterId = activeChapterId
 			activeChapterId = nil
 		end
-	end)
+	end, resumed)
 end
 
 -- Starts a chapter by id (its missions play in order).
@@ -113,12 +116,14 @@ function ChapterService.Start()
 		end
 	end)
 
-	-- Play Again after a run-over: restart the remembered chapter (once, if idle).
-	Net.getEvent("RequestPlayAgain").OnServerEvent:Connect(function()
-		if not activeChapterId and lastChapterId then
+	-- The road was shut (a test in Studio, or Roblox could not move the party): nobody is left lying in the dark. The
+	-- run goes on in the same castle, from the last camp.
+	RunSettlement.onStranded(function(outcome: string)
+		if outcome == "wiped" and not activeChapterId and lastChapterId then
 			local chapter = lastChapterId
 			lastChapterId = nil
-			log:info("Play Again -> restarting chapter " .. chapter)
+			resuming = true
+			log:info("no way out of this server: the run goes on from the last camp")
 			ChapterService.startChapter(chapter)
 		end
 	end)

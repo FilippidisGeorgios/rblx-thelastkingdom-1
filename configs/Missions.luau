@@ -5,66 +5,37 @@
 	placeholder narrative and a (symbolic) reward. New missions are DATA, not code —
 	the World MissionRuntimeService runs whatever is defined here.
 
-	All text is PROVISIONAL placeholder, replaced when the Story Phase is authored.
-	Positions/counts/radii are provisional too.
+	THE RUN IS THE CASTLE (2026-12-24). The nine areas say what to do in them (configs/Trials); the mission is the whole
+	way through: it begins at the start platform and ends at the arch on top of the keep, and while it lasts a party
+	that is all down has lost the run (World/DeathService). It used to be the three steps of the first test slice (walk
+	here, walk there, kill the training dummies), was over in the second area, and left the rest of the castle outside
+	any run.
 
 	Schema: see `ReplicatedStorage.Shared.Mission.Types` (MissionDef / ObjectiveDef).
 	Read via: Config.get("Missions")
 ]]
 
 local Missions = {
-	-- Chapter 1's mission — the former hardcoded vertical slice, now data.
 	chapter_one_return = {
 		id = "chapter_one_return",
-		displayName = "[PLACEHOLDER] The Return Home",
+		displayName = "The Return",
 		region = "forgotten_lands",
-		intro = "[PLACEHOLDER INTRO] Forty years gone. You return, and the land is silent...",
-		outro = "[PLACEHOLDER END] The path is clear. The return has begun.",
-		reward = {
-			summary = "[PLACEHOLDER] Mission reward",
-			currency = 50,
-			xp = 120,
-		},
+		intro = "Forty years gone. You come back, and the castle is silent.",
+		outro = "The King kneels, and the bells are quiet.",
+		-- (what the run is worth is counted by World/RunSettlement: gold carried out, experience by what was done)
 		objectives = {
 			--[[
-				`hint` is the line the PLAYER reads, at the top of the screen.
+				`hint` is the line the PLAYER reads at the top of the screen, whenever no area has a line of its own up:
+				in the passage from one area to the next, and in the first moments of each.
 
-				PLAIN WORDS. Three or four of them, the ones a twelve-year-old
-				uses. "Look around", not "Search the outer ward"; "Kill them
-				all", not "Clear the undead ambush". The story can be written
-				however it likes — the instruction is a road sign, and a road
-				sign nobody parses instantly has failed.
-
-				`description` keeps the long form for the log.
+				PLAIN WORDS. Three or four of them, the ones a twelve-year-old uses. The story can be written however it
+				likes; the instruction is a road sign, and a road sign nobody parses instantly has failed.
 			]]
 			{
-				id = "reach_lore",
-				type = "Reach",
-				hint = "Look around",
-				description = "[PLACEHOLDER] Explore ahead — reach the survivor's marker.",
-				completionText = "[PLACEHOLDER LORE] A survivor's marker. Something terrible passed through here.",
-				-- Named, not coordinates: drag the marker in Studio and the
-				-- objective follows it. See Shared.World.Markers, and
-				-- tools/BuildBattleground for where these markers come from.
-				position = "Battleground.Chamber1.Objectives.Centre",
-				radius = 14,
-			},
-			{
-				id = "reach_site",
-				type = "Reach",
-				hint = "Keep going",
-				description = "[PLACEHOLDER] Press on to the ruined site.",
-				position = "Battleground.Chamber2.Objectives.Centre",
-				radius = 14,
-			},
-			{
-				id = "clear_undead",
-				type = "Clear",
-				hint = "Kill them all",
-				description = "[PLACEHOLDER] Clear the undead ambush.",
-				encounterId = "chapter_one_ambush",
-				eliteEnemyId = "undead_brute",
-				reward = { summary = "[PLACEHOLDER] Ambush cleared", currency = 25, xp = 60 },
+				id = "leave_castle",
+				type = "Leave",
+				hint = "Go on through the castle",
+				description = "Go through the castle, area by area, and out by the arch at the top of the keep.",
 			},
 		},
 	},

@@ -53,6 +53,16 @@
 		                     blue-grey under a heavy deck, and the only colour left on the
 		                     horizon is a dull bruise of red over the castle. Still no
 		                     warm light that is not fire.
+		ForgottenMoon        the same castle at night, under a real moon (2026-12-24). What the place uses.
+		                     A night in Roblox is nearly black and its moon throws no shadow, so the CLOCK SAYS
+		                     DAY and the SKY SAYS NIGHT: at 14:54 and latitude -13 the "sun" stands ahead and to the
+		                     left of a player walking into the castle, 36 degrees up; the six sky pictures
+		                     (tools/sky/night_sky.py) have the moon painted at exactly that spot, and the light is
+		                     dimmed and turned blue. So the shadow of every wall, fence and tower really comes from
+		                     the moon one can see. Change the clock and the pictures TOGETHER or not at all.
+		                     LightingStyle = Realistic is what makes the shadows (Soft has none one can see);
+		                     measured, it costs no more. EnvironmentDiffuseScale stays LOW: with a dark sky a high
+		                     one swallows the ambient light and the shade goes black.
 ]]
 
 local Look = {
@@ -378,6 +388,76 @@ local Look = {
 			-- Dark, but it must show the sky in it, or the moat reads as a hole.
 			Water = {
 				WaterColor = Color3.fromRGB(36, 48, 48),
+				WaterTransparency = 0.25,
+				WaterReflectance = 0.85,
+				WaterWaveSize = 0.06,
+				WaterWaveSpeed = 3,
+			},
+		},
+
+		----------------------------------------------------------------------
+		-- A cold night with a moon in it: hard blue moonlight, real shadows, and every fire a warm island.
+		ForgottenMoon = {
+			Lighting = {
+				ClockTime = 14.9, -- the moon's place in the sky, not the hour (see the top of this file)
+				GeographicLatitude = -13,
+				Brightness = 1.45,
+				Ambient = Color3.fromRGB(58, 62, 76),
+				OutdoorAmbient = Color3.fromRGB(92, 101, 126),
+				ColorShift_Top = Color3.fromRGB(110, 140, 200), -- moonlight
+				ColorShift_Bottom = Color3.fromRGB(26, 28, 40),
+				ExposureCompensation = 0.6,
+				EnvironmentDiffuseScale = 0.25,
+				EnvironmentSpecularScale = 0.4,
+				ShadowSoftness = 0.12,
+				GlobalShadows = true,
+				LightingStyle = Enum.LightingStyle.Realistic,
+				PrioritizeLightingQuality = true,
+			},
+			Atmosphere = {
+				Density = 0.3,
+				Offset = 0.22,
+				Color = Color3.fromRGB(46, 52, 68), -- the far things go to dark blue, not to grey
+				Decay = Color3.fromRGB(30, 34, 46),
+				Glare = 0,
+				Haze = 1.2,
+			},
+			Sky = {
+				CelestialBodiesShown = false, -- the moon is painted
+				StarCount = 0,
+				SkyboxFt = "rbxassetid://76164222633286",
+				SkyboxBk = "rbxassetid://73984056225151",
+				SkyboxLf = "rbxassetid://112500275947898",
+				SkyboxRt = "rbxassetid://76837726192185",
+				SkyboxUp = "rbxassetid://106747207508941",
+				SkyboxDn = "rbxassetid://108385294570290",
+			},
+			Clouds = { Enabled = false }, -- the clouds are painted too (3D ones would hide the moon)
+			Effects = {
+				Bloom = { Enabled = true, Intensity = 0.4, Size = 24, Threshold = 1.35 },
+				WorldGrade = {
+					Enabled = true,
+					Brightness = 0,
+					Contrast = 0.1,
+					Saturation = -0.14,
+					TintColor = Color3.fromRGB(240, 238, 240),
+				},
+			},
+			Terrain = {
+				Ground = Color3.fromRGB(80, 75, 68),
+				Mud = Color3.fromRGB(88, 82, 76), -- grey-brown: firelight already turns it warm
+				Grass = Color3.fromRGB(62, 62, 52),
+				LeafyGrass = Color3.fromRGB(64, 64, 54),
+				Rock = Color3.fromRGB(70, 70, 74),
+				Slate = Color3.fromRGB(62, 62, 66),
+				Basalt = Color3.fromRGB(40, 40, 46),
+				Cobblestone = Color3.fromRGB(96, 93, 88),
+				Concrete = Color3.fromRGB(96, 93, 88),
+				Sand = Color3.fromRGB(96, 86, 72),
+				Sandstone = Color3.fromRGB(92, 84, 74),
+			},
+			Water = {
+				WaterColor = Color3.fromRGB(24, 32, 40),
 				WaterTransparency = 0.25,
 				WaterReflectance = 0.85,
 				WaterWaveSize = 0.06,

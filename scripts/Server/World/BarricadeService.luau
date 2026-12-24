@@ -49,6 +49,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Server = script.Parent.Parent
 local GameService = require(Server.Services.GameService)
 local AreaService = require(script.Parent.AreaService)
+local PropModels = require(Server.Domain.PropModels)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Constants = require(ReplicatedStorage.Shared.Constants)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
@@ -132,6 +133,7 @@ local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, c
 	p.CFrame = cf
 	p.Color = colour
 	p.Material = material
+	PropModels.dress(p)
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Parent = parent
@@ -423,21 +425,7 @@ local function buildLashing(parent: Instance, centre: Vector3, spec: { x: number
 		from the doorway and took the searching out of the game. Now you have to
 		be able to see the thing before the thing lights up.
 	]]
-	local glow = Instance.new("Highlight")
-	glow.Name = "Glow"
-	glow.FillColor = Color3.fromRGB(232, 216, 182)
-	glow.FillTransparency = 0.86
-	glow.OutlineColor = Color3.fromRGB(240, 230, 206)
-	glow.OutlineTransparency = 0.88
-	glow.DepthMode = Enum.HighlightDepthMode.Occluded
-	glow.Adornee = model
-	glow.Parent = model
-
-	-- The fill breathes, not the outline: a faint warmth off the rope, not a
-	-- bright edge drawn round it.
-	TweenService:Create(glow, TweenInfo.new(2.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
-		FillTransparency = 0.95,
-	}):Play()
+	local glow = PropModels.glow(model)
 
 	-- The prompt hangs on its own anchor in front of the rope, so the player
 	-- aims at the binding and not at a plank.

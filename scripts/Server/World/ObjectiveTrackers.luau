@@ -21,6 +21,7 @@ local Server = script.Parent.Parent
 local CombatService = require(script.Parent.CombatService)
 local EnemyService = require(script.Parent.EnemyService)
 local WaveService = require(script.Parent.WaveService)
+local RunModService = require(script.Parent.RunModService)
 local Objective = require(Server.Domain.Objective)
 local Markers = require(ReplicatedStorage.Shared.World.Markers)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
@@ -304,6 +305,17 @@ function Trackers.Clear(objective: Objective.Objective, ctx: Context): () -> ()
 			ctx.fail()
 		end,
 	})
+end
+
+-- Leave: the way out of the castle (Trial/Exit says so with the run's flag, when the whole party stands in the light).
+function Trackers.Leave(_objective: Objective.Objective, ctx: Context): () -> ()
+	local finished = false
+	return everyInterval(DETECTION_INTERVAL, function()
+		if not finished and RunModService.getFlag("runComplete") == true then
+			finished = true
+			ctx.complete()
+		end
+	end)
 end
 
 local ObjectiveTrackers = {}

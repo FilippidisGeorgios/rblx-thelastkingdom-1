@@ -10,7 +10,7 @@
 	  - the post effects the place already has (the glow, the sun's rays, the depth blur), kept as authored or
 	    switched off, never added;
 	  - how many particles each emitter draws (a share of its rate, never to zero, so every cue stays);
-	  - how far lights and fires stay lit (DetailLodController), and, on Ultra, shadows from the lights near you;
+	  - how far lights and fires stay lit (DetailLodController), and how many of the lights near you cast shadows;
 	  - the terrain's grass;
 	  - how sharp the shadows are, and the engine's own quality level where it lets a script set it;
 	  - the SURFACES (`Surfaces` in configs/Graphics): on Medium the fine surface pictures (SurfaceAppearance) are taken
@@ -317,7 +317,7 @@ local function applyAll()
 	end
 
 	DetailLodController.setScale(t.LodScale)
-	DetailLodController.setLightShadows(t.LightShadows and shadows)
+	DetailLodController.setLightShadows(if shadows then t.LightShadows else 0)
 
 	-- the engine's own level, where a script may set it. It changes how much detail is drawn far away, not the light.
 	-- Only once the player has CHOSEN a quality: until then their own Roblox setting is left alone.

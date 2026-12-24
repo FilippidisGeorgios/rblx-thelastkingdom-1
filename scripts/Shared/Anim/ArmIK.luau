@@ -48,7 +48,16 @@ end
 	where it had to be (0 when it was in reach).
 ]]
 function ArmIK.solve(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, side: string, handChest: CFrame, pole: Vector3): number
-	local upper, lower, hand = side .. "UpperArm", side .. "LowerArm", side .. "Hand"
+	return ArmIK.chain(rig, pose, side .. "UpperArm", side .. "LowerArm", side .. "Hand", handChest, pole)
+end
+
+-- The same for a LEG (2026-12-24): the foot's frame in the HIPS' space (LowerTorso), `pole` the way the knee points.
+function ArmIK.leg(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, side: string, footHips: CFrame, pole: Vector3): number
+	return ArmIK.chain(rig, pose, side .. "UpperLeg", side .. "LowerLeg", side .. "Foot", footHips, pole)
+end
+
+-- Any two bones and what hangs at their end, in the space of the part the first one hangs from.
+function ArmIK.chain(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, upper: string, lower: string, hand: string, handChest: CFrame, pole: Vector3): number
 	local s0, s1 = rig.a0[upper], rig.a1[upper]
 	local e0, e1 = rig.a0[lower], rig.a1[lower]
 	local w0, w1 = rig.a0[hand], rig.a1[hand]

@@ -22,12 +22,12 @@
 	Place: Forgotten Lands ONLY (Server/World/Trial).
 ]]
 
-local TweenService = game:GetService("TweenService")
 
 local BackpackService = require(script.Parent.Parent.BackpackService)
 local Place = require(script.Parent.Place)
 local Recipe = require(script.Parent.Recipe)
 local Util = require(script.Parent.Util)
+local PropModels = require(script.Parent.Parent.Parent.Domain.PropModels)
 
 local Gather = {}
 
@@ -43,6 +43,7 @@ local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, c
 	p.CFrame = cf
 	p.Color = color
 	p.Material = material
+	PropModels.dress(p)
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	if shape then
@@ -57,6 +58,9 @@ end
 --==========================================================================
 local BUILDERS: { [string]: (Model, CFrame) -> () } = {
 	sack = function(m, at)
+		if PropModels.place("Sacks", m, at, 2.5) then
+			return
+		end
 		part(m, "Sack", Vector3.new(2.2, 2.4, 1.8), at * CFrame.new(0, 1.2, 0) * CFrame.Angles(0, 0, math.rad(4)), Color3.fromRGB(176, 162, 128), Enum.Material.Fabric, Enum.PartType.Ball)
 		part(m, "Tie", Vector3.new(0.7, 0.5, 0.7), at * CFrame.new(0, 2.4, 0), Color3.fromRGB(120, 98, 62), Enum.Material.Fabric)
 		part(m, "Dust", Vector3.new(1.4, 0.05, 1.1), at * CFrame.new(0.9, 0.05, 1.2), Color3.fromRGB(226, 220, 204), Enum.Material.Sand)
@@ -88,6 +92,9 @@ local BUILDERS: { [string]: (Model, CFrame) -> () } = {
 		end
 	end,
 	cask = function(m, at)
+		if PropModels.place("Barrel", m, at, 2.9) then
+			return
+		end
 		local body = part(m, "Cask", Vector3.new(2.6, 2.2, 2.2), at * CFrame.new(0, 1.2, 0) * CFrame.Angles(0, math.rad(rng:NextNumber(0, 360)), 0), Color3.fromRGB(96, 70, 44), Enum.Material.Wood, Enum.PartType.Cylinder)
 		for _, d in { -0.8, 0.8 } do
 			part(m, "Hoop", Vector3.new(0.2, 2.35, 2.35), body.CFrame * CFrame.new(d, 0, 0), Color3.fromRGB(54, 48, 44), Enum.Material.Metal, Enum.PartType.Cylinder)
@@ -99,19 +106,7 @@ local BUILDERS: { [string]: (Model, CFrame) -> () } = {
 	end,
 }
 
-local function glow(adornee: Instance): Highlight
-	local h = Instance.new("Highlight")
-	h.Name = "Glow"
-	h.FillColor = Color3.fromRGB(232, 216, 182)
-	h.FillTransparency = 0.86
-	h.OutlineColor = Color3.fromRGB(240, 230, 206)
-	h.OutlineTransparency = 0.88
-	h.DepthMode = Enum.HighlightDepthMode.Occluded
-	h.Adornee = adornee
-	h.Parent = adornee
-	TweenService:Create(h, TweenInfo.new(2.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { FillTransparency = 0.95 }):Play()
-	return h
-end
+local glow = PropModels.glow
 
 -- The props above, for the deeds that scatter small things of their own (Trial/Cellar searches among them).
 Gather.BUILDERS = BUILDERS

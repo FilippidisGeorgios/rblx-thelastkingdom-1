@@ -93,9 +93,18 @@ local SWING_LEAN = 3.2 -- degrees at the middle of the cut
 local SWING_PUSH = Vector3.new(0, -0.05, -0.12) -- the eyes into the blow, studs
 local swingAt, swingFor, swingDir = -math.huge, 0.4, 0
 local kickUntil = 0
+-- a blow given or taken (ViewController.jolt): two springs, degrees; JOLT makes 1 degree asked for about 1 degree seen
+local JOLT = 38
+local joltPitch, joltPitchVel, joltRoll, joltRollVel = 0, 0, 0, 0
+local joltAt = os.clock()
+-- the dip is only on the picture: Roblox's camera begins each frame from where the last one looked, so what was added is
+-- taken off again before it looks (left on, every blow turned the eyes a little further to the ground for good)
+local joltShown: CFrame? = nil
+local joltClean = CFrame.identity
 
 -- the body's parts that are shown to their own eyes
 local shownParts: { BasePart } = {}
+local shownOnBack: { [BasePart]: string } = {} -- of those, what hangs on the back: a weapon's id, or "" for the quiver
 local shownFor: Model? = nil
 local shownDirty = true
 
@@ -306,17 +315,34 @@ end
 --==========================================================================
 local function gatherParts(character: Model)
 	table.clear(shownParts)
+	table.clear(shownOnBack)
+	local weapons = Config.get("Gear").Weapons
 	local head = character:FindFirstChild("Head")
 	for _, d in character:GetDescendants() do
 		if d:IsA("BasePart") and d ~= head and d.Name ~= "HumanoidRootPart" and not d:FindFirstAncestorWhichIsA("Accessory") then
 			table.insert(shownParts, d)
+			local model = d:FindFirstAncestorWhichIsA("Model")
+			while model and model ~= character and model.Parent ~= character do
+				model = model:FindFirstAncestorWhichIsA("Model")
+			end
+			if model and model ~= character then
+				local id = string.match(model.Name, "^Weapon_(.+)$")
+				if model.Name == "Quiver" then
+					shownOnBack[d] = ""
+				elseif id and weapons[id] and weapons[id].Sheath.Part == "UpperTorso" then
+					shownOnBack[d] = id
+				end
+			end
 		end
 	end
 	shownFor = character
 	shownDirty = false
 end
 
-local function showBody(hidden: boolean)
+local drawingFade = 0 -- how far the drawing arm has faded out of your own picture
+local DRAWING_ARM = { RightHand = true, RightLowerArm = true, RightUpperArm = true }
+
+local function showBody(hidden: boolean, dt: number)
 	local character = player.Character
 	if not character then
 		return
@@ -325,9 +351,24 @@ local function showBody(hidden: boolean)
 		gatherParts(character)
 	end
 	local value = if hidden then 1 else 0
+	-- The arm that draws a bow comes back to the chin, right under the eyes, where it stood as a grey wall over half the
+	-- picture (2026-12-24). As it goes to the string that arm fades out, on your own screen only; the hand on the stave,
+	-- the string and the arrow stay.
+	drawingFade = math.clamp(drawingFade + (if BodyAnimController.localDrawing() then dt / 0.1 else -dt / 0.25), 0, 1)
+	local arm = math.max(value, drawingFade)
+	-- What hangs on your back is never in front of your eyes: the end of the bow swept through the picture whenever a
+	-- thrust turned the chest.
+	local held = if character:GetAttribute("WeaponDrawn") == true then character:GetAttribute("Weapon") else nil
 	for _, part in shownParts do
-		if part.LocalTransparencyModifier ~= value then
-			part.LocalTransparencyModifier = value
+		local want = value
+		local back = shownOnBack[part]
+		if back then
+			want = if back == held then value else 1
+		elseif DRAWING_ARM[part.Name] and part.Parent == character then
+			want = arm
+		end
+		if part.LocalTransparencyModifier ~= want then
+			part.LocalTransparencyModifier = want
 		end
 	end
 end
@@ -372,6 +413,127 @@ local function pinBody(humanoid: Humanoid?, camera: Camera?)
 	end
 end
 
+--[[
+	YOU FALL (2026-12-24). Your eyes go down with your own head and stay where it lies: the picture tips over onto its
+	side, the floor right under it, and is still but for a slow breath. It is not the head's own frame (a face pressed
+	into the flagstones sees nothing): only how far down the head has come is taken from the body, the way it looks is
+	chosen here for each fall. While you wait for a friend, the picture is over the shoulder of one who still stands
+	(`watch`). When you get up the eyes open again, looking where the new body looks.
+]]
+local fallenAt: number? = nil
+local fallYaw = 0
+local fallEyes = Vector3.zero
+local fallK = 0
+local fallBody: Model? = nil
+local watched: Player? = nil
+local watchFrame: CFrame? = nil
+local watchParams = RaycastParams.new()
+watchParams.FilterType = Enum.RaycastFilterType.Exclude
+-- by fall (character's `Fall`): degrees up (+) or down, and onto which side
+local FALL_LOOK: { [number]: { pitch: number, roll: number, turn: number } } = {
+	{ pitch = 3, roll = 62, turn = 10 }, -- on its face: the cheek on the stones
+	{ pitch = 34, roll = -14, turn = 0 }, -- on its back: up along its own body
+	{ pitch = 2, roll = -66, turn = -8 }, -- to its knees and over
+	{ pitch = 5, roll = 70, turn = 20 },
+	{ pitch = 5, roll = -70, turn = -20 },
+	{ pitch = 2, roll = 56, turn = 14 }, -- folded up
+	{ pitch = 2, roll = 62, turn = 0 },
+}
+
+local function wholeBody(character: Model)
+	-- seen from outside: Roblox hides the head of a first person body, and ours hides what is on its back
+	for _, d in character:GetDescendants() do
+		if (d:IsA("BasePart") or d:IsA("Decal")) and d.LocalTransparencyModifier ~= 0 then
+			(d :: any).LocalTransparencyModifier = 0
+		end
+	end
+end
+
+local function fallenView(dt: number, character: Model, camera: Camera)
+	local head = character:FindFirstChild("Head")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not (head and head:IsA("BasePart") and root and root:IsA("BasePart")) then
+		return
+	end
+	if not fallenAt or fallBody ~= character then
+		fallenAt = os.clock()
+		fallBody = character
+		local look = camera.CFrame.LookVector
+		fallYaw = math.atan2(-look.X, -look.Z)
+		fallEyes = camera.CFrame.Position
+		fallK = 0
+		watched, watchFrame = nil, nil
+	end
+
+	local friend = watched
+	local theirs = friend and friend.Character
+	local theirHead = theirs and theirs:FindFirstChild("Head")
+	local theirRoot = theirs and theirs:FindFirstChild("HumanoidRootPart")
+	if theirs and theirHead and theirHead:IsA("BasePart") and theirRoot and theirRoot:IsA("BasePart") then
+		local look = theirRoot.CFrame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		flat = if flat.Magnitude > 0.05 then flat.Unit else Vector3.new(0, 0, -1)
+		local at = theirHead.Position + Vector3.new(0, 0.6, 0)
+		watchParams.FilterDescendantsInstances = { theirs, character }
+		local back = -flat * 7.5 + Vector3.new(0, 1.7, 0) + flat:Cross(Vector3.yAxis) * 1.4
+		local wall = Workspace:Spherecast(at, 0.5, back, watchParams)
+		local eyes = at + back * (if wall then math.clamp(wall.Distance / back.Magnitude, 0.12, 1) else 1)
+		local want = CFrame.lookAt(eyes, at + flat * 6)
+		local was = watchFrame
+		local now = if was and (was.Position - eyes).Magnitude < 40 then was:Lerp(want, 1 - math.exp(-dt * 6)) else want
+		watchFrame = now
+		camera.CFrame = now
+		camera.FieldOfView = 60
+		wholeBody(character)
+		return
+	end
+	watchFrame = nil
+
+	local ground = character:GetAttribute("FallGround")
+	local floor = root.Position.Y - (if typeof(ground) == "number" then ground else 3)
+	local stand = 4.4 * math.clamp(root.Size.Y / 2, 0.5, 1.3)
+	local down = math.clamp((stand - (head.Position.Y - floor)) / (stand - 1), 0, 1)
+	fallK += (down - fallK) * (1 - math.exp(-dt * 13))
+	local which = character:GetAttribute("Fall")
+	local look = FALL_LOOK[if typeof(which) == "number" then which else 3] or FALL_LOOK[3]
+	local want = Vector3.new(head.Position.X, math.max(head.Position.Y + 0.15, floor + 0.75), head.Position.Z)
+	fallEyes += (want - fallEyes) * (1 - math.exp(-dt * 16))
+	local t = os.clock() - (fallenAt :: number)
+	local breath = math.sin(t * 1.5) * math.clamp((t - 1.5) / 2, 0, 1)
+	local k = fallK * fallK
+	-- on the way it nods the way it is going, and comes level as it lands
+	local nod = math.sin(math.pi * math.clamp(fallK, 0, 1)) * (if look.pitch > 20 then 22 else -26)
+	camera.CFrame = CFrame.new(fallEyes + Vector3.new(0, breath * 0.03, 0))
+		* CFrame.Angles(0, fallYaw + math.rad(look.turn * k), 0)
+		* CFrame.Angles(math.rad(look.pitch * k + nod + breath * 0.5), 0, 0)
+		* CFrame.Angles(0, 0, math.rad(look.roll * k + breath * 0.7))
+	camera.FieldOfView = fovChosen() - 6 * k
+	showBody(true, dt)
+end
+
+-- While you lie there: look over this friend's shoulder (nil: back to your own eyes).
+function ViewController.watch(friend: Player?)
+	watched = friend
+end
+
+-- You are on your feet again, facing `look`: the eyes open.
+function ViewController.risen(look: Vector3?)
+	fallenAt, fallBody, watched, watchFrame = nil, nil, nil, nil
+	local camera = Workspace.CurrentCamera
+	if camera and look and cfg.FirstPerson then
+		local flat = Vector3.new(look.X, 0, look.Z)
+		if flat.Magnitude > 0.05 then
+			local at = camera.CFrame.Position
+			joltShown = nil
+			camera.CFrame = CFrame.lookAt(at, at + flat.Unit)
+		end
+	end
+	if not sceneOn then
+		woke = false
+		ViewController.wake(cfg.Wake.RisenSeconds)
+	end
+end
+
 -- before Roblox's camera reads them: where the eyes are, how wide they see
 -- THE MOUSE STAYS HELD (2026-11-14, the developer: "in full screen with the mouse locked, the camera sticks"). After
 -- Roblox's own menu, an alt-tab or a click on the window's edge in full screen, the engine can leave the mouse loose until
@@ -396,10 +558,17 @@ local function stepBefore(dt: number)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local camera = Workspace.CurrentCamera
+	if joltShown and camera and camera.CFrame == joltShown then
+		camera.CFrame = joltClean
+	end
+	joltShown = nil
 	keepHeld()
 	pinBody(humanoid, camera)
 	if not (humanoid and root and root:IsA("BasePart") and camera) then
 		return
+	end
+	if humanoid.Health <= 0 then
+		return -- (fallenView, after Roblox's camera)
 	end
 	if not firstPerson() then
 		if humanoid.CameraOffset ~= Vector3.zero and not cfg.FirstPerson then
@@ -474,11 +643,34 @@ local function stepAfter()
 		return
 	end
 	local camera = Workspace.CurrentCamera
-	if camera and math.abs(leanNow) > 0.01 then
-		camera.CFrame *= CFrame.Angles(0, 0, math.rad(leanNow))
+	local now = os.clock()
+	local dt = math.min(0.1, now - joltAt)
+	joltAt = now
+	local frame = dt
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if character and humanoid and humanoid.Health <= 0 and camera then
+		joltPitch, joltPitchVel, joltRoll, joltRollVel = 0, 0, 0, 0
+		joltShown = nil
+		fallenView(dt, character, camera)
+		return
+	end
+	-- (in small steps, so it is the same spring at 30 pictures a second as at 144)
+	while dt > 0 do
+		local h = math.min(dt, 1 / 120)
+		joltPitchVel += (-330 * joltPitch - 21 * joltPitchVel) * h
+		joltPitch += joltPitchVel * h
+		joltRollVel += (-330 * joltRoll - 21 * joltRollVel) * h
+		joltRoll += joltRollVel * h
+		dt -= h
+	end
+	if camera and (math.abs(leanNow) > 0.01 or math.abs(joltPitch) > 0.01 or math.abs(joltRoll) > 0.01) then
+		joltClean = camera.CFrame
+		camera.CFrame = joltClean * CFrame.Angles(math.rad(joltPitch), 0, math.rad(leanNow + joltRoll))
+		joltShown = camera.CFrame
 	end
 	local a = (os.clock() - dashAt) / dashFor
-	showBody(a >= 0 and a < 1.08)
+	showBody(a >= 0 and a < 1.08, frame)
 end
 
 --[[
@@ -497,6 +689,14 @@ local function onSwing(attack: number, seconds: number)
 	swingAt = os.clock()
 	swingFor = math.clamp(seconds, 0.2, 0.9)
 	swingDir = if attack % 2 == 1 then 1 else -1
+end
+
+-- A blow, given or taken: the picture is thrown `pitch` degrees (up is +) and `roll` degrees and springs back.
+-- With the walking bob switched off in Settings only a third of it is left.
+function ViewController.jolt(pitch: number, roll: number)
+	local share = if bobOn() then 1 else 0.35
+	joltPitchVel += pitch * share * JOLT
+	joltRollVel += roll * share * JOLT
 end
 
 -- A knock to the eyes for a moment (a pick striking stone): `offset` in studs, for `seconds`.
@@ -533,7 +733,7 @@ end
 	The eyes open on the place: black, a slit, shut, half, a last small blink, open; the blur clears and the view settles
 	from narrow to the player's own. Nothing is taken from the player meanwhile: they can already walk.
 ]]
-function ViewController.wake()
+function ViewController.wake(seconds: number?)
 	local wake = cfg.Wake
 	if woke or waking or not wake.Enabled or not cfg.FirstPerson then
 		woke = true
@@ -541,7 +741,8 @@ function ViewController.wake()
 	end
 	woke = true
 	waking = true
-	spawnedAt = os.clock() + wake.Seconds -- the key's hint is shown once the eyes are open
+	local total = seconds or wake.Seconds
+	spawnedAt = os.clock() + total -- the key's hint is shown once the eyes are open
 	task.spawn(function()
 		local gui = Instance.new("ScreenGui")
 		gui.Name = "WakeEyes"
@@ -559,7 +760,6 @@ function ViewController.wake()
 		if camera then
 			camera.FieldOfView = wake.FromFov
 		end
-		local total = wake.Seconds
 		-- how far the lids are apart (0 shut .. 1 open) at each share of the time, and the blur left
 		local beats = {
 			{ 0.00, 0.00, 1.0 },

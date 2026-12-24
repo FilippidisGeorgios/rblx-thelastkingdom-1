@@ -216,6 +216,7 @@ function AreaHud.create(): Handle
 				return
 			end
 			shownIndex = index
+			gui:SetAttribute("Area", label) -- (the death screen says where you fell)
 
 			if firstTime then
 				gui.Enabled = true

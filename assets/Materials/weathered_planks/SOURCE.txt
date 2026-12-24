@@ -1,0 +1,7 @@
+Weathered Planks (weathered_planks)
+Source:   https://polyhaven.com/a/weathered_planks
+Author:   Dario Barresi, Dimitrios Savva
+Licence:  CC0 1.0 (public domain; no credit needed)
+Size:     2.00 m x 2.00 m (one tile)
+Fetched:  2026-12-24 with tools/textures/polyhaven.js, resolution 1k
+Maps:     assets/Materials/weathered_planks/Diffuse_1k.jpg (586 KB); assets/Materials/weathered_planks/nor_gl_1k.jpg (666 KB); assets/Materials/weathered_planks/Rough_1k.jpg (214 KB)

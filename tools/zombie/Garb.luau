@@ -27,9 +27,9 @@ local lab = script.Parent
 
 local M = Enum.Material
 local LOOK = {
-	Coat = { M.Fabric, Color3.fromRGB(96, 60, 36) },
-	Sleeve = { M.Fabric, Color3.fromRGB(96, 60, 36) },
-	Skirt = { M.Fabric, Color3.fromRGB(92, 58, 34) },
+	Coat = { M.Fabric, Color3.fromRGB(94, 62, 44), 0, "TLK_OldWool" },
+	Sleeve = { M.Fabric, Color3.fromRGB(94, 62, 44), 0, "TLK_OldWool" },
+	Skirt = { M.Fabric, Color3.fromRGB(90, 59, 42), 0, "TLK_OldWool" },
 	Braid = { M.Metal, Color3.fromRGB(196, 150, 70), 0.15 },
 	Cuff = { M.Metal, Color3.fromRGB(196, 150, 70), 0.15 },
 	SkirtHem = { M.Metal, Color3.fromRGB(186, 142, 64), 0.1 },
@@ -38,10 +38,10 @@ local LOOK = {
 	CuffFur = { M.Fabric, Color3.fromRGB(236, 232, 222) },
 	ErmineSpots = { M.Fabric, Color3.fromRGB(16, 14, 14) },
 	Belt = { M.Leather, Color3.fromRGB(52, 34, 24) },
-	Cape = { M.Fabric, Color3.fromRGB(86, 14, 26) },
+	Cape = { M.Fabric, Color3.fromRGB(92, 24, 34), 0, "TLK_OldWool" }, -- tools/ApplyMaterials makes the variant
 	VisorDark = { M.SmoothPlastic, Color3.fromRGB(10, 10, 12) },
 	VisorGlow = { M.Neon, Color3.fromRGB(150, 196, 255) },
-	Aventail = { M.DiamondPlate, Color3.fromRGB(58, 58, 62) },
+	Aventail = { M.Metal, Color3.fromRGB(150, 150, 156), 0, "TLK_Mail" }, -- tools/ApplyMaterials makes the variant
 }
 local PLATE = { M.Metal, Color3.fromRGB(44, 46, 50), 0.08 } -- blackened steel
 
@@ -80,6 +80,7 @@ local function look(p: BasePart, piece: string)
 	p.Material = l[1]
 	p.Color = l[2]
 	p.Reflectance = l[3] or 0
+	p.MaterialVariant = l[4] or ""
 	p.Anchored = false
 	p.CanCollide = false
 	p.CanQuery = false

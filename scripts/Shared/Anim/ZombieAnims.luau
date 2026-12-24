@@ -31,22 +31,27 @@
 	--------------------------------------------------------------------------
 	THE SET
 
-	  Idle        breathing, a twitch every few seconds
-	  Walk x3     lurch (a dragged foot, the head late), stiff march, shuffle: SAMPLED strides (heel strike,
-	              loading, push-off, swing), a jolt and a late head at every footfall, arms that trail
-	  Stumble     an overlay now and then on a walk: a knee gives, it catches itself
-	  Run         the couriers
+	  Standing, walking, running, a blow taken and where it looks are NOT here any more (2026-12-24): they are worked out
+	  live, with feet that stay where they are put (Shared/Anim/ZombieMotion). These are laid over that:
+
 	  Crawl       a body with no legs, hand over hand along the floor (and its own death, where it lies)
-	  Aggro       the first sight of you: the head snaps up, the chest arches, a cry
-	  Flinch      an overlay, played on every hit
-	  Death x3    falls forward, falls back, kneels and slumps
-	  Attacks     shove, lunge, overhead, thrust, draw, bash: each built from the
+	  Aggro x3    the first sight of you: a cry with the chest arched; low, the head cracking from side to side; a shudder
+	  Death x7    on its face, on its back, to its knees and over, spun round (left, right), folded up where it stood,
+	              headlong in the middle of a run. ZombieMotion.lie keeps every one of them on the ground
+	  Attacks     shove, two swipes, maul, lunge, rake, overhead, thrust, draw, bash...: each built from the
 	              unit's own Windup / Strike / Recover (configs/Enemies), so the
 	              clip and the server agree on when the blow lands
 
+	ONE JOINT AFTER ANOTHER (2026-12-24). A clip is written as whole poses, and played like that every joint arrives at
+	once, like a machine. `overlap` samples it again with each joint a little later than the one that carries it: the hips
+	lead, the chest follows, then the shoulder, the elbow, the hand, and the head last.
+
 	Every attack follows the rules of Animation.md: it loads the other way first
 	(anticipation), arrives at the top and HOLDS (the last quarter of the windup:
-	that is the telegraph), accelerates into the strike, rebounds and settles.
+	that is the telegraph; the hold still creeps, a body is never frozen), accelerates
+	into the strike, goes a little past it, rebounds, settles, and settles again.
+	A blow also has a STEP (`Attack.step`): the feet are ZombieMotion's, and the front one
+	goes out with the strike and comes back after it.
 
 	Location: ReplicatedStorage.Shared.Anim.ZombieAnims — pure construction, safe to require from either side.
 ]]
@@ -101,155 +106,10 @@ local function rest(p: Pose): Pose
 	return out
 end
 
---==========================================================================
--- IDLE
---==========================================================================
-local function idleFrames(): { Frame } -- (an armed body's idle is this with the arms taken out: ZombieAnims.build)
-	local function breathe(t: number, chest: number, head: number, twitch: number?): Frame
-		return {
-			time = t,
-			ease = "smooth",
-			pose = {
-				UpperTorso = deg(chest, 0, chest * 0.4),
-				Head = deg(head, twitch or head * 1.5, head * 0.8),
-				RightUpperArm = deg(chest * 0.8, 0, 1.5),
-				LeftUpperArm = deg(-chest * 0.8, 0, -1.5),
-				LowerTorso = move(0, -chest * 0.012, 0),
-			},
-		}
-	end
-	return {
-		breathe(0, 0, 0),
-		breathe(1.3, 2.2, 2.5),
-		breathe(2.6, -0.6, -1.5),
-		-- the twitch: quick out, quick back
-		{ time = 2.72, ease = "out", pose = { UpperTorso = deg(-1, 0, 0), Head = deg(-3, -12, 5), RightUpperArm = deg(5, 0, 2), LeftUpperArm = deg(-2, 0, -3), LowerTorso = move(0, 0, 0) } },
-		{ time = 2.9, ease = "smooth", pose = { UpperTorso = deg(-0.6, 0, 0), Head = deg(-2, -10, 4), RightUpperArm = deg(3, 0, 1), LeftUpperArm = deg(-1, 0, -2), LowerTorso = move(0, 0, 0) } },
-		breathe(3.7, 1.6, 1.8),
-		breathe(4.2, 0, 0),
-	}
-end
-
---==========================================================================
--- GAITS
---==========================================================================
-type Gait = {
-	D: number, -- seconds for one full stride (two steps)
-	S: number, -- thigh swing, degrees
-	K: number, -- knee flex at the passing, degrees
-	arms: number, -- arm swing
-	yaw: number, -- torso twist
-	roll: number, -- hips rolling side to side
-	bob: number, -- how far the pelvis drops at each contact
-	head: number, -- how late the head is, as a multiple of the twist
-	nod: number?, -- how far the head drops at each footfall
-	drag: number?, -- the left leg does this fraction of the swing (a dragged foot)
-	pitch: number?, -- extra lean forward (running)
-	stance: number?, -- the share of a stride a foot is on the ground (0.6 walking, 0.4 running)
-	impact: number?, -- how far the chest jolts forward at each footfall, degrees
-}
-
---[[
-	A stride is SAMPLED, not four poses eased into each other (2026-11-03: the four-key walk moved like a toy, every joint
-	stopping at every key). Each leg runs the real cycle: the heel lands with the leg forward, the body passes over it while
-	it is planted (the thigh sweeps back at an even rate), the knee gives a little as the weight lands and bends hard as the
-	foot leaves; then the swing, quick and eased. The other leg is half a stride behind. On every footfall the pelvis drops
-	and the chest and head jolt forward and come up late; the arms hang and follow the twist a beat behind, the forearms later
-	still. Twelve samples a stride, joined by straight lines, so nothing stops between them.
-]]
 local SAMPLES = 12
 
 local function wrap(x: number): number
 	return x - math.floor(x)
-end
-
--- a soft bump at phase 0, `width` wide, for a phase that wraps
-local function bump(p: number, width: number): number
-	local d = math.min(wrap(p), 1 - wrap(p))
-	return math.exp(-(d / width) ^ 2)
-end
-
--- one leg at phase p (0 = the heel lands): the thigh's swing and the knee's bend
-local function leg(p: number, g: Gait, scale: number): (number, number)
-	local st = g.stance or 0.6
-	local S, K = g.S * scale, g.K * scale
-	p = wrap(p)
-	if p < st then
-		local q = p / st
-		local thigh = S - S * 1.85 * q
-		local knee = -3 - 9 * math.exp(-((q - 0.12) / 0.1) ^ 2) - 16 * math.clamp((q - 0.65) / 0.35, 0, 1) ^ 2
-		return thigh, knee
-	end
-	local q = (p - st) / (1 - st)
-	local thigh = -0.85 * S + 1.85 * S * (0.5 - 0.5 * math.cos(math.pi * q))
-	local knee = -19 * (1 - q) - K * 1.3 * math.sin(math.pi * q) - 3 * q
-	return thigh, knee
-end
-
-local function gaitFrames(g: Gait, armless: boolean?): { Frame }
-	local frames: { Frame } = {}
-	local drag = g.drag or 1
-	local pitch = g.pitch or 0
-	local nod = g.nod or 4
-	local impact = g.impact or 3
-	local tau = 2 * math.pi
-	for i = 0, SAMPLES do
-		local t = i / SAMPLES
-		local rThigh, rKnee = leg(t, g, 1)
-		local lThigh, lKnee = leg(t + 0.5, g, drag)
-		local c = math.cos(tau * t)
-		-- the footfalls: just after each heel lands
-		local fall = math.max(bump(t - 0.06, 0.07), bump(t - 0.56, 0.07))
-		local late = math.max(bump(t - 0.13, 0.08), bump(t - 0.63, 0.08))
-		local drop = -g.bob * (0.5 + 0.5 * math.cos(2 * tau * (t - 0.08)))
-		frames[i + 1] = {
-			time = t * g.D,
-			ease = "flat",
-			pose = {
-				LowerTorso = move(0, drop, 0, 0, -g.yaw * 0.5 * c, g.roll * c),
-				UpperTorso = deg(-pitch - impact * fall, g.yaw * c, -g.roll * 0.4 * c),
-				Head = deg(pitch * 0.8 - nod * late, g.yaw * g.head * math.cos(tau * (t - 0.25)), g.roll * 0.3 * c),
-				-- the arms hang and are carried, a beat behind the twist; the forearms swing later still
-				RightUpperArm = deg(-g.arms * math.cos(tau * (t - 0.1)), 0, 0),
-				LeftUpperArm = deg(g.arms * math.cos(tau * (t - 0.1)), 0, 0),
-				RightLowerArm = deg(g.arms * 0.35 * (1 - math.cos(tau * (t - 0.22))), 0, 0),
-				LeftLowerArm = deg(g.arms * 0.35 * (1 + math.cos(tau * (t - 0.22))), 0, 0),
-				RightUpperLeg = deg(rThigh, 0, 0),
-				LeftUpperLeg = deg(lThigh, 0, 0),
-				RightLowerLeg = deg(rKnee, 0, 0),
-				LeftLowerLeg = deg(lKnee, 0, 0),
-			},
-		}
-		if armless then
-			-- a body that holds a weapon: the arms belong to its hold (ZombieAnims.HOLD), not to the walk
-			local pose = frames[i + 1].pose
-			pose.RightUpperArm, pose.LeftUpperArm, pose.RightLowerArm, pose.LeftLowerArm = nil, nil, nil, nil
-		end
-	end
-	return frames
-end
-
-local WALKS: { Gait } = {
-	-- 1. the lurch: weight thrown from hip to hip, the left foot dragged, the head late and falling at each step
-	{ D = 1.4, S = 20, K = 26, arms = 8, yaw = 9, roll = 6, bob = 0.16, head = 1.4, drag = 0.45, nod = 7, impact = 5 },
-	-- 2. the stiff march: upright, hardly bending, stepping in time with nobody
-	{ D = 1.05, S = 23, K = 12, arms = 4, yaw = 3, roll = 2, bob = 0.09, head = 0.3, nod = 3, impact = 2 },
-	-- 3. the shuffle: short steps, the hips rolling, the head nodding
-	{ D = 1.55, S = 13, K = 16, arms = 11, yaw = 5, roll = 9, bob = 0.11, head = 0.8, nod = 6, impact = 3, stance = 0.66 },
-}
-local RUN: Gait = { D = 0.66, S = 46, K = 72, arms = 32, yaw = 12, roll = 4, bob = 0.26, head = 0.5, pitch = 9, stance = 0.42, nod = 5, impact = 6 }
-
---[[
-	A STUMBLE, laid over a walk now and then (ZombieAnimController): a knee gives, the chest and head pitch forward, it
-	catches itself. Only the bones it keys; the legs go on walking under it.
-]]
-local function stumbleFrames(): { Frame }
-	return {
-		{ time = 0, ease = "out", pose = { UpperTorso = deg(0, 0, 0), Head = deg(0, 0, 0), RightLowerLeg = deg(0, 0, 0), RightUpperArm = deg(0, 0, 0), LeftUpperArm = deg(0, 0, 0) } },
-		{ time = 0.14, ease = "smooth", pose = { UpperTorso = deg(-13, 6, 4), Head = deg(-16, 10, 6), RightLowerLeg = deg(-22, 0, 0), RightUpperArm = deg(16, 0, 8), LeftUpperArm = deg(10, 0, -6) } },
-		{ time = 0.34, ease = "smooth", pose = { UpperTorso = deg(-6, 3, 2), Head = deg(5, -4, 2), RightLowerLeg = deg(-8, 0, 0), RightUpperArm = deg(6, 0, 3), LeftUpperArm = deg(4, 0, -2) } },
-		{ time = 0.62, ease = "smooth", pose = { UpperTorso = deg(0, 0, 0), Head = deg(0, 0, 0), RightLowerLeg = deg(0, 0, 0), RightUpperArm = deg(0, 0, 0), LeftUpperArm = deg(0, 0, 0) } },
-	}
 end
 
 --[[
@@ -406,96 +266,230 @@ local function crawlDeath2Frames(): { Frame }
 end
 
 --==========================================================================
--- AGGRO and FLINCH
+-- AGGRO: the first sight of you
 --==========================================================================
-local function aggroFrames(): { Frame }
+local function aggroClips(): { { Frame } }
+	-- 1. the cry: the chin drops, then the chest arches, the arms go back and the head shakes with it
 	local cry: Pose = {
 		Head = deg(38, 0, 0),
 		UpperTorso = deg(15, 0, 0),
-		RightUpperArm = deg(-14, 0, -20),
-		LeftUpperArm = deg(-14, 0, 20),
-		RightLowerArm = deg(10, 0, 0),
-		LeftLowerArm = deg(10, 0, 0),
-		LowerTorso = move(0, 0, 0.12),
+		RightUpperArm = deg(-18, 0, 22),
+		LeftUpperArm = deg(-18, 0, -22),
+		RightLowerArm = deg(24, 0, 0),
+		LeftLowerArm = deg(24, 0, 0),
+		LowerTorso = move(0, -0.1, 0.14, 4),
 	}
 	local function shake(t: number, y: number): Frame
-		return {
+		local p = table.clone(cry)
+		p.Head = deg(38, y, y * 0.8)
+		p.UpperTorso = deg(15, -y * 0.5, 0)
+		return { time = t, ease = "flat", pose = p }
+	end
+	local one: { Frame } = {
+		{ time = 0, ease = "smooth", pose = rest(cry) },
+		{ time = 0.14, ease = "out", pose = { Head = deg(-14, 0, 0), UpperTorso = deg(-11, 0, 0), RightUpperArm = deg(10, 0, 0), LeftUpperArm = deg(10, 0, 0), RightLowerArm = deg(12, 0, 0), LeftLowerArm = deg(12, 0, 0), LowerTorso = move(0, -0.16, 0, -3) } },
+		{ time = 0.34, ease = "in", pose = cry },
+		shake(0.46, 7),
+		shake(0.54, -8),
+		shake(0.62, 6),
+		shake(0.7, -4),
+		{ time = 0.92, ease = "smooth", pose = rest(cry) },
+	}
+	-- 2. low, the head cracking over to one side, then to the other, and out it comes with the arms wide
+	local low: Pose = { Head = deg(-6, -14, -34), UpperTorso = deg(-14, 0, -6), RightUpperArm = deg(12, 0, 6), LeftUpperArm = deg(12, 0, -6), RightLowerArm = deg(30, 0, 0), LeftLowerArm = deg(30, 0, 0), LowerTorso = move(0, -0.34, 0.05, -4) }
+	local other = table.clone(low)
+	other.Head = deg(2, 18, 30)
+	other.UpperTorso = deg(-15, 6, 6)
+	local out: Pose = { Head = deg(26, 0, 6), UpperTorso = deg(-18, 0, 0), RightUpperArm = deg(24, 0, 44), LeftUpperArm = deg(24, 0, -44), RightLowerArm = deg(46, 0, 0), LeftLowerArm = deg(46, 0, 0), LowerTorso = move(0, -0.26, -0.4, -8) }
+	local two: { Frame } = {
+		{ time = 0, ease = "smooth", pose = rest(low) },
+		{ time = 0.12, ease = "out", pose = low },
+		{ time = 0.3, ease = "smooth", pose = part(low, 1.05) },
+		{ time = 0.36, ease = "in", pose = other },
+		{ time = 0.5, ease = "smooth", pose = part(other, 1.05) },
+		{ time = 0.62, ease = "in", pose = out },
+		{ time = 0.72, ease = "out", pose = part(out, 0.86) },
+		{ time = 0.94, ease = "smooth", pose = rest(low) },
+	}
+	-- 3. the shudder: it starts at the hips and runs up through it, then the face comes up
+	local three: { Frame } = {}
+	for i = 0, 18 do
+		local t = i / 18 * 0.9
+		local up = math.sin(math.pi * math.clamp(t / 0.62, 0, 1))
+		local k = math.sin(t * 46) * up
+		local rise = math.exp(-((t - 0.62) / 0.16) ^ 2)
+		three[i + 1] = {
 			time = t,
 			ease = "flat",
 			pose = {
-				Head = deg(38, y, 0),
-				UpperTorso = deg(15, -y * 0.5, 0),
-				RightUpperArm = cry.RightUpperArm,
-				LeftUpperArm = cry.LeftUpperArm,
-				RightLowerArm = cry.RightLowerArm,
-				LeftLowerArm = cry.LeftLowerArm,
-				LowerTorso = cry.LowerTorso,
+				LowerTorso = move(0.05 * k, -0.18 * up, 0, 0, 5 * k, 0),
+				UpperTorso = deg(-10 * up + 20 * rise, -8 * k, 5 * k),
+				Head = deg(-18 * up + 40 * rise, 12 * k, 14 * k),
+				RightUpperArm = deg(10 * up - 14 * rise, 0, 12 * up + 7 * k),
+				LeftUpperArm = deg(10 * up - 14 * rise, 0, -12 * up + 7 * k),
+				RightLowerArm = deg(34 * up, 0, 0),
+				LeftLowerArm = deg(34 * up, 0, 0),
 			},
 		}
 	end
-	return {
-		{ time = 0, ease = "smooth", pose = rest(cry) },
-		-- it loads: the chin drops first
-		{ time = 0.14, ease = "out", pose = { Head = deg(-10, 0, 0), UpperTorso = deg(-7, 0, 0), RightUpperArm = deg(6, 0, 0), LeftUpperArm = deg(6, 0, 0), RightLowerArm = deg(0, 0, 0), LeftLowerArm = deg(0, 0, 0), LowerTorso = move(0, 0, 0) } },
-		{ time = 0.34, ease = "in", pose = cry },
-		shake(0.48, 4),
-		shake(0.56, -4),
-		shake(0.64, 3),
-		shake(0.72, -3),
-		{ time = 0.9, ease = "smooth", pose = rest(cry) },
-	}
-end
-
-local function flinchFrames(): { Frame }
-	local hit: Pose = {
-		UpperTorso = deg(9, 3, 0),
-		Head = deg(16, -6, 0),
-		RightUpperArm = deg(-12, 0, -6),
-		LeftUpperArm = deg(-10, 0, 6),
-	}
-	return {
-		{ time = 0, ease = "smooth", pose = rest(hit) },
-		{ time = 0.07, ease = "in", pose = hit },
-		{ time = 0.14, ease = "out", pose = part(hit, 0.7) },
-		{ time = 0.34, ease = "smooth", pose = rest(hit) },
-	}
+	return { one, two, three }
 end
 
 --==========================================================================
--- DEATHS: the whole body goes down; the joint at the hip carries it
+-- DEATHS: how a body turns and folds as it goes down. How HIGH it is at each moment is not said here:
+-- ZombieMotion.lie sets its lowest point on the ground.
 --==========================================================================
-local function deathForward(): { Frame }
-	return {
-		{ time = 0, ease = "smooth", pose = { LowerTorso = move(0, 0, 0), UpperTorso = deg(0, 0, 0), Head = deg(0, 0, 0), RightUpperLeg = deg(0, 0, 0), LeftUpperLeg = deg(0, 0, 0), RightLowerLeg = deg(0, 0, 0), LeftLowerLeg = deg(0, 0, 0), RightUpperArm = deg(0, 0, 0), LeftUpperArm = deg(0, 0, 0) } },
-		-- the knees go first
-		{ time = 0.2, ease = "out", pose = { LowerTorso = move(0, -0.55, 0), UpperTorso = deg(-14, 0, 0), Head = deg(-16, 0, 0), RightUpperLeg = deg(30, 0, 0), LeftUpperLeg = deg(24, 0, 0), RightLowerLeg = deg(-44, 0, 0), LeftLowerLeg = deg(-36, 0, 0), RightUpperArm = deg(20, 0, 0), LeftUpperArm = deg(16, 0, 0) } },
-		{ time = 0.58, ease = "in", pose = { LowerTorso = move(0, -1.5, -0.9, -52, 0, 0), UpperTorso = deg(-12, 0, 0), Head = deg(-10, 0, 0), RightUpperLeg = deg(10, 0, 0), LeftUpperLeg = deg(8, 0, 0), RightLowerLeg = deg(-20, 0, 0), LeftLowerLeg = deg(-16, 0, 0), RightUpperArm = deg(62, 0, -6), LeftUpperArm = deg(54, 0, 6) } },
-		-- and the ground
-		{ time = 0.86, ease = "out", pose = { LowerTorso = move(0, -2.0, -1.45, -84, 0, 3), UpperTorso = deg(-2, 0, 0), Head = deg(-6, 12, 0), RightUpperLeg = deg(-8, 0, 0), LeftUpperLeg = deg(-6, 0, 0), RightLowerLeg = deg(-4, 0, 0), LeftLowerLeg = deg(-2, 0, 0), RightUpperArm = deg(66, 0, -18), LeftUpperArm = deg(40, 0, 22) } },
-		{ time = 1.05, ease = "smooth", pose = { LowerTorso = move(0, -2.04, -1.5, -86, 0, 3), UpperTorso = deg(0, 0, 0), Head = deg(-4, 14, 0), RightUpperLeg = deg(-8, 0, 0), LeftUpperLeg = deg(-6, 0, 0), RightLowerLeg = deg(-3, 0, 0), LeftLowerLeg = deg(-1, 0, 0), RightUpperArm = deg(70, 0, -22), LeftUpperArm = deg(42, 0, 24) } },
-	}
+type Fall = {
+	t: number,
+	e: Ease,
+	h: { number }, -- the hips: x, z (studs), pitch, yaw, roll
+	c: { number }, -- the chest: pitch, yaw, roll
+	n: { number }, -- the head: pitch, yaw, roll
+	ra: { number }, -- each arm: forward, out, elbow
+	la: { number },
+	rl: { number }, -- each leg: forward, out, knee
+	ll: { number },
+}
+
+local function fall(keys: { Fall }): { Frame }
+	local frames: { Frame } = {}
+	for i, k in keys do
+		frames[i] = {
+			time = k.t,
+			ease = k.e,
+			pose = {
+				LowerTorso = move(k.h[1], 0, k.h[2], k.h[3], k.h[4], k.h[5]),
+				UpperTorso = deg(k.c[1], k.c[2], k.c[3]),
+				Head = deg(k.n[1], k.n[2], k.n[3]),
+				RightUpperArm = deg(k.ra[1], 0, k.ra[2]),
+				RightLowerArm = deg(k.ra[3], 0, 0),
+				LeftUpperArm = deg(k.la[1], 0, -k.la[2]),
+				LeftLowerArm = deg(k.la[3], 0, 0),
+				RightHand = deg(k.ra[3] * 0.3, 0, 0),
+				LeftHand = deg(k.la[3] * 0.3, 0, 0),
+				RightUpperLeg = deg(k.rl[1], 0, k.rl[2]),
+				RightLowerLeg = deg(-k.rl[3], 0, 0),
+				LeftUpperLeg = deg(k.ll[1], 0, -k.ll[2]),
+				LeftLowerLeg = deg(-k.ll[3], 0, 0),
+			},
+		}
+	end
+	return frames
 end
 
-local function deathBackward(): { Frame }
-	return {
-		{ time = 0, ease = "smooth", pose = { LowerTorso = move(0, 0, 0), UpperTorso = deg(0, 0, 0), Head = deg(0, 0, 0), RightUpperLeg = deg(0, 0, 0), LeftUpperLeg = deg(0, 0, 0), RightLowerLeg = deg(0, 0, 0), LeftLowerLeg = deg(0, 0, 0), RightUpperArm = deg(0, 0, 0), LeftUpperArm = deg(0, 0, 0) } },
-		-- struck back: the chest arches, the arms fly
-		{ time = 0.16, ease = "out", pose = { LowerTorso = move(0, -0.2, 0.25, 8, 0, 0), UpperTorso = deg(16, 0, 0), Head = deg(26, 0, 0), RightUpperLeg = deg(-12, 0, 0), LeftUpperLeg = deg(-8, 0, 0), RightLowerLeg = deg(-14, 0, 0), LeftLowerLeg = deg(-10, 0, 0), RightUpperArm = deg(-30, 0, -52), LeftUpperArm = deg(-34, 0, 48) } },
-		{ time = 0.55, ease = "in", pose = { LowerTorso = move(0, -1.5, 1.0, 54, 0, -2), UpperTorso = deg(8, 0, 0), Head = deg(18, 0, 0), RightUpperLeg = deg(34, 0, 0), LeftUpperLeg = deg(20, 0, 0), RightLowerLeg = deg(-38, 0, 0), LeftLowerLeg = deg(-26, 0, 0), RightUpperArm = deg(-60, 0, -66), LeftUpperArm = deg(-56, 0, 60) } },
-		{ time = 0.84, ease = "out", pose = { LowerTorso = move(0, -2.0, 1.45, 83, 0, -3), UpperTorso = deg(2, 0, 0), Head = deg(8, -16, 0), RightUpperLeg = deg(48, 0, 4), LeftUpperLeg = deg(18, 0, -6), RightLowerLeg = deg(-30, 0, 0), LeftLowerLeg = deg(-12, 0, 0), RightUpperArm = deg(-80, 0, -70), LeftUpperArm = deg(-70, 0, 64) } },
-		{ time = 1.05, ease = "smooth", pose = { LowerTorso = move(0, -2.04, 1.5, 85, 0, -3), UpperTorso = deg(0, 0, 0), Head = deg(6, -18, 0), RightUpperLeg = deg(50, 0, 4), LeftUpperLeg = deg(20, 0, -6), RightLowerLeg = deg(-30, 0, 0), LeftLowerLeg = deg(-10, 0, 0), RightUpperArm = deg(-84, 0, -72), LeftUpperArm = deg(-74, 0, 66) } },
-	}
-end
+local Z5, Z3 = { 0, 0, 0, 0, 0 }, { 0, 0, 0 }
 
-local function deathKneel(): { Frame }
+-- the King on both knees, the head down (8 ends here and 9 begins here)
+local KNELT = { h = { 0, -0.75, -4, 0, 0 }, c = { -12, 0, 0 }, n = { -20, 0, 0 }, ra = { 2, 10, 8 }, la = { 2, 10, 8 }, rl = { 8, 4, 98 }, ll = { 8, 4, 98 } }
+
+-- the falls after which a body is still alive: it goes on breathing where it is
+ZombieAnims.ALIVE_AFTER = { [8] = true }
+
+local function deathClips(): { { Frame } }
 	return {
-		{ time = 0, ease = "smooth", pose = { LowerTorso = move(0, 0, 0), UpperTorso = deg(0, 0, 0), Head = deg(0, 0, 0), RightUpperLeg = deg(0, 0, 0), LeftUpperLeg = deg(0, 0, 0), RightLowerLeg = deg(0, 0, 0), LeftLowerLeg = deg(0, 0, 0), RightUpperArm = deg(0, 0, 0), LeftUpperArm = deg(0, 0, 0) } },
-		-- down on both knees
-		{ time = 0.42, ease = "out", pose = { LowerTorso = move(0, -1.4, 0.1, -4, 0, 0), UpperTorso = deg(-6, 0, 0), Head = deg(-8, 0, 0), RightUpperLeg = deg(82, 0, 4), LeftUpperLeg = deg(80, 0, -4), RightLowerLeg = deg(-104, 0, 0), LeftLowerLeg = deg(-102, 0, 0), RightUpperArm = deg(18, 0, 0), LeftUpperArm = deg(14, 0, 0) } },
-		-- the head falls, and then the chest
-		{ time = 0.82, ease = "in", pose = { LowerTorso = move(0, -1.45, 0.1, -4, 0, 0), UpperTorso = deg(-42, 0, 3), Head = deg(-30, 6, 0), RightUpperLeg = deg(82, 0, 4), LeftUpperLeg = deg(80, 0, -4), RightLowerLeg = deg(-104, 0, 0), LeftLowerLeg = deg(-102, 0, 0), RightUpperArm = deg(40, 0, -6), LeftUpperArm = deg(34, 0, 6) } },
-		{ time = 1.12, ease = "out", pose = { LowerTorso = move(0, -1.5, -0.1, -30, 0, 2), UpperTorso = deg(-60, 0, 4), Head = deg(-40, 8, 0), RightUpperLeg = deg(84, 0, 4), LeftUpperLeg = deg(82, 0, -4), RightLowerLeg = deg(-106, 0, 0), LeftLowerLeg = deg(-104, 0, 0), RightUpperArm = deg(66, 0, -10), LeftUpperArm = deg(60, 0, 10) } },
-		{ time = 1.3, ease = "smooth", pose = { LowerTorso = move(0, -1.52, -0.14, -34, 0, 2), UpperTorso = deg(-62, 0, 4), Head = deg(-42, 8, 0), RightUpperLeg = deg(84, 0, 4), LeftUpperLeg = deg(82, 0, -4), RightLowerLeg = deg(-106, 0, 0), LeftLowerLeg = deg(-104, 0, 0), RightUpperArm = deg(70, 0, -10), LeftUpperArm = deg(64, 0, 10) } },
+		-- 1. ON ITS FACE (struck from behind, or simply done): the jolt, both knees, a moment there with the head coming
+		--    up as if to look, then the whole front of it goes down, the hands too late; it bounces once
+		fall({
+			{ t = 0, e = "smooth", h = Z5, c = Z3, n = Z3, ra = Z3, la = Z3, rl = Z3, ll = Z3 },
+			{ t = 0.12, e = "out", h = { 0, -0.1, -4, 0, 0 }, c = { 10, 5, 3 }, n = { 16, 0, 4 }, ra = { -22, 12, 10 }, la = { -14, 10, 14 }, rl = { 14, 0, 22 }, ll = { 6, 0, 14 } },
+			{ t = 0.36, e = "in", h = { 0.05, -0.75, -8, 6, 3 }, c = { -16, 7, 2 }, n = { -18, 8, 6 }, ra = { 8, 10, 24 }, la = { 14, 8, 30 }, rl = { 22, 3, 86 }, ll = { 12, 3, 66 } },
+			{ t = 0.46, e = "out", h = { 0.05, -0.95, -8, 8, 4 }, c = { -24, 8, 3 }, n = { -26, 10, 8 }, ra = { 20, 8, 20 }, la = { 24, 6, 26 }, rl = { 16, 4, 100 }, ll = { 12, 4, 98 } },
+			{ t = 0.66, e = "smooth", h = { 0.05, -1.05, -12, 9, 5 }, c = { -12, 8, 3 }, n = { 12, 10, 8 }, ra = { 10, 6, 12 }, la = { 12, 6, 16 }, rl = { 12, 4, 98 }, ll = { 8, 4, 96 } },
+			{ t = 0.96, e = "in", h = { 0.1, -2.1, -84, 12, 5 }, c = { -6, 6, 2 }, n = { 10, 12, 6 }, ra = { 104, 14, 26 }, la = { 62, 22, 34 }, rl = { 4, 5, 34 }, ll = { 0, 6, 26 } },
+			{ t = 1.05, e = "out", h = { 0.1, -2.25, -92, 12, 4 }, c = { 5, 6, 2 }, n = { -14, 26, 4 }, ra = { 122, 22, 30 }, la = { 50, 32, 40 }, rl = { -4, 7, 40 }, ll = { -4, 8, 22 } },
+			{ t = 1.18, e = "out", h = { 0.1, -2.3, -87, 12, 4 }, c = { 2, 6, 2 }, n = { 4, 30, 4 }, ra = { 116, 24, 26 }, la = { 44, 34, 36 }, rl = { -2, 8, 24 }, ll = { -3, 9, 8 } },
+			{ t = 1.42, e = "in", h = { 0.1, -2.32, -90, 12, 4 }, c = { 0, 6, 2 }, n = { -6, 34, 4 }, ra = { 120, 26, 24 }, la = { 42, 36, 32 }, rl = { -2, 9, 2 }, ll = { -3, 10, 2 } },
+		}),
+		-- 2. ON ITS BACK (struck in front): thrown, a step it cannot make, the seat hits first, then the shoulders, then
+		--    the head; a knee stays up for a moment and falls out to the side
+		fall({
+			{ t = 0, e = "smooth", h = Z5, c = Z3, n = Z3, ra = Z3, la = Z3, rl = Z3, ll = Z3 },
+			{ t = 0.14, e = "out", h = { 0, 0.4, 10, -6, 0 }, c = { 20, -8, 0 }, n = { -14, 0, 0 }, ra = { 40, 30, 20 }, la = { 34, 34, 24 }, rl = { -14, 3, 16 }, ll = { 22, 3, 34 } },
+			{ t = 0.42, e = "in", h = { 0, 1.1, 34, -8, -3 }, c = { -14, -6, 0 }, n = { -30, 0, 4 }, ra = { 66, 46, 30 }, la = { 60, 52, 34 }, rl = { 62, 5, 64 }, ll = { 46, 6, 40 } },
+			{ t = 0.54, e = "out", h = { 0, 1.35, 46, -8, -4 }, c = { -26, -5, 0 }, n = { -26, 0, 6 }, ra = { 40, 56, 34 }, la = { 36, 62, 36 }, rl = { 74, 6, 60 }, ll = { 58, 8, 36 } },
+			{ t = 0.76, e = "in", h = { 0, 1.6, 86, -8, -4 }, c = { 6, -4, 0 }, n = { -22, 0, 8 }, ra = { 34, 74, 30 }, la = { 40, 80, 28 }, rl = { 66, 8, 58 }, ll = { 34, 10, 18 } },
+			{ t = 0.84, e = "out", h = { 0, 1.62, 90, -8, -4 }, c = { 2, -4, 0 }, n = { 14, -14, 8 }, ra = { 10, 82, 24 }, la = { 14, 86, 22 }, rl = { 60, 10, 66 }, ll = { 20, 12, 10 } },
+			{ t = 0.98, e = "out", h = { 0, 1.64, 86, -8, -4 }, c = { -5, -4, 0 }, n = { 2, -20, 8 }, ra = { 16, 80, 20 }, la = { 18, 84, 18 }, rl = { 54, 14, 74 }, ll = { 14, 14, 6 } },
+			{ t = 1.5, e = "smooth", h = { 0, 1.66, 89, -8, -4 }, c = { 0, -4, 0 }, n = { 6, -30, 8 }, ra = { 8, 84, 16 }, la = { 8, 88, 14 }, rl = { 30, 40, 62 }, ll = { 6, 16, 4 } },
+		}),
+		-- 3. TO ITS KNEES AND OVER: down on both knees, the arms hang, the head falls, and slowly it tips onto its side
+		fall({
+			{ t = 0, e = "smooth", h = Z5, c = Z3, n = Z3, ra = Z3, la = Z3, rl = Z3, ll = Z3 },
+			{ t = 0.12, e = "out", h = { 0, 0.1, 3, 0, 0 }, c = { 6, 0, -3 }, n = { 10, 0, -4 }, ra = { -10, 8, 8 }, la = { -8, 8, 8 }, rl = { 12, 0, 22 }, ll = { 16, 0, 28 } },
+			{ t = 0.42, e = "in", h = { 0, -0.75, -2, 0, 0 }, c = { -4, 0, 0 }, n = { 4, 0, 0 }, ra = { 16, 6, 12 }, la = { 14, 6, 12 }, rl = { 16, 4, 88 }, ll = { 14, 4, 86 } },
+			{ t = 0.52, e = "out", h = { 0, -0.9, -4, 0, 0 }, c = { -14, 0, 0 }, n = { -12, 0, 0 }, ra = { -4, 5, 8 }, la = { -4, 5, 8 }, rl = { 14, 6, 100 }, ll = { 12, 6, 98 } },
+			{ t = 0.8, e = "smooth", h = { 0, -0.3, 2, 0, 0 }, c = { -6, 0, 2 }, n = { -34, 4, 6 }, ra = { 4, 4, 4 }, la = { 4, 4, 4 }, rl = { 56, 8, 142 }, ll = { 54, 8, 140 } },
+			{ t = 1.12, e = "smooth", h = { 0.1, -0.3, 0, 4, -14 }, c = { -26, 4, -10 }, n = { -38, 8, -10 }, ra = { 26, 6, 10 }, la = { 20, 6, 10 }, rl = { 58, 8, 142 }, ll = { 56, 8, 140 } },
+			{ t = 1.44, e = "in", h = { 1.1, -0.35, 0, 10, -84 }, c = { -34, 6, -6 }, n = { -22, 8, 14 }, ra = { 62, 8, 20 }, la = { 30, -10, 26 }, rl = { 70, 4, 104 }, ll = { 58, 4, 92 } },
+			{ t = 1.54, e = "out", h = { 1.15, -0.35, 0, 10, -90 }, c = { -30, 6, 4 }, n = { -18, 8, -20 }, ra = { 70, 4, 24 }, la = { 44, -22, 30 }, rl = { 66, 2, 96 }, ll = { 50, 8, 84 } },
+			{ t = 1.8, e = "smooth", h = { 1.2, -0.35, -8, 12, -88 }, c = { -26, 8, 0 }, n = { -22, 10, -14 }, ra = { 74, 2, 20 }, la = { 58, -30, 26 }, rl = { 60, 0, 88 }, ll = { 44, -4, 74 } },
+		}),
+		-- 4. SPUN ROUND to its right (struck on the left): the arms fly out, one leg cannot follow, down on its back
+		fall({
+			{ t = 0, e = "smooth", h = Z5, c = Z3, n = Z3, ra = Z3, la = Z3, rl = Z3, ll = Z3 },
+			{ t = 0.12, e = "out", h = { 0.15, 0, 0, -28, -6 }, c = { 4, -34, -8 }, n = { 4, 26, -10 }, ra = { -26, 40, 20 }, la = { 40, 34, 20 }, rl = { 10, 6, 18 }, ll = { -8, 4, 12 } },
+			{ t = 0.4, e = "smooth", h = { 0.3, -0.3, -14, -108, -4 }, c = { -8, -26, -4 }, n = { -8, -14, 4 }, ra = { 10, 78, 26 }, la = { 24, 66, 24 }, rl = { 40, 10, 66 }, ll = { 4, 6, 30 } },
+			{ t = 0.72, e = "in", h = { 0.35, -1.5, -80, -168, 0 }, c = { 10, -8, 0 }, n = { -16, -10, 0 }, ra = { 34, 86, 30 }, la = { 30, 80, 26 }, rl = { 56, 10, 62 }, ll = { 18, 10, 18 } },
+			{ t = 0.82, e = "out", h = { 0.35, -1.62, -91, -174, 2 }, c = { -2, -4, 0 }, n = { 14, 12, 0 }, ra = { 6, 92, 24 }, la = { 8, 86, 20 }, rl = { 48, 14, 68 }, ll = { 10, 14, 8 } },
+			{ t = 0.96, e = "out", h = { 0.35, -1.66, -86, -176, 2 }, c = { -6, -2, 0 }, n = { 0, 22, 0 }, ra = { 12, 90, 20 }, la = { 14, 84, 18 }, rl = { 42, 18, 70 }, ll = { 8, 16, 4 } },
+			{ t = 1.4, e = "smooth", h = { 0.35, -1.68, -89, -178, 2 }, c = { 0, 0, 0 }, n = { 4, 34, 0 }, ra = { 6, 96, 14 }, la = { 6, 88, 16 }, rl = { 22, 42, 56 }, ll = { 4, 18, 2 } },
+		}),
+		-- 5. SPUN ROUND to its left (struck on the right)
+		fall({
+			{ t = 0, e = "smooth", h = Z5, c = Z3, n = Z3, ra = Z3, la = Z3, rl = Z3, ll = Z3 },
+			{ t = 0.12, e = "out", h = { -0.15, 0, 0, 28, 6 }, c = { 4, 34, 8 }, n = { 4, -26, 10 }, ra = { 40, 34, 20 }, la = { -26, 40, 20 }, rl = { -8, 4, 12 }, ll = { 10, 6, 18 } },
+			{ t = 0.4, e = "smooth", h = { -0.3, -0.3, -14, 108, 4 }, c = { -8, 26, 4 }, n = { -8, 14, -4 }, ra = { 24, 66, 24 }, la = { 10, 78, 26 }, rl = { 4, 6, 30 }, ll = { 40, 10, 66 } },
+			{ t = 0.72, e = "in", h = { -0.35, -1.5, -80, 168, 0 }, c = { 10, 8, 0 }, n = { -16, 10, 0 }, ra = { 30, 80, 26 }, la = { 34, 86, 30 }, rl = { 18, 10, 18 }, ll = { 56, 10, 62 } },
+			{ t = 0.82, e = "out", h = { -0.35, -1.62, -91, 174, -2 }, c = { -2, 4, 0 }, n = { 14, -12, 0 }, ra = { 8, 86, 20 }, la = { 6, 92, 24 }, rl = { 10, 14, 8 }, ll = { 48, 14, 68 } },
+			{ t = 0.96, e = "out", h = { -0.35, -1.66, -86, 176, -2 }, c = { -6, 2, 0 }, n = { 0, -22, 0 }, ra = { 14, 84, 18 }, la = { 12, 90, 20 }, rl = { 8, 16, 4 }, ll = { 42, 18, 70 } },
+			{ t = 1.4, e = "smooth", h = { -0.35, -1.68, -89, 178, -2 }, c = { 0, 0, 0 }, n = { 4, -34, 0 }, ra = { 6, 88, 16 }, la = { 6, 96, 14 }, rl = { 4, 18, 2 }, ll = { 22, 42, 56 } },
+		}),
+		-- 6. FOLDED UP where it stood, all the strings cut at once: the knees go out, it sits, folds over and rolls off
+		fall({
+			{ t = 0, e = "smooth", h = Z5, c = Z3, n = Z3, ra = Z3, la = Z3, rl = Z3, ll = Z3 },
+			{ t = 0.1, e = "out", h = { 0, 0, 0, 0, 0 }, c = { 5, 0, 0 }, n = { -20, 0, 8 }, ra = { -4, 14, 6 }, la = { -4, 14, 6 }, rl = { 14, 6, 24 }, ll = { 12, 6, 22 } },
+			{ t = 0.4, e = "in", h = { 0, 0.7, 4, 6, 2 }, c = { -20, 4, 4 }, n = { -26, 4, 10 }, ra = { 34, 26, 24 }, la = { 30, 24, 28 }, rl = { 108, 26, 128 }, ll = { 104, 28, 126 } },
+			{ t = 0.5, e = "out", h = { 0, 0.95, 8, 6, 4 }, c = { -46, 4, 6 }, n = { -36, 4, 10 }, ra = { 10, 20, 14 }, la = { 8, 18, 14 }, rl = { 124, 36, 130 }, ll = { 122, 38, 126 } },
+			{ t = 0.72, e = "smooth", h = { 0, 0.95, 6, 8, 12 }, c = { -34, 6, 12 }, n = { -30, 6, 16 }, ra = { 14, 14, 10 }, la = { 18, 12, 14 }, rl = { 118, 38, 124 }, ll = { 116, 42, 120 } },
+			{ t = 1.02, e = "in", h = { -1, 0.9, 14, 14, 82 }, c = { -26, 6, 4 }, n = { -16, 6, -14 }, ra = { 52, -14, 26 }, la = { 66, 10, 24 }, rl = { 62, 16, 88 }, ll = { 70, 14, 96 } },
+			{ t = 1.12, e = "out", h = { -1.05, 0.9, 18, 14, 90 }, c = { -22, 6, -6 }, n = { -12, 6, 18 }, ra = { 60, -24, 30 }, la = { 72, 6, 26 }, rl = { 54, 10, 78 }, ll = { 64, 8, 88 } },
+			{ t = 1.4, e = "smooth", h = { -1.1, 0.9, 28, 16, 88 }, c = { -18, 8, 0 }, n = { -14, 10, 12 }, ra = { 66, -30, 24 }, la = { 76, 4, 22 }, rl = { 46, 4, 68 }, ll = { 58, 4, 80 } },
+		}),
+		-- 7. HEADLONG, in the middle of a run: the feet are gone from under it, it lands on its chest and slides, the
+		--    legs coming over behind and flopping down
+		fall({
+			{ t = 0, e = "smooth", h = Z5, c = Z3, n = Z3, ra = Z3, la = Z3, rl = Z3, ll = Z3 },
+			{ t = 0.12, e = "in", h = { 0, -0.6, -22, 0, 4 }, c = { -8, 6, 0 }, n = { 14, 0, 0 }, ra = { 40, 20, 30 }, la = { 60, 16, 26 }, rl = { 30, 0, 74 }, ll = { -20, 0, 26 } },
+			{ t = 0.34, e = "flat", h = { 0, -2, -72, 0, 8 }, c = { 4, 8, 0 }, n = { 24, 0, 0 }, ra = { 112, 20, 24 }, la = { 128, 18, 20 }, rl = { -6, 4, 60 }, ll = { -22, 4, 40 } },
+			{ t = 0.46, e = "in", h = { 0.05, -2.7, -98, 2, 8 }, c = { 12, 6, 0 }, n = { 10, 10, 0 }, ra = { 138, 24, 20 }, la = { 146, 26, 16 }, rl = { -16, 6, 72 }, ll = { -20, 6, 84 } },
+			{ t = 0.64, e = "out", h = { 0.15, -3.5, -101, 4, 6 }, c = { 14, 4, 0 }, n = { 2, 24, 0 }, ra = { 146, 30, 24 }, la = { 60, 40, 40 }, rl = { -14, 8, 66 }, ll = { -16, 9, 90 } },
+			{ t = 0.9, e = "in", h = { 0.2, -3.95, -90, 6, 4 }, c = { 0, 4, 0 }, n = { -8, 32, 0 }, ra = { 142, 32, 26 }, la = { 44, 42, 38 }, rl = { -3, 9, 6 }, ll = { -3, 11, 8 } },
+			{ t = 1.02, e = "out", h = { 0.2, -4, -88, 6, 4 }, c = { 1, 4, 0 }, n = { -2, 34, 0 }, ra = { 140, 32, 26 }, la = { 42, 42, 36 }, rl = { -2, 9, 16 }, ll = { -2, 11, 14 } },
+			{ t = 1.25, e = "in", h = { 0.2, -4, -90, 6, 4 }, c = { 0, 4, 0 }, n = { -6, 36, 0 }, ra = { 140, 32, 26 }, la = { 42, 42, 36 }, rl = { -2, 9, 2 }, ll = { -2, 11, 2 } },
+		}),
+		-- 8. THE KING KNEELS (Trial/King.kneel), and stays so until he is let go: one knee, then the other, the head last
+		fall({
+			{ t = 0, e = "smooth", h = Z5, c = Z3, n = Z3, ra = Z3, la = Z3, rl = Z3, ll = Z3 },
+			{ t = 0.2, e = "out", h = { 0, 0.15, 6, -4, 0 }, c = { 12, -8, -3 }, n = { 14, -4, -4 }, ra = { -16, 10, 10 }, la = { 22, 8, 16 }, rl = { 10, 0, 16 }, ll = { -6, 0, 10 } },
+			{ t = 0.7, e = "in", h = { 0, -0.35, -6, -6, -4 }, c = { -12, -6, -4 }, n = { -14, -4, -4 }, ra = { 12, 12, 14 }, la = { 30, 8, 12 }, rl = { -4, 2, 92 }, ll = { 78, 6, 86 } },
+			{ t = 0.82, e = "out", h = { 0, -0.4, -8, -6, -5 }, c = { -20, -6, -5 }, n = { -20, -4, -4 }, ra = { 18, 12, 10 }, la = { 34, 6, 10 }, rl = { -6, 2, 96 }, ll = { 82, 6, 92 } },
+			{ t = 1.35, e = "smooth", h = { 0, -0.4, -4, -5, -4 }, c = { -8, -4, -3 }, n = { 4, 2, -2 }, ra = { 14, 12, 12 }, la = { 30, 6, 12 }, rl = { -4, 2, 94 }, ll = { 82, 6, 90 } },
+			{ t = 1.75, e = "in", h = { 0, -0.75, -8, 0, 0 }, c = { -18, 0, 0 }, n = { -16, 0, 0 }, ra = { 14, 10, 12 }, la = { 14, 10, 12 }, rl = { 14, 4, 96 }, ll = { 14, 4, 96 } },
+			{ t = 1.87, e = "out", h = { 0, -0.8, -10, 0, 0 }, c = { -26, 0, 0 }, n = { -24, 0, 0 }, ra = { 6, 10, 8 }, la = { 6, 10, 8 }, rl = { 12, 4, 100 }, ll = { 12, 4, 100 } },
+			{ t = 2.6, e = "smooth", h = { 0, -0.8, -2, 0, 0 }, c = { 2, 0, 0 }, n = { 16, 0, 0 }, ra = { 2, 14, 12 }, la = { 2, 14, 12 }, rl = { 6, 4, 98 }, ll = { 6, 4, 98 } },
+			{ t = 3.3, e = "smooth", h = KNELT.h, c = KNELT.c, n = KNELT.n, ra = KNELT.ra, la = KNELT.la, rl = KNELT.rl, ll = KNELT.ll },
+		}),
+		-- 9. AND LET GO (Trial/King.released): from his knees he looks up, one breath goes out of him, and he goes down
+		--    on his face under his own cloak
+		fall({
+			{ t = 0, e = "smooth", h = KNELT.h, c = KNELT.c, n = KNELT.n, ra = KNELT.ra, la = KNELT.la, rl = KNELT.rl, ll = KNELT.ll },
+			{ t = 0.75, e = "smooth", h = { 0, -0.8, 0, 0, 0 }, c = { 12, 0, 0 }, n = { 26, 0, 0 }, ra = { -4, 22, 14 }, la = { -4, 22, 14 }, rl = { 4, 4, 96 }, ll = { 4, 4, 96 } },
+			{ t = 1.5, e = "smooth", h = { 0, -0.75, -2, 0, 0 }, c = { 4, 0, 0 }, n = { 16, 0, 0 }, ra = { 0, 12, 10 }, la = { 0, 12, 10 }, rl = { 6, 4, 97 }, ll = { 6, 4, 97 } },
+			{ t = 1.95, e = "in", h = { 0, -0.85, -8, 2, 1 }, c = { -14, 2, 0 }, n = { -18, 4, 2 }, ra = { -4, 8, 6 }, la = { -4, 8, 6 }, rl = { 10, 4, 100 }, ll = { 10, 4, 100 } },
+			{ t = 2.6, e = "in", h = { 0.05, -2.1, -86, 8, 3 }, c = { -4, 4, 2 }, n = { -8, 10, 4 }, ra = { 40, 24, 26 }, la = { 22, 24, 28 }, rl = { 4, 5, 30 }, ll = { 2, 6, 24 } },
+			{ t = 2.7, e = "out", h = { 0.05, -2.2, -91, 8, 3 }, c = { 3, 4, 2 }, n = { 4, 18, 4 }, ra = { 46, 30, 30 }, la = { 26, 30, 32 }, rl = { -2, 6, 28 }, ll = { -3, 7, 18 } },
+			{ t = 3.05, e = "in", h = { 0.05, -2.24, -90, 8, 3 }, c = { 0, 4, 2 }, n = { -4, 24, 4 }, ra = { 44, 32, 28 }, la = { 24, 32, 30 }, rl = { -2, 8, 2 }, ll = { -3, 9, 2 } },
+		}),
 	}
 end
 
@@ -509,11 +503,14 @@ type Attack = {
 	hit: Pose,
 	stuck: number?, -- hold the strike pose for this fraction of the recover (a spade in the ground)
 	settle: number?, -- the fraction of the recover the body takes to come back (default 1)
+	-- the foot that goes out with the strike, and how far (studs on a body of the common size)
+	step: { foot: string, forward: number }?,
 }
 
 local ATTACKS: { [string]: Attack } = {
 	-- the shambler: the reaching arm draws back, the jaw opens, then a slow shove and a bite
 	shove = {
+		step = { foot = "Left", forward = 0.9 },
 		cock = {
 			UpperTorso = deg(10, 12, 0),
 			RightUpperArm = deg(-52, 0, -6),
@@ -533,6 +530,7 @@ local ATTACKS: { [string]: Attack } = {
 	},
 	-- the courier: down into a crouch, a hitch, and a spring
 	lunge = {
+		step = { foot = "Right", forward = 1.7 },
 		cock = {
 			LowerTorso = move(0, -0.75, 0.2, -8, 0, 0),
 			UpperTorso = deg(-16, 0, 0),
@@ -561,6 +559,7 @@ local ATTACKS: { [string]: Attack } = {
 	},
 	-- the gravedigger: both arms up and back, a long moment at the top, then the whole body drops with it
 	overhead = {
+		step = { foot = "Left", forward = 1 },
 		cock = {
 			UpperTorso = deg(16, 0, 0),
 			Head = deg(14, 0, 0),
@@ -587,6 +586,7 @@ local ATTACKS: { [string]: Attack } = {
 	},
 	-- the pikeman: the pole draws back along the body, the feet plant, then it goes
 	thrust = {
+		step = { foot = "Left", forward = 1.1 },
 		cock = {
 			UpperTorso = deg(4, 14, 0),
 			RightUpperArm = deg(-28, 0, 0),
@@ -627,6 +627,7 @@ local ATTACKS: { [string]: Attack } = {
 	-- shoulder (the plate groans), a long hold, then one wide cut across the front as the hips
 	-- unwind and the weight comes onto the front foot. The head keeps the target while the body turns.
 	sweep = {
+		step = { foot = "Right", forward = 1 },
 		cock = {
 			LowerTorso = move(0, -0.35, 0.3, -4, -32, 0),
 			UpperTorso = deg(12, -72, 0),
@@ -657,6 +658,7 @@ local ATTACKS: { [string]: Attack } = {
 	},
 	-- the shieldman: the shield draws back on the shoulder, the sword rises, then the bash
 	bash = {
+		step = { foot = "Left", forward = 1 },
 		cock = {
 			UpperTorso = deg(0, -14, 0),
 			LeftUpperArm = deg(-24, 0, 0),
@@ -674,6 +676,81 @@ local ATTACKS: { [string]: Attack } = {
 			LowerTorso = move(0, -0.05, -0.6),
 		},
 	},
+}
+
+-- the shambler's other blows: a claw across from the right or from the left, and both arms up and down on you
+local function swipe(s: number): Attack -- s: 1 the right hand, -1 the left
+	local near, far = if s > 0 then "Right" else "Left", if s > 0 then "Left" else "Right"
+	return {
+		step = { foot = near, forward = 0.95 },
+		cock = {
+			LowerTorso = move(0, -0.14, 0.2, 0, -16 * s, 0),
+			UpperTorso = deg(9, -34 * s, -6 * s),
+			Head = deg(-2, 30 * s, 10 * s),
+			[near .. "UpperArm"] = deg(64, 0, 54 * s),
+			[near .. "LowerArm"] = deg(48, 0, 0),
+			[near .. "Hand"] = deg(-24, 0, 0),
+			[far .. "UpperArm"] = deg(18, 0, -10 * s),
+			[far .. "LowerArm"] = deg(24, 0, 0),
+		},
+		hit = {
+			LowerTorso = move(0, -0.3, -0.7, -6, 22 * s, 0),
+			UpperTorso = deg(-22, 44 * s, 8 * s),
+			Head = deg(8, -34 * s, -8 * s),
+			[near .. "UpperArm"] = deg(38, 34 * s, -34 * s),
+			[near .. "LowerArm"] = deg(12, 0, 0),
+			[near .. "Hand"] = deg(26, 0, 0),
+			[far .. "UpperArm"] = deg(-34, 0, -20 * s),
+			[far .. "LowerArm"] = deg(30, 0, 0),
+		},
+		settle = 0.95,
+	}
+end
+ATTACKS.swipeRight = swipe(1)
+ATTACKS.swipeLeft = swipe(-1)
+ATTACKS.maul = {
+	step = { foot = "Right", forward = 0.85 },
+	cock = {
+		LowerTorso = move(0, 0.04, 0.24, 5, 0, 0),
+		UpperTorso = deg(18, 0, 0),
+		Head = deg(18, 0, 6),
+		RightUpperArm = deg(104, 0, 20),
+		RightLowerArm = deg(42, 0, 0),
+		LeftUpperArm = deg(112, 0, -20),
+		LeftLowerArm = deg(36, 0, 0),
+	},
+	hit = {
+		LowerTorso = move(0, -0.4, -0.8, -12, 0, 0),
+		UpperTorso = deg(-34, 0, 0),
+		Head = deg(22, 0, -8),
+		RightUpperArm = deg(52, 0, -10),
+		RightLowerArm = deg(20, 0, 0),
+		LeftUpperArm = deg(56, 0, 10),
+		LeftLowerArm = deg(20, 0, 0),
+	},
+}
+-- the courier's other blow: it does not spring, it rakes, one hand after the other, coming in low
+ATTACKS.rake = {
+	step = { foot = "Left", forward = 1.3 },
+	cock = {
+		LowerTorso = move(0, -0.4, 0.2, -4, -22, 0),
+		UpperTorso = deg(-8, -36, -8),
+		Head = deg(12, 40, 8),
+		RightUpperArm = deg(50, 0, 62),
+		RightLowerArm = deg(60, 0, 0),
+		LeftUpperArm = deg(44, 0, -6),
+		LeftLowerArm = deg(60, 0, 0),
+	},
+	hit = {
+		LowerTorso = move(0, -0.3, -1.0, -10, 26, 0),
+		UpperTorso = deg(-22, 46, 10),
+		Head = deg(14, -40, -8),
+		RightUpperArm = deg(58, 30, -30),
+		RightLowerArm = deg(10, 0, 0),
+		LeftUpperArm = deg(-50, 0, -34),
+		LeftLowerArm = deg(34, 0, 0),
+	},
+	settle = 0.8,
 }
 
 -- the second crawler (CrawlerVersion 2): it rears up on its one arm and claws at your legs
@@ -704,24 +781,29 @@ ATTACKS.grab = {
 	hand follows the haft. So a thrust goes where a thrust goes, whatever the arm is built like.
 ]]
 ATTACKS.spearThrust = {
+		step = { foot = "Left", forward = 1.3 },
 	cock = { LowerTorso = move(0, -0.12, 0.3, 0, -10, 0), UpperTorso = deg(4, 18, 0), Head = deg(0, -12, 0), RightUpperLeg = deg(12, 0, 0), RightLowerLeg = deg(-14, 0, 0), LeftUpperLeg = deg(-8, 0, 0) },
 	hit = { LowerTorso = move(0, -0.2, -0.85, -4, 8, 0), UpperTorso = deg(-12, -16, 0), Head = deg(4, 10, 0), RightUpperLeg = deg(-22, 0, 0), RightLowerLeg = deg(-10, 0, 0), LeftUpperLeg = deg(30, 0, 0), LeftLowerLeg = deg(-34, 0, 0) },
 }
 ATTACKS.knightCleave = {
+		step = { foot = "Right", forward = 1.2 },
 	cock = { LowerTorso = move(0, -0.25, 0.3, 0, -22, 0), UpperTorso = deg(10, -38, 0), Head = deg(-4, 30, 0), RightUpperLeg = deg(10, 0, 0), RightLowerLeg = deg(-16, 0, 0), LeftUpperLeg = deg(-6, 0, 0), LeftLowerLeg = deg(10, 0, 0) },
 	hit = { LowerTorso = move(0, -0.4, -0.9, -6, 26, 0), UpperTorso = deg(-22, 34, 0), Head = deg(8, -24, 0), RightUpperLeg = deg(-28, 0, 0), RightLowerLeg = deg(6, 0, 0), LeftUpperLeg = deg(24, 0, 0), LeftLowerLeg = deg(-28, 0, 0) },
 	settle = 0.85,
 }
 ATTACKS.knightSweep = {
+		step = { foot = "Right", forward = 1.1 },
 	cock = { LowerTorso = move(0, -0.35, 0.3, -4, -32, 0), UpperTorso = deg(12, -60, 0), Head = deg(-4, 42, 0), RightUpperLeg = deg(10, 0, 0), RightLowerLeg = deg(-18, 0, 0), LeftUpperLeg = deg(-6, 0, 0), LeftLowerLeg = deg(12, 0, 0) },
 	hit = { LowerTorso = move(0, -0.12, -0.85, 2, 44, 0), UpperTorso = deg(-8, 70, 0), Head = deg(0, -48, 0), RightUpperLeg = deg(-30, 0, 0), RightLowerLeg = deg(8, 0, 0), LeftUpperLeg = deg(18, 0, 0), LeftLowerLeg = deg(-12, 0, 0) },
 	settle = 0.85,
 }
 ATTACKS.kingCut = {
+		step = { foot = "Right", forward = 1 },
 	cock = { LowerTorso = move(0, -0.15, 0.25, 0, -16, 0), UpperTorso = deg(6, -30, 0), Head = deg(0, 22, 0), RightUpperLeg = deg(8, 0, 0), RightLowerLeg = deg(-10, 0, 0) },
 	hit = { LowerTorso = move(0, -0.25, -0.7, -4, 20, 0), UpperTorso = deg(-14, 28, 0), Head = deg(4, -18, 0), RightUpperLeg = deg(-20, 0, 0), LeftUpperLeg = deg(18, 0, 0), LeftLowerLeg = deg(-20, 0, 0) },
 }
 ATTACKS.kingCleave = {
+		step = { foot = "Right", forward = 1.5 },
 	cock = { LowerTorso = move(0, -0.3, 0.35, 4, -12, 0), UpperTorso = deg(16, -20, 0), Head = deg(-6, 14, 0), RightUpperLeg = deg(14, 0, 0), RightLowerLeg = deg(-20, 0, 0), LeftUpperLeg = deg(-8, 0, 0) },
 	hit = { LowerTorso = move(0, -0.5, -1.0, -10, 16, 0), UpperTorso = deg(-30, 18, 0), Head = deg(12, -12, 0), RightUpperLeg = deg(-30, 0, 0), RightLowerLeg = deg(10, 0, 0), LeftUpperLeg = deg(28, 0, 0), LeftLowerLeg = deg(-34, 0, 0) },
 	settle = 0.9,
@@ -735,19 +817,19 @@ ZombieAnims.GRIPS = {
 		Right = { cock = { p = Vector3.new(0.12, 0.04, 0.7), yaw = -4, pitch = 3 }, hit = { p = Vector3.new(-0.3, 0.3, -1.7), yaw = 6, pitch = 6 } },
 	},
 	knightCleave = {
-		Right = { cock = { p = Vector3.new(0.55, 1.55, 0.75), yaw = -10, pitch = 118 }, hit = { p = Vector3.new(-0.9, -0.55, -0.7), yaw = 42, pitch = -48 } },
+		Right = { cock = { p = Vector3.new(0.55, 1.55, 0.75), yaw = -10, pitch = 118 }, hit = { p = Vector3.new(-0.9, -0.55, -0.7), yaw = 42, pitch = -48 }, arc = Vector3.new(0.2, 0.35, -0.75) },
 	},
 	knightSweep = {
-		Right = { cock = { p = Vector3.new(0.9, 0.55, 0.55), yaw = -85, pitch = -4 }, hit = { p = Vector3.new(-0.85, 0.35, -0.75), yaw = 75, pitch = -6 } },
+		Right = { cock = { p = Vector3.new(0.9, 0.55, 0.55), yaw = -85, pitch = -4 }, hit = { p = Vector3.new(-0.85, 0.35, -0.75), yaw = 75, pitch = -6 }, arc = Vector3.new(0.25, 0, -0.7) },
 	},
 	kingCut = {
-		Right = { cock = { p = Vector3.new(0.45, 1.5, 0.6), yaw = -6, pitch = 125 }, hit = { p = Vector3.new(-0.75, -0.35, -0.95), yaw = 40, pitch = -35 } },
+		Right = { cock = { p = Vector3.new(0.45, 1.5, 0.6), yaw = -6, pitch = 125 }, hit = { p = Vector3.new(-0.75, -0.35, -0.95), yaw = 40, pitch = -35 }, arc = Vector3.new(0.2, 0.3, -0.7) },
 		Left = { cock = { p = Vector3.new(0.05, 0.1, -0.1) }, hit = { p = Vector3.new(0.15, 0, 0.3), yaw = 8 } },
 	},
 	kingCleave = {
-		Right = { cock = { p = Vector3.new(0.2, 1.8, 0.7), yaw = 0, pitch = 140 }, hit = { p = Vector3.new(-0.4, -0.7, -1.1), yaw = 20, pitch = -60 } },
+		Right = { cock = { p = Vector3.new(0.2, 1.8, 0.7), yaw = 0, pitch = 140 }, hit = { p = Vector3.new(-0.4, -0.7, -1.1), yaw = 20, pitch = -60 }, arc = Vector3.new(0.1, 0.45, -0.6) },
 	},
-} :: { [string]: { [string]: { cock: GripPose, hit: GripPose } } }
+} :: { [string]: { [string]: { cock: GripPose, hit: GripPose, arc: Vector3? } } }
 
 -- THE BLOCK (the King): the shield comes up across the front, the sword drawn back, the knees bend. Held while the
 -- server says "Guard".
@@ -772,6 +854,8 @@ local KIND: { [string]: string } = {
 	the_huntsman = "spearThrust", -- the boar spear
 }
 ZombieAnims.VARIANTS = {
+	undead_shambler = { "shove", "swipeRight", "maul", "swipeLeft" },
+	undead_runner = { "lunge", "rake" },
 	undead_knight = { "knightCleave", "knightSweep" },
 } :: { [string]: { string } }
 
@@ -791,25 +875,76 @@ local function attackFrames(a: Attack, W: number, S: number, R: number): { Frame
 	add(0, "smooth", zero)
 	-- it loads the other way first: a small step toward the strike, before the cock
 	add(W * 0.18, "out", part(a.hit, 0.16))
-	-- the windup arrives at the top 26% early, so the last quarter of it is a HOLD:
-	-- that is what the player reads
-	add(W * 0.74, "smooth", a.cock)
-	add(W, "flat", a.cock)
-	-- the strike accelerates into the target
-	add(W + S, "in", a.hit)
+	-- the windup arrives at the top early, so the last quarter of it is a HOLD (that is what the player reads); the
+	-- hold creeps on a little further back, the way a drawn arm does
+	add(W * 0.72, "smooth", part(a.cock, 0.96))
+	add(W, "smooth", part(a.cock, 1.05))
+	-- the strike accelerates into the target, and goes past it
+	add(W + S * 0.85, "in", a.hit)
+	add(W + S * 1.15, "out", part(a.hit, 1.07))
 	if a.stuck then
-		add(W + S + R * a.stuck, "flat", a.hit)
+		-- in the ground: it jars, and stays while the body pulls at it
+		add(W + S + R * 0.16, "smooth", part(a.hit, 0.95))
+		add(W + S + R * a.stuck * 0.8, "smooth", part(a.hit, 1.02))
+		add(W + S + R * a.stuck, "in", part(a.hit, 0.9))
 		add(W + S + R, "smooth", zero)
 	else
-		-- it rebounds a little toward the cock, then settles
+		-- it rebounds a little toward the cock, comes back past its rest, then settles
 		local settle = a.settle or 1
-		add(W + S + R * 0.35 * settle, "out", between(a.hit, a.cock, 0.16))
+		add(W + S + R * 0.34 * settle, "smooth", between(a.hit, a.cock, 0.2))
+		add(W + S + R * 0.74 * settle, "smooth", part(a.hit, 0.07))
 		add(W + S + R * settle, "smooth", zero)
 		if settle < 1 then
 			add(W + S + R, "flat", zero)
 		end
 	end
 	return frames
+end
+
+--[[
+	Each joint a little after the one that carries it (seconds, against the clip's own time: the hips and chest a hair
+	early, the hands late), sampled thirty times a second and joined by straight lines.
+]]
+local LAG: { [string]: number } = {
+	LowerTorso = -0.035,
+	UpperTorso = -0.012,
+	Head = 0.05,
+	RightUpperArm = 0.012,
+	LeftUpperArm = 0.022,
+	RightLowerArm = 0.045,
+	LeftLowerArm = 0.055,
+	RightHand = 0.07,
+	LeftHand = 0.08,
+	RightUpperLeg = -0.01,
+	LeftUpperLeg = 0.01,
+	RightLowerLeg = 0.015,
+	LeftLowerLeg = 0.03,
+}
+
+local function overlap(ClipPlayer: any, frames: { Frame }, scale: number?): { Frame }
+	local clip = ClipPlayer.clip("whole", frames, false)
+	local length = clip.length
+	local groups: { [number]: { string } } = {}
+	for _, bone in clip.bones do
+		local lag = (LAG[bone] or 0) * (scale or 1)
+		groups[lag] = groups[lag] or {}
+		table.insert(groups[lag], bone)
+	end
+	local n = math.max(2, math.ceil((length + 0.1) * 30))
+	local out: { Frame } = {}
+	for i = 0, n do
+		local t = (length + 0.1) * i / n
+		local pose: Pose = {}
+		for lag, bones in groups do
+			local whole: Pose = {}
+			ClipPlayer.sample(clip, math.clamp(t - lag, 0, length), whole, 1)
+			for _, bone in bones do
+				pose[bone] = whole[bone]
+			end
+		end
+		out[i + 1] = { time = t, ease = "flat", pose = pose }
+	end
+	return out
 end
 
 --==========================================================================
@@ -844,11 +979,21 @@ function ZombieAnims.gripTrack(kind: string, t: Timing): { [string]: { GripKey }
 		end
 		add(0, "smooth", gp(nil, 0))
 		add(W * 0.18, "out", gp(g.hit, 0.16))
-		add(W * 0.74, "smooth", gp(g.cock, 1))
-		add(W, "flat", gp(g.cock, 1))
-		add(W + S, "in", gp(g.hit, 1))
+		add(W * 0.74, "smooth", gp(g.cock, 0.96))
+		add(W, "smooth", gp(g.cock, 1.04))
+		-- a blade does not go from the shoulder to the target in a straight line: half way it is out on its arc
+		if g.arc then
+			local half = gmix(cock, hit, 0.5)
+			half.p += g.arc
+			add(W + S * 0.55, "in", half)
+			add(W + S * 0.95, "flat", gp(g.hit, 1))
+		else
+			add(W + S * 0.95, "in", gp(g.hit, 1))
+		end
 		local settle = a.settle or 1
-		add(W + S + R * 0.35 * settle, "out", gmix(hit, cock, 0.16))
+		add(W + S * 1.2, "out", gmix(cock, hit, 1.06))
+		add(W + S + R * 0.38 * settle, "smooth", gmix(hit, cock, 0.18))
+		add(W + S + R * 0.76 * settle, "smooth", gp(g.hit, 0.07))
 		add(W + S + R * settle, "smooth", zero)
 		if settle < 1 then
 			add(W + S + R, "flat", gp(nil, 0))
@@ -934,15 +1079,8 @@ ZombieAnims.STYLE = {
 export type Timing = { windup: number, strike: number, recover: number }
 
 export type Set = {
-	idle: any,
-	idleArmed: any,
-	walk: { any },
-	walkArmed: { any },
-	run: any,
-	runArmed: any,
-	aggro: any,
-	flinch: any,
-	stumble: any,
+	aggro: { any },
+	aggroArmed: { any }, -- the arms left out: they belong to the weapon
 	crawl: any, -- the first (legless) crawler: its walk and run alike
 	crawlDeath: any,
 	crawl2: any, -- the second crawler (CrawlerVersion 2)
@@ -954,7 +1092,12 @@ export type Set = {
 	hold: { [string]: any }, -- by style
 	kindOf: { [string]: string }, -- by enemy type
 	length: { [string]: number }, -- seconds, by kind
+	steps: { [string]: { Step } }, -- by kind: when a foot goes out, and when it comes back
 }
+
+-- At `at` seconds into the attack `foot` steps `forward` studs out from where it likes to stand, over `dur` seconds
+-- (0 forward: it comes back).
+export type Step = { at: number, foot: string, forward: number, dur: number }
 
 local function strip(frames: { Frame }, bones: { string }): { Frame }
 	for _, fr in frames do
@@ -976,40 +1119,43 @@ function ZombieAnims.build(ClipPlayer: any, timings: { [string]: Timing }): Set
 		return ClipPlayer.clip(name, frames, looped)
 	end
 	local set: Set = {
-		idle = clip("ZombieIdle", idleFrames(), true),
-		idleArmed = clip("ZombieIdleArmed", strip(idleFrames(), ARMS), true),
-		walk = {},
-		walkArmed = {},
-		run = clip("ZombieRun", gaitFrames(RUN), true),
-		runArmed = clip("ZombieRunArmed", gaitFrames(RUN, true), true),
-		aggro = clip("ZombieAggro", aggroFrames(), false),
-		flinch = clip("ZombieFlinch", flinchFrames(), false),
-		stumble = clip("ZombieStumble", stumbleFrames(), false),
+		aggro = {},
+		aggroArmed = {},
 		crawl = clip("ZombieCrawl", crawlFrames(), true),
 		crawlDeath = clip("ZombieCrawlDeath", crawlDeathFrames(), false),
 		crawl2 = clip("ZombieCrawl2", crawl2Frames(), true),
 		crawl2Idle = clip("ZombieCrawl2Idle", crawl2IdleFrames(), true),
 		crawlDeath2 = clip("ZombieCrawlDeath2", crawlDeath2Frames(), false),
-		death = {
-			clip("ZombieDeathForward", deathForward(), false),
-			clip("ZombieDeathBack", deathBackward(), false),
-			clip("ZombieDeathKneel", deathKneel(), false),
-		},
+		death = {},
 		attack = {},
 		grips = {},
 		hold = {},
 		kindOf = KIND,
 		length = {},
+		steps = {},
 	}
-	for i, g in WALKS do
-		table.insert(set.walk, clip("ZombieWalk" .. i, gaitFrames(g), true))
-		table.insert(set.walkArmed, clip("ZombieWalkArmed" .. i, gaitFrames(g, true), true))
+	for i, frames in aggroClips() do
+		set.aggro[i] = clip("ZombieAggro" .. i, overlap(ClipPlayer, frames), false)
+	end
+	for i, frames in aggroClips() do
+		set.aggroArmed[i] = clip("ZombieAggroArmed" .. i, overlap(ClipPlayer, strip(frames, ARMS)), false)
+	end
+	for i, frames in deathClips() do
+		set.death[i] = clip("ZombieDeath" .. i, overlap(ClipPlayer, frames, 1.3), false)
 	end
 	for kind, a in ATTACKS do
 		local t = timings[kind] or { windup = 0.8, strike = 0.15, recover = 0.6 }
 		local frames = attackFrames(a, t.windup, t.strike, t.recover)
-		set.attack[kind] = clip("ZombieAttack_" .. kind, frames, false)
 		set.length[kind] = frames[#frames].time
+		set.attack[kind] = clip("ZombieAttack_" .. kind, overlap(ClipPlayer, frames), false)
+		if a.step then
+			local W, S, R = t.windup, t.strike, t.recover
+			local out = math.min(0.32, W * 0.12 + S * 0.8)
+			set.steps[kind] = {
+				{ at = W + S * 0.8 - out, foot = a.step.foot, forward = a.step.forward, dur = out },
+				{ at = W + S + R * (if a.stuck then a.stuck else 0.42), foot = a.step.foot, forward = 0, dur = math.min(0.42, R * 0.5) },
+			}
+		end
 		set.grips[kind] = ZombieAnims.gripTrack(kind, t)
 	end
 	-- the block: into the guard and held there
@@ -1022,6 +1168,16 @@ function ZombieAnims.build(ClipPlayer: any, timings: { [string]: Timing }): Set
 		set.hold[style] = clip("ZombieHold_" .. style, holdFrames(style), true)
 	end
 	return set
+end
+
+-- Only the falls (deathClips 1..7), for a body that is not one of the dead: a player goes down the same ways
+-- (Client/Controllers/BodyAnimController).
+function ZombieAnims.falls(ClipPlayer: any): { any }
+	local out = {}
+	for i, frames in deathClips() do
+		out[i] = ClipPlayer.clip("Fall" .. i, overlap(ClipPlayer, frames, 1.3), false)
+	end
+	return out
 end
 
 -- The raw frames of an attack kind at given timings (tools/zombie/PoseLab photographs them).

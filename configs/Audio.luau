@@ -39,6 +39,30 @@ local Audio = {
 		RollOffMax = 45, -- studs: beyond this it is not heard
 		Gap = 0.06, -- seconds: two hits on one body closer than this make one sound
 	},
+	-- a blow on plate, over the thud: a smith's iron, small (HitFeel.Burst.Iron says which bodies)
+	Iron = {
+		Ids = { "rbxassetid://9113445305", "rbxassetid://9113447422" }, -- PSE: an anvil struck (peak 0.59, 0.58, at 0.02 s)
+		Volume = 0.5,
+		PitchMin = 1.15,
+		PitchMax = 1.4,
+		RollOffMax = 55,
+	},
+	-- a blow YOU take
+	Hurt = {
+		Ids = { "rbxassetid://9113510182" }, -- PSE: a forceful body hit (peak 0.72, at 0.04 s)
+		Volume = 0.55,
+		PitchMin = 0.72,
+		PitchMax = 0.86,
+		RollOffMax = 30,
+	},
+	-- a body coming down on the ground
+	Fall = {
+		Ids = { "rbxassetid://9113484814" }, -- PSE: a body hit, slowed: a weight on the ground (peak 0.63, at 0.04 s)
+		Volume = 0.4,
+		PitchMin = 0.55,
+		PitchMax = 0.68,
+		RollOffMax = 40,
+	},
 	-- a sword drawn to fight (not at a spawn, not when the scene gives it back: AudioController)
 	Draw = {
 		Id = "rbxassetid://9119747260", -- PSE: sword out of a scabbard (peak 1.0)

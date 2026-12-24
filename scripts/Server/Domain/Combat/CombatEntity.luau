@@ -33,6 +33,8 @@ export type CombatEntity = typeof(setmetatable(
 		model: Instance?,
 		stats: { [string]: number },
 		invulnerableUntil: number,
+		struckBy: any?, -- the CombatEntity whose blow it took last (which way a body is pushed and falls)
+		struckFlying: boolean?, -- by something that flew (an arrow), not by a hand
 	},
 	CombatEntity
 ))
@@ -45,6 +47,7 @@ function CombatEntity.new(config: Config): CombatEntity
 		model = config.model,
 		stats = config.stats or {},
 		invulnerableUntil = 0,
+		struckBy = nil :: any,
 	}, CombatEntity)
 end
 

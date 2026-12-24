@@ -7,8 +7,10 @@
 	  AMBIENT  a low drone and a far wind under everything, barely there, faded in after loading. One SoundGroup
 	           "TLK_Ambience" so a later volume setting has one knob.
 	  HIT      one of the dead takes a wound (its HitCount goes up: EnemyService/MeleeCombatService write it): a muffled
-	           thud AT THAT BODY, a 3D sound heard by whoever is near, quietly. Two hits on one body inside Hit.Gap
-	           are one sound.
+	           thud AT THAT BODY, a 3D sound heard by whoever is near, quietly, WHEN THE EDGE GETS THERE
+	           (BodyAnimController.blowDelay). Two hits on one body inside Hit.Gap are one sound. On plate, iron rings.
+	  HURT, FALL   a blow you take, a body coming down on the ground: asked for by name (`AudioController.at`) by
+	           HitFeelController, which knows when.
 	  DRAW     a player's sword comes out (the character's "WeaponDrawn" goes true while "Weapon" is a sword:
 	           WeaponVisualService): steel on leather, very light, at that player.
 
@@ -86,6 +88,15 @@ local function startAmbient(cfg: any)
 	end
 end
 
+-- One of the sounds of configs/Audio by its name ("Hurt", "Fall", "Iron"), once, at `part`.
+function AudioController.at(name: string, part: BasePart, share: number?)
+	local def = Config.get("Audio")[name]
+	if not (def and def.Ids and #def.Ids > 0) then
+		return
+	end
+	oneShot(def.Ids[math.random(1, #def.Ids)], part, def.Volume * (share or 1), def.PitchMin + math.random() * (def.PitchMax - def.PitchMin), def.RollOffMax or 45)
+end
+
 local function watchUndead(model: Instance, cfg: any)
 	if not model:IsA("Model") then
 		return
@@ -108,8 +119,16 @@ local function watchUndead(model: Instance, cfg: any)
 			return
 		end
 		lastAt = now
+		local wait = BodyAnimController.blowDelay(model)
+		if wait > 0 then
+			task.wait(wait)
+		end
 		local at = model:FindFirstChild("UpperTorso") or model.PrimaryPart
 		if at and at:IsA("BasePart") then
+			local unit = model:GetAttribute("Unit") or model:GetAttribute("Type")
+			if typeof(unit) == "string" and Config.get("HitFeel").Burst.Iron[unit] then
+				AudioController.at("Iron", at)
+			end
 			local id = hit.Ids[math.random(1, #hit.Ids)]
 			local speed = hit.PitchMin + math.random() * (hit.PitchMax - hit.PitchMin)
 			oneShot(id, at, hit.Volume, speed, hit.RollOffMax or 45)

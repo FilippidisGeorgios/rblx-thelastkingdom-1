@@ -1,0 +1,7 @@
+Grey Plaster 03 (grey_plaster_03)
+Source:   https://polyhaven.com/a/grey_plaster_03
+Author:   Rob Tuytel
+Licence:  CC0 1.0 (public domain; no credit needed)
+Size:     1.00 m x 1.00 m (one tile)
+Fetched:  2026-12-24 with tools/textures/polyhaven.js, resolution 1k
+Maps:     assets/Materials/grey_plaster_03/Diffuse_1k.jpg (475 KB); assets/Materials/grey_plaster_03/nor_gl_1k.jpg (457 KB); assets/Materials/grey_plaster_03/Rough_1k.jpg (415 KB)

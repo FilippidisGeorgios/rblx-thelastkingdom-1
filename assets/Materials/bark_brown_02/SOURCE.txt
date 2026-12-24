@@ -1,0 +1,7 @@
+Bark Brown 02 (bark_brown_02)
+Source:   https://polyhaven.com/a/bark_brown_02
+Author:   Rob Tuytel
+Licence:  CC0 1.0 (public domain; no credit needed)
+Size:     1.00 m x 1.00 m (one tile)
+Fetched:  2026-12-24 with tools/textures/polyhaven.js, resolution 1k
+Maps:     assets/Materials/bark_brown_02/Diffuse_1k.jpg (644 KB); assets/Materials/bark_brown_02/nor_gl_1k.jpg (992 KB); assets/Materials/bark_brown_02/Rough_1k.jpg (330 KB)

@@ -1,0 +1,7 @@
+Rough Wood (rough_wood)
+Source:   https://polyhaven.com/a/rough_wood
+Author:   Rob Tuytel
+Licence:  CC0 1.0 (public domain; no credit needed)
+Size:     0.50 m x 0.50 m (one tile)
+Fetched:  2026-12-24 with tools/textures/polyhaven.js, resolution 1k
+Maps:     assets/Materials/rough_wood/Diffuse_1k.jpg (554 KB); assets/Materials/rough_wood/nor_gl_1k.jpg (772 KB); assets/Materials/rough_wood/Rough_1k.jpg (190 KB)

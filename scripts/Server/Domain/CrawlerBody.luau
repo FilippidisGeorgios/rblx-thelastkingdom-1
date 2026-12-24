@@ -58,7 +58,7 @@ local TRUNK: { [string]: boolean } = { HumanoidRootPart = true, LowerTorso = tru
 local LEG_ROOTS = { "LeftUpperLeg", "RightUpperLeg" }
 local HEADGEAR = { "^helm", "^coif", "^hat", "^hood" }
 -- cloth that hangs from the front of the body would lie under it, through the floor: it goes
-local UNDER = { "^Apron%d", "^SkF", "^TabF", "^TabardFront", "^Pouch", "^Stain" }
+local UNDER = { "^Apron%d", "^SkF", "^TabF", "^TabardFront", "^Pouch", "^Stain", "^BodySkirt$", "^BodyTail$", "^BodyTabardFront$" }
 local STICKING_UP: { [string]: boolean } = {
 	ArrowShaft = true,
 	Fletching0 = true,
@@ -246,6 +246,12 @@ local function shorten(model: Model, part: BasePart, scale: number, childJoint: 
 	local new = old * scale
 	local delta = (old - new) / 2 -- the centre moves toward +X by this, in the part's own frame
 	part.Size = Vector3.new(new, part.Size.Y, part.Size.Z)
+	-- the modelled sleeve or forearm over it (tools/zombie/Body: BodyOf), as much shorter
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") and d:GetAttribute("BodyOf") == part.Name then
+			d.Size = Vector3.new(d.Size.X * scale, d.Size.Y, d.Size.Z)
+		end
+	end
 	-- the part's own joint to its parent (C1 is in this part)
 	for _, d in model:GetDescendants() do
 		if d:IsA("Motor6D") and d.Part1 == part then

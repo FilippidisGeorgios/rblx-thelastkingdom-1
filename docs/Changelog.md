@@ -1,3 +1,28 @@
+## Version 0.54.0 — Moonlight and models, the dead that walk with weight, hits you feel, a run that can be finished
+
+What the developer asked for (2026-12-24): three things judged necessary and two about the design and the map; look at the
+areas, complete them, make them again with more precision; much better animations.
+
+- **Design 1, the light and the surfaces** (`configs/Look`, `tools/ApplyLook`, `tools/ApplyMaterials`): a night sky of our own,
+  moonlight with shadows, own surfaces for thatch, plaster, planks and bark; nearest lights carry the shadows.
+- **Design 2, models instead of blocks** (`tools/blender/make_props.py`, `tools/DressProps`): stakes, dead trees, the kings of
+  the forecourt, fire baskets, tents, wheels, the carriage, tower roofs, flags, hedges, rubble. Crates, barrels and sacks
+  that are searched are models with one thin warm edge (`Domain/PropModels`).
+- **Necessary 1, the movements of the dead** (`Shared/Anim/ZombieMotion`): springs and planted feet instead of a looped walk;
+  hips over the standing foot, a head that follows you, falls that come to rest on the ground.
+- **Necessary 2, hits** (`configs/HitFeel`, `HitFeelController`): the blade stops a moment in the body, the body is pushed the
+  way it was struck. Modelled faces, bodies and soldiers' kit (`make_heads`, `make_body`, `make_kit`, `tools/zombie/Kit`, `Body`).
+- **Necessary 3, the run from start to end**: after area 2 the run ended by itself; now it goes on through all nine. A new
+  death screen (`UI/DeathUi`); a fallen player lies on the ground (Roblox switches the joints off at death: they are switched
+  on again, server and clients); "Ride again?" after everybody has fallen; when the move to another place fails, the party
+  goes on from the last camp (`RunSettlement`).
+- **Seen in play**: the four falls, the death screen, leaving, riding again, a failed move, a made-up party of four, and the
+  castle driven through areas 1 to 9 by a test tool. The stone thrower of area 8 had two beams turned by ApplyMaterials;
+  they are turned back and the tool leaves them alone (not played again after that).
+- **Not finished**: the scribe of area 9 (stands with his back to the desk, dead face, hands too pale); two living faces are
+  begun in `make_heads.py` (`man`, `elder`) but have black spots at the nose and are not in the game. The way out of area 9
+  (key, door, stair, leaving) has not been walked. A real second player was never tried.
+
 ## Version 0.53.2 — A jump and a landing in the same quiet boots
 
 - The steps became quiet boots in 0.53.0, but a jump and coming down again still had Roblox's own plain sounds (0.65), far

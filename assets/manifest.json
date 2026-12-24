@@ -846,6 +846,807 @@
         "scripts/Client/UI/Theme.luau"
       ],
       "note": "gold, wherever it is counted"
+    },
+    {
+      "name": "thatch_colour",
+      "class": "image",
+      "id": "rbxassetid://93476299248178",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/thatch_roof_angled",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/thatch_roof_angled/Color_tlk.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "thatch_normal",
+      "class": "image",
+      "id": "rbxassetid://80907151242665",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/thatch_roof_angled",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/thatch_roof_angled/nor_gl_1k.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "thatch_rough",
+      "class": "image",
+      "id": "rbxassetid://101732650356393",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/thatch_roof_angled",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/thatch_roof_angled/Rough_1k.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "plaster_colour",
+      "class": "image",
+      "id": "rbxassetid://98527037949794",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/grey_plaster_03",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/grey_plaster_03/Color_clean.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "plaster_normal",
+      "class": "image",
+      "id": "rbxassetid://107849628742154",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/grey_plaster_03",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/grey_plaster_03/nor_gl_clean.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "plaster_rough",
+      "class": "image",
+      "id": "rbxassetid://118950546740428",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/grey_plaster_03",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/grey_plaster_03/Rough_1k.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "beam_colour",
+      "class": "image",
+      "id": "rbxassetid://100475087719153",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/rough_wood",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/rough_wood/Color_tlk.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "beam_normal",
+      "class": "image",
+      "id": "rbxassetid://106712003079633",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/rough_wood",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/rough_wood/nor_gl_1k.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "beam_rough",
+      "class": "image",
+      "id": "rbxassetid://80915681026848",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/rough_wood",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/rough_wood/Rough_1k.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "beam_side_colour",
+      "class": "image",
+      "id": "rbxassetid://86130233271699",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/rough_wood",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/rough_wood/Color_tlk_side.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "beam_side_normal",
+      "class": "image",
+      "id": "rbxassetid://119182003545125",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/rough_wood",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/rough_wood/Normal_side.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "beam_side_rough",
+      "class": "image",
+      "id": "rbxassetid://128321440949899",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/rough_wood",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/rough_wood/Rough_side.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "planks_colour",
+      "class": "image",
+      "id": "rbxassetid://76693368478081",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/weathered_planks",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/weathered_planks/Color_tlk.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "planks_normal",
+      "class": "image",
+      "id": "rbxassetid://124678667072098",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/weathered_planks",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/weathered_planks/nor_gl_1k.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "planks_rough",
+      "class": "image",
+      "id": "rbxassetid://100456827525026",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/weathered_planks",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/weathered_planks/Rough_1k.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "bark_colour",
+      "class": "image",
+      "id": "rbxassetid://127162128439391",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/bark_brown_02",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/bark_brown_02/Color_tlk.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/DressProps.luau"
+      ]
+    },
+    {
+      "name": "bark_normal",
+      "class": "image",
+      "id": "rbxassetid://102653183518957",
+      "source": {
+        "tool": "Poly Haven",
+        "url": "https://polyhaven.com/a/bark_brown_02",
+        "author": "Poly Haven"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/bark_brown_02/nor_gl_1k.jpg",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/DressProps.luau"
+      ]
+    },
+    {
+      "name": "night_sky_ft",
+      "class": "image",
+      "id": "rbxassetid://76164222633286",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/sky/night_sky.py)"
+      },
+      "licence": "own",
+      "file": "assets/Images/Sky/night_ft.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Look.luau"
+      ]
+    },
+    {
+      "name": "night_sky_bk",
+      "class": "image",
+      "id": "rbxassetid://73984056225151",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/sky/night_sky.py)"
+      },
+      "licence": "own",
+      "file": "assets/Images/Sky/night_bk.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Look.luau"
+      ]
+    },
+    {
+      "name": "night_sky_lf",
+      "class": "image",
+      "id": "rbxassetid://112500275947898",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/sky/night_sky.py)"
+      },
+      "licence": "own",
+      "file": "assets/Images/Sky/night_lf.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Look.luau"
+      ]
+    },
+    {
+      "name": "night_sky_rt",
+      "class": "image",
+      "id": "rbxassetid://76837726192185",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/sky/night_sky.py)"
+      },
+      "licence": "own",
+      "file": "assets/Images/Sky/night_rt.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Look.luau"
+      ]
+    },
+    {
+      "name": "night_sky_up",
+      "class": "image",
+      "id": "rbxassetid://106747207508941",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/sky/night_sky.py)"
+      },
+      "licence": "own",
+      "file": "assets/Images/Sky/night_up.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Look.luau"
+      ]
+    },
+    {
+      "name": "night_sky_dn",
+      "class": "image",
+      "id": "rbxassetid://108385294570290",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/sky/night_sky.py)"
+      },
+      "licence": "own",
+      "file": "assets/Images/Sky/night_dn.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Look.luau"
+      ]
+    },
+    {
+      "name": "castle_props_v1",
+      "class": "model",
+      "id": "rbxassetid://118694719078057",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/blender/make_props.py)"
+      },
+      "licence": "own",
+      "file": "assets/Models/props/props.glb",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/DressProps.luau"
+      ]
+    },
+    {
+      "name": "riveted_mail_colour",
+      "class": "image",
+      "id": "rbxassetid://90285831442584",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/textures/mail.py)"
+      },
+      "licence": "own",
+      "file": "assets/Materials/riveted_mail/colour.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "riveted_mail_normal",
+      "class": "image",
+      "id": "rbxassetid://110010652597625",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/textures/mail.py)"
+      },
+      "licence": "own",
+      "file": "assets/Materials/riveted_mail/normal.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "riveted_mail_roughness",
+      "class": "image",
+      "id": "rbxassetid://109149753940263",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/textures/mail.py)"
+      },
+      "licence": "own",
+      "file": "assets/Materials/riveted_mail/roughness.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "riveted_mail_metalness",
+      "class": "image",
+      "id": "rbxassetid://93440141884982",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/textures/mail.py)"
+      },
+      "licence": "own",
+      "file": "assets/Materials/riveted_mail/metalness.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "heads_v1",
+      "class": "model",
+      "id": "rbxassetid://101620492381905",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/blender/make_heads.py)"
+      },
+      "licence": "own",
+      "file": "assets/Models/heads/heads.glb",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Kit.luau"
+      ]
+    },
+    {
+      "name": "kit_v1",
+      "class": "model",
+      "id": "rbxassetid://92299851946969",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/blender/make_kit.py)"
+      },
+      "licence": "own",
+      "file": "assets/Models/kit/kit.glb",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Kit.luau"
+      ]
+    },
+    {
+      "name": "head_gaunt_colour",
+      "class": "image",
+      "id": "rbxassetid://116300778316439",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/blender/make_heads.py)"
+      },
+      "licence": "own",
+      "file": "assets/Models/heads/gaunt_colour.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Kit.luau"
+      ]
+    },
+    {
+      "name": "head_gaunt_normal",
+      "class": "image",
+      "id": "rbxassetid://127432715086021",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/blender/make_heads.py)"
+      },
+      "licence": "own",
+      "file": "assets/Models/heads/gaunt_normal.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Kit.luau"
+      ]
+    },
+    {
+      "name": "head_torn_colour",
+      "class": "image",
+      "id": "rbxassetid://102638136260423",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/blender/make_heads.py)"
+      },
+      "licence": "own",
+      "file": "assets/Models/heads/torn_colour.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Kit.luau"
+      ]
+    },
+    {
+      "name": "head_torn_normal",
+      "class": "image",
+      "id": "rbxassetid://125039788090091",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/blender/make_heads.py)"
+      },
+      "licence": "own",
+      "file": "assets/Models/heads/torn_normal.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Kit.luau"
+      ]
+    },
+    {
+      "name": "head_old_colour",
+      "class": "image",
+      "id": "rbxassetid://139884348288704",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/blender/make_heads.py)"
+      },
+      "licence": "own",
+      "file": "assets/Models/heads/old_colour.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Kit.luau"
+      ]
+    },
+    {
+      "name": "head_old_normal",
+      "class": "image",
+      "id": "rbxassetid://76116985362505",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/blender/make_heads.py)"
+      },
+      "licence": "own",
+      "file": "assets/Models/heads/old_normal.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Kit.luau"
+      ]
+    },
+    {
+      "name": "head_heavy_colour",
+      "class": "image",
+      "id": "rbxassetid://76736223166966",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/blender/make_heads.py)"
+      },
+      "licence": "own",
+      "file": "assets/Models/heads/heavy_colour.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Kit.luau"
+      ]
+    },
+    {
+      "name": "head_heavy_normal",
+      "class": "image",
+      "id": "rbxassetid://84910863520171",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/blender/make_heads.py)"
+      },
+      "licence": "own",
+      "file": "assets/Models/heads/heavy_normal.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Kit.luau"
+      ]
+    },
+    {
+      "name": "old_iron_colour",
+      "class": "image",
+      "id": "rbxassetid://101374688266885",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/textures/iron.py)"
+      },
+      "licence": "own",
+      "file": "assets/Materials/old_iron/colour.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "old_iron_normal",
+      "class": "image",
+      "id": "rbxassetid://96519256966402",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/textures/iron.py)"
+      },
+      "licence": "own",
+      "file": "assets/Materials/old_iron/normal.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "old_iron_roughness",
+      "class": "image",
+      "id": "rbxassetid://120226919582169",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/textures/iron.py)"
+      },
+      "licence": "own",
+      "file": "assets/Materials/old_iron/roughness.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "old_iron_metalness",
+      "class": "image",
+      "id": "rbxassetid://75096235921833",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/textures/iron.py)"
+      },
+      "licence": "own",
+      "file": "assets/Materials/old_iron/metalness.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "body_v2",
+      "class": "model",
+      "id": "rbxassetid://100784201795651",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/blender/make_body.py)"
+      },
+      "licence": "own",
+      "file": "assets/Models/body/body.glb",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Body.luau"
+      ]
+    },
+    {
+      "name": "old_linen_colour",
+      "class": "image",
+      "id": "rbxassetid://104713869424485",
+      "source": {
+        "tool": "Blender",
+        "author": "own work over Poly Haven rough_linen (CC0), tools/textures/cloth.py"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/old_linen/colour.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "old_linen_normal",
+      "class": "image",
+      "id": "rbxassetid://83820504505951",
+      "source": {
+        "tool": "Blender",
+        "author": "own work over Poly Haven rough_linen (CC0), tools/textures/cloth.py"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/old_linen/normal.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "old_linen_roughness",
+      "class": "image",
+      "id": "rbxassetid://130265650726452",
+      "source": {
+        "tool": "Blender",
+        "author": "own work over Poly Haven rough_linen (CC0), tools/textures/cloth.py"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/old_linen/roughness.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "old_wool_colour",
+      "class": "image",
+      "id": "rbxassetid://112176065942300",
+      "source": {
+        "tool": "Blender",
+        "author": "own work over Poly Haven caban (CC0), tools/textures/cloth.py"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/old_wool/colour.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "old_wool_normal",
+      "class": "image",
+      "id": "rbxassetid://124869327368845",
+      "source": {
+        "tool": "Blender",
+        "author": "own work over Poly Haven caban (CC0), tools/textures/cloth.py"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/old_wool/normal.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "old_wool_roughness",
+      "class": "image",
+      "id": "rbxassetid://117126805658076",
+      "source": {
+        "tool": "Blender",
+        "author": "own work over Poly Haven caban (CC0), tools/textures/cloth.py"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/old_wool/roughness.png",
+      "uploadedAt": "2026-12-24",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
     }
   ]
 }

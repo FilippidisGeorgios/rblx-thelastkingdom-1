@@ -20,11 +20,11 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Recipe = require(script.Parent.Recipe)
 local Util = require(script.Parent.Util)
+local PropModels = require(script.Parent.Parent.Parent.Domain.PropModels)
 
 local Read = {}
 
@@ -63,19 +63,7 @@ local function buildScroll(parent: Instance, at: CFrame): Model
 	return model
 end
 
-local function glow(adornee: Instance): Highlight
-	local h = Instance.new("Highlight")
-	h.Name = "Glow"
-	h.FillColor = Color3.fromRGB(240, 222, 170)
-	h.FillTransparency = 0.8
-	h.OutlineColor = Color3.fromRGB(250, 236, 196)
-	h.OutlineTransparency = 0.7
-	h.DepthMode = Enum.HighlightDepthMode.Occluded
-	h.Adornee = adornee
-	h.Parent = adornee
-	TweenService:Create(h, TweenInfo.new(2.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { FillTransparency = 0.92 }):Play()
-	return h
-end
+local glow = PropModels.glow
 
 --[[
 	Lays a parchment on the scenery at `path` and makes it readable: it sits on the

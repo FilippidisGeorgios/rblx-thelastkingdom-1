@@ -5,8 +5,9 @@
 	the quiver and the lantern's belt hook. Construction only: it is handed a body or nothing and gives
 	back models; who has what, and when, is World/WeaponVisualService and World/GearService.
 
-	WHERE THE SHAPES COME FROM. The sculpted pieces the dead already use (`ServerStorage.Assets.UndeadKitField`, made by
-	tools/BuildUndeadKit from thousands of small cubes: the right look on a square body). A piece is a Model whose pivot
+	WHERE THE SHAPES COME FROM. The modelled pieces the dead soldiers wear (`ServerStorage.Assets.SoldierKit`: Blender,
+	tools/blender/make_kit.py, put there by tools/zombie/Kit). A place that has not got them yet uses the older ones of the
+	same names and frames, built from small cubes (`UndeadKitField`, tools/BuildUndeadKit). A piece is a Model whose pivot
 	is its origin; a weapon runs along its own +X from the grip. Where the kit is missing (a place that never had it) a
 	plain stand-in of a few parts is made, so nothing is ever invisible.
 
@@ -42,7 +43,7 @@ end
 -- The sculpted kit, or nil in a place that has none.
 function GearModels.kit(): Instance?
 	local assets = ServerStorage:FindFirstChild("Assets")
-	return assets and (assets:FindFirstChild("UndeadKitField") or assets:FindFirstChild("UndeadKit"))
+	return assets and (assets:FindFirstChild("SoldierKit") or assets:FindFirstChild("UndeadKitField") or assets:FindFirstChild("UndeadKit"))
 end
 
 local function quiet(part: BasePart)
@@ -66,8 +67,12 @@ local function block(name: string, size: Vector3, color: Color3, material: Enum.
 	return p
 end
 
+-- A Weld with its frame written in it, not a WeldConstraint: a constraint measures where the two parts stand when they
+-- enter the world, and by then the joint to the hand has moved the hilt and nothing else. (The spear and the bow lay
+-- 790 studs from the hand that way.)
 local function weld(a: BasePart, b: BasePart)
-	local w = Instance.new("WeldConstraint")
+	local w = Instance.new("Weld")
+	w.C0 = a.CFrame:ToObjectSpace(b.CFrame)
 	w.Part0 = a
 	w.Part1 = b
 	w.Parent = b
@@ -191,7 +196,7 @@ function GearModels.weapon(weaponId: string, def: any): (Model, BasePart)
 		-- the string: tip, middle, tip. The clients move the middle (Nock) back as the bow is drawn.
 		local tipA = attachment(hilt, "TipA", Vector3.new(0, str.Half, str.Back))
 		local tipB = attachment(hilt, "TipB", Vector3.new(0, -str.Half, str.Back))
-		local nock = attachment(hilt, "Nock", Vector3.new(0, 0, str.Back))
+		local nock = attachment(hilt, "Nock", Vector3.new(0, str.Rest or 0, str.Back))
 		for name, pair in { StringA = { tipA, nock }, StringB = { nock, tipB } } do
 			local beam = Instance.new("Beam")
 			beam.Name = name
@@ -236,7 +241,7 @@ function GearModels.weapon(weaponId: string, def: any): (Model, BasePart)
 			joint.Name = "ArrowNock"
 			joint.Part0 = hilt
 			joint.Part1 = root
-			joint.C0 = CFrame.new(0, 0, str.Back) * CFrame.Angles(0, math.rad(90), 0)
+			joint.C0 = CFrame.new(0, str.Rest or 0, str.Back) * CFrame.Angles(0, math.rad(90), 0)
 			joint.Parent = hilt
 			arrow.Parent = model
 		end

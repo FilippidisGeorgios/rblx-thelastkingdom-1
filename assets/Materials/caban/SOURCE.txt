@@ -1,0 +1,7 @@
+Caban (caban)
+Source:   https://polyhaven.com/a/caban
+Author:   colormass, Rico Cilliers
+Licence:  CC0 1.0 (public domain; no credit needed)
+Size:     0.27 m x 0.27 m (one tile)
+Fetched:  2026-12-24 with tools/textures/polyhaven.js, resolution 1k
+Maps:     assets/Materials/caban/Diffuse_1k.jpg (699 KB); assets/Materials/caban/nor_gl_1k.jpg (602 KB); assets/Materials/caban/Rough_1k.jpg (999 KB)

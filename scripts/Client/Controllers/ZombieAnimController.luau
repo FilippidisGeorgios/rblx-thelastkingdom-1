@@ -7,9 +7,9 @@
 	    State   Idle | Walk | Run | Aggro | Windup | Strike | Recover | Death | Block
 	    Seq     counts state changes, so the same state twice still replays
 	    Move    its speed, to scale a walk or a run to its pace
-	    Variant 1..3, which gait this body walks for life
-	    HitCount goes up on every wound: the body flinches
-	    Fall    1..3, which fall it takes when it dies
+	    Variant 1..6, which way this body walks for life
+	    HitCount goes up on every wound: the body is thrown (HitDir: which way the blow pushed, HitPower: how hard)
+	    Fall    1..7, which fall it takes when it dies (8 and 9 are the King's: ZombieAnims.deathClips)
 	    AttackKind  a unit that fights more than one way (the King) says which blow this is
 
 	NOTHING is sent per frame. The server writes an attribute when the state changes and every client works out the
@@ -19,13 +19,17 @@
 	joints' Transform at PreSimulation, the way the player's own body is moved (Shared/Anim/ClipPlayer explains why:
 	ids registered with KeyframeSequenceProvider play only in Studio, so until now the dead stood still in the published
 	game). Layers, lowest first:
-	    base      idle / walk / run / crawl, cross-faded when it changes
-	    hold      the arms of a body that carries a weapon (ZombieAnims.STYLE): the base leaves its arms alone
+	    motion    standing, walking, running: worked out live, the feet planted in the world (Shared/Anim/ZombieMotion).
+	              A crawler has clips here instead, cross-faded when they change
+	    hold      the arms of a body that carries a weapon (ZombieAnims.STYLE): the motion leaves its arms alone
 	    action    aggro, an attack, a block, a death (a death holds its last frame)
-	    overlays  a flinch on every hit, a stumble now and then on a walk
-	then THE SECOND HAND: a weapon held in two hands (STYLE.twoHands) has a second grip, an Attachment "Grip2"; the
-	other hand is put on it every frame (ClipPlayer.reach to the wrist, then the hand turned along the haft), so whatever
-	the clip does with the weapon hand, the other hand stays on the haft.
+	    blow      the springs a wound kicks, and the head that follows you
+	then THE WEAPON'S PATH and THE SECOND HAND: a weapon held in two hands (STYLE.twoHands) has a second grip, an
+	Attachment "Grip2"; the other hand is put on it every frame (ArmIK), so whatever the clip does with the weapon hand,
+	the other hand stays on the haft. LAST the legs: from wherever the hips have ended up to where the feet stand.
+
+	THE BLOW IS FELT (2026-12-24). A body that has just been struck hangs still for a few hundredths of a second
+	(`ZombieAnimController.hold`, called by HitFeelController for the local player's own hits) before it is thrown.
 
 	DISTANCE. A body further than ACTIVE_RANGE from the camera is not animated (rest pose). Nearer, it is posed every
 	frame within NEAR, every second frame within MID, every third beyond.
@@ -40,17 +44,23 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local ClipPlayer = require(ReplicatedStorage.Shared.Anim.ClipPlayer)
 local ArmIK = require(ReplicatedStorage.Shared.Anim.ArmIK)
 local ZombieAnims = require(ReplicatedStorage.Shared.Anim.ZombieAnims)
+local ZombieMotion = require(ReplicatedStorage.Shared.Anim.ZombieMotion)
+local BodyAnimController = require(script.Parent.BodyAnimController)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
 
 local ZombieAnimController = {}
 
 ZombieAnimController.Name = "ZombieAnimController"
+
+-- Told when a falling body comes down on the ground (HitFeelController: its thud and its dust).
+ZombieAnimController.onFell = nil :: ((model: Model) -> ())?
 
 local log = Logger.new("ZombieAnimController")
 
@@ -59,8 +69,8 @@ local ACTIVE_RANGE = 170
 local NEAR = 55
 local MID = 105
 local STEP_SECONDS = 0.25
-local WALK_PACE = 7 -- the speed a walk clip is authored for
-local RUN_PACE = 15
+local LOOK_RANGE = 48 -- how near a player must be for a body to look at them
+local LIE_ON = 1.2 -- seconds a fallen body goes on being posed after its fall has ended
 local CRAWL_PACE = 6 -- the speed the first crawl clip is authored for
 local FADE = 0.2
 local ACTION_IN = 0.08
@@ -94,6 +104,7 @@ type Agent = {
 	rig: ClipPlayer.Rig?,
 	kind: string,
 	variant: number,
+	number: number, -- its own number, for its own rhythm
 	style: { hold: string, twoHands: string? }?,
 	crawler: number, -- 0 standing, 1 the first (legless) crawler, 2 the second
 	seq: number,
@@ -107,13 +118,21 @@ type Agent = {
 	baseKey: string?,
 	holdLayer: Layer?,
 	action: Layer?,
-	overlays: { Layer },
+	motion: ZombieMotion.Motion?,
+	steps: { ZombieAnims.Step }?, -- the feet of the attack that is running
+	fallen: number, -- seconds since its fall ended
+	dead: boolean,
+	thudded: boolean, -- it has come down on the ground
+	alive: boolean, -- it is down but not dead: it goes on breathing
+	heldUntil: number, -- it hangs still until then (a blow has just landed)
+	watching: BasePart?, -- the head it is looking at
 	pose: { [string]: CFrame },
 	every: number, -- posed every this many frames
 	waited: number, -- seconds since it was last posed
 	-- the second hand
 	grip2: Attachment?,
 	gripHand: BasePart?,
+	held: { ZombieMotion.Held }, -- what is in its hands, for when it falls
 	-- the weapon's path during an attack or a block (per hand), and each fist's rest frame in the chest's space
 	actionGrips: { [string]: any }?,
 	blockGrips: boolean,
@@ -130,6 +149,7 @@ type Agent = {
 }
 
 local set: ZombieAnims.Set? = nil
+local built = 0 -- bodies set up so far (each one's motion starts from its own number)
 local sway: (Agent, number) -> ()
 local agents: { [Model]: Agent } = {}
 local frame = 0
@@ -161,10 +181,19 @@ end
 
 local function setAction(agent: Agent, clip: Clip, hold: boolean?, fade: number?)
 	agent.action = layer(clip, 1, fade or ACTION_IN, hold, false)
+	agent.steps = nil
+	if agent.motion then
+		agent.motion.lunge = nil
+	end
 end
 
 local function armed(agent: Agent): boolean
 	return agent.style ~= nil
+end
+
+local function seqOf(model: Model): number
+	local n = model:GetAttribute("Seq")
+	return if typeof(n) == "number" then n else 0
 end
 
 --[[
@@ -187,19 +216,15 @@ local function apply(agent: Agent)
 		else
 			setBase(agent, "crawl", s.crawl, math.max(0.5, move / CRAWL_PACE) * agent.jitter)
 		end
-	elseif state == "Walk" then
-		local list = if held then s.walkArmed else s.walk
-		setBase(agent, "walk", list[agent.variant], math.max(0.4, move / WALK_PACE) * agent.jitter)
-	elseif state == "Run" then
-		setBase(agent, "run", if held then s.runArmed else s.run, math.max(0.5, move / RUN_PACE) * agent.jitter)
-	elseif state == "Idle" then
+	elseif state == "Idle" and agent.crawler > 0 then
 		if agent.crawler == 2 then
 			setBase(agent, "idle", s.crawl2Idle, 1)
 		else
-			setBase(agent, "idle", if held then s.idleArmed else s.idle, 1)
+			setBase(agent, "crawl", s.crawl, 0.12)
 		end
 	elseif state == "Aggro" then
-		setAction(agent, s.aggro)
+		local cries = if held then s.aggroArmed else s.aggro
+		setAction(agent, cries[(agent.number + seqOf(model)) % #cries + 1])
 		agent.actionGrips = nil
 		agent.blockGrips = false
 	elseif state == "Windup" then
@@ -208,20 +233,29 @@ local function apply(agent: Agent)
 		local kindName = if typeof(override) == "string" then override else s.kindOf[agent.kind]
 		local variants = ZombieAnims.VARIANTS[agent.kind]
 		if typeof(override) ~= "string" and variants then
-			kindName = variants[math.random(1, #variants)]
+			-- by the server's own count, so everybody sees the same blow
+			kindName = variants[(agent.variant + seqOf(model)) % #variants + 1]
 		end
 		local clip = s.attack[kindName or "shove"] or s.attack.shove
 		setAction(agent, clip)
+		agent.steps = s.steps[kindName or "shove"]
 		agent.actionGrips = s.grips[kindName or "shove"]
 		agent.blockGrips = false
 	elseif state == "Death" then
 		local fall = model:GetAttribute("Fall")
 		local n = if typeof(fall) == "number" then math.clamp(fall, 1, #s.death) else 1
 		local clip = if agent.crawler == 2 then s.crawlDeath2 elseif agent.crawler == 1 then s.crawlDeath else s.death[n]
+		local before = agent.action
+		local again = before ~= nil and before.hold and agent.dead
 		setAction(agent, clip, true, 0.05)
+		if again and agent.action then
+			agent.action.w = 1 -- from one fall into the next (the King, let go): the second begins where the first ended
+		end
+		agent.dead = true
+		agent.alive = agent.crawler == 0 and ZombieAnims.ALIVE_AFTER[n] == true
 		agent.actionGrips = nil
 		agent.blockGrips = false
-		agent.overlays = {}
+		agent.fallen = 0
 		-- nothing goes on walking or holding under a fall
 		agent.baseOld, agent.holdLayer = nil, nil
 		if agent.base then
@@ -252,25 +286,28 @@ local function guard(agent: Agent)
 	end
 end
 
+-- A wound: the body is pushed the way the blow went, as hard as it was.
 local function flinch(agent: Agent)
-	local s = set
-	if not s or agent.model:GetAttribute("State") == "Death" then
+	local motion, root = agent.motion, agent.model.PrimaryPart
+	if not motion or not root then
 		return
 	end
-	table.insert(agent.overlays, layer(s.flinch, 1, 0.03))
+	local dir = agent.model:GetAttribute("HitDir")
+	local power = agent.model:GetAttribute("HitPower")
+	ZombieMotion.hit(motion, root.CFrame, if typeof(dir) == "Vector3" then dir else -root.CFrame.LookVector, if typeof(power) == "number" then power else 0.7)
 end
 
--- Now and then a walking body stumbles: a knee gives and it catches itself (an overlay; the legs go on walking).
+-- Now and then a walking body stumbles: a knee gives, it is thrown forward and catches itself.
 local function maybeStumble(agent: Agent, now: number)
-	local s = set
-	if not s or not agent.active or agent.crawler > 0 or now < agent.nextStumble then
+	if not agent.active or agent.crawler > 0 or now < agent.nextStumble then
 		return
 	end
 	agent.nextStumble = now + 6 + math.random() * 9
-	if agent.model:GetAttribute("State") ~= "Walk" then
-		return
+	local motion, root = agent.motion, agent.model.PrimaryPart
+	if motion and root and agent.model:GetAttribute("State") == "Walk" and not motion.style.living then
+		motion.springs.bob.v -= 3.2 * motion.scale
+		ZombieMotion.hit(motion, root.CFrame, root.CFrame.LookVector, 0.32 + math.random() * 0.3)
 	end
-	table.insert(agent.overlays, layer(s.stumble, 0.85 + math.random() * 0.3, 0.06))
 end
 
 -- Advances a layer by dt; returns false when it has gone.
@@ -395,24 +432,55 @@ function sway(agent: Agent, dt: number)
 	end
 end
 
+-- What a foot may stand on: the ground and the castle, nothing that moves.
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Include
+groundParams.RespectCanCollide = true
+
+local function ground(p: Vector3): number?
+	local hit = Workspace:Raycast(p + Vector3.new(0, 1.3, 0), Vector3.new(0, -2.8, 0), groundParams)
+	return if hit then hit.Position.Y else nil
+end
+
+local LOOK: { [string]: number } = { Idle = 0.7, Walk = 0.9, Run = 0.9, Aggro = 0.4, Windup = 0.5, Strike = 0.25, Recover = 0.5 }
+
 local function compose(agent: Agent, dt: number)
-	local rig = agent.rig
-	if not rig then
+	local rig, motion, root = agent.rig, agent.motion, agent.model.PrimaryPart
+	if not rig or not motion or not root then
 		return
 	end
 	local pose = agent.pose
-	table.clear(pose)
-	-- base, cross-faded
-	local old, base = agent.baseOld, agent.base
-	if old then
-		advance(old, dt)
-		ClipPlayer.sample(old.clip, old.t, pose, 1)
+	local state = agent.model:GetAttribute("State")
+	local dying = agent.dead
+	local a = agent.action
+	if dying and a and a.w >= 1 and a.t >= a.clip.length and not agent.alive then
+		-- fallen: once everything has come to rest there is nothing left to work out
+		agent.fallen += dt
+		if agent.fallen > LIE_ON then
+			return
+		end
 	end
-	if base then
-		advance(base, dt)
-		ClipPlayer.sample(base.clip, base.t, pose, if old then base.w else 1)
-		if base.w >= 1 then
-			agent.baseOld = nil
+	table.clear(pose)
+	local at = root.CFrame
+	local held = armed(agent)
+	if agent.crawler > 0 then
+		-- a crawler: clips, cross-faded
+		local old, base = agent.baseOld, agent.base
+		if old then
+			advance(old, dt)
+			ClipPlayer.sample(old.clip, old.t, pose, 1)
+		end
+		if base then
+			advance(base, dt)
+			ClipPlayer.sample(base.clip, base.t, pose, if old then base.w else 1)
+			if base.w >= 1 then
+				agent.baseOld = nil
+			end
+		end
+	elseif not (dying and a and a.w >= 1) then
+		ZombieMotion.body(motion, pose, dt, at, held, if agent.every == 1 then ground else nil)
+		if dying then
+			ZombieMotion.legs(motion, rig, pose, dt, at) -- the fall is blended in from how it stood
 		end
 	end
 	-- the arms' hold
@@ -421,24 +489,36 @@ local function compose(agent: Agent, dt: number)
 		advance(h, dt)
 		ClipPlayer.sample(h.clip, h.t, pose, 1)
 	end
-	-- an action over it all
-	local a = agent.action
+	-- an action over it all, and its feet
 	if a then
 		if advance(a, dt) then
 			ClipPlayer.sample(a.clip, a.t, pose, a.w)
 		else
 			agent.action = nil
 		end
-	end
-	-- overlays
-	for i = #agent.overlays, 1, -1 do
-		local o = agent.overlays[i]
-		if advance(o, dt) then
-			ClipPlayer.sample(o.clip, o.t, pose, o.w)
-		else
-			table.remove(agent.overlays, i)
+		local steps = agent.steps
+		if steps then
+			for _, st in steps do
+				if a.t >= st.at then
+					motion.lunge = if st.forward > 0 and agent.action then { side = st.foot, forward = st.forward * motion.scale, dur = st.dur } else nil
+				end
+			end
+			if not agent.action then
+				agent.steps = nil
+				motion.lunge = nil
+			end
 		end
 	end
+	if dying and agent.alive and a then
+		-- on his knees: hard, uneven breaths
+		local t = os.clock()
+		local breath = (math.sin(t * 2.3) + 0.4 * math.sin(t * 5.1 + 1)) * math.clamp((a.t - 1) / 2, 0, 1)
+		pose.UpperTorso = (pose.UpperTorso or CFrame.identity) * CFrame.Angles(math.rad(2.6) * breath, 0, 0)
+		pose.Head = (pose.Head or CFrame.identity) * CFrame.Angles(math.rad(-1.8) * breath, 0, 0)
+	end
+	ZombieMotion.react(motion, pose, dt, held)
+	local watching = agent.watching
+	ZombieMotion.look(motion, rig, pose, dt, at, if watching and watching.Parent then watching.Position else nil, if dying then (if agent.alive then 0.45 else 0) else (LOOK[state :: any] or 0.6))
 	-- the weapon's path: each fist along its track (an attack) or to its guard (a block), blended by the action's weight
 	local act = agent.action
 	if act and (agent.actionGrips or agent.blockGrips) then
@@ -478,8 +558,23 @@ local function compose(agent: Agent, dt: number)
 	end
 	-- the second hand
 	local style = agent.style
-	if style and style.twoHands and agent.model:GetAttribute("State") ~= "Death" then
+	if style and style.twoHands and not dying then
 		secondHand(agent, style.twoHands)
+	end
+	if agent.crawler == 0 then
+		if dying then
+			local before = motion.down
+			ZombieMotion.lie(motion, rig, pose, if a then a.w else 1, dt, agent.held)
+			if before == 0 and motion.down > 0 and not agent.thudded then
+				agent.thudded = true
+				local told = ZombieAnimController.onFell
+				if told then
+					task.spawn(told, agent.model)
+				end
+			end
+		else
+			ZombieMotion.legs(motion, rig, pose, dt, at)
+		end
 	end
 	ClipPlayer.write(rig, pose)
 	if #agent.cloth > 0 then
@@ -547,11 +642,35 @@ end
 --==========================================================================
 -- Bodies
 --==========================================================================
+-- How far whatever this fist holds goes out along the haft (the farthest end of any part that lies on that line).
+local function reachOf(model: Model, fist: Attachment): number
+	local cf, far = fist.WorldCFrame, 0
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and not ClipPlayer.JOINTS[d.Name] and d.Name ~= "HumanoidRootPart" then
+			local p = cf:PointToObjectSpace(d.Position)
+			if math.abs(p.Y) < 0.5 and math.abs(p.Z) < 0.5 then
+				local h = d.Size / 2
+				local x = cf.XVector
+				far = math.max(far, p.X + math.abs(d.CFrame.XVector:Dot(x)) * h.X + math.abs(d.CFrame.YVector:Dot(x)) * h.Y + math.abs(d.CFrame.ZVector:Dot(x)) * h.Z)
+			end
+		end
+	end
+	return far
+end
+
 local function findRig(agent: Agent): ClipPlayer.Rig?
 	if agent.rig and ClipPlayer.alive(agent.rig :: ClipPlayer.Rig) then
 		return agent.rig
 	end
 	agent.rig = ClipPlayer.rig(agent.model, agent.crawler == 1)
+	local root = agent.model.PrimaryPart
+	if agent.rig and root then
+		local motion = ZombieMotion.new(agent.rig :: ClipPlayer.Rig, root, agent.kind, agent.variant, agent.number)
+		if agent.crawler > 0 then
+			motion.feet = {} -- it has none to stand on
+		end
+		agent.motion = motion
+	end
 	-- cloth joints (tools/zombie/Garb): the skirt's panels and the cape's strips
 	table.clear(agent.cloth)
 	for _, d in agent.model:GetDescendants() do
@@ -573,6 +692,7 @@ local function findRig(agent: Agent): ClipPlayer.Rig?
 	-- each fist's rest frame, in the chest's space (the hold baked into the joints: tools/zombie/Hold)
 	table.clear(agent.restFist)
 	table.clear(agent.fists)
+	table.clear(agent.held)
 	if agent.rig then
 		for _, side in { "Right", "Left" } do
 			local hand = agent.model:FindFirstChild(side .. "Hand")
@@ -580,6 +700,10 @@ local function findRig(agent: Agent): ClipPlayer.Rig?
 			if fist and fist:IsA("Attachment") then
 				agent.fists[side] = fist
 				agent.restFist[side] = ClipPlayer.hand(agent.rig :: ClipPlayer.Rig, {}, side) * fist.CFrame
+				local reach = reachOf(agent.model, fist)
+				if reach > 1 then
+					table.insert(agent.held, { side = side, at = fist.Position, along = fist.CFrame.XVector, reach = reach })
+				end
 			end
 		end
 	end
@@ -601,6 +725,9 @@ local function activate(agent: Agent, on: boolean)
 	end
 	agent.active = on
 	if on then
+		if agent.motion then
+			agent.motion.last = nil -- its feet are wherever it stands now
+		end
 		apply(agent)
 	else
 		if agent.rig then
@@ -631,11 +758,13 @@ local function setup(instance: Instance)
 	local hits = model:GetAttribute("HitCount")
 	local crawlerVersion = model:GetAttribute("CrawlerVersion")
 	local kindName = if typeof(kind) == "string" then kind else "undead_shambler"
+	built += 1
 	local agent: Agent = {
 		model = model,
 		rig = nil,
 		kind = kindName,
-		variant = if typeof(variant) == "number" then math.clamp(variant, 1, 3) else 1,
+		variant = if typeof(variant) == "number" then math.max(1, variant) else 1,
+		number = built,
 		style = ZombieAnims.STYLE[kindName],
 		crawler = if model:GetAttribute("Crawler") == true then (if crawlerVersion == 2 then 2 else 1) else 0,
 		seq = -1,
@@ -649,12 +778,20 @@ local function setup(instance: Instance)
 		baseKey = nil,
 		holdLayer = nil,
 		action = nil,
-		overlays = {},
+		motion = nil,
+		steps = nil,
+		fallen = 0,
+		dead = false,
+		thudded = false,
+		alive = false,
+		heldUntil = 0,
+		watching = nil,
 		pose = {},
 		every = 1,
 		waited = 0,
 		grip2 = nil,
 		gripHand = nil,
+		held = {},
 		actionGrips = nil,
 		blockGrips = false,
 		restFist = {},
@@ -678,7 +815,18 @@ local function setup(instance: Instance)
 	table.insert(
 		agent.connections,
 		model:GetAttributeChangedSignal("Seq"):Connect(function()
-			if agent.active then
+			if not agent.active then
+				return
+			end
+			-- the blow that killed it falls when the edge gets there, not when the server hears of it
+			local wait = if model:GetAttribute("State") == "Death" and not agent.dead then BodyAnimController.blowDelay(model) else 0
+			if wait > 0 then
+				task.delay(wait, function()
+					if agents[model] == agent and agent.active and not agent.dead then
+						apply(agent)
+					end
+				end)
+			else
 				apply(agent)
 			end
 		end)
@@ -706,7 +854,16 @@ local function setup(instance: Instance)
 		model:GetAttributeChangedSignal("HitCount"):Connect(function()
 			local n = model:GetAttribute("HitCount")
 			if typeof(n) == "number" and n > agent.hits and agent.active then
-				flinch(agent)
+				local wait = BodyAnimController.blowDelay(model)
+				if wait > 0 then
+					task.delay(wait, function()
+						if agents[model] == agent then
+							flinch(agent)
+						end
+					end)
+				else
+					flinch(agent)
+				end
 			end
 			agent.hits = if typeof(n) == "number" then n else agent.hits
 		end)
@@ -720,6 +877,17 @@ local function setup(instance: Instance)
 		end)
 	)
 	activate(agent, true)
+end
+
+--[[
+	The body hangs still for `seconds`: a blade has just gone into it (Client/Controllers/HitFeelController calls this for
+	the local player's own hits). Only the picture: the server never stops.
+]]
+function ZombieAnimController.hold(model: Model, seconds: number)
+	local agent = agents[model]
+	if agent then
+		agent.heldUntil = math.max(agent.heldUntil, os.clock() + seconds)
+	end
 end
 
 function ZombieAnimController.Init() end
@@ -759,19 +927,13 @@ function ZombieAnimController.Start()
 	CollectionService:GetInstanceAddedSignal(TAG):Connect(setup)
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(remove)
 
-	-- smooth steps, every frame, for the bodies near enough to be animated (a dead body lies where the server put it)
+	-- smooth steps, every frame, for the bodies near enough to be animated (a fallen one sinks smoothly the same way)
 	RunService:BindToRenderStep("TLK_UndeadSmooth", Enum.RenderPriority.Camera.Value - 1, function()
 		local now = os.clock()
 		for model, agent in agents do
 			local root = model.PrimaryPart
 			if root and agent.active then
-				if model:GetAttribute("State") == "Death" then
-					if agent.written then
-						release(agent)
-					end
-				else
-					smooth(agent, root, now)
-				end
+				smooth(agent, root, now)
 			end
 		end
 	end)
@@ -779,8 +941,9 @@ function ZombieAnimController.Start()
 	-- the pose, at PreSimulation (an AnimationConstraint takes its Transform inside the physics step)
 	RunService.PreSimulation:Connect(function(dt: number)
 		frame += 1
+		local now = os.clock()
 		for _, agent in agents do
-			if agent.active then
+			if agent.active and now >= agent.heldUntil then
 				agent.waited += dt
 				if frame % agent.every == 0 then
 					if findRig(agent) then
@@ -799,6 +962,16 @@ function ZombieAnimController.Start()
 			if camera then
 				local eye = camera.CFrame.Position
 				local now = os.clock()
+				-- what is solid under them (the map can stream in after this starts), and who there is to look at
+				groundParams.FilterDescendantsInstances = { Workspace.Terrain, Workspace:FindFirstChild("Gameplay") or Workspace.Terrain }
+				local heads: { BasePart } = {}
+				for _, player in Players:GetPlayers() do
+					local character = player.Character
+					local head = character and character:FindFirstChild("Head")
+					if head and head:IsA("BasePart") then
+						table.insert(heads, head)
+					end
+				end
 				for model, agent in agents do
 					local root = model.PrimaryPart
 					if root then
@@ -806,6 +979,14 @@ function ZombieAnimController.Start()
 						activate(agent, d <= ACTIVE_RANGE)
 						agent.every = if d <= NEAR then 1 elseif d <= MID then 2 else 3
 						maybeStumble(agent, now)
+						local nearest, best = nil, LOOK_RANGE
+						for _, head in heads do
+							local away = (head.Position - root.Position).Magnitude
+							if away < best then
+								nearest, best = head, away
+							end
+						end
+						agent.watching = nearest
 					end
 				end
 			end

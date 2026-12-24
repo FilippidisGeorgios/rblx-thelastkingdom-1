@@ -141,8 +141,9 @@ Outfit.BUILD.undead_knight = function(m: Model)
 			d.Color = Color3.fromRGB(44, 46, 50)
 			d.Reflectance = 0.08
 		elseif d:IsA("BasePart") and d.Parent == m and limbs[d.Name] then
-			d.Material = Enum.Material.DiamondPlate
-			d.Color = Color3.fromRGB(34, 34, 38)
+			d.Material = Enum.Material.Metal
+			d.MaterialVariant = "TLK_Mail" -- riveted rings (tools/ApplyMaterials)
+			d.Color = Color3.fromRGB(150, 150, 156)
 		end
 	end
 	-- the plough guard: hilt at the belly, the point up at a man's face

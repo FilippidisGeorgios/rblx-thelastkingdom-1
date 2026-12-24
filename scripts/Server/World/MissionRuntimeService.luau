@@ -131,7 +131,7 @@ local function finishRun(completed: boolean)
 				fire({ kind = "narrative", missionId = def.id, text = def.outro })
 			end
 		else
-			fire({ kind = "missionFailed", missionId = def.id, text = "[PLACEHOLDER] Mission failed." })
+			fire({ kind = "missionFailed", missionId = def.id, text = "The party is down." })
 		end
 	end
 	log:info(("mission '%s' %s"):format(def and def.id or "?", if completed then "completed" else "failed"))
@@ -241,7 +241,8 @@ end
 function MissionRuntimeService.startMission(
 	missionId: string,
 	players: { Player },
-	onFinished: ((completed: boolean) -> ())?
+	onFinished: ((completed: boolean) -> ())?,
+	resumed: boolean? -- the same castle going on (DeathService.beginRun)
 ): boolean
 	if activeRun then
 		log:warn("startMission: a run is already active")
@@ -271,7 +272,7 @@ function MissionRuntimeService.startMission(
 		if runId == myRunId and activeRun then
 			finishRun(false)
 		end
-	end)
+	end, resumed)
 
 	log:info(("starting mission '%s' for %d player(s)"):format(missionId, #runPlayers))
 	fire({ kind = "missionStart", missionId = def.id, text = def.intro })

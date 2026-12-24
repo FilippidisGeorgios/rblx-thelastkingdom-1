@@ -12,6 +12,7 @@
 	Place: Forgotten Lands ONLY (Server/World). Phase: Combat / Missions.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local CollectionService = game:GetService("CollectionService")
@@ -114,6 +115,11 @@ local function livingTint(model: Model)
 				end
 				d.Color = skin
 				d.Material = Enum.Material.SmoothPlastic
+				-- a painted face (tools/zombie/Kit): warmed, since its colour is a picture and not the part's
+				local face = d:FindFirstChildOfClass("SurfaceAppearance")
+				if face then
+					face.Color = Color3.fromRGB(255, 214, 186)
+				end
 			end
 		end
 	end
@@ -147,8 +153,8 @@ local function buildBody(def: any, enemyId: string?): (Model?, Humanoid?)
 		model:Destroy()
 		return nil, nil
 	end
-	-- One of three gaits, kept for life, so a crowd has no synchronised footfalls.
-	model:SetAttribute("Variant", math.random(1, 3))
+	-- One of six ways of walking (Shared/Anim/ZombieMotion), kept for life: no two in a crowd go alike.
+	model:SetAttribute("Variant", math.random(1, 6))
 	model:SetAttribute("HitCount", 0)
 	-- the UNIT it is (a crawler wears a shambler's body, whose own "Type" says shambler): the clients pick its moves by this
 	if enemyId then
@@ -165,6 +171,42 @@ local function buildBody(def: any, enemyId: string?): (Model?, Humanoid?)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	CollectionService:AddTag(model, UNDEAD_TAG)
 	return model, humanoid
+end
+
+-- The way the last blow pushed this body: from whoever struck it, along the ground. Nil when nobody did (a fire, a trap).
+local function pushOf(entity: any): Vector3?
+	local source = entity.struckBy
+	local from = source and source.model and source.model:GetPivot().Position
+	local at = entity.model and entity.model:GetPivot().Position
+	if not (from and at) then
+		return nil
+	end
+	local d = Vector3.new(at.X - from.X, 0, at.Z - from.Z)
+	return if d.Magnitude > 0.05 then d.Unit else nil
+end
+
+--[[
+	Which of the seven falls (Shared/Anim/ZombieAnims.deathClips) suits the blow: on its face when it was struck from
+	behind, on its back from in front, spun round from a side, headlong when it was running. Now and then it simply goes
+	to its knees, or folds up where it stands.
+]]
+local function fallOf(entity: any, model: Model): number
+	local root = model.PrimaryPart
+	local push = pushOf(entity)
+	if not root or not push then
+		return if math.random() < 0.5 then 3 else 6
+	end
+	local side, back = push:Dot(root.CFrame.RightVector), -push:Dot(root.CFrame.LookVector)
+	if model:GetAttribute("State") == "Run" and math.random() < 0.65 then
+		return 7
+	end
+	if math.random() < 0.28 then
+		return if math.random() < 0.5 then 3 else 6
+	end
+	if math.abs(side) > 0.72 then
+		return if side > 0 then 4 else 5
+	end
+	return if back > 0 then 2 else 1
 end
 
 -- Spawns unit `enemyId` at `position`, registers it as a CombatEntity, and returns
@@ -221,6 +263,12 @@ function EnemyService.spawn(enemyId: string, position: Vector3, healthMult: numb
 	local lastHealth = entity.health.current
 	entity.health.Changed:connect(function(current: number)
 		if current < lastHealth and model.Parent then
+			-- which way the blow pushed and how hard, and only then the count that tells the clients to look
+			model:SetAttribute("HitDir", pushOf(entity))
+			local by = entity.struckBy and entity.struckBy.model and Players:GetPlayerFromCharacter(entity.struckBy.model)
+			model:SetAttribute("HitBy", if by then by.UserId else nil)
+			model:SetAttribute("HitFlying", if entity.struckFlying then true else nil)
+			model:SetAttribute("HitPower", math.clamp(0.35 + 2.2 * (lastHealth - current) / math.max(1, entity.health.max), 0.4, 1.7))
 			model:SetAttribute("HitCount", (model:GetAttribute("HitCount") or 0) + 1)
 		end
 		lastHealth = current
@@ -270,7 +318,7 @@ end
 
 --[[
 	An enemy has died. A sculpted body is not deleted: it falls (the clients play
-	one of three falls, chosen here), lies a moment, and sinks into the ground.
+	the fall that suits the blow, chosen here), lies a moment, and sinks into the ground.
 	A plain box is simply removed. Either way the entity is gone from the combat
 	registry this instant, so nothing targets it, and the AI drops it.
 ]]
@@ -290,7 +338,7 @@ function EnemyService.kill(id: string)
 	CombatService.unregisterEntity(id)
 
 	local m = model :: Model
-	m:SetAttribute("Fall", math.random(1, 3))
+	m:SetAttribute("Fall", fallOf(entity, m))
 	m:SetAttribute("State", "Death")
 	m:SetAttribute("Seq", (m:GetAttribute("Seq") or 0) + 1)
 	local root = m.PrimaryPart

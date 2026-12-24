@@ -465,6 +465,33 @@ function Icons.laurel(props: Props): Frame
 	return r
 end
 
+--============================================================================
+-- Skull: a friend who is down (the death screen's list, the mark over the fallen)
+--============================================================================
+function Icons.skull(props: Props): Frame
+	local r = root(props)
+	r.Name = "Skull"
+	local bone = props.Tint or Color3.fromRGB(214, 204, 182)
+	local under = bone:Lerp(Color3.new(0, 0, 0), 0.35)
+	local dark = Color3.fromRGB(14, 12, 11)
+	local jaw = frame(r, 0.5, 0.8, 0.44, 0.34, under)
+	round(jaw, 0.28)
+	local crown = frame(r, 0.5, 0.4, 0.84, 0.74, bone)
+	round(crown, 0.46)
+	shade(crown, bone, under)
+	for side = -1, 1, 2 do
+		local eye = frame(r, 0.5 + side * 0.18, 0.46, 0.22, 0.24, dark)
+		eye.Rotation = side * 12
+		round(eye, 0.42)
+	end
+	local nose = frame(r, 0.5, 0.63, 0.09, 0.11, dark)
+	round(nose, 0.4)
+	for i = -1, 1 do
+		frame(r, 0.5 + i * 0.12, 0.86, 0.035, 0.18, dark)
+	end
+	return r
+end
+
 --[[
 	Puts a picture to the left of a label's CENTRED text and keeps it there as the text changes: a coin before the
 	number of gold, a gem before the number of gems. The label must be centred (the default of Components.label).

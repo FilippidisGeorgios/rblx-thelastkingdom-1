@@ -266,7 +266,7 @@ local SPEAR_THRUST_B = track("spear_thrust_b", false, {
 -- THE BOW. The left hand holds it; the right draws. `draw` and `string` are what the string and the nocked arrow follow.
 --==========================================================================
 local BOW_LOW = V(-0.62, 0.05, -1.05) -- carried: low, in front of the left hip
-local BOW_UP = V(0, 1.0, -2.05) -- raised: the fist low in the middle of the picture (it must not hide what is aimed at), the arm long; the string comes back under the chin
+local BOW_UP = V(0, 0.78, -2.05) -- raised: the fist low in the middle of the picture (it must not hide what is aimed at), the arm long; the string comes back under the chin
 local QUIVER = V(0.5, 1.55, 0.55) -- over the right shoulder
 
 local BOW_HOLD = track("bow_hold", true, {
@@ -283,7 +283,7 @@ local BOW_HOLD = track("bow_hold", true, {
 ]]
 local BOW_DRAW = track("bow_draw", false, {
 	{ t = 0, hand = BOW_LOW, aim = V(0.32, -0.2, -0.92), up = V(0.42, 0.9, -0.1), draw = 0, string = 0, reach = QUIVER, reachOn = 0, yaw = -10, lean = 3, lunge = 0, look = 0.35 },
-	{ t = 0.2, ease = "out", hand = V(-0.1, 0.8, -1.8), aim = V(0.06, -0.06, -1), up = V(0.22, 0.97, 0), draw = 0, string = 1, yaw = -34, lean = 1, look = 1 }, -- up, the hand on the string
+	{ t = 0.2, ease = "out", hand = V(-0.1, 0.62, -1.8), aim = V(0.06, -0.06, -1), up = V(0.22, 0.97, 0), draw = 0, string = 1, yaw = -34, lean = 1, look = 1 }, -- up, the hand on the string
 	{ t = 0.3, ease = "smooth", hand = BOW_UP, aim = V(0, 0, -1), up = V(0.2, 0.98, 0), draw = 0.08, string = 1, yaw = -44, lean = 0, look = 1 },
 	{ t = 0.72, ease = "out", hand = BOW_UP, aim = V(0, 0, -1), up = V(0.2, 0.98, 0), draw = 0.97, string = 1, yaw = -52, lean = -2, look = 1 }, -- back to the mouth
 	{ t = 0.8, ease = "out", hand = BOW_UP, aim = V(0, 0, -1), up = V(0.2, 0.98, 0), draw = 1, string = 1, yaw = -53, lean = -2, look = 1 },
@@ -313,7 +313,7 @@ local BOW_LOOSE = track("bow_loose", false, {
 -- Let down without loosing (the button was let go too soon, or there is no arrow).
 local BOW_LOWER = track("bow_lower", false, {
 	{ t = 0, hand = BOW_UP, aim = V(0, 0, -1), up = V(0.2, 0.98, 0), draw = 0.5, string = 1, reach = QUIVER, reachOn = 0, yaw = -50, lean = -1, lunge = 0, look = 1 },
-	{ t = 0.14, ease = "out", draw = 0, string = 1, hand = V(-0.1, 0.8, -1.8), up = V(0.22, 0.97, 0), yaw = -34 },
+	{ t = 0.14, ease = "out", draw = 0, string = 1, hand = V(-0.1, 0.62, -1.8), up = V(0.22, 0.97, 0), yaw = -34 },
 	{ t = 0.36, ease = "smooth", string = 0, hand = BOW_LOW, aim = V(0.32, -0.2, -0.92), up = V(0.42, 0.9, -0.1), yaw = -10, lean = 3, look = 0.35 },
 })
 
@@ -348,6 +348,15 @@ PlayerActionAnims.KINDS = {
 	spear = { tracks = true, hold = "spear_hold", attacks = { "spear_thrust_a", "spear_thrust_b" }, pace = 0.8 },
 	bow = { tracks = true, hold = "bow_hold", draw = "bow_draw", aim = "bow_aim", loose = "bow_loose", lower = "bow_lower", pace = 0.8 },
 }
+
+-- When the edge gets there: seconds into each attack at which it goes through the middle of its cut. What shows a blow
+-- (the body thrown, the thud, the dust) waits for this moment (BodyAnimController.blowDelay).
+PlayerActionAnims.CONTACT = {
+	sword_cut_a = 0.268,
+	sword_cut_b = 0.318,
+	spear_thrust_a = 0.348,
+	spear_thrust_b = 0.418,
+} :: { [string]: number }
 
 -- Every clip and track name, for a test.
 function PlayerActionAnims.names(): ({ string }, { string })

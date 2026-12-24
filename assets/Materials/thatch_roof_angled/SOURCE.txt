@@ -1,0 +1,7 @@
+Thatch Roof Angled (thatch_roof_angled)
+Source:   https://polyhaven.com/a/thatch_roof_angled
+Author:   Rob Tuytel, Dimitrios Savva
+Licence:  CC0 1.0 (public domain; no credit needed)
+Size:     0.54 m x 0.54 m (one tile)
+Fetched:  2026-12-24 with tools/textures/polyhaven.js, resolution 1k
+Maps:     assets/Materials/thatch_roof_angled/Diffuse_1k.jpg (840 KB); assets/Materials/thatch_roof_angled/nor_gl_1k.jpg (1249 KB); assets/Materials/thatch_roof_angled/Rough_1k.jpg (574 KB)

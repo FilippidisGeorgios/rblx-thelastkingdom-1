@@ -24,7 +24,7 @@
 		LodScale              how far lights and fires stay lit, as a share of the authored distance
 		Bloom, SunRays, DepthOfField   the post effects, kept on or switched off if the place has them
 		Decoration            the terrain's grass
-		LightShadows          lights cast shadows (only while shadows are on)
+		LightShadows          how many of the nearest lights cast shadows (only while shadows are on)
 		SoftShadows           ShadowSoftness is multiplied by this (smaller = sharper)
 		QualityLevel          the engine's own level (1-21), set if the client is allowed to
 		Surfaces              "full": everything as it was made. "plain": the fine surface pictures (SurfaceAppearance)
@@ -65,7 +65,7 @@ local Graphics = {
 			SunRays = false,
 			DepthOfField = false,
 			Decoration = false,
-			LightShadows = false,
+			LightShadows = 0,
 			SoftShadows = 1,
 			QualityLevel = 1,
 			Surfaces = "flat",
@@ -79,7 +79,7 @@ local Graphics = {
 			SunRays = false,
 			DepthOfField = false,
 			Decoration = false,
-			LightShadows = false,
+			LightShadows = 0,
 			SoftShadows = 1,
 			QualityLevel = 7,
 			Surfaces = "plain",
@@ -93,7 +93,7 @@ local Graphics = {
 			SunRays = true,
 			DepthOfField = true,
 			Decoration = true,
-			LightShadows = false,
+			LightShadows = 5,
 			SoftShadows = 1,
 			QualityLevel = 14,
 			Surfaces = "full",
@@ -107,7 +107,7 @@ local Graphics = {
 			SunRays = true,
 			DepthOfField = true,
 			Decoration = true,
-			LightShadows = true,
+			LightShadows = 14,
 			SoftShadows = 0.4,
 			QualityLevel = 21,
 			Surfaces = "full",

@@ -410,6 +410,7 @@ local function step(shot: Shot, dt: number): boolean
 				targetId = entity.id,
 				amount = shot.damage,
 				damageType = shot.damageType,
+				flying = true,
 			})
 			retire(shot, nil) -- it went into a body; nothing to stick into
 		else

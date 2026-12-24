@@ -16,7 +16,7 @@ const path = require("path");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const API = "https://api.polyhaven.com";
-const HEADERS = { "User-Agent": "tlk-asset-tool (medieval Roblox game; texture fetch)" };
+const HEADERS = { "User-Agent": "texture-fetch-script/1.0" };
 
 function flags(argv) {
 	const out = { _: [] };

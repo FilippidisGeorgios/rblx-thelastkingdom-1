@@ -146,6 +146,9 @@ function CombatService.applyDamage(request: Types.DamageRequest): Types.DamageRe
 		return blockedResult()
 	end
 
+	-- who struck it, known BEFORE the wound lands: the body is pushed (and falls) away from them (EnemyService)
+	target.struckBy = source
+	target.struckFlying = request.flying == true
 	local removed, killed = target.health:damage(finalAmount)
 
 	local result: Types.DamageResult = {

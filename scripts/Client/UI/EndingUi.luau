@@ -6,6 +6,10 @@
 	all a small line in a quiet colour ("To be continued"). Nothing to press: it is the end, and it is gone
 	when the party is taken back to the Hub.
 
+	A LOST run asks one thing when the card has been read (`choose`, seconds): ride again, into a fresh castle, or go
+	home. And when Roblox cannot move the party (Studio, an outage) the server says so and `release` lifts the dark:
+	until 2026-12-24 the screen stayed black for good.
+
 	Plain on purpose, the same restraint as the parchment page: black, serif, gold only for the name of the
 	game. It is the one place in the run where the player should do nothing but read.
 
@@ -17,6 +21,8 @@ local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent.Theme)
 local Icons = require(script.Parent.Icons)
+
+local Components = require(script.Parent.Components)
 
 local EndingUi = {}
 
@@ -32,7 +38,11 @@ export type Payload = {
 	ledger: { string }?,
 	mvp: { HonourRow }?,
 	footer: string?,
+	choose: number?, -- seconds to say whether you ride again (a lost run)
+	onChoose: ((ride: boolean) -> ())?,
 }
+
+export type Handle = { release: () -> () }
 
 --[[
 	The roll of honour of a won run: a short list in the middle of the dark, one row to a person. Plain and quiet,
@@ -151,7 +161,74 @@ local function honourRoll(gui: ScreenGui, rows: { HonourRow }): number
 	return hold + 1.4
 end
 
-function EndingUi.play(payload: Payload)
+--[[
+	The question at the end of a lost run: again, or home. Whoever does not answer goes home.
+]]
+local function ask(gui: ScreenGui, seconds: number, answer: (ride: boolean) -> ())
+	local box = Instance.new("CanvasGroup")
+	box.Name = "Ask"
+	box.AnchorPoint = Vector2.new(0.5, 0.5)
+	box.Position = UDim2.fromScale(0.5, 0.5)
+	box.Size = UDim2.fromOffset(620, 260)
+	box.BackgroundTransparency = 1
+	box.GroupTransparency = 1
+	box.Parent = gui
+	local function word(text: string, size: number, color: Color3, y: number, role: string): TextLabel
+		local l = Instance.new("TextLabel")
+		l.Position = UDim2.fromOffset(0, y)
+		l.Size = UDim2.new(1, 0, 0, size + 12)
+		l.BackgroundTransparency = 1
+		l.Text = text
+		l.TextSize = size
+		l.TextColor3 = color
+		l.Parent = box
+		Theme.applyFont(l, role)
+		return l
+	end
+	word("Ride again?", 40, Theme.Color.GoldBright, 0, Theme.Role.Heading)
+	local line = word("A new castle, the same road. Those of the party who say yes ride together.", 21, Color3.fromRGB(176, 162, 136), 56, Theme.Role.Body)
+	line.TextWrapped = true
+	local done = false
+	local yes = Components.button({ Name = "Again", Text = "RIDE AGAIN", Variant = "confirm", Size = UDim2.fromOffset(290, 58), Position = UDim2.fromOffset(10, 120), TextSize = 26, Parent = box })
+	local no = Components.button({ Name = "Home", Text = "TO THE LOBBY", Variant = "exit", Size = UDim2.fromOffset(290, 58), Position = UDim2.fromOffset(320, 120), TextSize = 26, Parent = box })
+	local rail = Instance.new("Frame")
+	rail.Position = UDim2.fromOffset(10, 200)
+	rail.Size = UDim2.fromOffset(600, 4)
+	rail.BackgroundColor3 = Color3.fromRGB(40, 34, 28)
+	rail.BorderSizePixel = 0
+	rail.Parent = box
+	local sand = Instance.new("Frame")
+	sand.Size = UDim2.fromScale(1, 1)
+	sand.BackgroundColor3 = Theme.Color.GoldDim
+	sand.BorderSizePixel = 0
+	sand.Parent = rail
+	TweenService:Create(box, TweenInfo.new(0.8), { GroupTransparency = 0 }):Play()
+	TweenService:Create(sand, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(0, 1) }):Play()
+	local function say(ride: boolean)
+		if done then
+			return
+		end
+		done = true
+		answer(ride)
+		yes.Visible = false
+		no.Visible = false
+		rail.Visible = false
+		line.Text = if ride then "The horses are brought round." else "The train is waiting."
+	end
+	yes.Activated:Connect(function()
+		say(true)
+	end)
+	no.Activated:Connect(function()
+		say(false)
+	end)
+	task.delay(seconds, function()
+		if box.Parent then
+			say(false)
+		end
+	end)
+end
+
+function EndingUi.play(payload: Payload): Handle
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "EndingUi"
 	gui.ResetOnSpawn = false
@@ -235,11 +312,29 @@ function EndingUi.play(payload: Payload)
 			task.wait(honourRoll(gui, payload.mvp))
 			task.wait(1.4)
 		end
-		if payload.footer then
+		if payload.choose and payload.onChoose and gui.Parent then
+			ask(gui, payload.choose, payload.onChoose)
+		elseif payload.footer then
 			local f = label(payload.footer, 24, Color3.fromRGB(150, 138, 118), Theme.Role.Body, 0.5, 40)
 			show(f, 2.6)
 		end
 	end)
+
+	return {
+		release = function()
+			for _, child in gui:GetDescendants() do
+				if child:IsA("TextLabel") then
+					hide(child, 0.8)
+				elseif child:IsA("GuiButton") then
+					child.Visible = false
+				end
+			end
+			TweenService:Create(veil, TweenInfo.new(1.6, Enum.EasingStyle.Sine), { BackgroundTransparency = 1 }):Play()
+			task.delay(1.7, function()
+				gui:Destroy()
+			end)
+		end,
+	}
 end
 
 return EndingUi

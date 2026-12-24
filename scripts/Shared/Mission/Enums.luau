@@ -17,6 +17,7 @@ Enums.ObjectiveType = table.freeze({
 	Defend = "Defend", -- keep a target alive for N seconds
 	Escort = "Escort", -- bring an NPC to a destination
 	Interact = "Interact", -- interact with a target
+	Leave = "Leave", -- the whole party goes out by the way out (Trial/Exit: the run is won)
 	Clear = "Clear", -- clear an encounter (Wave System), referenced by encounterId
 })
 

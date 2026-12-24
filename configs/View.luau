@@ -30,6 +30,11 @@ local View = {
 	-- INSIDE the head (the head is what stops at a wall): further forward and the camera would look through walls.
 	Eye = Vector3.new(0, 0.2, -0.34),
 
+	-- YOUR OWN CHEST, on your own screen only (2026-12-24: looking a little down, at a crawler or at a step, the chest
+	-- filled the lower third of the picture). It is drawn a little behind and below where it really is, more so the
+	-- further down you look; the arms stay where they are. Friends see the true body. Studs.
+	Chest = { Back = 0.3, Down = 0.1, BackLooking = 0.42, DownLooking = 0.2 },
+
 	-- The field of view (degrees, top to bottom). A player chooses between Min and Max in Settings.
 	Fov = { Default = 80, Min = 60, Max = 100, Step = 5 },
 	RunFov = 4, -- added while running
@@ -74,6 +79,7 @@ local View = {
 	Wake = {
 		Enabled = true,
 		Seconds = 4.2,
+		RisenSeconds = 2.2, -- the same, after you fell and got up again
 		Blur = 26,
 		FromFov = 52,
 	},
