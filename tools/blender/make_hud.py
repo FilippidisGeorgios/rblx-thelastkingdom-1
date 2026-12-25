@@ -10,6 +10,8 @@ children". So the plates and pictures are MODELLED and rendered, not drawn from 
                              (SliceCenter 24..104) under every edge button and weapon place.
   hud_panel.png   512 x 512  the pack's page: dark oiled leather, a raised welt, stitching, an iron bracket at each
                              corner. Shown 9-sliced (SliceCenter 96..416).
+  hud_boss.png    256 x 256  a round iron boss with a groove round it: the key of a prompt (UI/PromptUi) stands on the
+                             boss and the held time burns round in the groove.
   pic_pack.png    512 x 512  a soldier's pack: leather body, flap, two straps with iron buckles, a bedroll on top.
   pic_helm.png    512 x 512  a great helm: eye slits with a cold light behind them, a cross of bands, rivets.
   pic_cog.png     512 x 512  an iron cog (Settings): ten teeth, a boss, holes.
@@ -244,6 +246,36 @@ def plate():
 
 
 # ------------------------------------------------------------------------------------------------------------------
+# The round boss of a prompt: a rim, a groove (its middle at 0.82 of the radius), a domed face for the key
+# ------------------------------------------------------------------------------------------------------------------
+def ring(profile, seg=96):
+    """A solid turned round Roblox Z: profile = [(radius, z)] from the middle outward, closed at the back."""
+    bm = bmesh.new()
+    rows = []
+    for (r, z) in profile:
+        rows.append([bm.verts.new(B((math.cos(2 * math.pi * i / seg) * r, math.sin(2 * math.pi * i / seg) * r, z))) for i in range(seg)])
+    for a, b in zip(rows, rows[1:]):
+        for i in range(seg):
+            j = (i + 1) % seg
+            bm.faces.new((a[i], b[i], b[j], a[j]))
+    bm.faces.new(rows[0])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def boss():
+    clear()
+    iron = rich("iron", srgb(20, 19, 19), srgb(42, 39, 36), 0.85, 0.40, 0.74, scale=5, bump=0.16, grain=48, grain_bump=0.2)
+    lit = rich("rim", srgb(34, 32, 30), srgb(62, 58, 54), 0.95, 0.32, 0.6, scale=7, bump=0.14, grain=60, grain_bump=0.16)
+    soot = rich("soot", srgb(3, 3, 3), srgb(7, 6, 6), 0.0, 0.95, 1.0, scale=8)
+    next(n for n in soot.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Specular IOR Level"].default_value = 0.05
+    new_obj("groove", ring([(0.02, 0.0), (0.93, 0.0)]), soot)
+    new_obj("rim", ring([(0.885, -0.02), (0.89, 0.09), (0.905, 0.125), (0.94, 0.135), (0.965, 0.12), (0.985, 0.07), (0.985, -0.05)]), lit)
+    new_obj("face", ring([(0.02, 0.150), (0.30, 0.146), (0.56, 0.132), (0.67, 0.118), (0.72, 0.095), (0.745, 0.05), (0.75, -0.02)]), iron)
+    render("hud_boss", 256, frame=((0, 0, 0), 2.0), lights="flat", look="None")
+
+
+# ------------------------------------------------------------------------------------------------------------------
 # The pack's page (9-slice)
 # ------------------------------------------------------------------------------------------------------------------
 def panel():
@@ -440,7 +472,7 @@ def coin():
     render("pic_coin", 512, rot=(-36, -18), margin=1.12)  # its face turned up, to the sky it shines with
 
 
-JOBS = {"plate": plate, "panel": panel, "pack": pack, "helm": helm, "cog": cog, "coin": coin}
+JOBS = {"plate": plate, "boss": boss, "panel": panel, "pack": pack, "helm": helm, "cog": cog, "coin": coin}
 for name, job in JOBS.items():
     if ONLY is None or name in ONLY:
         job()

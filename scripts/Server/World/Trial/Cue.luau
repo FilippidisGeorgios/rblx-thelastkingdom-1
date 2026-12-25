@@ -2,8 +2,7 @@
 --[[
 	Trial.Cue
 	A short sound at a place, for everyone near it: a part with no body and a Sound in it, removed when it is done. The sound
-	files are named in `configs/Catacombs.Sounds` (Roblox's own, until the sound pass makes real ones), so changing a sound
-	is changing a line of data.
+	files are named in `configs/Catacombs.Sounds` and `configs/Forest.Sounds`, so changing a sound is changing a line of data.
 
 	Place: Forgotten Lands ONLY (Server/World/Trial).
 ]]
@@ -24,7 +23,7 @@ local function folder(): Folder
 	return made
 end
 
--- Plays `cue` ({ Id, Speed, Volume, Reach }) at `at`.
+-- Plays `cue` ({ Id, Speed, Volume, Reach, From?, To? }) at `at`. From, To: only these seconds of the clip.
 function Cue.play(at: Vector3, cue: any)
 	local part = Instance.new("Part")
 	part.Name = "Cue"
@@ -44,6 +43,10 @@ function Cue.play(at: Vector3, cue: any)
 	sound.RollOffMode = Enum.RollOffMode.InverseTapered
 	sound.RollOffMinDistance = 8
 	sound.RollOffMaxDistance = cue.Reach or 80
+	if cue.From or cue.To then
+		sound.PlaybackRegionsEnabled = true
+		sound.PlaybackRegion = NumberRange.new(cue.From or 0, cue.To or 600)
+	end
 	sound.Parent = part
 	sound:Play()
 	Debris:AddItem(part, 8)

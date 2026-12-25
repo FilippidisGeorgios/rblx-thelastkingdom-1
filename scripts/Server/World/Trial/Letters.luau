@@ -52,7 +52,7 @@ function Letters.create(ctx: any, def: any)
 						ctx.note("That is all of it. The Rows told you what they could.", 5)
 						ctx.done()
 					end
-				end)
+				end, if letter.cut then { cut = true } else nil)
 			end
 		end,
 

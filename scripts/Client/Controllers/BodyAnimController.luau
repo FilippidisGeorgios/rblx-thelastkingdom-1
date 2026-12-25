@@ -33,13 +33,13 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
 local ClipPlayer = require(ReplicatedStorage.Shared.Anim.ClipPlayer)
+local PoseStep = require(ReplicatedStorage.Shared.Anim.PoseStep)
 local PlayerMoveAnims = require(ReplicatedStorage.Shared.Anim.PlayerMoveAnims)
 local PlayerActionAnims = require(ReplicatedStorage.Shared.Anim.PlayerActionAnims)
 local WeaponPose = require(ReplicatedStorage.Shared.Anim.WeaponPose)
@@ -1231,7 +1231,7 @@ function BodyAnimController.Start()
 	end)
 
 	-- the poses go on before the physics step: Roblox's upgraded joints only take a pose written there
-	RunService.PreSimulation:Connect(function(dt: number)
+	PoseStep.connect(function(dt: number)
 		local now = os.clock()
 		local clips = clipsFor(currentSet())
 		for _, body in bodies do

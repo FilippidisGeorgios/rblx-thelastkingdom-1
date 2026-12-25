@@ -71,7 +71,8 @@ script in tools/blender/ (bpy)  ->  renders looked at  ->  GLB (1 unit = 1 stud,
    ->  upload as Model (rbx-import-asset skill)  ->  insert, check scale / colour / orientation / anchoring  ->  manifest + config
 ```
 - **Status: PARTLY.** Script to GLB VERIFIED (`tools/blender/make_sword.py`: 4 parts, 6,252 triangles, four renders looked at);
-  upload and insert BLOCKED (same folder approval). Alternatives that exist: Studio `generate_mesh` (VERIFIED: the 20 item
+  upload and insert **VERIFIED 2026-12-24** (Open Cloud, one Model for each `.glb`; `docs/systems/Dressing.md` lists the sets and the
+  check before an upload). Alternatives that exist: Studio `generate_mesh` (VERIFIED: the 20 item
   models of `configs/ItemArt.luau`), Hugging Face TRELLIS image-to-3D (Space found, NOT TRIED).
 - Budget: weapons up to 6,000 triangles, props up to 3,000, nothing near the 20,000 limit. Roblox makes one MeshPart per material,
   so one material per part. Colours often arrive grey: set `MeshPart.Color` after the import.
@@ -118,7 +119,9 @@ Blender script -> sprite sheet (flipbook: smoke, embers, slash arcs)  ->  upload
 ```
 ElevenLabs connector (sound effects, music, voice)  ->  assets/Audio/  ->  upload Audio (moderation takes time)  ->  config
 ```
-- **Status: BLOCKED for effects and music.** The ElevenLabs connector in Claude's list covers **voice and speech only** (its own
+- **Our own, from nothing: VERIFIED 2026-12-25** (`tools/sounds/bell.js`, `horn.js`: node writes the wave, ffmpeg the `.ogg`; both
+  approved by Roblox). Loudness is measured with `tools/SoundMeter` (`docs/systems/Sound.md`).
+- **Status: BLOCKED for effects and music from ElevenLabs.** The ElevenLabs connector in Claude's list covers **voice and speech only** (its own
   tools say music, images and video need "the full ElevenLabs connector", `https://api.elevenlabs.io/v1/mcp`, added as a custom
   connector, which needs the developer's ElevenLabs account/key). Voice (the arrival scene's speakers, a herald) can be done now.
   Roblox audio uploads go through moderation: a sound may wait or be refused; never upload the same file again to get round a wait.
@@ -179,7 +182,8 @@ Still to see with two players: a friend's roll, the spear thrust and sword cut f
 | read and write a Figma design | yes (a file and 28 tokens made) | Figma MCP |
 | make a picture or remove a background | **blocked** | Hugging Face `invoke` is off (Gradio setting) |
 | make a voice line | yes (connected) | ElevenLabs (voice and speech only) |
-| make a sound effect or music | **blocked** | needs the full ElevenLabs connector with the developer's key |
+| make a sound effect | yes, simple ones (a bell, a horn: 2026-12-25) | `tools/sounds/*.js` + ffmpeg |
+| make music | **blocked** | needs the full ElevenLabs connector with the developer's key |
 | look up Roblox documentation | yes | Context7, Studio `http_get` |
 | try a second player | yes, by hand (about 4 minutes) | Studio local server + 2 clients, computer use (found the head bug) |
 

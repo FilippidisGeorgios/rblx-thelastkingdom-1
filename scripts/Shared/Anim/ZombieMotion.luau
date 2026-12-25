@@ -30,6 +30,7 @@
 
 local ArmIK = require(script.Parent.ArmIK)
 local ClipPlayer = require(script.Parent.ClipPlayer)
+local Springs = require(script.Parent.Springs)
 
 local ZombieMotion = {}
 
@@ -367,6 +368,9 @@ local function moveFeet(m: Motion, root: CFrame, dt: number, ground: Ground?)
 		for _, f in m.feet do
 			local dragged = style.drag == f.side
 			local st = style.stance + (0.44 - style.stance) * quick * (if style.stance > 0.5 then 1 else 0)
+			-- a foot is never planted further from under the hips than its leg can manage. Past a walk that means less time
+			-- on the ground, not a longer lunge: both feet leave it for a moment, and that is what running is.
+			st = math.min(st, 2 * m.leg * (0.74 - 0.18 * quick) / stride)
 			if dragged then
 				st = math.min(0.72, st + 0.03)
 			end
@@ -486,19 +490,23 @@ function ZombieMotion.body(m: Motion, pose: Pose, dt: number, root: CFrame, arme
 	if not m.last or (root.Position - m.last :: Vector3).Magnitude > 10 then
 		ZombieMotion.reset(m, root)
 	end
-	local raw = flat(root.Position - m.last :: Vector3) / math.max(dt, 1e-3)
+	local came = m.last :: Vector3
+	local raw = flat(root.Position - came) / math.max(dt, 1e-3)
 	m.last = root.Position
 	m.vel += (raw - m.vel) * (1 - math.exp(-dt / 0.07))
 
-	local steps = math.clamp(math.ceil(dt / 0.02), 1, 5)
-	local h = math.min(dt, 0.1) / steps
+	-- A slow computer draws ten pictures a second, and a running body goes more than a stud in each. The feet are worked
+	-- out in small steps all the same, and in each of them the body is where it WAS then, not where it ends up: with the
+	-- end of the picture for all of them (2026-12-25) every foot came down a stud too far ahead and the hips sank to reach it.
+	local steps = math.clamp(math.ceil(dt / 0.02), 1, 10)
+	local h = math.min(dt, 0.2) / steps
 	local style = m.style
 	local s = m.springs
 	local look = yawOf(root.LookVector)
-	for _ = 1, steps do
+	for i = 1, steps do
 		m.t += h
 		if #m.feet == 2 then
-			moveFeet(m, root, h, ground)
+			moveFeet(m, root + (came - root.Position) * (1 - i / steps), h, ground)
 		end
 		local speed = m.vel.Magnitude
 		local r, l = m.feet[1], m.feet[2]
@@ -579,6 +587,37 @@ function ZombieMotion.body(m: Motion, pose: Pose, dt: number, root: CFrame, arme
 		pose.LeftUpperArm = CFrame.Angles(rad(s.ls.x), 0, rad(-s.lo.x))
 		pose.RightLowerArm = CFrame.Angles(rad(s.re.x), 0, 0)
 		pose.LeftLowerArm = CFrame.Angles(rad(s.le.x), 0, 0)
+	end
+end
+
+--[[
+	Empty hands. The bodies were built with their arms held out round a weapon, so "at rest" is not "hanging": for one whose
+	hands were emptied (the prisoner of area 7) the arms are hung from the shoulders here, straight down whatever the chest
+	does, and swung by the same springs. After `body`.
+]]
+function ZombieMotion.hang(m: Motion, rig: ClipPlayer.Rig, pose: Pose)
+	local s = m.springs
+	local quick = if m.walking then math.clamp((m.vel.Magnitude - 9 * m.scale) / (5 * m.scale), 0, 1) else 0
+	local chest = ClipPlayer.chest(rig, pose)
+	for _, side in { "Right", "Left" } do
+		local upper, lower, hand = rig.a0[side .. "UpperArm"], rig.a0[side .. "LowerArm"], rig.a0[side .. "Hand"]
+		if not (upper and lower and hand) then
+			return
+		end
+		local x = if side == "Right" then 1 else -1
+		-- running, the elbows close and the arms work harder
+		local elbow = rad(math.clamp((if x > 0 then s.re.x else s.le.x) + 62 * quick, 6, 105))
+		local shoulder = rad((if x > 0 then s.rs.x else s.ls.x) * (1 + 0.5 * quick) - 26 * quick)
+		local long = (lower.Position - rig.a1[side .. "UpperArm"].Position).Magnitude + (hand.Position - rig.a1[side .. "LowerArm"].Position).Magnitude
+		local out = rad(7 + 0.5 * (if x > 0 then s.ro.x else s.lo.x))
+		local function along(angle: number): Vector3 -- hanging, and turned forward by `angle`
+			return Vector3.new(math.sin(out) * x, -math.cos(out) * math.cos(angle), -math.cos(out) * math.sin(angle))
+		end
+		local at = upper.Position + chest:VectorToObjectSpace(along(shoulder + elbow / 2)) * long * 0.985 * math.cos(elbow / 2)
+		-- the fingers go on from the forearm, a little curled; the palm to the thigh
+		local fingers = chest:VectorToObjectSpace(along(shoulder + elbow + 0.12))
+		local palm = chest:VectorToObjectSpace(Vector3.new(-x, 0, 0.25))
+		ArmIK.solve(rig, pose, side, Springs.hand(at, fingers, palm), chest:VectorToObjectSpace(Vector3.new(0.45 * x, -0.1, 1)))
 	end
 end
 

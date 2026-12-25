@@ -72,7 +72,33 @@ Attributes on the enemy `Model`, written by the server (`EnemyAIService`), read 
 the **Strike** state's start (plus the clip's contact offset), to whoever is in the cone *then*; the
 client plays the Windup from the same timestamp, so telegraph and consequence cannot disagree.
 
-### 2.2 Clip sets and sharing
+### 2.2 When a pose is written, and for which place **[BUILT, 0.55]**
+
+Two things made running bodies sink into the ground and slide. Both hold for anything that is posed by hand:
+
+- **The clock.** A joint takes its pose inside the physics step, so it is written at `RunService.PreSimulation`. But the time that
+  event hands over is the physics' time, not the picture's (measured: 25 pictures in 1.99 s were told 1.67 s). Use
+  `Shared/Anim/PoseStep.connect(step)`: once for each picture, with the real time between them.
+- **The place.** The server's next place for a body arrives between the picture and that step, about 0.4 studs ahead of what is on the
+  screen. A foot planted for `root.CFrame` is planted where nobody sees the body. Pose it for the place it is **drawn** at
+  (`ZombieAnimController`: `agent.written`).
+
+### 2.3 Bodies that are worked out live **[BUILT, 0.55]**
+
+Some do not play a clip at all. The server names the work in an attribute and the client hands the body to a module every frame:
+
+| Module (`Shared/Anim/`) | Who | How |
+|---|---|---|
+| `ZombieMotion` | all the dead, and villagers who follow | springs and planted feet |
+| `ScribeMotion` | the scribe (area 9), `Work = "write"` | the tip of the quill is where the next letter appears; gestures with each line he speaks |
+| `CaptiveMotion` | the prisoner (area 7), `Work = "bound"` | hangs in his ropes, tries them, looks at who comes, rubs his wrists, gets up |
+| `EngineMotion` | the siege engine (area 8) | beam, weight and sling as one swing |
+| `FixtureMotion` | lids, levers, bells, ropes, keys, doors, gates, bellows, falling beams | numbers only: seconds in, an angle out |
+
+`Springs` is what they share. `CaptiveMotion` and `FixtureMotion` have specs. `tools/CaptiveFilm` and
+`tools/UndeadFilm` stand a body at chosen moments side by side, in Edit mode.
+
+### 2.4 Clip sets and sharing
 One base set per **body class** (Light, Heavy, Armoured, Archer, Quadruped), not per type — then each
 type overrides only what makes it itself. Twenty-odd clips cover the whole roster.
 
@@ -185,7 +211,7 @@ distance LOD already built.
 
 ---
 
-## 8. Sound — the list **[PROPOSED]**
+## 8. Sound — the list **[what is built: `Sound.md`]**
 
 Claude cannot generate or hear audio (see the project memory); the sounds are sourced (the Roblox
 audio library, or uploaded clips the developer approves) and wired in by id. What is needed, so it can

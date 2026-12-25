@@ -520,6 +520,7 @@ local function buildWinch(parent: Instance)
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Turn"
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- drawn by Client/UI/PromptUi
 	prompt.ActionText = "Turn"
 	prompt.ObjectText = "Winch — no handle"
 
@@ -603,6 +604,7 @@ local function placeSearchPoints(parent: Instance)
 
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "Search"
+		prompt.Style = Enum.ProximityPromptStyle.Custom -- drawn by Client/UI/PromptUi
 		prompt.ActionText = "Search"
 		prompt.ObjectText = model.Name
 		prompt.HoldDuration = 0.9

@@ -888,6 +888,17 @@ local function build()
 	holder.AutomaticSize = Enum.AutomaticSize.Y
 	holder.BackgroundTransparency = 1
 	holder.Parent = hintGui
+	-- above the weapon bar; on a low window never so high that it lies on a prompt (UI/PromptUi: 10.5% under the middle)
+	local function placeLines()
+		local camera = Workspace.CurrentCamera
+		local tall = if camera then camera.ViewportSize.Y else 720
+		local under = tall / 2 + math.clamp(tall * 0.105, 30, 92) + 86
+		holder.Position = UDim2.new(0.5, 0, 0, math.max(tall - 118, under))
+	end
+	placeLines()
+	if Workspace.CurrentCamera then
+		Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(placeLines)
+	end
 	local list = Instance.new("UIListLayout")
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center

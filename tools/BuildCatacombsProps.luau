@@ -5,6 +5,7 @@
 
 	  props    what lies in the maze: the marks the errand looks for (chests, racks, levers, ropes and bells, tables for the pages,
 	           nests, caches), the dressing of each hall, bones and cobwebs along the passages
+	           (after it run tools/DressVault: it changes these blocks for models and moves them out of the walls)
 	  scares   eyes and a grin on the walls at the ends of long passages, words in red, blood
 	  zones    the dark (light zones) and the places the runtime looks for (`Marks.DoctorStart`)
 ]]

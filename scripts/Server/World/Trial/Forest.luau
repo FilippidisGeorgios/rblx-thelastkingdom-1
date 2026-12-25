@@ -279,7 +279,7 @@ function Forest.create(ctx: any, def: any)
 			-- the gamekeepers' rule, on their board
 			Read.place(ctx, MARKS .. "Board", cfg.Rule.title, cfg.Rule.sign, function()
 				return cfg.Rule.lines
-			end, function() end)
+			end, function() end, { cut = true })
 			setUpPitch()
 			for _, f in cfg.Fires do
 				setUpFire(f)

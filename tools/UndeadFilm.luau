@@ -24,6 +24,8 @@
 	    turn     degrees a second it turns
 	    view     "side", "front" or "three"                  ("side")
 	    gap      studs between two bodies                    (5)
+	    fps      how many pictures a second the computer draws (60): a slow one must look the same
+	    empty    true: nothing in its hands, the arms hang (a prisoner)
 	    clear    true: take it away, give the camera back
 	    rows     { {...}, {...} }: several films, one above the other (each table as above; count and gap are shared)
 	Returns how far a planted foot slid (studs a second) and how far any sole was in or off the ground.
@@ -41,9 +43,10 @@ local film
 
 local function run(args: any): string
 	args = args or {}
-	local old = Workspace:FindFirstChild("TLK_UndeadFilm")
-	if old then
-		old:Destroy()
+	for _, old in Workspace:GetChildren() do
+		if old.Name == "TLK_UndeadFilm" then
+			old:Destroy()
+		end
 	end
 	if args.rows then
 		local folder = Instance.new("Folder")
@@ -142,13 +145,15 @@ function film(args: any, parent: Instance?, rowIndex: number, rowCount: number):
 		end
 	end
 	local at = CFrame.new(0, motion.ground, 0)
-	local dt = 1 / 60
+	local dt = 1 / (args.fps or 60)
 	local warm = args.warm or 1.5
 	local every = args.every or 0.09
 	local clip, steps, actionT = nil, nil, 0
 	local face = if args.view == "front" then math.pi elseif args.view == "three" then math.rad(-135) else math.rad(-90)
 	local slide, planted, sink, float = 0, 0, 0, 0
 	local before: { [string]: Vector3 } = {}
+	local low, air = 0, 0 -- how far the hips had to come down for the legs to reach; the share of the time off the ground
+	local ran = 0
 	local shots = 0
 	local t = 0
 	while shots < count do
@@ -168,6 +173,9 @@ function film(args: any, parent: Instance?, rowIndex: number, rowCount: number):
 			ZombieMotion.hit(motion, at, at:VectorToWorldSpace(Vector3.new(args.hit[1], 0, args.hit[2])), args.hit[3] or 1)
 		end
 		ZombieMotion.body(motion, pose, dt, at, held, nil)
+		if args.empty then
+			ZombieMotion.hang(motion, rig, pose)
+		end
 		local dying = args.fall and t >= warm
 		if dying then
 			ZombieMotion.legs(motion, rig, pose, dt, at)
@@ -199,6 +207,11 @@ function film(args: any, parent: Instance?, rowIndex: number, rowCount: number):
 
 		-- the numbers: where the soles really are
 		if t > warm * 0.6 and not dying then
+			low = math.max(low, motion.drop / motion.leg)
+			ran += 1
+			if #motion.feet == 2 and motion.feet[1].swing and motion.feet[2].swing then
+				air += 1
+			end
 			for i, f in motion.feet do
 				local hips = ClipPlayer.link(rig, pose, "LowerTorso")
 				local foot = at * hips * ClipPlayer.link(rig, pose, f.side .. "UpperLeg") * ClipPlayer.link(rig, pose, f.side .. "LowerLeg") * ClipPlayer.link(rig, pose, f.side .. "Foot")
@@ -248,7 +261,7 @@ function film(args: any, parent: Instance?, rowIndex: number, rowCount: number):
 	local dist = math.max((gap * count / 2 + 2) / aspect, ROW * rowCount / 2 + 0.6) / math.tan(math.rad(8))
 	local eye = Vector3.new(middle.X, AT.Y + ROW * rowIndex - ROW * (rowCount - 1) / 2 + 3.6, 0)
 	camera.CFrame = CFrame.lookAt(eye + Vector3.new(0, 2, dist), eye)
-	return ("%s/%s: a planted foot slides %.2f studs/s; soles %.2f into the ground at most, %.2f off it"):format(name, tostring(args.attack or args.variant or 1), slide / math.max(planted, dt), sink, float)
+	return ("%s/%s: a planted foot slides %.2f studs/s; soles %.2f into the ground at most, %.2f off it; hips down %.0f%% of a leg; %.0f%% in the air"):format(name, tostring(args.attack or args.variant or 1), slide / math.max(planted, dt), sink, float, low * 100, 100 * air / math.max(1, ran))
 end
 
 return run

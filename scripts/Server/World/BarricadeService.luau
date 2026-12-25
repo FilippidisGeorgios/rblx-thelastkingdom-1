@@ -442,6 +442,7 @@ local function buildLashing(parent: Instance, centre: Vector3, spec: { x: number
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Cut"
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- drawn by Client/UI/PromptUi
 	prompt.ActionText = "Cut"
 	prompt.ObjectText = "Rope"
 	prompt.HoldDuration = HOLD_SECONDS

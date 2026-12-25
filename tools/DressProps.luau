@@ -28,7 +28,7 @@ local MaterialService = game:GetService("MaterialService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local ASSET = 118694719078057
-local BARK = { "rbxassetid://127162128439391", "rbxassetid://102653183518957" } -- no roughness map: Roblox refused it
+local BARK = { "rbxassetid://115866764465363", "rbxassetid://72193459677901" } -- no roughness map: Roblox refused it
 
 local gameplay = workspace:FindFirstChild("Gameplay")
 local bg = gameplay and gameplay:FindFirstChild("Battleground")

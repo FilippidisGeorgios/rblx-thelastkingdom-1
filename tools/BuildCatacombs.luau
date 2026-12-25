@@ -823,9 +823,8 @@ local function buildPlan()
 		leaf.WorldPivot = CFrame.new(lx, FLOOR, doorZ + sgn * leafW)
 		leaf.PrimaryPart = leaf:FindFirstChild("Slab") :: BasePart
 	end
-	local lock = Instance.new("Model")
-	lock.Name = "Lock"
-	lock.Parent = dm
+	-- the lock is bolted to one leaf and goes with it when the door opens
+	local lock = dm:FindFirstChild("LeafE") :: Model
 	part(lock, "Plate", Vector3.new(0.4, 1.2, 1.0), CFrame.new(doorX + 0.5, FLOOR + 3.6, doorZ), Color3.fromRGB(110, 92, 52), Enum.Material.Metal, false)
 	part(lock, "Hole", Vector3.new(0.5, 0.35, 0.18), CFrame.new(doorX + 0.7, FLOOR + 3.6, doorZ), Color3.fromRGB(10, 10, 10), Enum.Material.Metal, false)
 	dm.PrimaryPart = (dm:FindFirstChild("LeafW") :: Model).PrimaryPart

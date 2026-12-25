@@ -6,4 +6,5 @@ Client **UI modules** (per-screen logic/components) managed by `UIController`. S
 Actual screens/layouts (parchment death panel, Hub menus, field HUD, ...) are built in the
 UI phase.
 
-**Empty in Phase 1 by design** (no UI is built yet). (This README is ignored by Rojo.)
+Every screen takes its colours, letters and surfaces from `Theme.luau` (bordeaux = a way out, green = a way forward).
+`PromptUi.luau` is what "press E" looks like in both places. (This README is ignored by Rojo.)

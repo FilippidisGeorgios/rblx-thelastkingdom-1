@@ -6,6 +6,10 @@
 	    Kit.dressAll()         -- every body in ServerStorage.Assets.Undead: each old piece out, the new one in its place
 	    Kit.dress(model)       -- one body
 
+	THE LIVING (2026-12-25): `head_man` and `head_elder` (asset heads_living_v1, same maker) are the faces of the people who
+	are alive: the scribe of area 9 wears the elder in the library itself, the cured and the prisoners get the man when
+	they are spawned (Domain/LivingBody). Their skin and hair are one picture each, so the parts stay white.
+
 	THE MODELS: tools/blender/make_kit.py (asset kit_v1) and tools/blender/make_heads.py (asset heads_v1, whose colour and
 	relief are pictures: SurfaceAppearance). A piece has the NAME, the FRAME and the material names of the one it replaces
 	in ServerStorage.Assets.UndeadKitField, so Domain/GearModels builds the players' spear, bow, arrows and quiver from
@@ -25,6 +29,7 @@ local Kit = {}
 
 Kit.KIT_ASSET = 92299851946969
 Kit.HEADS_ASSET = 101620492381905
+Kit.LIVING_ASSET = 129760522880335
 
 local function id(n: number): string
 	return ("rbxassetid://%.0f"):format(n)
@@ -35,6 +40,11 @@ Kit.FACES = {
 	torn = { id(102638136260423), id(125039788090091) },
 	old = { id(139884348288704), id(76116985362505) },
 	heavy = { id(76736223166966), id(84910863520171) },
+}
+-- the faces of those who are alive
+Kit.LIVING = {
+	man = { id(111732876825399), id(83508050377878) },
+	elder = { id(71380035429531), id(89133524231084) },
 }
 -- the old heads were about this much smaller, in the old kit's units, than the new ones were modelled
 local HEAD_UNIT = 1.0694
@@ -70,6 +80,10 @@ local LOOK: { [string]: { any } } = {
 	bow_long__wood = { M.Wood, c(140, 96, 58), "" },
 	spear_shaft__wood = { M.Wood, c(134, 104, 72), "" },
 	head_old__Hair = { M.Fabric, c(150, 146, 136), "" },
+	head_man__Hair = { M.Fabric, c(74, 54, 40), "" },
+	head_elder__Hair = { M.Fabric, c(168, 164, 154), "" },
+	head_man__Skin = { M.SmoothPlastic, c(196, 152, 122), "" },
+	head_elder__Skin = { M.SmoothPlastic, c(190, 150, 124), "" },
 }
 
 local function put(p: BasePart, piece: string, name: string)
@@ -131,28 +145,33 @@ function Kit.library(): Folder
 		end
 	end
 	raw:Destroy()
-	raw = newest(Kit.HEADS_ASSET)
-	for kind, maps in Kit.FACES do
-		local hf = frameOf(raw, "Head_" .. kind)
-		for _, name in { "Skin", "Teeth", "Hair" } do
-			local found = raw:FindFirstChild("Head_" .. kind .. "__" .. name, true) :: Instance
-			local d = (if found:IsA("MeshPart") then found else found:FindFirstChildWhichIsA("MeshPart")) :: MeshPart
-			local p = d:Clone()
-			p:ClearAllChildren()
-			p.TextureID = ""
-			p.CFrame = hf:ToObjectSpace(d.CFrame)
-			put(p, "head_" .. kind, name)
-			if name == "Skin" then
-				local sa = Instance.new("SurfaceAppearance")
-				sa.Name = "Face"
-				sa.ColorMap = maps[1]
-				sa.NormalMap = maps[2]
-				sa.Parent = p
+	for _, set in { { asset = Kit.HEADS_ASSET, faces = Kit.FACES }, { asset = Kit.LIVING_ASSET, faces = Kit.LIVING } } do
+		raw = newest(set.asset)
+		for kind, maps in set.faces :: { [string]: { string } } do
+			local hf = frameOf(raw, "Head_" .. kind)
+			for _, name in { "Skin", "Teeth", "Hair" } do
+				local found = raw:FindFirstChild("Head_" .. kind .. "__" .. name, true)
+				if not found then
+					continue -- the living keep their mouths shut: no teeth
+				end
+				local d = (if found:IsA("MeshPart") then found else found:FindFirstChildWhichIsA("MeshPart")) :: MeshPart
+				local p = d:Clone()
+				p:ClearAllChildren()
+				p.TextureID = ""
+				p.CFrame = hf:ToObjectSpace(d.CFrame)
+				put(p, "head_" .. kind, name)
+				if name == "Skin" then
+					local sa = Instance.new("SurfaceAppearance")
+					sa.Name = "Face"
+					sa.ColorMap = maps[1]
+					sa.NormalMap = maps[2]
+					sa.Parent = p
+				end
+				p.Parent = model("head_" .. kind)
 			end
-			p.Parent = model("head_" .. kind)
 		end
+		raw:Destroy()
 	end
-	raw:Destroy()
 	for _, m in lib:GetChildren() do
 		(m :: Model).WorldPivot = CFrame.new()
 	end
@@ -195,8 +214,8 @@ local function seat(body: Model, piece: Model, ref: Model): (CFrame?, number, Ba
 	return nil, 1, nil
 end
 
--- which face a body has now: the King is the old man under the crown
-local FACE_OF = { the_king = "head_old" }
+-- which face a body has now: the King is the old man under the crown; the scribe is alive
+local FACE_OF = { the_king = "head_old", undead_scribe = "head_elder" }
 -- under a hood the hair only comes through the cloth
 local NO_HAIR = { undead_brute_heavy = true }
 

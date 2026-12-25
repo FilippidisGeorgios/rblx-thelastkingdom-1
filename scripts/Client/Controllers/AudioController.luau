@@ -51,7 +51,8 @@ local function group(name: string, volume: number): SoundGroup
 end
 
 -- A one-shot 3D sound at `part`, cleaned up when it ends.
-local function oneShot(id: string, part: BasePart, volume: number, speed: number, rollOff: number, near: number?)
+-- `from`: seconds of the clip to skip; `cut`: seconds after which it dies away.
+local function oneShot(id: string, part: BasePart, volume: number, speed: number, rollOff: number, near: number?, from: number?, cut: number?)
 	local s = Instance.new("Sound")
 	s.SoundId = id
 	s.Volume = volume
@@ -64,8 +65,20 @@ local function oneShot(id: string, part: BasePart, volume: number, speed: number
 	s.Ended:Once(function()
 		s:Destroy()
 	end)
+	if from then
+		s.TimePosition = from
+	end
 	s:Play()
-	task.delay(6, function()
+	if cut then
+		task.delay(cut, function()
+			if s.Parent then
+				TweenService:Create(s, TweenInfo.new(0.35), { Volume = 0 }):Play()
+				task.wait(0.4)
+				s:Destroy()
+			end
+		end)
+	end
+	task.delay(9, function()
 		if s.Parent then
 			s:Destroy()
 		end
@@ -94,7 +107,7 @@ function AudioController.at(name: string, part: BasePart, share: number?)
 	if not (def and def.Ids and #def.Ids > 0) then
 		return
 	end
-	oneShot(def.Ids[math.random(1, #def.Ids)], part, def.Volume * (share or 1), def.PitchMin + math.random() * (def.PitchMax - def.PitchMin), def.RollOffMax or 45)
+	oneShot(def.Ids[math.random(1, #def.Ids)], part, def.Volume * (share or 1), def.PitchMin + math.random() * (def.PitchMax - def.PitchMin), def.RollOffMax or 45, nil, def.Start, def.Cut)
 end
 
 local function watchUndead(model: Instance, cfg: any)

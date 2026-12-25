@@ -21,6 +21,12 @@
 	  enemy     the configs/Enemies id of his body
 	  name      what the nameplate says
 	  lines     the dialogue
+	  gestures  what his hands do with each line (Shared/Anim/ScribeMotion): "write", "open", "down", "bells", "drawer",
+	            "hands", "heart", "west"; a line without one is "open"
+
+	HE IS AT WORK (2026-12-25). His body carries the attribute `Work = "write"` and an ObjectValue `Desk` (the desk's
+	model): every client moves him from those, writing in the book on it. While he speaks the attribute `Gesture` says what
+	his hands do; when it is nil he writes. For `key` the key in his left hand is made visible.
 	  key       the item id of the key
 
 	Place: Forgotten Lands ONLY (Server/World/Trial).
@@ -28,6 +34,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local BackpackService = require(script.Parent.Parent.BackpackService)
 local EnemyService = require(script.Parent.Parent.EnemyService)
@@ -36,46 +43,90 @@ local Util = require(script.Parent.Util)
 local Scribe = {}
 
 local HEARING = 34 -- studs: closer than this and you can hear him
+local LETTERS = 30 -- letters a second, as he talks
+local HOLD_OUT = 1.7 -- seconds the key is held out before it changes hands
 
-local function speechBubble(head: BasePart): (BillboardGui, TextLabel)
+local GOLD = Color3.fromRGB(218, 170, 72)
+local SERIF = "rbxasset://fonts/families/Merriweather.json"
+
+--[[
+	What he says, on the same page of dark leather the pack is made of (UI/Theme.Art.Page), standing over his head: his name,
+	a thin rule, the words. The page is as tall as the words need and grows upward from him, and the words come one letter
+	after another, as fast as an old man talks.
+]]
+local function speechBubble(head: BasePart, name: string): (BillboardGui, TextLabel)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Speech"
 	gui.Adornee = head
-	gui.Size = UDim2.fromOffset(420, 120)
-	gui.StudsOffset = Vector3.new(0, 3.4, 0)
+	gui.Size = UDim2.fromOffset(460, 260)
+	gui.SizeOffset = Vector2.new(0, 0.5) -- its foot is over his cap
+	gui.StudsOffset = Vector3.new(0, 1.35, 0)
 	gui.MaxDistance = 60
 	gui.LightInfluence = 0
 	gui.ResetOnSpawn = false
 	gui.Parent = head
 
-	local back = Instance.new("Frame")
-	back.Size = UDim2.fromScale(1, 1)
-	back.BackgroundColor3 = Color3.fromRGB(16, 12, 10)
-	back.BackgroundTransparency = 0.2
-	back.BorderSizePixel = 0
-	back.Parent = gui
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(150, 118, 52)
-	stroke.Thickness = 1.5
-	stroke.Parent = back
+	local page = Instance.new("ImageLabel")
+	page.Name = "Page"
+	page.AnchorPoint = Vector2.new(0.5, 1)
+	page.Position = UDim2.fromScale(0.5, 1)
+	page.Size = UDim2.fromScale(1, 0)
+	page.AutomaticSize = Enum.AutomaticSize.Y
+	page.BackgroundTransparency = 1
+	page.Image = "rbxassetid://103628929372549"
+	page.ScaleType = Enum.ScaleType.Slice
+	page.SliceCenter = Rect.new(96, 96, 416, 416)
+	page.SliceScale = 0.3
+	page.Parent = gui
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, 12)
-	pad.PaddingRight = UDim.new(0, 12)
-	pad.PaddingTop = UDim.new(0, 8)
-	pad.PaddingBottom = UDim.new(0, 8)
-	pad.Parent = back
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 26), UDim.new(0, 26)
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 17), UDim.new(0, 20)
+	pad.Parent = page
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, 7)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.Parent = page
+
+	local who = Instance.new("TextLabel")
+	who.Name = "Who"
+	who.LayoutOrder = 1
+	who.Size = UDim2.new(1, 0, 0, 18)
+	who.BackgroundTransparency = 1
+	who.FontFace = Font.new(SERIF, Enum.FontWeight.Bold)
+	who.TextSize = 14
+	who.TextColor3 = GOLD
+	who.Text = name
+	who.Parent = page
+	local rule = Instance.new("Frame")
+	rule.LayoutOrder = 2
+	rule.Size = UDim2.new(0.72, 0, 0, 1)
+	rule.BackgroundColor3 = GOLD
+	rule.BorderSizePixel = 0
+	rule.Parent = page
+	local fade = Instance.new("UIGradient")
+	fade.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.5, 0.25),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	fade.Parent = rule
 
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
+	label.Name = "Words"
+	label.LayoutOrder = 3
+	label.Size = UDim2.fromScale(1, 0)
+	label.AutomaticSize = Enum.AutomaticSize.Y
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.Antique
-	label.TextSize = 19
+	label.FontFace = Font.new(SERIF, Enum.FontWeight.Regular)
+	label.TextSize = 17
+	label.LineHeight = 1.12
 	label.TextWrapped = true
-	label.TextColor3 = Color3.fromRGB(238, 226, 196)
+	label.TextColor3 = Color3.fromRGB(244, 230, 198)
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.TextYAlignment = Enum.TextYAlignment.Top
 	label.Text = ""
-	label.Parent = back
+	label.Parent = page
 	return gui, label
 end
 
@@ -84,7 +135,7 @@ local function nameTag(head: BasePart, text: string)
 	gui.Name = "Nameplate"
 	gui.Adornee = head
 	gui.Size = UDim2.fromOffset(300, 26)
-	gui.StudsOffset = Vector3.new(0, 2.0, 0)
+	gui.StudsOffset = Vector3.new(0, 1.7, 0)
 	gui.MaxDistance = 60
 	gui.LightInfluence = 0
 	gui.ResetOnSpawn = false
@@ -92,9 +143,9 @@ local function nameTag(head: BasePart, text: string)
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.Antique
-	label.TextSize = 18
-	label.TextColor3 = Color3.fromRGB(222, 186, 96)
+	label.FontFace = Font.new(SERIF, Enum.FontWeight.Bold)
+	label.TextSize = 15
+	label.TextColor3 = GOLD
 	label.TextStrokeColor3 = Color3.fromRGB(10, 6, 4)
 	label.TextStrokeTransparency = 0.3
 	label.Text = text
@@ -107,6 +158,8 @@ function Scribe.create(ctx: any, def: any)
 	local prompt: ProximityPrompt? = nil
 	local bubble: BillboardGui? = nil
 	local line: TextLabel? = nil
+	local tag: BillboardGui? = nil
+	local telling: Tween? = nil
 	local speaking = false
 	local spoken = false
 	local alive = true
@@ -134,21 +187,56 @@ function Scribe.create(ctx: any, def: any)
 	end
 
 	local function say(text: string)
+		if telling then
+			telling:Cancel()
+			telling = nil
+		end
 		if line then
+			line.MaxVisibleGraphemes = 0
 			line.Text = text
+			if text ~= "" then
+				telling = TweenService:Create(line, TweenInfo.new(#text / LETTERS, Enum.EasingStyle.Linear), { MaxVisibleGraphemes = #text })
+				;(telling :: Tween):Play()
+			end
 		end
 		if bubble then
 			bubble.Enabled = text ~= ""
 		end
+		if tag then
+			tag.Enabled = text == "" -- his name is on the page while he speaks
+		end
+		-- and the line at the top of the screen, which would lie across his page, waits until he has finished
+		ctx.hint(if text == "" then nil else "")
 	end
 
+	local function gesture(name: string?)
+		if model then
+			model:SetAttribute("Gesture", name)
+		end
+	end
+
+	-- he holds it out over the book, and then it is in your hand
 	local function giveKey(player: Player)
-		if BackpackService.add(player, def.key, 1, true) > 0 then
+		local shown = model and model:FindFirstChild("Key")
+		if shown and shown:IsA("BasePart") then
+			shown.Transparency = 0
+		end
+		gesture("key")
+		task.wait(HOLD_OUT)
+		local taken = BackpackService.add(player, def.key, 1, true) > 0
+		if taken then
 			given = true
 			ctx.note("He holds out a key, black with handling. You take it.", 5)
-			return true
+			if shown and shown:IsA("BasePart") then
+				shown.Transparency = 1
+			end
+			task.wait(0.5)
 		end
-		return false
+		gesture(nil)
+		if shown and shown:IsA("BasePart") then
+			shown.Transparency = 1
+		end
+		return taken
 	end
 
 	local function converse(starter: Player)
@@ -163,12 +251,15 @@ function Scribe.create(ctx: any, def: any)
 		for i, text in def.lines do
 			-- he waits for an audience
 			while alive and not someoneNear(head.Position) do
+				say("")
+				gesture(nil) -- and works on meanwhile
 				task.wait(0.5)
 			end
 			if not alive then
 				return
 			end
 			say(text)
+			gesture(if def.gestures then def.gestures[i] or "open" else "open")
 			local seconds = math.max(3.8, #text / 16)
 			task.wait(seconds)
 		end
@@ -209,13 +300,18 @@ function Scribe.create(ctx: any, def: any)
 				return
 			end
 			local m = model :: Model
+			local desk = Instance.new("ObjectValue")
+			desk.Name = "Desk"
+			desk.Value = spot.Parent
+			desk.Parent = m
+			m:SetAttribute("Work", "write")
 			local head = m:FindFirstChild("Head")
 			if head and head:IsA("BasePart") then
-				bubble, line = speechBubble(head)
+				bubble, line = speechBubble(head, def.name)
 				;(bubble :: BillboardGui).Enabled = false
-				nameTag(head, def.name)
+				tag = nameTag(head, def.name)
 			end
-			prompt = Util.prompt(ctx.folder, spot.Position + Vector3.new(0, 3.4, 1.0), "SpeakPrompt", "Speak with him", "The scribe", 0.5, 8)
+			prompt = Util.prompt(ctx.folder, spot.Position + Vector3.new(0, 3.2, 3.0), "SpeakPrompt", "Speak with him", "The scribe", 0.5, 8)
 			local p = prompt :: ProximityPrompt
 			p.Triggered:Connect(function(player: Player)
 				if spoken then

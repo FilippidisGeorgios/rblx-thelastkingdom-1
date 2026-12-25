@@ -22,9 +22,22 @@
 
 local BackpackService = require(script.Parent.Parent.BackpackService)
 local LootService = require(script.Parent.Parent.LootService)
+local Cue = require(script.Parent.Cue)
 local Util = require(script.Parent.Util)
 
 local Mine = {}
+
+-- a lump prised out of the wall: stone on stone
+local BREAK = { Id = "rbxassetid://9118627392", Speed = 0.85, Volume = 0.55, Reach = 55 }
+
+-- what shines in a seam (tools/DressVault: the children `Gold` of an unseen `GoldVein`)
+local function gold(vein: BasePart, there: boolean)
+	for _, d in vein:GetChildren() do
+		if d.Name == "Gold" and d:IsA("BasePart") then
+			d.Transparency = if there then 0 else 1
+		end
+	end
+end
 
 local rng = Random.new()
 
@@ -52,18 +65,22 @@ function Mine.create(ctx: any, def: any)
 			end
 			local opened = math.min(def.count, #veins)
 			local pickIndex = rng:NextInteger(1, math.max(1, opened))
+			for i, vein in veins do
+				gold(vein, i <= opened) -- the rest are only quartz
+			end
 			for i = 1, opened do
 				local vein = veins[i]
 				local hidesPick = (i == pickIndex)
-				local prompt = Util.prompt(ctx.folder, vein.Position + Vector3.new(0, 0, 2.2), "Vein", "Prise out the gold", "Gold vein", def.hold, 9)
+				-- it faces out of the wall
+				local prompt = Util.prompt(ctx.folder, vein.Position + vein.CFrame.LookVector * 0.9, "Vein", "Prise out the gold", "Gold vein", def.hold, 9)
 				table.insert(
 					connections,
 					prompt.Triggered:Connect(function(player: Player)
 						prompt.Enabled = false
 						prompt.Parent:Destroy()
-						vein.Color = vein.Color:Lerp(Color3.fromRGB(70, 66, 60), 0.7)
-						vein.Material = Enum.Material.Slate
-						LootService.grant(player, def.table, vein.Position + Vector3.new(0, 1, 3))
+						gold(vein, false)
+						Cue.play(vein.Position, BREAK)
+						LootService.grant(player, def.table, vein.Position + vein.CFrame.LookVector * 2 + Vector3.new(0, 1, 0))
 						if hidesPick and not found then
 							found = true
 							BackpackService.add(player, "pickaxe", 1, true)

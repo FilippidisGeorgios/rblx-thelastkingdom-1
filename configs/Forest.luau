@@ -135,15 +135,16 @@ local Forest = {
 	},
 
 	--======================================================================
-	-- SOUNDS (Roblox's own until the sound pass; replace the Id and nothing else changes)
+	-- SOUNDS (replace an Id and nothing else changes)
 	--======================================================================
 	Sounds = {
-		Horn = { Id = "rbxasset://sounds/action_falling.ogg", Speed = 0.22, Volume = 2.6, Reach = 420 }, -- the hunting horn: everyone hears it
-		Catch = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Speed = 0.5, Volume = 1.2, Reach = 120 }, -- a fire catching
-		Pour = { Id = "rbxasset://sounds/impact_water.mp3", Speed = 0.6, Volume = 0.8, Reach = 40 },
-		Step = { Id = "rbxasset://sounds/action_jump_land.mp3", Speed = 0.55, Volume = 1.0, Reach = 60 }, -- his step
-		Strike = { Id = "rbxasset://sounds/swordslash.wav", Speed = 0.6, Volume = 1.4, Reach = 60 },
-		Gate = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Speed = 0.35, Volume = 1.6, Reach = 400 },
+		-- Measured clips of Roblox's licensed library; the horn is our own (tools/sounds/horn.js). docs/systems/Sound.md
+		Horn = { Id = "rbxassetid://111200933621897", Speed = 1, Volume = 0.6, Reach = 420 }, -- the hunting horn: everyone hears it
+		Catch = { Id = "rbxassetid://9114463219", Speed = 0.8, Volume = 1.1, Reach = 120 }, -- a fire catching: one breath of flame
+		Pour = { Id = "rbxassetid://9125992382", Speed = 0.7, Volume = 0.5, Reach = 40, From = 0.85, To = 2.6 },
+		Step = { Id = "rbxassetid://9114523358", Speed = 0.6, Volume = 1.7, Reach = 60 }, -- his step
+		Strike = { Id = "rbxassetid://9120972321", Speed = 0.7, Volume = 1.6, Reach = 60 }, -- the blade through the air
+		Gate = { Id = "rbxassetid://9119077404", Speed = 0.6, Volume = 1.3, Reach = 400 }, -- a ratchet, far off
 	},
 
 	--======================================================================

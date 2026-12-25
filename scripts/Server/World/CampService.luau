@@ -101,6 +101,7 @@ local function prompt(parent: Instance, at: Vector3, name: string, action: strin
 	anchor.CanTouch = false
 	local p = Instance.new("ProximityPrompt")
 	p.Name = "Prompt"
+	p.Style = Enum.ProximityPromptStyle.Custom -- drawn by Client/UI/PromptUi
 	p.ActionText = action
 	p.ObjectText = object
 	p.HoldDuration = hold

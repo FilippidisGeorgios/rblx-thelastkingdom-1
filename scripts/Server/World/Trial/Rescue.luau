@@ -5,6 +5,15 @@
 	progress kept if you break off, ropes falling away as it goes), and get him
 	to the gate alive.
 
+	HE SITS (2026-12-25)
+	The body on the chair is drawn by each player's own game (Shared/Anim/CaptiveMotion:
+	he hangs in the ropes, tries them, lifts his head to whoever comes). This side only
+	says who he is and what has happened to him, as attributes: `Work` = "bound",
+	`Helped` while hands are on the ropes, `Loose` = how many are off, `Rise` = when the
+	last one fell. The four ropes are the chair's own (tools/DressPrisoner); each goes at
+	its share of the time (CaptiveMotion.ROPES) and falls to the floor. Then he gets up,
+	and the SAME body, where it stands, becomes the unit that walks.
+
 	THE HOLD
 	One continuous press, but banked: every second a player has held the prompt is
 	kept, summed across players (two people untie him twice as fast: faster,
@@ -28,7 +37,7 @@
 	point, the bonus is gone.
 
 	Params (configs/Trials):
-	  chair          dotted path of the chair model (a child \`SeatPoint\`, parts named Rope / Coil)
+	  chair          dotted path of the chair model (a child `SeatPoint`, a folder `Ropes`; dressed by tools/DressPrisoner)
 	  enemy          the configs/Enemies id
 	  seconds        total held time to free him
 	  reach          studs from the passage that counts as "at the gate"
@@ -40,46 +49,36 @@
 ]]
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local CaptiveMotion = require(ReplicatedStorage.Shared.Anim.CaptiveMotion)
 
 local AreaService = require(script.Parent.Parent.AreaService)
 local CombatService = require(script.Parent.Parent.CombatService)
 local EnemyService = require(script.Parent.Parent.EnemyService)
 local RunModService = require(script.Parent.Parent.RunModService)
-local Place = require(script.Parent.Place)
+local Fixture = require(script.Parent.Fixture)
 local Util = require(script.Parent.Util)
 
 local Rescue = {}
 
-local RINGS = 3
 local rng = Random.new()
 
-local function ropeRing(parent: Instance, centre: Vector3, y: number): { Part }
-	local pieces: { Part } = {}
-	for i = 0, 7 do
-		local a = i * math.pi / 4
-		local seg = Instance.new("Part")
-		seg.Name = "Cord"
-		seg.Anchored = true
-		seg.CanCollide = false
-		seg.CanQuery = false
-		seg.Size = Vector3.new(1.05, 0.24, 0.24)
-		seg.Color = Color3.fromRGB(150, 126, 88)
-		seg.Material = Enum.Material.Fabric
-		seg.CFrame = CFrame.new(centre.X + math.cos(a) * 1.18, y + rng:NextNumber(-0.06, 0.06), centre.Z + math.sin(a) * 1.18) * CFrame.Angles(0, -a + math.pi / 2, 0)
-		seg.Parent = parent
-		table.insert(pieces, seg)
-	end
-	return pieces
-end
+-- one left on the chair by a run that was lost: a second run in the same server ties its own
+local leftOver: Model? = nil
 
 function Rescue.create(ctx: any, def: any)
 	local banked = 0
 	local holds: { [Player]: number } = {}
 	local prompt: ProximityPrompt? = nil
 	local captive: Model? = nil
-	local rings: { { Part } } = {}
-	local chairRopes: { { part: BasePart, original: number } } = {}
+	local ropes: { BasePart } = {} -- in the order they are undone
+	local off = 0 -- how many are
+	local heap: BasePart? = nil -- what a fallen rope looks like
+	local fallen: { BasePart } = {}
+	local seat: BasePart? = nil
 	local seatPos = Vector3.zero
 	local feetY = 0
 	local facing = Vector3.zero
@@ -101,16 +100,43 @@ function Rescue.create(ctx: any, def: any)
 		return total
 	end
 
+	-- rope number `i` lets go: gone from him, and lying on the floor where it fell
+	local function drop(i: number)
+		local rope, on = ropes[i], seat
+		if not rope or not on then
+			return
+		end
+		rope.Transparency = 1
+		local from = heap
+		if not from then
+			return
+		end
+		local floor = feetY - on.Position.Y
+		for _, f in CaptiveMotion.ROPES[i].falls do
+			local piece = from:Clone()
+			piece.Name = "Rope_Heap"
+			piece.Transparency = 0
+			piece.Size = from.Size * f.size
+			local lie = floor + piece.Size.Y * 0.40
+			local turn = CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+			piece.CFrame = on.CFrame * CFrame.new(f.from) * turn * CFrame.Angles(0.5, 0, 0.35)
+			piece.Parent = ctx.folder
+			table.insert(fallen, piece)
+			Fixture.fall(piece, on.CFrame * CFrame.new(f.to.X, lie, f.to.Z) * turn)
+		end
+	end
+
 	local function paintRopes()
 		local fraction = progress() / def.seconds
-		for i, ring in rings do
-			local gone = fraction >= i / RINGS
-			for _, seg in ring do
-				seg.Transparency = if gone then 1 else 0
+		while off < #ropes and off < #CaptiveMotion.ROPES - 1 and fraction >= CaptiveMotion.ROPES[off + 1].share do
+			off += 1
+			drop(off)
+			if captive then
+				captive:SetAttribute("Loose", off)
 			end
 		end
-		for _, r in chairRopes do
-			r.part.Transparency = if fraction >= 0.5 then 1 else r.original
+		if captive then
+			captive:SetAttribute("Helped", next(holds) ~= nil)
 		end
 	end
 
@@ -119,26 +145,34 @@ function Rescue.create(ctx: any, def: any)
 			captive:Destroy()
 			captive = nil
 		end
-		for _, ring in rings do
-			for _, seg in ring do
-				seg:Destroy()
-			end
+		leftOver = nil
+		for _, piece in fallen do
+			piece:Destroy()
 		end
-		rings = {}
+		table.clear(fallen)
 	end
 
 	local function spawnCaptive()
 		banked = 0
 		holds = {}
 		freed = false
-		-- Behind the chair, bound to its back: standing, since a sitting clip does not exist yet.
-		local at = seatPos + Vector3.new(0, 0, 0) - facing * 0.9
-		captive = EnemyService.spawnStatic(def.enemy, Vector3.new(at.X, feetY, at.Z), at + facing * 10, feetY)
-		for i = 1, RINGS do
-			table.insert(rings, ropeRing(ctx.folder, at, feetY + 1.2 + (i - 1) * 1.45))
+		off = 0
+		clearCaptive()
+		for _, rope in ropes do
+			rope.Transparency = 0
 		end
-		for _, r in chairRopes do
-			r.part.Transparency = r.original
+		-- The body stands where he will stand when he is up, a step before the seat; that he sits is how he is drawn.
+		local at = seatPos + facing * CaptiveMotion.STEP
+		local body = EnemyService.spawnStatic(def.enemy, Vector3.new(at.X, feetY, at.Z), at + facing * 10, feetY)
+		captive = body
+		leftOver = body
+		if body then
+			local link = Instance.new("ObjectValue")
+			link.Name = "Chair"
+			link.Value = seat
+			link.Parent = body
+			body:SetAttribute("Work", "bound")
+			body:SetAttribute("Loose", 0)
 		end
 		if prompt then
 			prompt.HoldDuration = def.seconds
@@ -184,30 +218,19 @@ function Rescue.create(ctx: any, def: any)
 		end
 	end
 
-	local function free()
-		if freed then
-			return
+	-- on his feet: the body that sat there is a unit from now on
+	local function walk()
+		local body = captive
+		captive = nil
+		leftOver = nil
+		local at = seatPos + facing * CaptiveMotion.STEP
+		if body and body.Parent then
+			body:SetAttribute("Work", nil)
+			body:SetAttribute("Helped", nil)
+		else
+			body = nil
 		end
-		freed = true
-		-- He steps out in FRONT of the chair: standing in it, its legs and back would hold him fast (the AI will not take a step into a solid thing).
-		local from = seatPos + facing * 3.4
-		-- ...and not into a stair or a table: the first of eight places round the chair with room for a body.
-		for i = 0, 7 do
-			local turned = CFrame.Angles(0, i * math.pi / 4, 0) * facing
-			local candidate = Vector3.new(seatPos.X, feetY, seatPos.Z) + turned * 3.4
-			if Place.isClear(candidate, 1.5, { ctx.folder }) then
-				from = candidate
-				break
-			end
-		end
-		clearCaptive()
-		if prompt then
-			prompt.Enabled = false
-		end
-		for _, r in chairRopes do
-			r.part.Transparency = 1
-		end
-		local id = EnemyService.spawn(def.enemy, Vector3.new(from.X, feetY, from.Z), nil, feetY)
+		local id = EnemyService.spawn(def.enemy, Vector3.new(at.X, feetY, at.Z), nil, feetY, body)
 		entityId = id
 		RunModService.setFlag("prisonerAlive", true)
 		ctx.hint("Get him to the gate alive")
@@ -224,6 +247,31 @@ function Rescue.create(ctx: any, def: any)
 		watching = true
 	end
 
+	local function free()
+		if freed then
+			return
+		end
+		freed = true
+		if prompt then
+			prompt.Enabled = false
+		end
+		while off < #ropes do
+			off += 1
+			drop(off)
+		end
+		local body = captive
+		if body then
+			body:SetAttribute("Loose", off)
+			body:SetAttribute("Helped", false)
+			body:SetAttribute("Rise", Workspace:GetServerTimeNow())
+		end
+		task.delay(CaptiveMotion.RISE, function()
+			if freed and captive == body and not finished then
+				walk()
+			end
+		end)
+	end
+
 	return {
 		start = function()
 			local chair = Util.find(def.chair)
@@ -231,29 +279,33 @@ function Rescue.create(ctx: any, def: any)
 				ctx.warn("rescue: no chair at " .. tostring(def.chair))
 				return
 			end
-			local seat = chair:FindFirstChild("SeatPoint", true)
-			seatPos = if seat and seat:IsA("BasePart") then seat.Position else Util.position(chair)
-			-- The floor is the underside of the chair: a ray from above would find the roof.
-			local chairBox, chairSize
-			if chair:IsA("Model") then
-				chairBox, chairSize = chair:GetBoundingBox()
+			local point = chair:FindFirstChild("SeatPoint", true)
+			if not (point and point:IsA("BasePart")) then
+				ctx.warn("rescue: the chair has no SeatPoint (run tools/DressPrisoner)")
+				return
 			end
-			feetY = if chairBox then chairBox.Position.Y - chairSize.Y / 2 + 0.05 else seatPos.Y - 2.5
+			seat = point
+			seatPos = point.Position
+			-- The floor is said by the tool that set the chair down: a ray from above would find the roof.
+			feetY = tonumber(point:GetAttribute("Floor")) or seatPos.Y - 1.34
 			-- The chair faces the way its seat part's front faces; the prisoner looks out the same way.
-			local look = if seat and seat:IsA("BasePart") then seat.CFrame.LookVector else Vector3.new(0, 0, 1)
-			facing = Vector3.new(look.X, 0, look.Z)
-			if facing.Magnitude < 0.1 then
-				facing = Vector3.new(0, 0, 1)
-			end
-			facing = facing.Unit
+			facing = Vector3.new(point.CFrame.LookVector.X, 0, point.CFrame.LookVector.Z).Unit
 
-			for _, d in chair:GetDescendants() do
-				if d:IsA("BasePart") and (d.Name == "Rope" or d.Name == "Coil") then
-					table.insert(chairRopes, { part = d, original = d.Transparency })
+			local tied = chair:FindFirstChild("Ropes")
+			for _, r in CaptiveMotion.ROPES do
+				local rope = tied and tied:FindFirstChild(r.name)
+				if rope and rope:IsA("BasePart") then
+					table.insert(ropes, rope)
 				end
 			end
+			local loose = tied and tied:FindFirstChild("Rope_Heap")
+			heap = if loose and loose:IsA("BasePart") then loose else nil
+			if leftOver then
+				leftOver:Destroy()
+				leftOver = nil
+			end
 
-			prompt = Util.prompt(ctx.folder, Vector3.new(seatPos.X, feetY + 3, seatPos.Z) + facing * 2.2, "UntiePrompt", "Untie him", "The prisoner - bound", def.seconds, 11)
+			prompt = Util.prompt(ctx.folder, Vector3.new(seatPos.X, feetY + 2.7, seatPos.Z) + facing * 1.1, "UntiePrompt", "Untie him", "The prisoner - bound", def.seconds, 11)
 			local p = prompt :: ProximityPrompt
 			p.PromptButtonHoldBegan:Connect(function(player: Player)
 				holds[player] = os.clock()

@@ -708,6 +708,7 @@ function Dig.create(ctx: any, def: any)
 			dust = trickle
 
 			local p = Instance.new("ProximityPrompt")
+			p.Style = Enum.ProximityPromptStyle.Custom -- drawn by Client/UI/PromptUi
 			p.Name = "Prompt"
 			p.ActionText = "Dig"
 			p.ObjectText = "Buried passage"

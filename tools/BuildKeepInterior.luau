@@ -7,13 +7,13 @@
 
 	THE HALL (floor y = 20, inside x +-29.9, z -2211.9 .. -2164.3)
 	  - six pillars, a long table with chairs and candles, a great hearth in the east wall, bordeaux banners,
-	  - the scribe's desk at the back, with shelves of rolls behind it (Interior.Desk.ScribeAt is where he stands).
+	  - the scribe's desk at the back, with shelves of rolls behind it: tools/BuildScribe.luau makes it, run after this.
 
 	THE WAY OUT (nothing here is reachable until the roof door opens: Trial/Exit)
 	  - the stair tower along the west wall: a vestibule, a door (Interior.RoofDoor: a Leaf that swings, a Lock),
 	    three flights of nineteen steps with landings, up to the wall-walk at y = 71.3;
 	  - the wall-walk: along the front, down the east side, along the back, with a railing on the inner edge;
-	  - the arch at the end of it (Interior.ExitArch: the light that is the way out, a Gate part for the prompt).
+	  - the arch at the end of it (Interior.ExitArch) is built by tools/BuildKeepStair.luau, run after this one.
 
 	NOTE: a tool, not game code. Not synced by Rojo. Parts are anchored; the hall's furniture does not collide
 	where a body could catch on it (the pathfinder breaks on clutter near doors and stairs).
@@ -108,8 +108,9 @@ block(stair, "PierB", TX0 + FLIGHT_W, TX0 + 2 * FLIGHT_W, FLOOR, TOP_A, ZA, ZE, 
 for i = 1, STEPS do
 	block(stair, "StepB", TX0 + FLIGHT_W, TX0 + 2 * FLIGHT_W, TOP_A, TOP_A + i * RISE, ZE - i * RUN, ZE - (i - 1) * RUN, STONE, Enum.Material.Slate)
 end
--- Landing 2 (back of the tower, high over the vestibule): x -29.9 .. -21.9, z Z0 .. ZA, a slab 1.4 thick at 54.2
-block(stair, "Landing2", TX0, TX0 + 2 * FLIGHT_W, TOP_B - 1.4, TOP_B, Z0, ZA, STONE_PALE, Enum.Material.Slate)
+-- Landing 2 (back of the tower, high over the vestibule): the tower's whole width, z Z0 .. ZA, a slab 1.4 thick at 54.2. (It
+-- stopped at x -21.9 until 2026-12-25: whoever turned towards the third flight fell thirty-four studs.)
+block(stair, "Landing2", TX0, TX1, TOP_B - 1.4, TOP_B, Z0, ZA, STONE_PALE, Enum.Material.Slate)
 -- Flight C: x -21.9 .. -17.9, +z, y 54.2 -> 71.3, on a pier from the floor
 block(stair, "PierC", TX0 + 2 * FLIGHT_W, TX1, FLOOR, TOP_B, ZA, ZE, STONE_DARK, Enum.Material.Slate)
 for i = 1, STEPS do
@@ -118,7 +119,9 @@ end
 -- The head of the stair (front of the tower, at the walk's level)
 block(stair, "Head", TX0 + 2 * FLIGHT_W, TX1, TOP_B, TOP_C, ZE, Z1, STONE_PALE, Enum.Material.Slate)
 -- the ceiling over the vestibule's door is the landing; the stair's own corbels under the high landing
-for _, x in { TX0 + 1.5, TX0 + 6.5 } do
+-- under the head of the stair: a pier from the floor (there was a hole beside landing 1)
+block(stair, "HeadPier", TX0 + 2 * FLIGHT_W, TX1, FLOOR, TOP_B, ZE, Z1, STONE_DARK, Enum.Material.Slate)
+for _, x in { TX0 + 1.5, TX0 + 6.5, TX0 + 10.5 } do
 	part(stair, "Corbel", Vector3.new(1.4, 1.6, 1.4), CFrame.new(x, TOP_B - 2.2, Z0 + 1), STONE_DARK, Enum.Material.Slate)
 end
 
@@ -198,29 +201,7 @@ rail("RailEndcap", -13.2, -12.7, Z0, Z0 + 5.4)
 --==========================================================================
 -- THE ARCH (the way out)
 --==========================================================================
-local arch = folder("ExitArch")
-local AX = -7.0
-local AZ = (Z0 + Z0 + 5.4) / 2
-for _, side in { -1, 1 } do
-	block(arch, "Post", AX + side * 3.2 - 0.9, AX + side * 3.2 + 0.9, WALK_Y, WALK_Y + 9.6, AZ - 1.1, AZ + 1.1, STONE_PALE, Enum.Material.Slate)
-	block(arch, "PostBase", AX + side * 3.2 - 1.2, AX + side * 3.2 + 1.2, WALK_Y, WALK_Y + 0.8, AZ - 1.4, AZ + 1.4, STONE_DARK, Enum.Material.Slate)
-end
-block(arch, "Lintel", AX - 4.6, AX + 4.6, WALK_Y + 9.6, WALK_Y + 11, AZ - 1.3, AZ + 1.3, STONE_PALE, Enum.Material.Slate)
-part(arch, "Keystone", Vector3.new(1.4, 1.8, 1.7), CFrame.new(AX, WALK_Y + 10.9, AZ), GOLD, Enum.Material.Metal, false)
--- the light that is the way out: a pale plane in the doorway, and a soft lamp
-local light = part(arch, "ExitLight", Vector3.new(5.0, 9.4, 0.3), CFrame.new(AX, WALK_Y + 4.9, AZ), Color3.fromRGB(232, 240, 255), Enum.Material.Neon, false)
-light.Transparency = 0.45
-light.CanQuery = false
-local lamp = Instance.new("PointLight")
-lamp.Color = Color3.fromRGB(220, 232, 255)
-lamp.Brightness = 1.6
-lamp.Range = 26
-lamp.Shadows = false
-lamp.Parent = light
-local gate = part(arch, "Gate", Vector3.new(6, 6, 6), CFrame.new(AX, WALK_Y + 3, AZ + 2.4), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, false)
-gate.Transparency = 1
-gate.CanQuery = false
-gate.CanTouch = false
+-- tools/BuildKeepStair.luau puts it up (modelled), with the stair's own stones, its parapets and its torches. RUN IT AFTER THIS ONE.
 
 --==========================================================================
 -- THE KEEP DOOR: two leaves of oak and iron in the seal's place (the seal part stays, unseen, to hold
@@ -294,13 +275,13 @@ for _, x in { -12, 12 } do
 		local face = if x < 0 then 1 else -1
 		part(hall, "SconceBracket", Vector3.new(1.4, 0.4, 0.4), CFrame.new(x + face * 2.2, FLOOR + 14, z), IRON, Enum.Material.CorrodedMetal, false)
 		cyl(hall, "SconceCup", 1.0, 0.9, CFrame.new(x + face * 2.9, FLOOR + 14.5, z) * CFrame.Angles(0, 0, math.rad(90)), IRON, Enum.Material.CorrodedMetal, false)
-		lit(hall, Vector3.new(x + face * 2.9, FLOOR + 15.3, z), 3, 1.5, 36)
+		lit(hall, Vector3.new(x + face * 2.9, FLOOR + 15.3, z), 3, 0.85, 34)
 	end
 end
 for _, x in { -9, 9 } do
 	cyl(hall, "BrazierBowl", 1.2, 3.2, CFrame.new(x, FLOOR + 3.6, -2170.5) * CFrame.Angles(0, 0, math.rad(90)), IRON, Enum.Material.CorrodedMetal, false)
 	cyl(hall, "BrazierStem", 3.2, 0.7, CFrame.new(x, FLOOR + 1.6, -2170.5) * CFrame.Angles(0, 0, math.rad(90)), IRON, Enum.Material.CorrodedMetal)
-	lit(hall, Vector3.new(x, FLOOR + 4.6, -2170.5), 5, 1.7, 40)
+	lit(hall, Vector3.new(x, FLOOR + 4.6, -2170.5), 5, 1.1, 34)
 end
 
 -- the long table, down the middle
@@ -401,51 +382,8 @@ for _, z in { -2204, -2188, -2172 } do
 	banner(X1 - 0.2, z, -1)
 end
 
--- THE SCRIBE'S DESK, at the back: a slanted writing desk, a chair, candles, inks and rolls, shelves behind
-local desk = folder("Desk")
-local DZ = -2207.8
-block(desk, "Top", -4, 4, FLOOR + 3.6, FLOOR + 4.2, DZ - 1.4, DZ + 1.4, OAK, Enum.Material.WoodPlanks)
-for _, x in { -3.4, 3.4 } do
-	for _, z in { DZ - 1.1, DZ + 1.1 } do
-		block(desk, "Leg", x - 0.3, x + 0.3, FLOOR, FLOOR + 3.6, z - 0.3, z + 0.3, OAK_DARK, Enum.Material.Wood)
-	end
-end
--- the slope of the writing board and the book open on it
-part(desk, "Board", Vector3.new(5.4, 0.25, 2.6), CFrame.new(-1, FLOOR + 4.6, DZ + 0.2) * CFrame.Angles(math.rad(-14), 0, 0), OAK_PALE, Enum.Material.Wood, false)
-part(desk, "Book", Vector3.new(3.6, 0.3, 2.2), CFrame.new(-1, FLOOR + 4.85, DZ + 0.2) * CFrame.Angles(math.rad(-14), 0, 0), LINEN, Enum.Material.Fabric, false)
-part(desk, "BookSpine", Vector3.new(0.3, 0.4, 2.3), CFrame.new(-1, FLOOR + 4.9, DZ + 0.2) * CFrame.Angles(math.rad(-14), 0, 0), Color3.fromRGB(70, 36, 30), Enum.Material.Fabric, false)
-for i = 0, 3 do
-	part(desk, "Roll", Vector3.new(0.5, 0.5, 3.2), CFrame.new(2.2 + i * 0.1, FLOOR + 4.7 + i * 0.5, DZ - 0.2) * CFrame.Angles(0, math.rad(8 * i), 0), LINEN, Enum.Material.Fabric, false).Shape = Enum.PartType.Cylinder
-end
-cyl(desk, "InkPot", 0.8, 0.6, CFrame.new(2.6, FLOOR + 4.6, DZ + 0.9) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(26, 22, 30), Enum.Material.Glass, false)
-cyl(desk, "Candle", 1.5, 0.45, CFrame.new(-3.2, FLOOR + 4.95, DZ - 0.8) * CFrame.Angles(0, 0, math.rad(90)), WAX, Enum.Material.SmoothPlastic, false)
-local dflame = part(desk, "CandleFlame", Vector3.new(0.3, 0.5, 0.3), CFrame.new(-3.2, FLOOR + 5.9, DZ - 0.8), Color3.fromRGB(255, 190, 90), Enum.Material.Neon, false)
-local dfire = Instance.new("Fire")
-dfire.Size = 2
-dfire.Heat = 2
-dfire.Parent = dflame
-local dlight = Instance.new("PointLight")
-dlight.Color = Color3.fromRGB(255, 190, 120)
-dlight.Brightness = 1.2
-dlight.Range = 22
-dlight.Shadows = false
-dlight.Parent = dflame
--- the scribe's stool, pushed in, and where he stands
-cyl(desk, "Stool", 1.8, 2.2, CFrame.new(0, FLOOR + 1.0, DZ + 3.2) * CFrame.Angles(0, 0, math.rad(90)), OAK, Enum.Material.Wood, false)
-local at = part(desk, "ScribeAt", Vector3.new(1, 1, 1), CFrame.new(0, FLOOR + 1, DZ + 2.2), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, false)
-at.Transparency = 1
-at.CanQuery = false
--- shelves of rolls along the back wall behind him
-for _, x in { -12, -6, 6, 12 } do
-	block(desk, "ShelfUpright", x - 2.6, x - 2.3, FLOOR, FLOOR + 12, Z0 + 0.1, Z0 + 1.5, OAK_DARK, Enum.Material.Wood, false)
-	block(desk, "ShelfUpright", x + 2.3, x + 2.6, FLOOR, FLOOR + 12, Z0 + 0.1, Z0 + 1.5, OAK_DARK, Enum.Material.Wood, false)
-	for row = 1, 4 do
-		block(desk, "Shelf", x - 2.6, x + 2.6, FLOOR + row * 2.8 - 0.2, FLOOR + row * 2.8, Z0 + 0.1, Z0 + 1.5, OAK, Enum.Material.Wood, false)
-		for k = 0, 5 do
-			cyl(desk, "ScrollRoll", 1.3, 0.6, CFrame.new(x - 2.1 + k * 0.84, FLOOR + row * 2.8 + 0.5, Z0 + 0.8) * CFrame.Angles(0, math.rad(90), math.rad(90)), if (k + row) % 3 == 0 then Color3.fromRGB(110, 96, 70) else LINEN, Enum.Material.Fabric, false)
-		end
-	end
-end
+-- THE SCRIBE'S DESK, the shelves, the chest of drawers: tools/BuildScribe.luau (modelled). RUN IT AFTER THIS ONE: this
+-- tool has just deleted the whole Interior, his corner with it.
 
 --==========================================================================
 if recording then

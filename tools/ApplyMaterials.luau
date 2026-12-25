@@ -19,6 +19,16 @@
 	     is riveted rings now (tools/textures/mail.py), a variant of Metal this tool makes if it is not there.
 	  7. OLD IRON. The dead soldiers' plate and the iron of the players' weapons (tools/zombie/Kit): hammered, scratched,
 	     rusty in the low places (tools/textures/iron.py), the variant TLK_OldIron of Metal.
+	  10. NO ORANGE IRON. Straps, hinges, bars, wall anchors were CorrodedMetal, which Roblox draws as bright orange rust:
+	     in firelight a door looked bandaged. They are the same old iron now (about 3,500 parts), dark, a little warm.
+	  9. PARCHMENT (TLK_Parchment, of Plaster; tools/textures/parchment.py): pages, sheets, rolls.
+	  11. WHAT DID NOT DRAW (found 2026-12-25 by standing every variant of the place on one wall and looking). A picture can
+	     be uploaded, approved, load as a decal, and still never be packed into a material: Roblox then draws the bare
+	     colour and says nothing. Every thatched roof was a smooth grey slab, the bark of every dead tree plain. Thatch is a
+	     new tile laid in courses (tools/textures/thatch.py), bark the same pictures sent again as PNG; shingles 1-3 and
+	     marble 1-3 take the maps of the one that does draw; canvas takes the old linen's. Buckets and fire baskets wore
+	     TLK_Iron, which is orange paint: old iron now. The square patches on the roofs (Moss) are gone.
+	     THE RULE: after any upload, look at the material on a part. "Approved" is not "drawn".
 	  8. OLD CLOTH. The rags of the dead (TLK_OldLinen) and the King's coat and cape (TLK_OldWool), tools/textures/cloth.py.
 	  5. FIRELIGHT was so deep an orange that a lit wall turned red. A flame's light is a pale warm yellow; the darkness
 	     round it does the rest.
@@ -36,7 +46,9 @@ end
 
 local BEAM = { id(100475087719153), id(106712003079633), id(80915681026848) }
 local BEAM_SIDE = { id(86130233271699), id(119182003545125), id(128321440949899) }
-local THATCH = { id(93476299248178), id(80907151242665), id(101732650356393) }
+local THATCH = { id(92810599000739), id(109181020648010), id(88897397311015) }
+local BARK = { id(115866764465363), id(72193459677901), "" } -- no roughness map: Roblox refused it
+local LINEN = { id(104713869424485), id(83820504505951), id(130265650726452) }
 local PLASTER = { id(98527037949794), id(107849628742154), id(118950546740428) }
 local PLANKS = { id(76693368478081), id(124678667072098), id(100456827525026) }
 
@@ -58,6 +70,17 @@ local VARIANTS: { [string]: { any } } = {
 	TLK_OldPlanks1 = { PLANKS, 6.4 },
 	TLK_OldPlanks2 = { PLANKS, 7.6 },
 	TLK_OldPlanks3 = { PLANKS, 8 },
+	TLK_Bark = { BARK, 4 },
+	TLK_Canvas = { LINEN, 3.4 },
+}
+-- the copies that never drew: the maps of the first of the family, each a little larger or smaller
+local COPIES: { [string]: { any } } = {
+	TLK_Shingles1 = { "TLK_Shingles", 4.7 },
+	TLK_Shingles2 = { "TLK_Shingles", 5.4 },
+	TLK_Shingles3 = { "TLK_Shingles", 5.8 },
+	SandMarble1 = { "SandMarble", 3.6 },
+	SandMarble2 = { "SandMarble", 4.4 },
+	SandMarble3 = { "SandMarble", 5 },
 }
 
 -- (6) riveted mail
@@ -103,6 +126,8 @@ end
 for _, c in {
 	{ "TLK_OldLinen", 2.4, 104713869424485, 83820504505951, 130265650726452 },
 	{ "TLK_OldWool", 2.6, 112176065942300, 124869327368845, 117126805658076 },
+	-- (9) scraped skin, what the castle writes on (tools/textures/parchment.py)
+	{ "TLK_Parchment", 3.2, 139320327089386, 129539465657451, 122895649263777, Enum.Material.Plaster },
 } do
 	local v = MaterialService:FindFirstChild(c[1])
 	if not v then
@@ -111,7 +136,7 @@ for _, c in {
 		v.Parent = MaterialService
 	end
 	local m = v :: MaterialVariant
-	m.BaseMaterial = Enum.Material.Fabric
+	m.BaseMaterial = (c[6] or Enum.Material.Fabric) :: Enum.Material
 	m.StudsPerTile = c[2]
 	m.ColorMap, m.NormalMap, m.RoughnessMap = id(c[3]), id(c[4]), id(c[5])
 end
@@ -129,8 +154,14 @@ for _, v in MaterialService:GetDescendants() do
 		v.ColorMap, v.NormalMap, v.RoughnessMap = set[1][1], set[1][2], set[1][3]
 		v.StudsPerTile = set[2]
 		maps += 1
+	elseif v:IsA("MaterialVariant") and COPIES[v.Name] then
+		local from = MaterialService:FindFirstChild(COPIES[v.Name][1], true) :: MaterialVariant
+		v.ColorMap, v.NormalMap, v.RoughnessMap, v.MetalnessMap = from.ColorMap, from.NormalMap, from.RoughnessMap, from.MetalnessMap
+		v.StudsPerTile = COPIES[v.Name][2]
+		maps += 1
 	end
 end
+MaterialService:FindFirstChild("TLK_Canvas", true).MetalnessMap = ""
 
 -- a part inside one of these belongs to a script: it is never turned, only re-grained. (The mangonel was forgotten once:
 -- its script lays the arm along Z and tells the long arm from the short one by Size.Z, so a turned arm was "missing" and
@@ -212,6 +243,29 @@ for _, p in battleground:GetDescendants() do
 	end
 end
 
+local irons = 0
+for i, p in gameplay:GetDescendants() do
+	if i % 4000 == 0 then
+		task.wait()
+	end
+	if p:IsA("BasePart") and p.Material == Enum.Material.CorrodedMetal and (p.MaterialVariant == "" or string.find(p.MaterialVariant, "^TLK_Iron")) then
+		local h, s, v = p.Color:ToHSV()
+		p.Material = Enum.Material.Metal
+		p.MaterialVariant = "TLK_OldIron"
+		p.Color = Color3.fromHSV(h, s * 0.3, math.clamp(v * 1.7, 0.36, 0.52)) -- the map is dark already
+		irons += 1
+	end
+end
+
+-- square patches laid on the thatch
+local patches = 0
+for _, p in battleground:GetDescendants() do
+	if p:IsA("Part") and p.Name == "Moss" and string.find(p.MaterialVariant, "^TLK_Thatch") then
+		p:Destroy()
+		patches += 1
+	end
+end
+
 local fires = 0
 for _, l in gameplay:GetDescendants() do
 	if l:IsA("Light") then
@@ -229,5 +283,5 @@ end
 if recording then
 	ChangeHistoryService:FinishRecording(recording, Enum.FinishRecordingOperation.Commit)
 end
-print(("[ApplyMaterials] %d variants set; %d beams (%d turned a quarter, %d lone boards), %d walls and roofs coloured, %d fires"):format(maps, regrained, turned, boards, recoloured, fires))
-return ("variants %d beams %d turned %d boards %d coloured %d fires %d"):format(maps, regrained, turned, boards, recoloured, fires)
+print(("[ApplyMaterials] %d variants set; %d beams (%d turned a quarter, %d lone boards), %d walls and roofs coloured, %d fires, %d irons"):format(maps, regrained, turned, boards, recoloured, fires, irons))
+return ("variants %d beams %d turned %d boards %d coloured %d fires %d irons %d patches %d"):format(maps, regrained, turned, boards, recoloured, fires, irons, patches)

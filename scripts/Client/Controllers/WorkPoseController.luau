@@ -25,8 +25,9 @@
 ]]
 
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local PoseStep = require(ReplicatedStorage.Shared.Anim.PoseStep)
 local ViewController = require(script.Parent.ViewController)
 
 local WorkPoseController = {}
@@ -352,7 +353,7 @@ function WorkPoseController.Start()
 	-- Animate script is playing (and before the frame is drawn).
 	-- (2026-11-05) before the physics step, not after it: an AnimationConstraint joint takes its Transform in the
 	-- physics solve, so a value written at Heartbeat was always one step stale and moved nothing
-	RunService.PreSimulation:Connect(step)
+	PoseStep.connect(step)
 end
 
 return WorkPoseController

@@ -162,6 +162,8 @@ plan, in the order they will be written. Numbers are provisional.
   Along the way `read` three letters (lore) — optional.
 - **Pressure:** very hard; the Rows are a maze, **Ambush** at each street end.
 - **Pays:** the whole team +5% gold if they survive (AreaPlan).
+- **Built (0.55):** a chair of oak and four real ropes. One after another the ropes let go and lie on the floor; he leans out
+  further each time, rubs his wrists, gets up, and walks after you (`Trial/Rescue`, `Shared/Anim/CaptiveMotion`).
 
 ### 8 — Inner Ward · *The line* **[BUILT]**
 - **Asks:** the arch over the passage is down. **Dig** a trench through the heap (hold E at the face): five lengths, a timber frame at
@@ -186,6 +188,9 @@ plan, in the order they will be written. Numbers are provisional.
   back to the Hub.
 - **Pressure:** the boss. Bestiary §8 is the design of the three faces; the court's carts, statues and fountain are the
   cover that the Archer King's aimed shots respect and his marked rain ignores.
+- **Built (0.55):** the scribe writes in his book letter by letter, speaks with his hands, and holds the key out; the marshal's stair can
+  really be climbed (it could not: the turrets stood in it), and the arch at its end opens on a morning. The line at the top says how
+  many are at the light.
 - **Deeds:** three papers (the Chancery, the Treasury, the King's garden bench).
 - **Law:** the King is never killed. A modifier on the combat pipeline holds him at the line of each face and at 1 health; the ending is not
   an attack (Story §8).
@@ -229,6 +234,9 @@ Server/World/Trial/<Kind>      one module per verb: create(ctx, def) → { start
 Server/Domain/TrialRun         the pure state machine: phases, required/optional, any/all/count (+ spec)
 ```
 
+- **What a hand moves is drawn by each player's own game (0.55).** A lid, a lever, a bell, a rope, a door, a gate, the bellows, a
+  falling beam: `Trial/Fixture` writes on the thing itself that it was touched and when, and `Client/Controllers/FixtureController`
+  draws it (`Shared/Anim/FixtureMotion`). One who comes later finds it as it was left; a second run puts it back.
 - **`TrialRun` is pure** (no Roblox), like `EncounterRun`: it takes a trial definition, hears `taskDone(id)`
   and says which phase is live, what is optional, and when the trial is complete. Spec-tested.
 - **A task module** gets a context (`area`, `hint`, `backpack`, `pressure`) and reports `done()`. It builds

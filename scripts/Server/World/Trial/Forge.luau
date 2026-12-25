@@ -41,6 +41,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local RunModService = require(script.Parent.Parent.RunModService)
+local Fixture = require(script.Parent.Fixture)
 local Util = require(script.Parent.Util)
 
 local Forge = {}
@@ -271,6 +272,7 @@ function Forge.create(ctx: any, def: any)
 						return
 					end
 					heat = math.min(1, heat + def.pump)
+					Fixture.strike(bellows)
 					sparks(ctx.folder, hearthPos + Vector3.new(0, -0.5, 0), 6)
 					paint()
 					refreshAnvil()

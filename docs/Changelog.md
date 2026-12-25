@@ -1,3 +1,35 @@
+## Version 0.55.0 — Living people, things that move under your hand, models in place of the areas' blocks
+
+What the developer asked for (2026-12-25): go on from where it stopped, every thing in detail, as good, creative and beautiful in
+design and animation as it can be, always keeping the realistic medieval atmosphere.
+
+- **Living people.** Two living faces, a man and an old man (`make_heads.py`), and skin that is not white (`Domain/LivingBody`): the
+  cured, the prisoner, the scribe. **The scribe** (area 9) stands behind a real desk and writes his book letter by letter
+  (`configs/ScribeBook`), dips the quill, turns the leaf, speaks with his hands and holds out the key (`Shared/Anim/ScribeMotion`,
+  `tools/BuildScribe`). **The prisoner** (area 7) hangs in four real ropes, tries them, looks at who comes; the ropes let go one after
+  another, he rubs his wrists, gets up and follows you (`CaptiveMotion`, `tools/DressPrisoner`).
+- **The way out can be walked.** Nobody had climbed the marshal's stair on foot: two turrets stood in it. They are cut back, the steps
+  are stone, there are parapets and torches, and at the end an arch with a morning behind it (`tools/BuildKeepStair`).
+- **Things that move under your hand** (`Trial/Fixture`, `FixtureController`, `Shared/Anim/FixtureMotion`): lids, levers, bells and
+  their ropes, doors, gates, the bellows, beams that are cut. Each has weight, each sounds at its own moment, and each player's game
+  draws it at its own frame rate. **The three locked doors** (cellar, Catacombs, marshal) have a smith's lock, ring, straps and nails, and
+  a key that goes in, meets the wards, turns and stays in the lock (`tools/DressDoors`, `Fixture.unlock`). **The siege engine** of area 8 is a real one: beam, weight, sling (`EngineMotion`, `EngineController`).
+- **Bodies that ran sank into the ground.** Two causes, both measured (`docs/systems/Animation.md` 2.2): the physics' clock is not the
+  picture's (`Shared/Anim/PoseStep`), and a body was posed for a place it was not yet drawn at. They run upright now.
+- **Models instead of blocks** (`docs/systems/Dressing.md`: which set, which tool, which order): 232 graves, 117 torches, the garden, the
+  barn, the chapel, the bloomery, the Catacombs, the cellar, the mine, the stables, the marshal's maps drawn in ink. In the Catacombs
+  every chest, lever and bell stood half inside its wall: they stand in front of it. New thatch, parchment and bark.
+- **"Press E" is the game's own** (`UI/PromptUi`, `PromptController`) in both places; Roblox's grey box lay over the scribe's face. The
+  "Press L" line keeps clear of it in a low window.
+- **Sounds** (`docs/systems/Sound.md`): sixteen for the things of a room; a bell and a hunting horn made from nothing
+  (`tools/sounds`); the Doctor and the Huntsman have measured clips instead of Roblox's stand-ins.
+- 350 of 350 tests pass in both places; both builds are clean; FL saved v327, Hub saved v329 (not published).
+- **Seen in play:** the scribe, the whole rescue up to the gate, the three locked doors, levers, axe and bell, the bellows, the engine's throw,
+  the climb and the leaving, the player's own walk. **Not tried:** several real players at once ("everyone to the light"), a real
+  phone or gamepad for the new prompt, the engine against a crowd of the dead; nobody has listened to the sounds.
+- **Still plain blocks:** the ropes of the first gate, the camp's bench and chest, watch fires, the campfire, the pyre, the well, market
+  stalls, the tavern's tankards, the mangers.
+
 ## Version 0.54.0 — Moonlight and models, the dead that walk with weight, hits you feel, a run that can be finished
 
 What the developer asked for (2026-12-24): three things judged necessary and two about the design and the map; look at the

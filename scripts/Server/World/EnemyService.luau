@@ -22,6 +22,7 @@ local Server = script.Parent.Parent
 local CombatService = require(script.Parent.CombatService)
 local EnemyAIService = require(script.Parent.EnemyAIService)
 local CrawlerBody = require(Server.Domain.CrawlerBody)
+local LivingBody = require(Server.Domain.LivingBody)
 local HumanoidAdapter = require(Server.Domain.Combat.HumanoidAdapter)
 local Enums = require(ReplicatedStorage.Shared.Combat.Enums)
 local Constants = require(ReplicatedStorage.Shared.Constants)
@@ -86,46 +87,6 @@ local function buildRig(color: Color3): (Model, Humanoid)
 end
 
 --[[
-	The cured: the same bodies with the Hollow Light put out. Skin goes from
-	stone-grey to a living tone, and the marks of the curse (the glow in the
-	eyes, the veins at the neck, the blotches of decay) are hidden. The cloth
-	stays as it was: they were found in what they died in.
-
-	Skin unions carry their colours per cube, so a tint needs UsePartColor on;
-	the head loses its painted detail and gains a living colour. Good enough
-	to read as "one of us" at game distance; a proper living head is a later
-	art pass (docs/Todo.md).
-]]
-local LIVING_SKIN = {
-	Color3.fromRGB(196, 152, 122),
-	Color3.fromRGB(176, 132, 104),
-	Color3.fromRGB(214, 170, 140),
-}
-local CURSE_MARKS = { HollowLight = true, NeckCord = true, Vein = true, Blotch = true, Tear = true, Hollow = true, Socket = true }
-
-local function livingTint(model: Model)
-	local skin = LIVING_SKIN[math.random(#LIVING_SKIN)]
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
-			if CURSE_MARKS[d.Name] then
-				d.Transparency = 1
-			elseif d.Material == Enum.Material.Concrete then
-				if d:IsA("UnionOperation") then
-					d.UsePartColor = true
-				end
-				d.Color = skin
-				d.Material = Enum.Material.SmoothPlastic
-				-- a painted face (tools/zombie/Kit): warmed, since its colour is a picture and not the part's
-				local face = d:FindFirstChildOfClass("SurfaceAppearance")
-				if face then
-					face.Color = Color3.fromRGB(255, 214, 186)
-				end
-			end
-		end
-	end
-end
-
---[[
 	A body from ServerStorage.Assets.Undead (tools/BuildUndead), if this unit's
 	config names one (`Body`) and it has been built. One of the listed bodies is
 	picked at random, which is how the same shambler is a guard in one room and a
@@ -161,7 +122,21 @@ local function buildBody(def: any, enemyId: string?): (Model?, Humanoid?)
 		model:SetAttribute("Unit", enemyId)
 	end
 	if def.Cured then
-		livingTint(model)
+		LivingBody.make(model, def.Face) -- a living face, a living skin (Domain/LivingBody)
+	end
+	if typeof(def.Unarmed) == "table" then
+		-- the things the dead of this body carry, taken from its hands (their parts' names begin so)
+		model:SetAttribute("Unarmed", true)
+		for _, p in model:GetDescendants() do
+			if p:IsA("BasePart") then
+				for _, start in def.Unarmed do
+					if p.Name:sub(1, #start) == start then
+						p:Destroy()
+						break
+					end
+				end
+			end
+		end
 	end
 	-- a crawler: laid on the floor, the right forearm gone, made at spawn from a standing body (Domain/CrawlerBody)
 	if def.Crawler then
@@ -213,12 +188,18 @@ end
 -- its entity id. Attaches the AI brain only if the def has an `AI` block (so neutral
 -- NPCs are passive). Despawns automatically on death. `healthMult` scales max health
 -- (difficulty scaling); defaults to 1.
-function EnemyService.spawn(enemyId: string, position: Vector3, healthMult: number?, floorY: number?): string
+-- `standing`: a body already there (`spawnStatic`), to be made a living unit where and as it stands.
+function EnemyService.spawn(enemyId: string, position: Vector3, healthMult: number?, floorY: number?, standing: Model?): string
 	local enemies = Config.get("Enemies")
 	local def = enemies[enemyId]
 	assert(def, "Unknown enemy id: " .. tostring(enemyId))
 
-	local bodyModel, bodyHumanoid = buildBody(def, enemyId)
+	local bodyModel, bodyHumanoid
+	if standing then
+		bodyModel, bodyHumanoid = standing, standing:FindFirstChildOfClass("Humanoid")
+	else
+		bodyModel, bodyHumanoid = buildBody(def, enemyId)
+	end
 	local model: Model, humanoid: Humanoid
 	if bodyModel and bodyHumanoid then
 		model, humanoid = bodyModel, bodyHumanoid
@@ -243,7 +224,7 @@ function EnemyService.spawn(enemyId: string, position: Vector3, healthMult: numb
 		groundY = hit.Position.Y
 	end
 	local spawnPos = Vector3.new(position.X, groundY + RIG_HEIGHT / 2, position.Z)
-	model:PivotTo(CFrame.new(spawnPos))
+	model:PivotTo(if standing then CFrame.new(spawnPos) * standing:GetPivot().Rotation else CFrame.new(spawnPos))
 	model:SetAttribute("EnemyId", enemyId) -- LootService reads which table to roll
 	model.Parent = Workspace
 

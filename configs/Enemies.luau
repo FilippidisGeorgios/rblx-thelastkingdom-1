@@ -502,6 +502,7 @@ local Enemies = {
 		Archetype = "Npc",
 		Body = { "undead_shambler_scullion" },
 		Cured = true,
+		Unarmed = { "Ladle", "Cleaver" }, -- he was tied to a chair: nothing in his hands (EnemyService.buildBody)
 		MaxHealth = 90,
 		Stats = {},
 		DamageType = "Physical",

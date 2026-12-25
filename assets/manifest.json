@@ -862,7 +862,8 @@
       "owner": "group:32361153",
       "usedBy": [
         "tools/ApplyMaterials.luau"
-      ]
+      ],
+      "note": "never drew: Roblox shows the picture but not the material made with it; replaced 2026-12-25 by old_thatch"
     },
     {
       "name": "thatch_normal",
@@ -879,7 +880,8 @@
       "owner": "group:32361153",
       "usedBy": [
         "tools/ApplyMaterials.luau"
-      ]
+      ],
+      "note": "never drew: Roblox shows the picture but not the material made with it; replaced 2026-12-25 by old_thatch"
     },
     {
       "name": "thatch_rough",
@@ -896,7 +898,8 @@
       "owner": "group:32361153",
       "usedBy": [
         "tools/ApplyMaterials.luau"
-      ]
+      ],
+      "note": "never drew: Roblox shows the picture but not the material made with it; replaced 2026-12-25 by old_thatch"
     },
     {
       "name": "plaster_colour",
@@ -1117,7 +1120,8 @@
       "owner": "group:32361153",
       "usedBy": [
         "tools/DressProps.luau"
-      ]
+      ],
+      "note": "never drew in a material; the same picture sent again as PNG 2026-12-25"
     },
     {
       "name": "bark_normal",
@@ -1134,7 +1138,8 @@
       "owner": "group:32361153",
       "usedBy": [
         "tools/DressProps.luau"
-      ]
+      ],
+      "note": "never drew in a material; the same picture sent again as PNG 2026-12-25"
     },
     {
       "name": "night_sky_ft",
@@ -1647,6 +1652,568 @@
       "usedBy": [
         "tools/ApplyMaterials.luau"
       ]
+    },
+    {
+      "name": "heads_living_v1",
+      "class": "model",
+      "id": "rbxassetid://129760522880335",
+      "source": {
+        "tool": "Blender",
+        "author": "own work, tools/blender/make_heads.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/heads/living.glb",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Kit.luau"
+      ]
+    },
+    {
+      "name": "scribe_v1",
+      "class": "model",
+      "id": "rbxassetid://76595423389211",
+      "source": {
+        "tool": "Blender",
+        "author": "own work, tools/blender/make_scribe.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/scribe/scribe.glb",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/BuildScribe.luau"
+      ]
+    },
+    {
+      "name": "face_man_colour",
+      "class": "image",
+      "id": "rbxassetid://111732876825399",
+      "source": {
+        "tool": "Blender",
+        "author": "own work, tools/blender/make_heads.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/heads/man_colour.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Kit.luau"
+      ]
+    },
+    {
+      "name": "face_man_normal",
+      "class": "image",
+      "id": "rbxassetid://83508050377878",
+      "source": {
+        "tool": "Blender",
+        "author": "own work, tools/blender/make_heads.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/heads/man_normal.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Kit.luau"
+      ]
+    },
+    {
+      "name": "face_elder_colour",
+      "class": "image",
+      "id": "rbxassetid://71380035429531",
+      "source": {
+        "tool": "Blender",
+        "author": "own work, tools/blender/make_heads.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/heads/elder_colour.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Kit.luau"
+      ]
+    },
+    {
+      "name": "face_elder_normal",
+      "class": "image",
+      "id": "rbxassetid://89133524231084",
+      "source": {
+        "tool": "Blender",
+        "author": "own work, tools/blender/make_heads.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/heads/elder_normal.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Kit.luau"
+      ]
+    },
+    {
+      "name": "scribe_worn_v2",
+      "class": "model",
+      "id": "rbxassetid://127001811414255",
+      "source": {
+        "tool": "Blender",
+        "author": "own work (tools/blender/make_worn.py)"
+      },
+      "licence": "own",
+      "file": "assets/Models/scribe/worn.glb",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/BuildScribe.luau"
+      ]
+    },
+    {
+      "name": "parchment_colour",
+      "class": "image",
+      "id": "rbxassetid://139845365450350",
+      "source": {
+        "tool": "numpy",
+        "author": "own work, tools/textures/parchment.py"
+      },
+      "licence": "own",
+      "file": "assets/Materials/parchment/colour.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ],
+      "note": "never drew in a material; the same picture sent again 2026-12-25"
+    },
+    {
+      "name": "parchment_normal",
+      "class": "image",
+      "id": "rbxassetid://108773299456250",
+      "source": {
+        "tool": "numpy",
+        "author": "own work, tools/textures/parchment.py"
+      },
+      "licence": "own",
+      "file": "assets/Materials/parchment/normal.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ],
+      "note": "never drew in a material; the same picture sent again 2026-12-25"
+    },
+    {
+      "name": "parchment_roughness",
+      "class": "image",
+      "id": "rbxassetid://97099301861582",
+      "source": {
+        "tool": "numpy",
+        "author": "own work, tools/textures/parchment.py"
+      },
+      "licence": "own",
+      "file": "assets/Materials/parchment/roughness.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ],
+      "note": "never drew in a material; the same picture sent again 2026-12-25"
+    },
+    {
+      "name": "hall_v1",
+      "class": "model",
+      "id": "rbxassetid://130506544596097",
+      "source": {
+        "tool": "Blender",
+        "author": "own work, tools/blender/make_hall.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/hall/hall.glb",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/DressHall.luau"
+      ]
+    },
+    {
+      "name": "yard_v1",
+      "class": "model",
+      "id": "rbxassetid://97218187263181",
+      "source": {
+        "tool": "Blender",
+        "author": "own work, tools/blender/make_yard.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/yard/yard.glb",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/DressHall.luau"
+      ]
+    },
+    {
+      "name": "portal_v1",
+      "class": "model",
+      "id": "rbxassetid://137903863699523",
+      "source": {
+        "tool": "Blender",
+        "author": "own work, tools/blender/make_portal.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/portal/portal.glb",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/BuildKeepStair.luau"
+      ]
+    },
+    {
+      "name": "dawn_arch",
+      "class": "image",
+      "id": "rbxassetid://77975556301375",
+      "source": {
+        "tool": "numpy in Blender",
+        "author": "own work, tools/textures/dawn.py"
+      },
+      "licence": "own",
+      "file": "assets/Images/World/dawn_arch.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/BuildKeepStair.luau"
+      ]
+    },
+    {
+      "name": "hud_boss",
+      "class": "image",
+      "id": "rbxassetid://76284544684449",
+      "source": {
+        "tool": "Blender (tools/blender/make_hud.py)"
+      },
+      "licence": "own",
+      "file": "assets/Icons/hud/hud_boss.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Client/UI/Theme.luau"
+      ],
+      "note": "round iron boss with a groove: the key of a prompt (UI/PromptUi)"
+    },
+    {
+      "name": "wards_v2",
+      "class": "model",
+      "id": "rbxassetid://87215916338969",
+      "source": {
+        "tool": "Blender (headless)",
+        "author": "own work, tools/blender/make_wards.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/wards/wards.glb",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/DressWards.luau"
+      ],
+      "note": "graves, the siege engine of area 8, spear racks, lantern posts, woven fences (wards_v1, 100679310238914, had the engine's box hung too short: not used)"
+    },
+    {
+      "name": "old_thatch_colour",
+      "class": "image",
+      "id": "rbxassetid://92810599000739",
+      "source": {
+        "tool": "Poly Haven, laid in courses by tools/textures/thatch.py",
+        "author": "Poly Haven",
+        "url": "https://polyhaven.com/a/thatch_roof_angled"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/old_thatch/colour.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "old_thatch_normal",
+      "class": "image",
+      "id": "rbxassetid://109181020648010",
+      "source": {
+        "tool": "Poly Haven, laid in courses by tools/textures/thatch.py",
+        "author": "Poly Haven",
+        "url": "https://polyhaven.com/a/thatch_roof_angled"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/old_thatch/normal.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "old_thatch_roughness",
+      "class": "image",
+      "id": "rbxassetid://88897397311015",
+      "source": {
+        "tool": "Poly Haven, laid in courses by tools/textures/thatch.py",
+        "author": "Poly Haven",
+        "url": "https://polyhaven.com/a/thatch_roof_angled"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/old_thatch/roughness.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "bark_colour_v2",
+      "class": "image",
+      "id": "rbxassetid://115866764465363",
+      "source": {
+        "tool": "Poly Haven",
+        "author": "Poly Haven",
+        "url": "https://polyhaven.com/a/bark_brown_02"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/bark_brown_02/colour_v2.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "bark_normal_v2",
+      "class": "image",
+      "id": "rbxassetid://72193459677901",
+      "source": {
+        "tool": "Poly Haven",
+        "author": "Poly Haven",
+        "url": "https://polyhaven.com/a/bark_brown_02"
+      },
+      "licence": "CC0",
+      "file": "assets/Materials/bark_brown_02/normal_v2.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "parchment_colour_v2",
+      "class": "image",
+      "id": "rbxassetid://139320327089386",
+      "source": {
+        "tool": "Blender (headless)",
+        "author": "own work, tools/textures/parchment.py"
+      },
+      "licence": "own",
+      "file": "assets/Materials/parchment/colour.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "parchment_normal_v2",
+      "class": "image",
+      "id": "rbxassetid://129539465657451",
+      "source": {
+        "tool": "Blender (headless)",
+        "author": "own work, tools/textures/parchment.py"
+      },
+      "licence": "own",
+      "file": "assets/Materials/parchment/normal.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "parchment_roughness_v2",
+      "class": "image",
+      "id": "rbxassetid://122895649263777",
+      "source": {
+        "tool": "Blender (headless)",
+        "author": "own work, tools/textures/parchment.py"
+      },
+      "licence": "own",
+      "file": "assets/Materials/parchment/roughness.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ApplyMaterials.luau"
+      ]
+    },
+    {
+      "name": "garth_v2",
+      "class": "model",
+      "id": "rbxassetid://91635103775585",
+      "source": {
+        "tool": "Blender (headless)",
+        "author": "own work, tools/blender/make_garth.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/garth/garth.glb",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [],
+      "note": "not used: garth_v3 took its place (garth_v1, 103900134181901, was not used either)"
+    },
+    {
+      "name": "captive_v1",
+      "class": "model",
+      "id": "rbxassetid://81226755330204",
+      "source": {
+        "tool": "Blender (headless)",
+        "author": "own work, tools/blender/make_captive.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/captive/captive.glb",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/DressPrisoner.luau"
+      ],
+      "note": "the prisoner of area 7: chair, ropes, cup, linen, letter"
+    },
+    {
+      "name": "garth_v3",
+      "class": "model",
+      "id": "rbxassetid://103825904926810",
+      "source": {
+        "tool": "Blender (headless)",
+        "author": "own work, tools/blender/make_garth.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/garth/garth.glb",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/DressGarth.luau"
+      ],
+      "note": "as garth_v2, with the carved words; takes its place"
+    },
+    {
+      "name": "vault_v3",
+      "class": "model",
+      "id": "rbxassetid://117159333563133",
+      "source": {
+        "tool": "Blender (headless)",
+        "author": "own work, tools/blender/make_vault.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/vault/vault.glb",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/DressVault.luau",
+        "tools/DressStables.luau"
+      ],
+      "note": "Catacombs, cellar, mine and stables (vault_v1 98099378166763 and vault_v2 91932090285910: not used)"
+    },
+    {
+      "name": "bell_deep",
+      "class": "audio",
+      "id": "rbxassetid://98776183972329",
+      "source": {
+        "tool": "node",
+        "author": "own work, tools/sounds/bell.js"
+      },
+      "licence": "own",
+      "file": "assets/Audio/bell_deep.ogg",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "one stroke of a deep bell, made from nothing"
+    },
+    {
+      "name": "horn_hunt",
+      "class": "audio",
+      "id": "rbxassetid://111200933621897",
+      "source": {
+        "tool": "node",
+        "author": "own work, tools/sounds/horn.js"
+      },
+      "licence": "own",
+      "file": "assets/Audio/horn_hunt.ogg",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "a cow's horn far off among trees, made from nothing"
+    },
+    {
+      "name": "stain_pool",
+      "class": "image",
+      "id": "rbxassetid://135571288885403",
+      "source": {
+        "tool": "Blender (headless)",
+        "author": "own work, tools/textures/stain.py"
+      },
+      "licence": "own",
+      "file": "assets/Images/World/stain_pool.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/DressVault.luau"
+      ],
+      "note": "an old dried stain on a stone floor"
+    },
+    {
+      "name": "stain_drag_v2",
+      "class": "image",
+      "id": "rbxassetid://83732993450343",
+      "source": {
+        "tool": "Blender (headless)",
+        "author": "own work, tools/textures/stain.py"
+      },
+      "licence": "own",
+      "file": "assets/Images/World/stain_drag.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/DressVault.luau"
+      ],
+      "note": "an old dried streak; its first version is not used"
+    },
+    {
+      "name": "stain_smear_v2",
+      "class": "image",
+      "id": "rbxassetid://83553170228382",
+      "source": {
+        "tool": "Blender (headless)",
+        "author": "own work, tools/textures/stain.py"
+      },
+      "licence": "own",
+      "file": "assets/Images/World/stain_smear.png",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/DressVault.luau"
+      ],
+      "note": "an old dried stain on a wall; its first version is not used"
+    },
+    {
+      "name": "doors_v1",
+      "class": "model",
+      "id": "rbxassetid://115013426675886",
+      "source": {
+        "tool": "Blender (headless)",
+        "author": "own work, tools/blender/make_doors.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/doors/doors.glb",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/DressDoors.luau"
+      ],
+      "note": "as garth_v2, with the carved words; takes its place"
     }
   ]
 }

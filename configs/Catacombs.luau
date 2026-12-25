@@ -170,8 +170,7 @@ local Catacombs = {
 	},
 
 	--======================================================================
-	-- SOUNDS. Roblox's own sounds are used until the sound pass makes real ones (the project has no audio yet): each is
-	-- `rbxasset://sounds/<file>`, which every Roblox install carries. Replace the Id and nothing else changes.
+	-- SOUNDS. Replace an Id and nothing else changes.
 	--======================================================================
 	-- What the player's own senses do below the ground (Client/Controllers/DreadController). Roblox's own library sounds.
 	Dread = {
@@ -184,12 +183,11 @@ local Catacombs = {
 	},
 
 	Sounds = {
-		Kill = { Id = "rbxasset://sounds/ouch.ogg", Speed = 0.5, Volume = 1.4, Reach = 70 }, -- a dead one going down
-		Stomp = { Id = "rbxasset://sounds/action_jump_land.mp3", Speed = 0.42, Volume = 1.6, Reach = 90 }, -- the Doctor's step
-		Chop = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Speed = 1.7, Volume = 0.9, Reach = 80 },
-		Lever = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Speed = 0.7, Volume = 1.0, Reach = 80 },
-		Bell = { Id = "rbxasset://sounds/impact_water.mp3", Speed = 0.35, Volume = 2.2, Reach = 140 },
-		Roar = { Id = "rbxasset://sounds/action_falling.ogg", Speed = 0.4, Volume = 1.8, Reach = 110 },
+		-- Measured clips of Roblox's licensed library (docs/systems/Sound.md). The levers, bells, gates, doors, lids and falling
+		-- beams are not here: they sound where they are drawn (configs/Audio, Client/Controllers/FixtureController).
+		Stomp = { Id = "rbxassetid://9114523345", Speed = 0.46, Volume = 2.6, Reach = 90 }, -- the Doctor's step: a foot on stone, slowed
+		Chop = { Id = "rbxassetid://9120950231", Speed = 0.92, Volume = 1.0, Reach = 85 }, -- an axe in old wood
+		Roar = { Id = "rbxassetid://9116799404", Speed = 0.55, Volume = 2.2, Reach = 110 }, -- he has heard someone: iron groaning, not a voice
 	},
 
 	--======================================================================

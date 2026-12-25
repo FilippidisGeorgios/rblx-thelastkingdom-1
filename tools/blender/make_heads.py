@@ -152,7 +152,10 @@ else:
     d = smin(d, cap((0, 0.070, -0.420), (bend, -0.020, (-0.490 if not LIVE else -0.472) if P["nose"] == "hooked" else (-0.470 if not LIVE else -0.460)), 0.032, 0.034), 0.035)
     d = smin(d, cap((bend, -0.020, (-0.490 if not LIVE else -0.472) if P["nose"] == "hooked" else (-0.470 if not LIVE else -0.460)), (0, tip[0], tip[1]), 0.034, tip[2]), 0.02)
     d = smin(d, ell((0.040, tip[0] - 0.008, tip[1] + 0.060), (0.030, 0.026, 0.045), x=AX), 0.018)  # the wings
-    d = smax(d, -ell((0.022, tip[0] - 0.036, tip[1] + 0.040), (0.013, 0.020, 0.028), x=AX), 0.008)  # the nostrils
+    if not LIVE:
+        d = smax(d, -ell((0.022, tip[0] - 0.036, tip[1] + 0.040), (0.013, 0.020, 0.028), x=AX), 0.008)  # the nostrils
+    else:    # only dimples: the nose is smaller, and a deep hole came out through its tip
+        d = smax(d, -ell((0.021, tip[0] - 0.045, tip[1] + 0.046), (0.011, 0.012, 0.019), x=AX), 0.007)
     if not LIVE:
         d = smax(d, -ell((0.075, tip[0] + 0.01, tip[1] + 0.110), (0.030, 0.07, 0.05), x=AX), 0.03)
 
@@ -324,6 +327,8 @@ if LIVE:
     lips = np.clip((0.006 - lipd) / 0.008, 0, 1) * np.clip((0.112 - aX) / 0.014, 0, 1) * (z < -0.36)
     col = mix(col, W(160, 100, 86) if KIND == "man" else W(172, 120, 106), lips * 0.65)
     col = mix(col, W(84, 42, 38), np.clip((0.0065 - np.abs(y - (my - 0.002 - 0.35 * aX ** 2))) / 0.003, 0, 1) * (aX < 0.108) * (z < -0.36) * 0.9)
+    nost = np.sqrt(((aX - 0.021) / 0.014) ** 2 + ((y - tip[0] + 0.040) / 0.014) ** 2 + ((z - tip[1] - 0.046) / 0.022) ** 2)
+    col = mix(col, W(74, 40, 34), (1.15 - nost) * 3)
     HAIRC = W(66, 47, 34) if KIND == "man" else W(188, 182, 170)
     strand = nz(60, 2, 21)
     bx = (aX - 0.055) / 0.175

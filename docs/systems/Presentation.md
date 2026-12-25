@@ -144,6 +144,7 @@ outside the south fence.
 - Ambient, atmospheric score; **silence used deliberately** for tension.
 - Diegetic sound cues for discovery, danger, and events.
 - Wave/boss moments backed by escalating music.
+- What is built, and how loud each thing is: `Sound.md`.
 - Audio assets uploaded via Studio Asset Manager, referenced by `rbxassetid://` from config
   modules (per `../../CLAUDE.md`).
 
@@ -154,6 +155,9 @@ outside the south fence.
   (objective, health/stamina — minimal by design for immersion), death parchment
   (`DeathSystem.md` §3), lore codex.
 - HUD stays **minimal in the field** to preserve immersion.
+- **"Press E" is our own** (0.55, `Client/UI/PromptUi`): the key on a round iron boss, the hold burning round it, the words beside it
+  on a soft dark band, always in one place under the middle of the screen. `PromptController` gives it to every prompt in both places,
+  those of hand-placed models too.
 - The UI takes its palette from §1.3 (`scripts/Client/UI/Theme.luau` is where it lives); aligning
   the two is part of the Art Direction pass, not done yet.
 

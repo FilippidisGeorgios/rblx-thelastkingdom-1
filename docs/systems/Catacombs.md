@@ -117,6 +117,10 @@ What a walk found (and the tools now do): the stairs must end at their doors (tu
 that lies under the castle must be taken out of the plan's footprint, a walking light must not carry the `TLK_Lod` tag, and below the ground every light on a
 body but the lantern's is put out.
 
-Not in this version: real sounds (Roblox's own are used and named in `configs/Catacombs.Sounds`), a lantern that runs out of oil, animated eyes, more spawn points than the
+**Since 0.55 (2026-12-25):** what stands there is modelled and stands in front of the walls, not inside them (`tools/DressVault.luau`, run
+after BuildCatacombsProps); the blood is old brown stains and the words are scratched in the same brown; chests, levers, bells, ropes,
+the gate, the iron door and the beams move and sound (`Sound.md`). The key turns in the iron door's lock and stays there (`tools/DressDoors`).
+
+Not in this version: a lantern that runs out of oil, animated eyes, more spawn points than the
 three markers each area has (waves take each unit from one of the three at random: `configs/Waves.Defaults.Scatter`), the forest (it will need the lantern:
 `Items.lantern`), weapon skins, and a play-through by a person (the chase through the maze, the crawlers, the Shift key).

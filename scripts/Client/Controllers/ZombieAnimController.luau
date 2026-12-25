@@ -31,6 +31,9 @@
 	THE BLOW IS FELT (2026-12-24). A body that has just been struck hangs still for a few hundredths of a second
 	(`ZombieAnimController.hold`, called by HitFeelController for the local player's own hits) before it is thrown.
 
+	THE SCRIBE (2026-12-25) is the one body that works: Shared/Anim/ScribeMotion bends him over his book and puts both his
+	hands where the writing needs them.
+
 	DISTANCE. A body further than ACTIVE_RANGE from the camera is not animated (rest pose). Nearer, it is posed every
 	frame within NEAR, every second frame within MID, every third beyond.
 
@@ -50,6 +53,9 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local ClipPlayer = require(ReplicatedStorage.Shared.Anim.ClipPlayer)
 local ArmIK = require(ReplicatedStorage.Shared.Anim.ArmIK)
+local PoseStep = require(ReplicatedStorage.Shared.Anim.PoseStep)
+local ScribeMotion = require(ReplicatedStorage.Shared.Anim.ScribeMotion)
+local CaptiveMotion = require(ReplicatedStorage.Shared.Anim.CaptiveMotion)
 local ZombieAnims = require(ReplicatedStorage.Shared.Anim.ZombieAnims)
 local ZombieMotion = require(ReplicatedStorage.Shared.Anim.ZombieMotion)
 local BodyAnimController = require(script.Parent.BodyAnimController)
@@ -105,6 +111,7 @@ type Agent = {
 	kind: string,
 	variant: number,
 	number: number, -- its own number, for its own rhythm
+	empty: boolean, -- nothing in its hands, though it was built to hold something (attribute Unarmed)
 	style: { hold: string, twoHands: string? }?,
 	crawler: number, -- 0 standing, 1 the first (legless) crawler, 2 the second
 	seq: number,
@@ -119,6 +126,10 @@ type Agent = {
 	holdLayer: Layer?,
 	action: Layer?,
 	motion: ZombieMotion.Motion?,
+	captive: CaptiveMotion.Captive?, -- one tied to a chair (Shared/Anim/CaptiveMotion): the whole body is its own
+	leave: { pose: { [string]: CFrame }, t: number }?, -- the pose he had when he was let go, blended out of
+	scribe: ScribeMotion.Scribe?, -- the one who writes (attribute Work = "write")
+	nextTry: number,
 	steps: { ZombieAnims.Step }?, -- the feet of the attack that is running
 	fallen: number, -- seconds since its fall ended
 	dead: boolean,
@@ -392,7 +403,7 @@ function sway(agent: Agent, dt: number)
 		return
 	end
 	dt = math.clamp(dt, 1 / 240, 1 / 20)
-	local cf = root.CFrame
+	local cf = agent.written or root.CFrame -- as drawn (see compose)
 	local pos, look = cf.Position, cf.LookVector
 	local fwd, side, yawRate = 0, 0, 0
 	if agent.lastPos and agent.lastLook then
@@ -460,8 +471,34 @@ local function compose(agent: Agent, dt: number)
 			return
 		end
 	end
+	-- WHERE IT IS DRAWN, not where its root says it is at this moment (2026-12-25). The server's next position arrives
+	-- between the picture and the physics step, some 0.4 studs ahead of the picture; `smooth` puts the root back before the
+	-- next picture is drawn. Read here, every second picture had its feet worked out for a body somewhere else, going at
+	-- 40 studs a second: strides twice as long as the legs, and hips sunk to the ground to reach them.
+	local at = agent.written or root.CFrame
+	if agent.model:GetAttribute("Work") == "bound" then
+		if not agent.captive and os.clock() > agent.nextTry then
+			agent.nextTry = os.clock() + 0.5
+			agent.captive = CaptiveMotion.new(agent.model, rig, agent.number) -- nil until his chair has streamed in
+		end
+		local captive = agent.captive
+		if captive then
+			local seen = agent.watching
+			table.clear(pose)
+			CaptiveMotion.compose(captive, rig, pose, dt, at, if seen and seen.Parent and (seen.Position - at.Position).Magnitude < 26 then seen.Position else nil)
+			ClipPlayer.write(rig, pose)
+			if #agent.cloth > 0 then
+				sway(agent, dt)
+			end
+			return
+		end
+	elseif agent.captive then
+		-- up and free: from here he stands and walks as anyone does
+		agent.captive = nil
+		agent.leave = { pose = table.clone(pose), t = 0 }
+		ZombieMotion.reset(motion, at)
+	end
 	table.clear(pose)
-	local at = root.CFrame
 	local held = armed(agent)
 	if agent.crawler > 0 then
 		-- a crawler: clips, cross-faded
@@ -479,6 +516,9 @@ local function compose(agent: Agent, dt: number)
 		end
 	elseif not (dying and a and a.w >= 1) then
 		ZombieMotion.body(motion, pose, dt, at, held, if agent.every == 1 then ground else nil)
+		if agent.empty then
+			ZombieMotion.hang(motion, rig, pose)
+		end
 		if dying then
 			ZombieMotion.legs(motion, rig, pose, dt, at) -- the fall is blended in from how it stood
 		end
@@ -518,7 +558,12 @@ local function compose(agent: Agent, dt: number)
 	end
 	ZombieMotion.react(motion, pose, dt, held)
 	local watching = agent.watching
-	ZombieMotion.look(motion, rig, pose, dt, at, if watching and watching.Parent then watching.Position else nil, if dying then (if agent.alive then 0.45 else 0) else (LOOK[state :: any] or 0.6))
+	local writes = agent.model:GetAttribute("Work") == "write"
+	if writes and not agent.scribe and os.clock() > agent.nextTry then
+		agent.nextTry = os.clock() + 0.5
+		agent.scribe = ScribeMotion.new(agent.model) -- nil until his desk has streamed in
+	end
+	ZombieMotion.look(motion, rig, pose, dt, at, if agent.scribe then nil elseif watching and watching.Parent then watching.Position else nil, if dying then (if agent.alive then 0.45 else 0) else (LOOK[state :: any] or 0.6))
 	-- the weapon's path: each fist along its track (an attack) or to its guard (a block), blended by the action's weight
 	local act = agent.action
 	if act and (agent.actionGrips or agent.blockGrips) then
@@ -574,6 +619,23 @@ local function compose(agent: Agent, dt: number)
 			end
 		else
 			ZombieMotion.legs(motion, rig, pose, dt, at)
+		end
+	end
+	if writes and agent.scribe then
+		-- after the legs: his hands are put on the page, so nothing under them may move any more
+		local near = watching and watching.Parent and (watching.Position - at.Position).Magnitude < 30
+		ScribeMotion.compose(agent.scribe, rig, pose, dt, at, if near then (watching :: BasePart).Position else nil)
+	end
+	local leave = agent.leave
+	if leave then
+		leave.t += dt / 0.55
+		local k = math.clamp(leave.t, 0, 1)
+		k = k * k * (3 - 2 * k)
+		for bone in rig.joints do
+			pose[bone] = (leave.pose[bone] or IDENTITY):Lerp(pose[bone] or IDENTITY, k)
+		end
+		if leave.t >= 1 then
+			agent.leave = nil
 		end
 	end
 	ClipPlayer.write(rig, pose)
@@ -765,6 +827,7 @@ local function setup(instance: Instance)
 		kind = kindName,
 		variant = if typeof(variant) == "number" then math.max(1, variant) else 1,
 		number = built,
+		empty = model:GetAttribute("Unarmed") == true,
 		style = ZombieAnims.STYLE[kindName],
 		crawler = if model:GetAttribute("Crawler") == true then (if crawlerVersion == 2 then 2 else 1) else 0,
 		seq = -1,
@@ -779,6 +842,10 @@ local function setup(instance: Instance)
 		holdLayer = nil,
 		action = nil,
 		motion = nil,
+		captive = nil,
+		leave = nil,
+		scribe = nil,
+		nextTry = 0,
 		steps = nil,
 		fallen = 0,
 		dead = false,
@@ -803,8 +870,8 @@ local function setup(instance: Instance)
 		gap = 0.05,
 		written = nil,
 	}
-	if agent.crawler > 0 then
-		agent.style = nil -- a crawler holds nothing
+	if agent.crawler > 0 or model:GetAttribute("Unarmed") then
+		agent.style = nil -- a crawler holds nothing, nor does one who was a prisoner
 	end
 	local s = set
 	if s and agent.style then
@@ -939,7 +1006,7 @@ function ZombieAnimController.Start()
 	end)
 
 	-- the pose, at PreSimulation (an AnimationConstraint takes its Transform inside the physics step)
-	RunService.PreSimulation:Connect(function(dt: number)
+	PoseStep.connect(function(dt: number)
 		frame += 1
 		local now = os.clock()
 		for _, agent in agents do

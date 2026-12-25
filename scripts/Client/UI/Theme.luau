@@ -84,6 +84,7 @@ Theme.Color = {
 Theme.Art = {
 	Plate = "rbxassetid://102806322016688", -- 128 px, its corners 24 px
 	Page = "rbxassetid://103628929372549", -- 512 px, its corners 96 px
+	Boss = "rbxassetid://76284544684449", -- 256 px, round: the key of a prompt, a groove at 0.75..0.885 of its radius
 }
 
 Theme.Iron = {

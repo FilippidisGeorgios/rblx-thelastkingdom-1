@@ -63,6 +63,30 @@ local Audio = {
 		PitchMax = 0.68,
 		RollOffMax = 40,
 	},
+	-- the siege engine of area 8 (Client/EngineController): a tooth of its ratchet, the great arm going over, wood and
+	-- stone coming down on the frame, the stone it throws landing. The same clips as above, slowed until they are heavy.
+	EngineTooth = { Ids = { "rbxassetid://9120299710" }, Volume = 0.6, PitchMin = 0.42, PitchMax = 0.47, RollOffMax = 60 },
+	EngineSwing = { Ids = { "rbxassetid://9120972321" }, Volume = 1.6, PitchMin = 0.40, PitchMax = 0.44, RollOffMax = 110 },
+	EngineThump = { Ids = { "rbxassetid://9113484814" }, Volume = 0.8, PitchMin = 0.42, PitchMax = 0.48, RollOffMax = 110 },
+	EngineStone = { Ids = { "rbxassetid://9113484814" }, Volume = 1.3, PitchMin = 0.30, PitchMax = 0.34, RollOffMax = 220 },
+	-- the things of a room that a hand moves (Client/Controllers/FixtureController), each heard where it is drawn moving.
+	-- `Start` skips a clip's lead, `Cut` lets it die away after so many seconds.
+	LidCreak = { Ids = { "rbxassetid://9120829478" }, Volume = 0.45, PitchMin = 0.95, PitchMax = 1.15, RollOffMax = 45, Start = 0.35, Cut = 1.0 }, -- an old wooden hinge
+	LidKnock = { Ids = { "rbxassetid://9120950231", "rbxassetid://9120946512" }, Volume = 0.55, PitchMin = 1.0, PitchMax = 1.15, RollOffMax = 45 },
+	LeverThrow = { Ids = { "rbxassetid://9113561873" }, Volume = 0.8, PitchMin = 0.82, PitchMax = 0.9, RollOffMax = 90 }, -- a boxcar's latch: three clanks
+	BellStroke = { Ids = { "rbxassetid://98776183972329" }, Volume = 0.8, PitchMin = 1, PitchMax = 1, RollOffMax = 170 }, -- our own (tools/sounds/bell.js)
+	KeyIn = { Ids = { "rbxassetid://9113561873" }, Volume = 0.35, PitchMin = 2.1, PitchMax = 2.3, RollOffMax = 40, Cut = 0.16 }, -- iron into iron
+	KeyTurn = { Ids = { "rbxassetid://9113561873" }, Volume = 0.6, PitchMin = 1.3, PitchMax = 1.4, RollOffMax = 60, Cut = 0.7 }, -- the wards give, the bolt draws back
+	RopePull = { Ids = { "rbxassetid://9120805879" }, Volume = 1.2, PitchMin = 0.9, PitchMax = 1.05, RollOffMax = 30 },
+	BellowsBlow = { Ids = { "rbxassetid://9114463219" }, Volume = 0.8, PitchMin = 0.62, PitchMax = 0.7, RollOffMax = 45, Start = 0.2 }, -- a breath into the coals
+	RopeFall = { Ids = { "rbxassetid://9120805879" }, Volume = 0.9, PitchMin = 0.62, PitchMax = 0.72, RollOffMax = 30, Cut = 0.45 }, -- a loose rope on boards
+	BeamFall = { Ids = { "rbxassetid://9126260819", "rbxassetid://9120860399" }, Volume = 0.6, PitchMin = 0.68, PitchMax = 0.85, RollOffMax = 80, Start = 0.1 },
+	StoneFall = { Ids = { "rbxassetid://9118627392", "rbxassetid://9118627630" }, Volume = 0.4, PitchMin = 0.75, PitchMax = 1, RollOffMax = 50 },
+	DoorIron = { Ids = { "rbxassetid://9116799404" }, Volume = 1.6, PitchMin = 0.8, PitchMax = 0.86, RollOffMax = 90, Cut = 2.5 },
+	DoorWood = { Ids = { "rbxassetid://9120829478" }, Volume = 0.6, PitchMin = 0.72, PitchMax = 0.8, RollOffMax = 60, Start = 0.35, Cut = 2.2 },
+	DoorKnock = { Ids = { "rbxassetid://9114543259" }, Volume = 0.45, PitchMin = 0.6, PitchMax = 0.68, RollOffMax = 90, Start = 0.68, Cut = 0.8 },
+	GateRise = { Ids = { "rbxassetid://9119077404" }, Volume = 1.0, PitchMin = 0.9, PitchMax = 0.9, RollOffMax = 220 }, -- a ratchet, tooth by tooth
+	GateStop = { Ids = { "rbxassetid://9113561873" }, Volume = 0.9, PitchMin = 0.5, PitchMax = 0.55, RollOffMax = 220 },
 	-- a sword drawn to fight (not at a spawn, not when the scene gives it back: AudioController)
 	Draw = {
 		Id = "rbxassetid://9119747260", -- PSE: sword out of a scabbard (peak 1.0)

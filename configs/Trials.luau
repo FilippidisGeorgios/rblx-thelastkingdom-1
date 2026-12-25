@@ -552,6 +552,8 @@ local Trials = {
 						enemy = "scribe_npc",
 						name = "Orrin Vale, keeper of the rolls",
 						key = "keep_key",
+						-- what his hands do with each line below (Shared/Anim/ScribeMotion)
+						gestures = { "write", "write", "down", "bells", "drawer", "hands", "heart", "west", "open" },
 						lines = {
 							"You came up the Steps. Nobody has come up the Steps in forty years, and I have written that down every morning, in case.",
 							"Do not mind the quill. It dries if I stop. I stopped once, the ninth night of the bells, and I have not stopped since.",
@@ -568,7 +570,7 @@ local Trials = {
 			},
 			{
 				id = "way",
-				hint = "Unlock the marshal's door, and go up together (%d of %d at the light)",
+				hint = "Unlock the marshal's door, and go up together",
 				tasks = {
 					{
 						id = "exit",
@@ -612,6 +614,7 @@ local Trials = {
 					},
 					{
 						at = "Decorations.Area9.KingsGarden.Seat",
+						cut = true, -- no paper on it: the words are in the stone (tools/DressGarth)
 						title = "Cut in the stone of a bench",
 						sign = "a child's hand, then a man's",
 						lines = {

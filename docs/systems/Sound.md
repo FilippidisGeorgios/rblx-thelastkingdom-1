@@ -1,0 +1,45 @@
+# Sound: what is heard, from where, and how loud (built 0.52 to 0.55)
+
+Every number of a sound lives in a config; no code names a clip.
+
+| Config | What it holds | Played by |
+|---|---|---|
+| `configs/Audio` | the world under everything, blows, steps, the siege engine, the things of a room, the screen's own sounds | `Client/Controllers/AudioController`, `EngineController`, `FixtureController`, `Client/UI/Sfx` |
+| `configs/Catacombs.Sounds` | the Doctor's step, the axe, "he has heard someone" | `Server/World/Trial/Cue` |
+| `configs/Forest.Sounds` | the hunting horn, a fire catching, oil poured, the Huntsman's step and blade, the far gate | `Server/World/Trial/Cue` |
+
+## 1. How loud: measured, not guessed
+
+`tools/SoundMeter.luau` plays a clip silently into an AudioAnalyzer and reads its loudness every frame: the peak, the mean, and the
+moments it strikes. **A volume is the loudness wanted divided by the clip's own peak.** Aimed at (peak x volume): the world 0.03,
+steps 0.06, a swing 0.3, a blow 0.4, the letters 0.45, the title and the lightning 0.4 to 0.75.
+
+- `Start` skips a clip's silent lead, so the sound lands with its moment. `Cut` lets it die away after so many seconds.
+- In a `Cue`: `From` and `To` play only those seconds of the clip.
+- **What the developer decided** (2026-11-15): the letters medium to high and even; no sound of the dead; boot steps very quiet; no
+  blade at the start; the crack of the lightning with the white flash.
+
+## 2. The things a hand moves (0.55)
+
+The server says only that a thing was touched and when; each player's own game draws it and sounds it, at the thing itself, at the
+right moment of the movement (`Shared/Anim/FixtureMotion`: a lid creaks at once and knocks when it falls back; a bell sounds at each
+of its strokes, each softer than the last).
+
+`KeyIn KeyTurn LidCreak LidKnock LeverThrow BellStroke RopePull RopeFall BellowsBlow BeamFall StoneFall DoorIron DoorWood DoorKnock GateRise GateStop`
+
+One who comes in the middle of a movement does not hear its beginning.
+
+## 3. Our own sounds, made from nothing
+
+| File | Made by | What it is |
+|---|---|---|
+| `assets/Audio/bell_deep.ogg` | `node tools/sounds/bell.js` | one stroke of a cast bell: the hum, the strike, the sad third, the fifth, thin ones that go at once; two of each a hair apart; the clapper; a long stone passage |
+| `assets/Audio/horn_hunt.ogg` | `node tools/sounds/horn.js` | a cow's horn, two notes, far off among trees |
+
+Both need ffmpeg on the PATH. The rest are Pro Sound Effects clips from Roblox's licensed library (free in any experience).
+Every id is in `assets/manifest.json` when it is ours.
+
+## 4. Not done
+
+- **No person has listened to all of it yet.** The numbers are measured; the taste is not.
+- Music. A sound for the prompt's hold.

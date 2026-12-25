@@ -62,6 +62,7 @@ function Util.prompt(
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Prompt"
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- drawn by Client/UI/PromptUi
 	prompt.ActionText = action
 	prompt.ObjectText = object
 	prompt.HoldDuration = hold

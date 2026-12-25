@@ -29,32 +29,16 @@
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local BackpackService = require(script.Parent.Parent.BackpackService)
 local RunModService = require(script.Parent.Parent.RunModService)
 local RunSettlement = require(script.Parent.Parent.RunSettlement)
+local Fixture = require(script.Parent.Fixture)
 local Util = require(script.Parent.Util)
 
 local Exit = {}
 
-local function easeInOut(a: number): number
-	a = math.clamp(a, 0, 1)
-	return a * a * (3 - 2 * a)
-end
-
-local function run(duration: number, step: (number) -> ())
-	local started = os.clock()
-	while true do
-		local a = (os.clock() - started) / duration
-		if a >= 1 then
-			step(1)
-			return
-		end
-		step(a)
-		RunService.Heartbeat:Wait()
-	end
-end
+local UP = "Up. Everyone, together."
 
 function Exit.create(ctx: any, def: any)
 	local connections: { any } = {}
@@ -63,7 +47,7 @@ function Exit.create(ctx: any, def: any)
 	local leaving = false
 	local ticker: RBXScriptConnection? = nil
 	local gate: BasePart? = nil
-	local lastCount = -1
+	local lastWaiting: string? = nil
 
 	local function living(): { Player }
 		local out: { Player } = {}
@@ -77,30 +61,10 @@ function Exit.create(ctx: any, def: any)
 		return out
 	end
 
+	-- the key turns, the bolt draws back, the leaf swings (each player's own game draws it: Trial/Fixture)
 	local function openDoor(door: Model)
-		local leaf = door:FindFirstChild("Leaf") :: Model?
-		local hinge = door:FindFirstChild("Hinge") :: BasePart?
-		if not (leaf and hinge) then
-			return
-		end
 		door:SetAttribute("Locked", false)
-		local home = leaf:GetPivot()
-		local hingeCf = CFrame.new(hinge.Position)
-		-- the lock plate: the bolt draws back first, with a click you can see
-		local lock = leaf:FindFirstChild("Lock") :: BasePart?
-		if lock then
-			TweenService:Create(lock, TweenInfo.new(0.4), { Color = Color3.fromRGB(150, 120, 52) }):Play()
-		end
-		task.wait(0.7)
-		run(3.2, function(a)
-			local e = easeInOut(a)
-			leaf:PivotTo(hingeCf * CFrame.Angles(0, -math.rad(102) * e, 0) * hingeCf:Inverse() * home)
-		end)
-		for _, d in leaf:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.CanCollide = false
-			end
-		end
+		Fixture.unlock({ door:FindFirstChild("Leaf") })
 	end
 
 	local function ending()
@@ -138,7 +102,10 @@ function Exit.create(ctx: any, def: any)
 			-- THE DOOR
 			local leaf = (door :: Model):FindFirstChild("Leaf") :: Model?
 			local lock = leaf and leaf:FindFirstChild("Lock") :: BasePart?
-			if leaf and lock then
+			local hinge = door:FindFirstChild("Hinge") :: BasePart?
+			if leaf and lock and hinge then
+				Fixture.ready(leaf, "door", CFrame.new(hinge.Position), -102, "DoorWood")
+				Fixture.shut(leaf)
 				local doorPrompt = Util.prompt(ctx.folder, lock.Position + Vector3.new(1.4, 0.3, 0), "UnlockPrompt", "Unlock", "The marshal's door", 1.3, 7)
 				table.insert(
 					connections,
@@ -154,8 +121,8 @@ function Exit.create(ctx: any, def: any)
 						BackpackService.remove(player, def.key, 1)
 						doorPrompt.Enabled = false
 						ctx.note("The key turns. Something in the wall lets go.", 4)
-						task.spawn(openDoor, door :: Model)
-						ctx.hint("Up. Everyone, together.")
+						openDoor(door :: Model)
+						ctx.hint(UP)
 					end)
 				)
 			else
@@ -189,8 +156,13 @@ function Exit.create(ctx: any, def: any)
 					return
 				end
 				local ok, total = count()
-				if ok ~= lastCount then
-					lastCount = ok
+				-- from the first hand on the light, the line at the top says how many the light still waits for
+				if unlocked and total > 1 then
+					local waiting = if ok > 0 and ok < total then ("Everyone to the light: %d of %d"):format(ok, total) else UP
+					if waiting ~= lastWaiting then
+						lastWaiting = waiting
+						ctx.hint(waiting)
+					end
 				end
 				if total > 0 and ok >= total then
 					-- everyone who is alive is ready, and standing at the light

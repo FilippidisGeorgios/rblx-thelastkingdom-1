@@ -45,6 +45,7 @@ local CombatService = require(script.Parent.Parent.CombatService)
 local LootService = require(script.Parent.Parent.LootService)
 local BackpackService = require(script.Parent.Parent.BackpackService)
 local Scaling = require(ReplicatedStorage.Shared.Scaling)
+local Fixture = require(script.Parent.Fixture)
 local Gather = require(script.Parent.Gather)
 local Place = require(script.Parent.Place)
 local Util = require(script.Parent.Util)
@@ -106,21 +107,6 @@ local function eased(seconds: number, step: (number) -> ())
 	step(1)
 end
 
--- A hinged lid: turned about the back top edge of the chest's body, up by `degrees`.
-local function openLid(chest: Instance, degrees: number)
-	local body = chest:FindFirstChild("Body")
-	local lid = chest:FindFirstChild("Lid")
-	if not (body and body:IsA("BasePart") and lid and lid:IsA("BasePart")) then
-		return
-	end
-	remember(lid)
-	local closed = closedPivot[lid] :: CFrame
-	local hinge = body.CFrame * CFrame.new(0, 0.85, -1.15)
-	task.spawn(eased, 0.6, function(e: number)
-		lid.CFrame = hinge * CFrame.Angles(math.rad(-degrees * e), 0, 0) * hinge:Inverse() * closed
-	end)
-end
-
 local glow = PropModels.glow
 
 function Cellar.create(ctx: any, def: any)
@@ -146,6 +132,15 @@ function Cellar.create(ctx: any, def: any)
 	local function guard(p: ProximityPrompt, handler: (Player) -> ())
 		table.insert(prompts, p)
 		table.insert(connections, p.Triggered:Connect(handler))
+	end
+
+	-- What has been used up no longer asks for a hand.
+	local function spent(name: string)
+		for _, p in prompts do
+			if p.Parent and p.Parent.Name == name then
+				p.Enabled = false
+			end
+		end
 	end
 
 	local function award()
@@ -208,10 +203,8 @@ function Cellar.create(ctx: any, def: any)
 			return
 		end
 		hoardTaken = true
-		local hoard = sub("Hoard")
-		if hoard then
-			openLid(hoard, 100)
-		end
+		spent("HoardPrompt")
+		Fixture.turn(sub("Hoard"))
 		ctx.note(("%s lifts the lid."):format(player.Name), 3)
 		wake()
 	end
@@ -221,10 +214,9 @@ function Cellar.create(ctx: any, def: any)
 			return
 		end
 		larderTaken = true
+		spent("LarderPrompt")
 		local chest = sub("Chest")
-		if chest then
-			openLid(chest, 100)
-		end
+		Fixture.turn(chest)
 		LootService.grantAll(def.larderPrize, (if chest then Util.position(chest) else Vector3.zero) + Vector3.new(0, 3, 0))
 		ctx.note("The cook kept a few things.", 3)
 	end
@@ -238,30 +230,14 @@ function Cellar.create(ctx: any, def: any)
 			return
 		end
 		opened = true
+		spent("DoorPrompt")
 		if keyHolder then
 			pcall(BackpackService.remove, keyHolder, "cellar_key", 1)
 		end
 		ctx.note(("%s turns the key. Cold air comes up."):format(player.Name), 3.5)
 		local door = sub("Door")
 		if door then
-			local lock = door:FindFirstChild("Lock")
-			if lock then
-				for _, p in lock:GetDescendants() do
-					if p:IsA("BasePart") then
-						p.Transparency = 1
-					end
-				end
-			end
-			for _, side in { { "LeafW", 100 }, { "LeafE", -100 } } do
-				local leaf = door:FindFirstChild(side[1] :: string)
-				if leaf and leaf:IsA("Model") then
-					remember(leaf)
-					local home = closedPivot[leaf] :: CFrame
-					task.spawn(eased, 1.6, function(e: number)
-						leaf:PivotTo(home * CFrame.Angles(0, math.rad((side[2] :: number) * e), 0))
-					end)
-				end
-			end
+			Fixture.unlock({ door:FindFirstChild("LeafW"), door:FindFirstChild("LeafE") })
 		end
 		-- the rest of the cellar can be searched now
 		for _, p in prompts do
@@ -364,30 +340,17 @@ function Cellar.create(ctx: any, def: any)
 			-- everything back as it was built, in case this is a second run in the same server
 			local door = sub("Door")
 			if door then
-				for _, name in { "LeafW", "LeafE" } do
-					local leaf = door:FindFirstChild(name)
-					if leaf then
-						remember(leaf)
-						restore(leaf)
-					end
-				end
-				local lock = door:FindFirstChild("Lock")
-				if lock then
-					for _, p in lock:GetDescendants() do
-						if p:IsA("BasePart") then
-							p.Transparency = 0
-						end
+				for _, side in { { "LeafW", 100 }, { "LeafE", -100 } } :: { any } do
+					local leaf = door:FindFirstChild(side[1])
+					if leaf and leaf:IsA("Model") then
+						-- (its PrimaryPart is the hinge)
+						Fixture.ready(leaf, "door", leaf:GetPivot(), side[2], "DoorWood")
+						Fixture.shut(leaf)
 					end
 				end
 			end
-			for _, name in { "Chest", "Hoard" } do
-				local chest = sub(name)
-				local lid = chest and chest:FindFirstChild("Lid")
-				if lid then
-					remember(lid)
-					restore(lid)
-				end
-			end
+			Fixture.rest(sub("Chest"))
+			Fixture.rest(sub("Hoard"))
 			local burrows = sub("Burrows")
 			if burrows then
 				for _, d in burrows:GetDescendants() do
@@ -423,10 +386,10 @@ function Cellar.create(ctx: any, def: any)
 			end
 
 			-- the door at the foot of the stair
-			local lock = door and door:FindFirstChild("Lock")
+			local lock = door and door:FindFirstChild("Lock", true) -- on the leaf (tools/DressDoors)
 			if lock then
 				local doorAt = Util.position(lock)
-				guard(Util.prompt(ctx.folder, doorAt + Vector3.new(0, -0.6, 1.4), "DoorPrompt", "Unlock", "Cellar door", 1.4, 9), unlock)
+				guard(Util.prompt(ctx.folder, doorAt + Vector3.new(0, 0, 1.2), "DoorPrompt", "Unlock", "Cellar door", 1.4, 9), unlock)
 			end
 
 			-- the larder's chest and the hoard stay shut until the door is open

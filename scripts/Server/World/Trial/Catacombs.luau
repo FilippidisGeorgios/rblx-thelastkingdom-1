@@ -21,8 +21,11 @@
 	Then the stair up. The first of the party at the top ends the trial and lifts the yard's gate.
 
 	NOISE. Everything that is loud calls `doctor.hear`: levers, strokes, the key, bells, chests, every blow a player lands and
-	every dead one going down (which also plays a sound; the game has no sound files yet, so Roblox's own are used, named in
-	`configs/Catacombs.Sounds`).
+	every dead one going down.
+
+	WHAT MOVES. The lids, the levers, the bells and their ropes, the gate, the door and the falling beams are only TOLD to
+	move here (`Trial/Fixture`); each player's own game draws them and sounds them (Client/Controllers/FixtureController). The
+	things themselves are modelled and made ready by `tools/DressVault`.
 
 	Params (configs/Trials): none; all numbers are `configs/Catacombs`, the plan is `configs/CatacombsMaze`.
 
@@ -44,6 +47,7 @@ local Scaling = require(ReplicatedStorage.Shared.Scaling)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cue = require(script.Parent.Cue)
 local Doctor = require(script.Parent.Doctor)
+local Fixture = require(script.Parent.Fixture)
 local Read = require(script.Parent.Read)
 local Util = require(script.Parent.Util)
 
@@ -63,15 +67,12 @@ local DUST = {
 	"Rats' work. Nothing left.",
 }
 
-local function eased(seconds: number, step: (number) -> ())
-	local t = 0
-	while t < seconds do
-		t += task.wait(0.03)
-		local a = math.clamp(t / seconds, 0, 1)
-		step(0.5 - math.cos(math.pi * a) / 2)
-	end
-	step(1)
-end
+-- Where the cut beams come to lie, along the foot of each wall: { studs out from the wall, along the road, up }.
+local HEAP = {
+	{ 0.60, -2.3, 0.47 }, { 0.62, 2.3, 0.47 }, { 1.62, -2.0, 0.47 }, { 1.60, 2.5, 0.47 },
+	{ 0.60, -2.2, 1.38 }, { 0.64, 2.4, 1.38 }, { 1.48, -2.2, 1.36 }, { 1.52, 2.2, 1.36 },
+	{ 0.95, -2.1, 2.24 }, { 1.00, 2.2, 2.24 }, { 0.80, 0.2, 3.08 },
+}
 
 function Catacombs.create(ctx: any, _def: any)
 	local cfg = Config.get("Catacombs")
@@ -100,6 +101,8 @@ function Catacombs.create(ctx: any, _def: any)
 	local keyFound = false
 	local axeFound = false
 	local crawlers: { string } = {}
+	local standing: { BasePart } = {} -- the beams still across the road, in the order they will be cut
+	local heaped = { [-1] = 0, [1] = 0 }
 	local ropeReady: { [string]: number } = {}
 
 	local function mark(name: string): Instance?
@@ -109,6 +112,15 @@ function Catacombs.create(ctx: any, _def: any)
 	local function guard(p: ProximityPrompt, handler: (Player) -> ())
 		table.insert(prompts, p)
 		table.insert(connections, p.Triggered:Connect(handler))
+	end
+
+	-- What has been used up no longer asks for a hand.
+	local function spent(name: string)
+		for _, p in prompts do
+			if p.Parent and p.Parent.Name == name then
+				p.Enabled = false
+			end
+		end
 	end
 
 	local function noise(at: Vector3, loudness: number, kind: string, source: string?)
@@ -155,8 +167,9 @@ function Catacombs.create(ctx: any, _def: any)
 			-- and the note at the far end of the top from it, its sheet toward the middle (two prompts on E a hand apart
 			-- flicker between each other: found in play, 2026-11-03)
 			local tbl = mark("EntranceTable")
-			if tbl and tbl:IsA("Model") then
-				local cf, size = tbl:GetBoundingBox()
+			local board = tbl and tbl:FindFirstChild("Top")
+			if board and board:IsA("BasePart") then
+				local cf, size = board.CFrame, board.Size
 				local away = cf.Position - Util.position(spot)
 				away = Vector3.new(away.X, 0, away.Z)
 				if away.Magnitude > 0.01 then
@@ -195,14 +208,8 @@ function Catacombs.create(ctx: any, _def: any)
 		local gate = mark("Gate")
 		local at = if gate then Util.position(gate) else Vector3.new(0, floorY, 0)
 		ctx.note("Far off, iron groans upward.", 4)
-		Cue.play(at, cfg.Sounds.Lever)
 		noise(at, cfg.Noise.Bell, "gate")
-		if gate and gate:IsA("Model") then
-			local home = gate:GetPivot()
-			task.spawn(eased, 3.2, function(e: number)
-				gate:PivotTo(home + Vector3.new(0, 8.6 * e, 0))
-			end)
-		end
+		Fixture.open(gate)
 		describe()
 	end
 
@@ -214,28 +221,100 @@ function Catacombs.create(ctx: any, _def: any)
 		leverCount += 1
 		local lever = mark(id)
 		local at = if lever then Util.position(lever) else Vector3.zero
-		if lever then
-			local handle = lever:FindFirstChild("Handle")
-			local base = lever:FindFirstChild("Base")
-			if handle and handle:IsA("BasePart") and base and base:IsA("BasePart") then
-				local length = (handle:GetAttribute("Length") or 3) :: number
-				task.spawn(eased, 0.7, function(e: number)
-					handle.CFrame = base.CFrame * CFrame.new(0, base.Size.Y / 2, 0) * CFrame.Angles(0, 0, math.rad(35 - 70 * e)) * CFrame.new(0, length / 2, 0)
-				end)
-			end
-			for _, d in lever:GetDescendants() do
-				if d:IsA("ProximityPrompt") then
-					d.Enabled = false
-				end
-			end
-		end
-		Cue.play(at, cfg.Sounds.Lever)
+		Fixture.turn(lever)
+		spent("Lever_" .. id)
 		noise(at, cfg.Noise.Lever, "lever", tostring(player.UserId))
 		ctx.note(("%s pulls a lever. It clanks through the stone."):format(player.Name), 3.5)
 		if leverCount >= err.Levers then
 			openGate()
 		end
 		describe()
+	end
+
+	-- The beams as they were built, in the order they are cut: what is out of the way first, what shuts the road at a man's
+	-- height last.
+	local function setBeams()
+		local heap = mark("Barricade")
+		standing = {}
+		heaped[-1], heaped[1] = 0, 0
+		if not heap then
+			return
+		end
+		for _, d in heap:GetChildren() do
+			if d.Name == "Half" then
+				d:Destroy()
+			elseif d:IsA("BasePart") then
+				local home = d:GetAttribute("Home")
+				if typeof(home) == "CFrame" then
+					d:SetAttribute("At", nil)
+					d.CFrame = home
+				end
+				if d.Name == "Beam" then
+					d.Transparency = 0
+					d.CanCollide, d.CanQuery = true, true
+					table.insert(standing, d)
+				else
+					local was = d:GetAttribute("Solid")
+					if typeof(was) == "boolean" then
+						d.CanCollide = was
+					end
+				end
+			end
+		end
+		local function last(p: BasePart): number
+			return math.abs(p.CFrame.LookVector.X) - math.abs(p.Position.Y - (floorY + 2.4)) * 0.15
+		end
+		table.sort(standing, function(a, b)
+			return last(a) < last(b)
+		end)
+	end
+
+	-- A beam cut through in the middle: two halves, each falling to its own wall and lying down along it.
+	local function cut(beam: BasePart, road: CFrame)
+		beam.Transparency = 1
+		beam.CanCollide, beam.CanQuery = false, false
+		local long = beam.Size.Z
+		for _, e in { -1, 1 } do
+			local half = beam:Clone()
+			half:ClearAllChildren()
+			half.Name = "Half"
+			half.Transparency = 0
+			half.Size = Vector3.new(beam.Size.X, beam.Size.Y, long / 2)
+			half.CFrame = beam.CFrame * CFrame.new(0, 0, e * long / 4)
+			half.Parent = beam.Parent
+			local x = road:PointToObjectSpace(half.Position).X
+			local side = if math.abs(x) > 0.8 then math.sign(x) elseif heaped[-1] <= heaped[1] then -1 else 1
+			if heaped[side] >= #HEAP then
+				side = -side
+			end
+			heaped[side] += 1
+			local spot = HEAP[math.min(heaped[side], #HEAP)]
+			local lie = road
+				* CFrame.new(side * (3.5 - spot[1]), spot[3], spot[2])
+				* CFrame.Angles(0, math.rad(rng:NextNumber(-7, 7)), math.rad(rng:NextNumber(-12, 12)))
+			if lie.LookVector:Dot(half.CFrame.LookVector) < 0 then
+				lie *= CFrame.Angles(0, math.pi, 0)
+			end
+			Fixture.fall(half, lie)
+		end
+	end
+
+	-- The road is open: the stones in the middle of it roll to the sides.
+	local function clearStones(heap: Instance, road: CFrame)
+		for _, d in heap:GetChildren() do
+			if d.Name == "Rubble" and d:IsA("BasePart") then
+				if d:GetAttribute("Solid") == nil then
+					d:SetAttribute("Solid", d.CanCollide)
+					d:SetAttribute("Home", d.CFrame)
+				end
+				d.CanCollide = false
+				local at = road:PointToObjectSpace(d.Position)
+				if math.abs(at.X) < 1.9 then
+					local side = if at.X < 0 then -1 else 1
+					Fixture.fall(d, (d.CFrame - d.Position) * CFrame.Angles(0, 0, side * -0.8) + road * Vector3.new(side * rng:NextNumber(2.3, 2.7), at.Y, at.Z))
+				end
+			end
+		end
 	end
 
 	local function chop(player: Player)
@@ -251,39 +330,31 @@ function Catacombs.create(ctx: any, _def: any)
 		local at = if beams then Util.position(beams) else Vector3.zero
 		Cue.play(at, cfg.Sounds.Chop)
 		noise(at, cfg.Noise.Chop, "chop", tostring(player.UserId))
-		if beams then
-			-- one beam in every few comes away with each stroke
-			local pieces = {}
-			for _, d in beams:GetChildren() do
-				if d:IsA("BasePart") and d.CanCollide then
-					table.insert(pieces, d)
+		local road = beams and beams:GetAttribute("Road")
+		if beams and typeof(road) == "CFrame" then
+			-- as many as leave none standing after the last stroke
+			for _ = 1, math.ceil(#standing / math.max(err.BarricadeBlows - blows + 1, 1)) do
+				local beam = table.remove(standing, 1)
+				if beam then
+					cut(beam, road)
 				end
-			end
-			local share = math.max(1, math.floor(#pieces / math.max(err.BarricadeBlows - blows + 1, 1)))
-			for i = 1, math.min(share, #pieces) do
-				local piece = pieces[rng:NextInteger(1, #pieces)]
-				piece.CanCollide = false
-				local home = piece.CFrame
-				task.spawn(eased, 0.5, function(e: number)
-					piece.CFrame = home * CFrame.new(rng:NextNumber(-1, 1) * e, -2.2 * e, rng:NextNumber(-1, 1) * e) * CFrame.Angles(0, 0, math.rad(40 * e))
-				end)
 			end
 		end
 		if blows >= err.BarricadeBlows then
 			barricadeDown = true
 			maze:setShut("barricade", false)
 			if beams then
-				for _, d in beams:GetDescendants() do
-					if d:IsA("BasePart") then
-						d.CanCollide = false
+				if typeof(road) == "CFrame" then
+					clearStones(beams, road)
+				else
+					for _, d in beams:GetDescendants() do
+						if d:IsA("BasePart") then
+							d.CanCollide = false
+						end
 					end
 				end
 			end
-			for _, p in prompts do
-				if p.Parent and p.Parent.Name == "ChopPrompt" then
-					p.Enabled = false
-				end
-			end
+			spent("ChopPrompt")
 			ctx.note("The last beam gives. The way to the door is open.", 4)
 		else
 			ctx.note(("Stroke %d of %d."):format(blows, err.BarricadeBlows), 1.5)
@@ -300,22 +371,14 @@ function Catacombs.create(ctx: any, _def: any)
 			return
 		end
 		doorOpen = true
+		spent("DoorPrompt")
 		pcall(BackpackService.remove, player, err.KeyItem, 1)
 		local door = mark("IronDoor")
 		local at = if door then Util.position(door) else Vector3.zero
-		Cue.play(at, cfg.Sounds.Lever)
 		noise(at, cfg.Noise.Key, "key", tostring(player.UserId))
 		ctx.note(("%s turns the key. Cold air, and a stair going up."):format(player.Name), 4)
 		if door then
-			for _, side in { { "LeafW", 100 }, { "LeafE", -100 } } do
-				local leaf = door:FindFirstChild(side[1] :: string)
-				if leaf and leaf:IsA("Model") then
-					local home = leaf:GetPivot()
-					task.spawn(eased, 1.8, function(e: number)
-						leaf:PivotTo(home * CFrame.Angles(0, math.rad((side[2] :: number) * e), 0))
-					end)
-				end
-			end
+			Fixture.unlock({ door:FindFirstChild("LeafW"), door:FindFirstChild("LeafE") })
 		end
 		describe()
 	end
@@ -339,6 +402,9 @@ function Catacombs.create(ctx: any, _def: any)
 			done = true
 			p.Enabled = false
 			local where = Util.position(at)
+			if at:GetAttribute("Fixture") == "lid" then
+				Fixture.turn(at)
+			end
 			noise(where, cfg.Noise.Chest, "search", tostring(player.UserId))
 			if item then
 				BackpackService.add(player, item, 1, true)
@@ -375,20 +441,12 @@ function Catacombs.create(ctx: any, _def: any)
 			end
 			ropeReady[id] = now + err.BellCooldown
 			local at = if target then Util.position(target) else Util.position(rope)
-			Cue.play(at, cfg.Sounds.Bell)
 			noise(at, cfg.Noise.Bell, "bell", nil)
 			-- the hand at the rope is a noise of its own, a quiet one
 			noise(Util.position(rope), cfg.Noise.Chest, "rope", tostring(player.UserId))
 			ctx.note("Far off, a bell. Something starts to walk toward it.", 4)
-			if target and target:IsA("Model") then
-				local bell = target:FindFirstChild("Bell")
-				if bell and bell:IsA("BasePart") then
-					local home = bell.CFrame
-					task.spawn(eased, 1.4, function(e: number)
-						bell.CFrame = home * CFrame.Angles(0, 0, math.rad(22 * math.sin(e * math.pi * 6) * (1 - e)))
-					end)
-				end
-			end
+			Fixture.strike(rope:FindFirstChild("Pull"))
+			Fixture.strike(target and target:FindFirstChild("Toll"))
 		end)
 	end
 
@@ -405,6 +463,7 @@ function Catacombs.create(ctx: any, _def: any)
 			end
 			done = true
 			p.Enabled = false
+			Fixture.turn(chest)
 			noise(Util.position(chest), cfg.Noise.Chest, "chest", tostring(player.UserId))
 			LootService.grant(player, "catacomb_pocket", Util.position(chest) + Vector3.new(0, 2, 0))
 			ctx.note("A little left, for whoever hid here.", 2.5)
@@ -467,6 +526,35 @@ function Catacombs.create(ctx: any, _def: any)
 	--======================================================================
 	-- Run
 	--======================================================================
+	-- Everything as it was built: a second run in the same server.
+	local function setRoom()
+		local all = Util.find("Decorations.Area4.Catacombs.Marks")
+		if not all then
+			return
+		end
+		for _, m in all:GetChildren() do
+			local kind = m:GetAttribute("Fixture")
+			if kind == "lid" or kind == "lever" then
+				Fixture.rest(m)
+			end
+		end
+		local gate = mark("Gate")
+		if gate and gate:IsA("Model") then
+			Fixture.ready(gate, "gate", gate:GetPivot(), 8.6)
+			Fixture.shut(gate)
+		end
+		local door = mark("IronDoor")
+		for _, side in { { "LeafW", 86 }, { "LeafE", -86 } } :: { any } do
+			local leaf = door and door:FindFirstChild(side[1])
+			if leaf and leaf:IsA("Model") then
+				-- its hinge is where it was built from (WorldPivot): GetPivot is the middle of the slab
+				Fixture.ready(leaf, "door", CFrame.new(leaf.WorldPivot.Position), side[2], "DoorIron")
+				Fixture.shut(leaf)
+			end
+		end
+		setBeams()
+	end
+
 	local function watchBody()
 		local safe = mark("SafeRoom")
 		local top = mark("ExitTop")
@@ -515,7 +603,6 @@ function Catacombs.create(ctx: any, _def: any)
 			end
 			local at = (entity.model :: Model):GetPivot().Position
 			if math.abs(at.Y - floorY) < 14 and entity.faction == "Enemies" then
-				Cue.play(at, cfg.Sounds.Kill)
 				noise(at, cfg.Noise.Kill, "kill", nil)
 			end
 		end)
@@ -533,6 +620,7 @@ function Catacombs.create(ctx: any, _def: any)
 			end
 			running = true
 
+			setRoom()
 			setUpTable()
 
 			-- where the key and the axe lie this run
@@ -586,7 +674,7 @@ function Catacombs.create(ctx: any, _def: any)
 			end
 			local door = mark("IronDoor")
 			if door then
-				local lock = door:FindFirstChild("Lock")
+				local lock = door:FindFirstChild("Lock", true)
 				local at = if lock then Util.position(lock) else Util.position(door)
 				guard(Util.prompt(ctx.folder, at + Vector3.new(0, 0, 0), "DoorPrompt", "Unlock", "Iron door", 1.4, 8), unlockDoor)
 			end

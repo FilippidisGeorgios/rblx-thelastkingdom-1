@@ -108,6 +108,7 @@ type Live = {
 	finished: boolean,
 	shared: { [string]: any }, -- a bag the trial's tasks share (the rolled recipe)
 	hintOverride: string?, -- a task's own line, shown instead of the phase's
+	over: { [string]: boolean }, -- the tasks that are done: whatever they were still going to say is not said
 }
 
 local live: { [number]: Live } = {}
@@ -246,6 +247,7 @@ local function onTaskDone(trial: Live, id: string)
 		end
 	end
 	if handle and change then
+		trial.over[id] = true
 		handle.stop()
 	end
 	if not change then
@@ -291,6 +293,9 @@ startTask = function(trial: Live, id: string)
 		shared = trial.shared,
 		trial = trial.def,
 		hint = function(text: string?)
+			if text and trial.over[id] then
+				return -- a line of its that was still waiting (it would stay on the screen for good)
+			end
 			trial.hintOverride = text
 			refreshHint(trial)
 		end,
@@ -367,6 +372,7 @@ local function begin(area: number)
 		finished = false,
 		shared = {},
 		hintOverride = nil,
+		over = {},
 	}
 	live[area] = trial
 
