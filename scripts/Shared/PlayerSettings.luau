@@ -9,6 +9,7 @@
 	  fov         a number of degrees                    (absent = configs/View.Fov.Default)
 	  headBob     true | false                           (absent = on: the picture steps with the feet)
 	  crouchHold  true | false                           (absent = off: Ctrl is pressed once to duck and once to stand)
+  volume      0 to 100, in tens                      (absent = 100: how loud the whole game is)
 
 	(The old `mouseLock` is gone: since 2026-11-10 the game is first person and the mouse is always held; an old save's
 	value is dropped by `clean`.)
@@ -25,7 +26,7 @@
 
 local PlayerSettings = {}
 
-export type Settings = { graphics: string?, shadows: boolean?, fov: number?, headBob: boolean?, crouchHold: boolean? }
+export type Settings = { graphics: string?, shadows: boolean?, fov: number?, headBob: boolean?, crouchHold: boolean?, volume: number? }
 
 export type Graphics = {
 	Order: { string },
@@ -46,6 +47,14 @@ end
 
 local function isFov(value: any): boolean
 	return type(value) == "number" and value == value and value >= FOV_FLOOR and value <= FOV_ROOF
+end
+
+-- 0 to 100, in tens: anything else that is a number is brought to the nearest of them; what is not one is nothing.
+local function asVolume(value: any): number?
+	if type(value) ~= "number" or value ~= value then
+		return nil
+	end
+	return math.clamp(math.floor(value / 10 + 0.5) * 10, 0, 100)
 end
 
 -- Where a quality stands in the order, from 1 (the cheapest). 0 for one that does not exist.
@@ -88,6 +97,7 @@ function PlayerSettings.clean(stored: any, cfg: Graphics): Settings
 		if type(stored.crouchHold) == "boolean" then
 			out.crouchHold = stored.crouchHold
 		end
+		out.volume = asVolume(stored.volume)
 	end
 	return out
 end
@@ -104,6 +114,7 @@ function PlayerSettings.apply(current: Settings, request: any, cfg: Graphics, li
 		fov = current.fov,
 		headBob = current.headBob,
 		crouchHold = current.crouchHold,
+		volume = current.volume,
 	}
 	if type(request) ~= "table" then
 		return next, false
@@ -129,11 +140,13 @@ function PlayerSettings.apply(current: Settings, request: any, cfg: Graphics, li
 	if type(request.crouchHold) == "boolean" then
 		next.crouchHold = request.crouchHold
 	end
+	next.volume = asVolume(request.volume) or next.volume
 	local changed = next.graphics ~= current.graphics
 		or next.shadows ~= current.shadows
 		or next.fov ~= current.fov
 		or next.headBob ~= current.headBob
 		or next.crouchHold ~= current.crouchHold
+		or next.volume ~= current.volume
 	return next, changed
 end
 

@@ -91,8 +91,9 @@ local function buildRing(parent: Instance, centre: Vector3, radius: number)
 
 	local info = TweenInfo.new(markerCfg.PulseSeconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 	for _, piece in parts do
-		piece.Transparency = 0.55
-		TweenService:Create(piece, info, { Transparency = 0.1 }):Play()
+		piece.CastShadow = false
+		piece.Transparency = markerCfg.Faint
+		TweenService:Create(piece, info, { Transparency = markerCfg.Bright }):Play()
 	end
 	TweenService:Create(light, info, { Brightness = markerCfg.LightBrightness * 2 }):Play()
 end

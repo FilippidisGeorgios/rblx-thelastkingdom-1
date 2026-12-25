@@ -1,3 +1,27 @@
+## Version 0.56.0 — The lobby: the last warm camp at the end of the rails
+
+What the developer asked for (2026-12-25): the lobby's design richer and stronger, medieval above all, without changing what they put
+on the ground themselves; use the spare things, take out what is not needed, add what would be beautiful; and every mechanism of it
+working completely. The whole of it: `docs/systems/Lobby.md`.
+
+- **Tidied** (`tools/TidyLobby`): the spare lantern posts, chairs, racks and tables beyond the fence have a place now; doubles that stood
+  in each other, two leather sofas and a cast-iron range went to `ServerStorage.Assets.LobbySpare` (nothing is deleted, and it can be undone).
+- **New places** (`tools/BuildLobbyChapel`, `tools/DressLobby`, two model sets of our own): a stone chapel with a bell and a graveyard, in
+  place of five tables in the open; a market with two stalls, a well and a guide post, the soldiers' fire, a saddle and hay at the stable, seats
+  and lanterns in the wagons, rooms in the two houses lit and furnished, and the dark castle on the skyline where the rails lead.
+- **People** (`configs/LobbyPeople`, `Shared/Anim/FolkMotion`): guards, archers, merchants, a cook, a monk and more, each at their own work;
+  they look up when you come and say a line. The smith's hammer sounds on the blow.
+- **What did nothing and now works:** the weapons on the racks (take, swing, shoot at straw men, put back), the board (three lists of names and two
+  notices), the house's door and its two chests, the chapel's bell and the engine's whistle and smoke at every departure.
+- **Screens** of the lobby (train, forge, chapel, profile, talk) in one iron-and-leather look with the same X; **SOUND** in the Settings, in both places.
+- **Lighter:** 21,700 pictures nobody could see are gone from wagons and houses (compared by photograph), and a quarter of the shadows' triangles.
+- **Found and mended:** doors, chests and bells could be built before their parts had reached the player and then never moved (`FixtureController`,
+  both places); LightService was undoing the light of the rooms; green hay; smoke like pale balls; a loose shelf.
+- 353 of 353 tests pass in both places; both builds are clean; Hub saved v346, FL saved v331 (**not published**).
+- **Seen in play:** every item above, the party screen, LEAVE, DEPART NOW up to the other place; in the castle one or two of each kind of
+  moving thing and the Settings. **Not tried:** several real players, a phone, a gamepad; nobody has listened to the new sounds.
+- `tools/BuildChapel` is gone (`BuildLobbyChapel` replaces it).
+
 ## Version 0.55.0 — Living people, things that move under your hand, models in place of the areas' blocks
 
 What the developer asked for (2026-12-25): go on from where it stopped, every thing in detail, as good, creative and beautiful in

@@ -14,6 +14,10 @@
 	  DRAW     a player's sword comes out (the character's "WeaponDrawn" goes true while "Weapon" is a sword:
 	           WeaponVisualService): steel on leather, very light, at that player.
 
+	  VOLUME   how loud the player wants the game (SettingsUI: the attribute "SoundVolume", 0 to 100). Every sound of the
+	           game is in one of the groups below; the ones that stand in the place with no group of their own (a fire,
+	           a mill, a well) are put in "TLK_Place" as they are met, so the one figure turns everything.
+
 	(Named AudioController, not "AudioService": server singletons are Services, client singletons are Controllers.)
 
 	Place: shared client. Phase: Polish / Atmosphere (2026-11-14: was a skeleton until now).
@@ -36,6 +40,7 @@ local UNDEAD_TAG = "TLK_Undead"
 
 local effects: SoundGroup? = nil
 local ambience: SoundGroup? = nil
+local place: SoundGroup? = nil -- the sounds that stand in the place itself
 local silent: SoundGroup? = nil -- what is never heard: Roblox's own body sounds the game has its own for
 
 local function group(name: string, volume: number): SoundGroup
@@ -198,10 +203,41 @@ local function watchCharacter(character: Model, cfg: any)
 	end)
 end
 
+-- The player's own volume, on every group.
+local function loudness()
+	local chosen = Players.LocalPlayer:GetAttribute("SoundVolume")
+	local share = if typeof(chosen) == "number" then math.clamp(chosen / 100, 0, 1) else 1
+	-- (the ear hears halves, not steps: half way down the bar sounds half as loud)
+	local volume = share ^ 1.6
+	for _, name in { "TLK_Effects", "TLK_Ambience", "TLK_Ui", "TLK_Place" } do
+		group(name, 1).Volume = volume
+	end
+end
+
+local function adopt(thing: Instance)
+	if thing:IsA("Sound") and not thing.SoundGroup then
+		thing.SoundGroup = place
+	end
+end
+
 function AudioController.Init()
 	effects = group("TLK_Effects", 1)
 	ambience = group("TLK_Ambience", 1)
+	place = group("TLK_Place", 1)
 	silent = group("TLK_Silent", 0)
+	loudness()
+	Players.LocalPlayer:GetAttributeChangedSignal("SoundVolume"):Connect(loudness)
+	for _, where in { workspace :: Instance, SoundService :: Instance } do
+		where.DescendantAdded:Connect(adopt)
+		task.spawn(function()
+			for i, thing in where:GetDescendants() do
+				adopt(thing)
+				if i % 4000 == 0 then
+					task.wait()
+				end
+			end
+		end)
+	end
 end
 
 function AudioController.Start()

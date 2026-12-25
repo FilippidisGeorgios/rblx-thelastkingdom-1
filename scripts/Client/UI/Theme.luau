@@ -130,6 +130,21 @@ function Theme.leatherPage(parent: Instance, corner: number?, inset: number?): I
 	return page
 end
 
+-- A sunk place in the leather: what a card, a tile or a picture lies in (2026-12-25: they were glossy brown slabs).
+function Theme.sunk(frame: GuiObject, edge: number?): UIStroke
+	frame.BackgroundColor3 = Theme.Color.Shadow
+	frame.BackgroundTransparency = 0.46
+	frame.BorderSizePixel = 0
+	Theme.corner(frame, Theme.Size.CornerSmall)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(104, 80, 50)
+	stroke.Thickness = edge or 1.2
+	stroke.Transparency = 0.35
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = frame
+	return stroke
+end
+
 -- Letters that look struck in metal: lit at the top, dark at the foot. The label's own colour is set to white and
 -- the gradient gives it its colours (a UIGradient multiplies what it sits on).
 function Theme.metalText(label: TextLabel, top: Color3?, bottom: Color3?): UIGradient

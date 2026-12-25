@@ -19,6 +19,7 @@ in the place reads where each block stood, how it was turned and what colour it 
 | scribe | `make_scribe.py`, `make_worn.py` | `BuildScribe` | his desk, shelves, chest, cap, spectacles, quill |
 | portal | `make_portal.py` | `BuildKeepStair` | the marshal's stair, its parapets, the arch with the morning behind it |
 | captive | `make_captive.py` | `DressPrisoner` | the prisoner's chair and four ropes, the marshal's maps, linen |
+| chapel, camp | `make_chapel.py`, `make_camp.py` | `BuildLobbyChapel`, `DressLobby` | the lobby only: see `Lobby.md` |
 | doors | `make_doors.py` | `DressDoors` | lock, ring, hinge straps, nails and key of the three doors that want a key |
 
 `craft.py` and `meshlib.py` hold what the scripts share: hewn timber, turned rods, coils of rope, stones, heaps of earth.

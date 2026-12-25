@@ -80,19 +80,10 @@ local function card(order: number, name: string): Frame
 	frame.Name = name
 	frame.Size = UDim2.new(1, 0, 0, 0)
 	frame.AutomaticSize = Enum.AutomaticSize.Y
-	frame.BackgroundColor3 = Theme.Color.Ink
-	frame.BorderSizePixel = 0
 	frame.LayoutOrder = order
 	frame.ZIndex = 2
 	frame.Parent = content
-	Theme.corner(frame, Theme.Size.CornerSmall)
-	Theme.surface(frame, Theme.Color.NavyLight, Theme.Color.Ink)
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Theme.Color.GoldDim
-	stroke.Thickness = 1.5
-	stroke.Transparency = 0.2
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Parent = frame
+	Theme.sunk(frame)
 	Theme.padding(frame, 14)
 	return frame
 end
@@ -101,17 +92,10 @@ local function framed(parent: Instance, size: number, order: number): Frame
 	local frame = Instance.new("Frame")
 	frame.Name = "Picture"
 	frame.Size = UDim2.fromOffset(size, size)
-	frame.BackgroundColor3 = Theme.Color.Void
-	frame.BorderSizePixel = 0
 	frame.LayoutOrder = order
 	frame.ZIndex = 3
 	frame.Parent = parent
-	Theme.corner(frame, Theme.Size.CornerSmall)
-	Theme.surface(frame, Theme.Color.Navy, Theme.Color.Void)
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Theme.Color.Gold
-	stroke.Thickness = 1.6
-	stroke.Parent = frame
+	Theme.sunk(frame, 1.6)
 	return frame
 end
 
@@ -175,18 +159,10 @@ local function tile(parent: Instance, order: number, value: string, caption: str
 	local frame = Instance.new("Frame")
 	frame.Name = caption
 	frame.Size = UDim2.new(1 / (across or 3), -8, 0, TILE_HEIGHT)
-	frame.BackgroundColor3 = Theme.Color.Ink
-	frame.BorderSizePixel = 0
 	frame.LayoutOrder = order
 	frame.ZIndex = 2
 	frame.Parent = parent
-	Theme.corner(frame, Theme.Size.CornerSmall)
-	Theme.surface(frame, Theme.Color.NavyLight, Theme.Color.Ink)
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Theme.Color.GoldDim
-	stroke.Thickness = 1.2
-	stroke.Transparency = 0.3
-	stroke.Parent = frame
+	Theme.sunk(frame)
 	Theme.padding(frame, 10)
 
 	local left = 0
@@ -333,16 +309,16 @@ local function drawRoad(c: any, order: number)
 
 	local lines: { string } = {}
 	if c.nextReward then
-		table.insert(lines, ("The next prize is at level %d, %d %s away."):format(c.nextReward.level, c.nextReward.away, if c.nextReward.away == 1 then "level" else "levels"))
+		table.insert(lines, ("The next stop is at level %d, %d %s away."):format(c.nextReward.level, c.nextReward.away, if c.nextReward.away == 1 then "level" else "levels"))
 	else
-		table.insert(lines, "Every prize on the road has been reached.")
+		table.insert(lines, "Every stop on the road has been reached.")
 	end
 	if c.nextTitle then
 		table.insert(lines, ("The next rank, %s, comes at level %d."):format(c.nextTitle.name, c.nextTitle.level))
 	end
 	text(frame, 1, table.concat(lines, " "), Theme.TextSize.Micro, Theme.Color.Parchment)
 
-	-- twenty stops, ten to a row: a prize at every 5th level, the big ones at the 10ths
+	-- twenty stops, ten to a row: a stop at every 5th level, the big ones at the 10ths
 	local strip = Instance.new("Frame")
 	strip.Name = "Stops"
 	strip.Size = UDim2.new(1, 0, 0, 0)
@@ -385,7 +361,7 @@ local function drawRoad(c: any, order: number)
 	text(
 		frame,
 		3,
-		"Gold squares are reached. The large ones are milestones, a new rank every tenth level. The prizes themselves are still being forged.",
+		"Gold squares are reached. The large ones are milestones: a new rank at every tenth level.",
 		Theme.TextSize.Micro,
 		Theme.Color.Muted
 	)
@@ -531,8 +507,8 @@ local function drawRecord(c: any, order: number)
 	tile(h, 2, ("%d / %d"):format(s.eliteKills, s.bossKills), "ELITE / BOSS SLAIN", nil, Theme.Color.Parchment, 4)
 	tile(h, 3, thousands(s.damageDealt), "DAMAGE DEALT", nil, Theme.Color.Parchment, 4)
 	tile(h, 4, thousands(s.downs), "TIMES FALLEN", nil, Theme.Color.BordeauxSoft, 4)
-	tile(h, 5, thousands(s.chambersCleared), "CHAMBERS CLEARED", nil, Theme.Color.Parchment, 4)
-	tile(h, 6, if s.deepestChamber > 0 then tostring(s.deepestChamber) else "-", "DEEPEST CHAMBER", nil, Theme.Color.Parchment, 4)
+	tile(h, 5, thousands(s.chambersCleared), "AREAS CLEARED", nil, Theme.Color.Parchment, 4)
+	tile(h, 6, if s.deepestChamber > 0 then tostring(s.deepestChamber) else "-", "DEEPEST AREA", nil, Theme.Color.Parchment, 4)
 	tile(h, 7, duration(s.playSeconds), "TIME IN THE CASTLE", nil, Theme.Color.Parchment, 4)
 	tile(h, 8, if s.fastestWinSeconds then duration(s.fastestWinSeconds) else "-", "FASTEST VICTORY", nil, Theme.Color.GreenBright, 4)
 	tile(h, 9, thousands(s.goldBanked), "GOLD BROUGHT HOME", "coin", Theme.Color.GoldBright, 4)
@@ -618,38 +594,12 @@ local function build(parent: ScreenGui)
 	Components.list(root, 10)
 	Theme.shadow(root)
 
-	local title = Components.label({
-		Name = "Title",
-		Text = Components.spaced("THE MUSTER ROLL"),
-		Role = Theme.Role.Logo,
-		TextSize = Theme.TextSize.Heading,
-		TextColor = Theme.Color.GoldBright,
-		LayoutOrder = 1,
-		Parent = root,
-	})
-	Components.closeButton(title, function()
+	Components.header(root, 1, "THE MUSTER ROLL", function()
 		ProfileUI.close()
 	end)
 	Components.divider(root, 2)
 
-	local scroller = Instance.new("ScrollingFrame")
-	scroller.Name = "Content"
-	scroller.Size = UDim2.new(1, 0, 1, -110)
-	scroller.BackgroundTransparency = 1
-	scroller.BorderSizePixel = 0
-	scroller.ScrollBarThickness = 4
-	scroller.ScrollBarImageColor3 = Theme.Color.Gold
-	scroller.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	scroller.CanvasSize = UDim2.new()
-	scroller.LayoutOrder = 3
-	scroller.ZIndex = 3
-	scroller.Parent = root
-	Components.list(scroller, 10, Enum.HorizontalAlignment.Left)
-	local sidePad = Instance.new("UIPadding")
-	sidePad.PaddingLeft = UDim.new(0, 3)
-	sidePad.PaddingRight = UDim.new(0, 6)
-	sidePad.Parent = scroller
-	content = scroller :: any
+	content = Components.scroller(root, 3, 10, Enum.HorizontalAlignment.Left) :: any
 
 	noticeLabel = Components.label({
 		Name = "Notice",
@@ -659,6 +609,8 @@ local function build(parent: ScreenGui)
 		LayoutOrder = 4,
 		Parent = root,
 	})
+
+	;(noticeLabel :: TextLabel).Visible = false
 
 	panel = root
 	root.Visible = false
@@ -683,11 +635,13 @@ end
 function ProfileUI.setPayload(payload: any)
 	if noticeLabel then
 		noticeLabel.Text = ""
+		noticeLabel.Visible = false
 	end
 	if payload.kind == "card" and typeof(payload.card) == "table" then
 		drawCard(payload.card)
 	elseif noticeLabel then
 		noticeLabel.Text = "Your roll is not ready yet. Try again in a moment."
+		noticeLabel.Visible = true
 	end
 end
 

@@ -25,7 +25,8 @@ export type PanelProps = {
 	AnchorPoint: Vector2?,
 	LayoutOrder: number?,
 	ZIndex: number?,
-	Translucent: boolean?,
+	Card: boolean?, -- a sunk place on a page (a row of a list), not a page of its own
+	Corner: number?, -- how wide the page's iron corners are drawn
 }
 
 export type LabelProps = {
@@ -85,29 +86,98 @@ end
 -- Surfaces
 --============================================================================
 
+-- A page of dark oiled leather with an iron corner at each end (Theme.Art.Page), the same as the pack and the scene
+-- (since 2026-12-25: every screen of the lobby was still a brown gradient in a gold line). With `Card` it is a sunk
+-- place on such a page. The page IS the panel (a sliced picture), so paddings and lists inside work as in any frame.
 function Components.panel(props: PanelProps): Frame
-	local frame = Instance.new("Frame")
+	local frame: any
+	if props.Card then
+		frame = Instance.new("Frame")
+		Theme.sunk(frame)
+	else
+		frame = Instance.new("ImageLabel")
+		frame.BackgroundTransparency = 1
+		frame.Image = Theme.Art.Page
+		frame.ScaleType = Enum.ScaleType.Slice
+		frame.SliceCenter = Rect.new(96, 96, 416, 416)
+		frame.SliceScale = (props.Corner or 44) / 96
+		frame.Active = true -- a press on the page is not a press on the world behind it
+	end
 	frame.Name = props.Name or "Panel"
 	frame.Size = props.Size or UDim2.fromScale(1, 1)
 	frame.Position = props.Position or UDim2.fromScale(0, 0)
 	frame.AnchorPoint = props.AnchorPoint or Vector2.zero
-	frame.BackgroundColor3 = Theme.Color.Navy
-	frame.BackgroundTransparency = if props.Translucent then 0.12 else 0
 	frame.BorderSizePixel = 0
 	frame.LayoutOrder = props.LayoutOrder or 0
 	frame.ZIndex = props.ZIndex or 2
-
-	Theme.surface(frame, Theme.Color.NavyLight, Theme.Color.Void)
-	Theme.corner(frame)
-
-	local stroke = Theme.goldStroke(frame, Theme.Size.StrokeHeavy)
-	local gradient = stroke:FindFirstChildOfClass("UIGradient")
-	if gradient then
-		Theme.shimmer(gradient)
-	end
-
 	frame.Parent = props.Parent
 	return frame
+end
+
+--[[
+	The top line of a window: its name in the middle, a word or a figure on either side, and the way out at its end.
+	Returns the two side labels, for the screen to write in.
+]]
+function Components.header(parent: Instance, order: number, title: string, onClose: () -> ()): (TextLabel, TextLabel)
+	local line = Components.group({ Name = "Header", Size = UDim2.new(1, 0, 0, 40), LayoutOrder = order, Parent = parent })
+	local name = Components.label({
+		Name = "Title",
+		Text = Components.spaced(title),
+		Role = Theme.Role.Logo,
+		TextSize = Theme.TextSize.Heading,
+		TextColor = Theme.Color.GoldBright,
+		Size = UDim2.fromScale(1, 1),
+		Parent = line,
+	})
+	name.TextWrapped = false
+	local function side(word: string, x: number, align: Enum.TextXAlignment): TextLabel
+		local label = Components.label({
+			Name = word,
+			Role = Theme.Role.Heading,
+			TextSize = Theme.TextSize.Small,
+			TextColor = Theme.Color.Parchment,
+			TextXAlignment = align,
+			Position = UDim2.new(if x < 0 then 1 else 0, x, 0, 0),
+			AnchorPoint = Vector2.new(if x < 0 then 1 else 0, 0),
+			Size = UDim2.new(0.3, 0, 1, 0),
+			Parent = line,
+		})
+		label.TextWrapped = false
+		return label
+	end
+	local left = side("Left", 18, Enum.TextXAlignment.Left)
+	local right = side("Right", -62, Enum.TextXAlignment.Right)
+	local out = Components.closeButton(line, onClose)
+	out.Position = UDim2.new(1, -6, 0, 0)
+	return left, right
+end
+
+-- The list of a window: it takes all the height the other rows leave, and scrolls.
+function Components.scroller(parent: Instance, order: number, padding: number, alignment: Enum.HorizontalAlignment?): ScrollingFrame
+	local scroller = Instance.new("ScrollingFrame")
+	scroller.Name = "Content"
+	scroller.Size = UDim2.new(1, 0, 0, 0)
+	scroller.BackgroundTransparency = 1
+	scroller.BorderSizePixel = 0
+	scroller.ScrollBarThickness = 5
+	scroller.ScrollBarImageColor3 = Theme.Color.Bronze
+	scroller.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroller.CanvasSize = UDim2.new()
+	scroller.LayoutOrder = order
+	scroller.ZIndex = 3
+	scroller.Parent = parent
+	local grow = Instance.new("UIFlexItem")
+	grow.FlexMode = Enum.UIFlexMode.Fill
+	grow.Parent = scroller
+	Components.list(scroller, padding, alignment)
+	-- room for the cards' edges, and for the bar
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 3)
+	pad.PaddingRight = UDim.new(0, 12)
+	pad.PaddingTop = UDim.new(0, 2)
+	pad.PaddingBottom = UDim.new(0, 4)
+	pad.Parent = scroller
+	return scroller
 end
 
 -- A transparent row/column container. Layout only — no paint.
@@ -210,8 +280,8 @@ end
 local VARIANTS = {
 	-- The neutral action: golden brown, like a worn brass fitting (take, wear, read).
 	gold = {
-		top = Color3.fromRGB(204, 150, 60),
-		bottom = Theme.Color.BronzeDark,
+		top = Color3.fromRGB(158, 112, 46),
+		bottom = Color3.fromRGB(80, 48, 20),
 		text = Theme.onDark(Theme.Color.GoldBright, 0.88),
 	},
 	-- Forward: depart, buy, confirm. Deep green, and the word on it is CREAM (white with a breath of yellow, not gold).
@@ -222,8 +292,8 @@ local VARIANTS = {
 	},
 	-- A quiet button on a dark panel.
 	ghost = {
-		top = Color3.fromRGB(124, 90, 56),
-		bottom = Color3.fromRGB(60, 42, 28),
+		top = Color3.fromRGB(76, 58, 40),
+		bottom = Color3.fromRGB(34, 25, 17),
 		text = Theme.onDark(Theme.Color.SteelLight, 0.85),
 	},
 	-- Pure white, no tint at all: the stepper's +/- are the control the player

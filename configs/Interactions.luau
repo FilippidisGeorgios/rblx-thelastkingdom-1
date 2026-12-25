@@ -18,14 +18,17 @@
 local Interactions = {
 	-- Shared look of the ground markers. Same gold as the boarding zones, so the
 	-- whole lobby teaches one lesson: gold light means "step here".
+	-- Quiet since 2026-12-25: a thin line of embers in the earth, not a lit hoop (it was brighter than the lanterns).
 	Marker = {
-		Color = Color3.fromRGB(198, 158, 66),
+		Color = Color3.fromRGB(176, 122, 50),
 		Segments = 40, -- pieces the ring is drawn from; higher is rounder
-		Thickness = 0.45,
-		Height = 0.1,
-		LightBrightness = 1.6,
-		LightRange = 16,
-		PulseSeconds = 1.8,
+		Thickness = 0.16,
+		Height = 0.06,
+		Faint = 0.82, -- how see-through it is at its lowest, and at its highest
+		Bright = 0.5,
+		LightBrightness = 0.35,
+		LightRange = 11,
+		PulseSeconds = 2.6,
 	},
 
 	PollSeconds = 0.3,
@@ -126,13 +129,13 @@ local Interactions = {
 		},
 
 		-- The Chapel (docs/systems/Spoils.md §6.2): five tables, one screen. `Tab` is the one that
-		-- opens first. Built by tools/BuildChapel into workspace.Lobby.Chapel; move the models
+		-- opens first. Inside the chapel tools/BuildLobbyChapel builds, workspace.Lobby.Chapel (small rings: they stand a few steps apart); move the models
 		-- wherever the chapel stands, the rings follow them.
-		{ Id = "chapel_stash", Screen = "Chapel", Tab = "Stash", Folder = "Chapel", Name = "Stash", Radius = 7 },
-		{ Id = "chapel_tithe", Screen = "Chapel", Tab = "Tithe", Folder = "Chapel", Name = "Tithe", Radius = 7 },
-		{ Id = "chapel_reliquary", Screen = "Chapel", Tab = "Reliquary", Folder = "Chapel", Name = "Reliquary", Radius = 7 },
-		{ Id = "chapel_altar", Screen = "Chapel", Tab = "Altar", Folder = "Chapel", Name = "Altar", Radius = 7 },
-		{ Id = "chapel_journal", Screen = "Chapel", Tab = "Journal", Folder = "Chapel", Name = "Journal", Radius = 6 },
+		{ Id = "chapel_stash", Screen = "Chapel", Tab = "Stash", Folder = "Chapel", Name = "Stash", Radius = 4.5 },
+		{ Id = "chapel_tithe", Screen = "Chapel", Tab = "Tithe", Folder = "Chapel", Name = "Tithe", Radius = 4.5 },
+		{ Id = "chapel_reliquary", Screen = "Chapel", Tab = "Reliquary", Folder = "Chapel", Name = "Reliquary", Radius = 4.5 },
+		{ Id = "chapel_altar", Screen = "Chapel", Tab = "Altar", Folder = "Chapel", Name = "Altar", Radius = 4.5 },
+		{ Id = "chapel_journal", Screen = "Chapel", Tab = "Journal", Folder = "Chapel", Name = "Journal", Radius = 4.5 },
 	},
 }
 

@@ -1,0 +1,64 @@
+# The lobby: the last warm camp at the end of the rails (0.56, 2026-12-25)
+
+**The mood in one sentence:** dusk, the last warm camp where the rails end, and beyond them the dark kingdom you are about to ride into.
+
+The place, its ground, its paint, its houses, its train and its fence are the developer's own work. Everything here was done around
+them: what was there stays where it was put, and what was added stands in folders of its own, so any of it can be moved or taken out by hand.
+
+## 1. What stands where
+
+| Folder in `workspace.Lobby` | Whose | What it is |
+|---|---|---|
+| `Buildings`, `Decorations`, `TrainStation`, `NPCs` | the developer | houses, towers, windmill, lantern posts, racks, wagons, the smith, the Storyteller |
+| `Chapel` | `tools/BuildLobbyChapel` | a stone chapel south of the square with the five tables of `Spoils.md` 6.2 inside, a bell, a small graveyard |
+| `Dressing` | `tools/DressLobby` | `Train`, `Square`, `Market`, `Smithy`, `Board`, `Inn`, `Mess`, `Stable`, `Houses` (inside the two houses), `Far` (the castle on the skyline) |
+| `People` | `tools/PlacePeople` | the people of `configs/LobbyPeople` |
+| `ServerStorage.Assets.LobbySpare` | the developer | what was taken out: doubles standing in each other, two leather sofas, a cast-iron range. Nothing is deleted; each remembers where it stood |
+
+## 2. What works
+
+| Thing | How | Where in the code |
+|---|---|---|
+| **The weapon racks** | hold E: take one down, swing or shoot it at the straw men, "1" or E at the rack puts it back. It is out of the rack while it is in a hand | `Server/Hub/PracticeService`, `Client/Controllers/PracticeController`, `configs/Practice` |
+| **The board** | three lists (furthest on the road, most dead put down, came home the most) of everybody who ever played, and two notices. Studio never writes to it | `Server/Hub/BoardService`, `configs/Board` |
+| **The door and the two chests** of the inn | open and shut | `Server/Hub/HouseService` + `FixtureController` |
+| **The bell** of the chapel | rings for every party that leaves | `HouseService` listens to `Lobby.Departures` |
+| **The engine** | thin smoke at rest; at a departure its whistle and four seconds of thick smoke | `Server/Hub/TrainService`, `configs/Hub.Train.Engine` |
+| **The people** | each at their own work; they look at who comes near and say one line over their head | `Shared/Anim/FolkMotion`, `Client/Controllers/FolkController` |
+| **The smith** | his hammer falls on the anvil and the sound is on the blow | the same two |
+| **The rings** (forge, chapel, train) | thinner, darker, breathing gold lines | `InteractionService`, `configs/Hub`, `configs/Interactions` |
+
+A practice blow touches straw men only: that file knows no health, gold or experience.
+
+## 3. The light
+
+`Server/Hub/LightService` gives every light its strength by the names of what it stands in, when the game starts. **A light's own numbers in
+Studio are not what is seen in the game**: change `configs/Hub -> Lights`. New groups: `Chapel` (first of all, so that its torches are
+not the lane's) and `Indoors` (`Dressing.Houses`).
+
+## 4. The order of the tools
+
+`PackLobbyFolk` (in the gameplay place, once) -> `LoadLobbyKit` -> `TidyLobby` -> `BuildLobbyChapel` -> `DressLobby` -> `PlacePeople` ->
+`LightenLobby` (last: it lets go of pictures and shadows nobody can see). All can be run again. Models: `tools/blender/make_chapel.py`,
+`make_camp.py` -> `assets/Models/lobby`.
+
+## 5. What it costs
+
+Measured in Studio on the developer's computer, High, from the square: about 41 frames a second (26 to 46 by place, uneven between runs), 1,000 draw calls and
+3,600 for shadows, 2.4 and 7.6 million triangles, 2.5 GB. Before the clean-up the wagons alone carried 40,000 pictures. The dearest thing left is the
+shadows. Not measured on a phone.
+
+## 6. Traps
+
+- **A thing can reach a player before its parts do.** The door said "Close" and stood still, because it had been built with no leaf in it.
+  `FixtureController` now builds a thing anew when a part of it comes late, and remembers each part's place at rest from its first sight.
+- `screen_capture` does not show words that float over a head (BillboardGui); the Studio window does. They were there all along.
+- A borrowed prop can come unanchored: the tools anchor everything they put up.
+- Hay is straw-coloured **Grass** material: it is green in this light. `TLK_Hay` is the straw.
+- DEPART NOW in a test really goes to the other place.
+
+## 7. Not done
+
+- The smith and the Storyteller wear the clothes of today's Roblox avatars; medieval ones need the developer's word.
+- Never tried with several real players at once, on a phone, or with a gamepad; nobody has listened to the new sounds with their own ears.
+- The board's lists are empty until the place is published and somebody plays.

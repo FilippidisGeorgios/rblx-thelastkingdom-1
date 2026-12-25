@@ -51,6 +51,25 @@ function FixtureMotion.lid(t: number, full: number): number
 end
 FixtureMotion.LID_KNOCK = STICK + 0.07 + 0.62 + 0.30
 
+-- The same lid put down again: lifted off its hinge's rest, let go of the last of the way, a knock. Degrees still open.
+FixtureMotion.LID_SHUT = 1.25
+FixtureMotion.LID_SHUT_KNOCK = 0.80
+
+function FixtureMotion.lidShut(t: number, full: number): number
+	if t <= 0 then
+		return full
+	end
+	local lift, fall = 0.42, FixtureMotion.LID_SHUT_KNOCK - 0.42
+	if t < lift then
+		return full * (1 - 0.30 * smooth(t / lift))
+	elseif t < lift + fall then
+		local k = (t - lift) / fall
+		return full * 0.70 * (1 - (0.35 * k + 0.65 * k * k))
+	end
+	local s = t - lift - fall
+	return 4.5 * exp(-s / 0.09) * math.abs(sin(s * pi / 0.15))
+end
+
 --==========================================================================
 -- A lever: degrees from upright, thrown from one side to the other
 --==========================================================================
@@ -94,6 +113,22 @@ function FixtureMotion.door(t: number, full: number): number
 	end
 	local s = t - STIRS - SWINGS
 	return full * (1 - 0.035 * exp(-s / 0.15) * math.abs(sin(s * pi / 0.27)))
+end
+
+-- And pulled to behind somebody: degrees still open.
+FixtureMotion.DOOR_SHUT = 1.7
+FixtureMotion.DOOR_SHUT_KNOCK = 1.25
+
+function FixtureMotion.doorShut(t: number, full: number): number
+	if t <= 0 then
+		return full
+	end
+	local k = t / FixtureMotion.DOOR_SHUT_KNOCK
+	if k < 1 then
+		return full * (1 - k * k * (2.2 - 1.2 * k))
+	end
+	local s = t - FixtureMotion.DOOR_SHUT_KNOCK
+	return full * 0.022 * exp(-s / 0.10) * math.abs(sin(s * pi / 0.16))
 end
 
 --==========================================================================

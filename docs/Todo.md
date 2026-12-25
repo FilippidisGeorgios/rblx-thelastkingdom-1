@@ -56,7 +56,7 @@
 ## Art Direction pass (alongside the gameplay phases)
 - [x] A/B look test; **Look A "Dark Realistic" locked** (`docs/systems/Presentation.md`, `configs/Look.luau`).
 - [x] Hub ground repainted: paving roads, mud, grass (`tools/PaintGround.luau`).
-- [ ] Replace the train wagons — four flat beige blocks, the loudest placeholder in the Hub.
+- [x] The train wagons are the developer's own models now, dressed and lightened (Changelog 0.56.0).
 - [x] Hub boundary: an invisible 50-stud wall along the fence and round the train, closed and
       verified (`tools/BuildBoundary.luau`). The chain-link stays; a palisade was tried and rejected.
 - [x] Chain-link collision: left as it is (decided 2026-10-17). The boundary stops the player on its
@@ -168,7 +168,7 @@ Look and animation first; mechanics after. Each step ends in a playtest and scre
 - [x] The Hub's Chapel: Tithe, Reliquary (charm, Blessed Edge), Star Altar, Journal (Changelog 0.34.0).
 - [ ] UI pass, next: the camp bench panel, the document page and the ending card still use their own parchment colours (they could follow the warm Theme); the intro Skip button; a shop (none exists yet) should use the X and the green buy button; pictures for the Forge's weapons, the camp bench's recipes and the quest items; redo the ember, page and veil meshes (docs/systems/ItemArt.md).
 - [x] The Hub was opened with this code (2026-10-25): BuildChapel run, four rings live, panel clicked with a real mouse (Tithe, Altar, Journal).
-- [ ] SAVE the Hub place (the Chapel models and the synced scripts are in the open Studio session only), and look at the chapel by day-to-day eyes: where it stands (25 studs in front of the Storyteller, 8 left), its lighting, whether it crowds the plaza.
+- [x] (done, 0.56.0: a stone chapel south of the square, saved) SAVE the Hub place (the Chapel models and the synced scripts are in the open Studio session only), and look at the chapel by day-to-day eyes: where it stands (25 studs in front of the Storyteller, 8 left), its lighting, whether it crowds the plaza.
 - [x] Charms that work (Changelog 0.36.0): the Brass Stirrup (+8% walk after 5 quiet seconds), the Mourner's Veil (the first killing
       blow of a run leaves one breath; a banner with its picture), the Hollow Lantern (the dead notice you from a fifth less distance).
 - [ ] Look at the veil's banner and the pack's "Charm worn" card in a real run (a hit that kills, with the charm on); feel the stirrup

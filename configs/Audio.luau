@@ -87,6 +87,13 @@ local Audio = {
 	DoorKnock = { Ids = { "rbxassetid://9114543259" }, Volume = 0.45, PitchMin = 0.6, PitchMax = 0.68, RollOffMax = 90, Start = 0.68, Cut = 0.8 },
 	GateRise = { Ids = { "rbxassetid://9119077404" }, Volume = 1.0, PitchMin = 0.9, PitchMax = 0.9, RollOffMax = 220 }, -- a ratchet, tooth by tooth
 	GateStop = { Ids = { "rbxassetid://9113561873" }, Volume = 0.9, PitchMin = 0.5, PitchMax = 0.55, RollOffMax = 220 },
+	-- the lobby's practice yard (Client/Controllers/PracticeController): a blow on a sack of straw, a crossbow's string let
+	-- go, its bolt in wood
+	StrawHit = { Ids = { "rbxassetid://9113484814" }, Volume = 0.55, PitchMin = 0.95, PitchMax = 1.12, RollOffMax = 45 },
+	CrossbowLoose = { Ids = { "rbxassetid://9113561873" }, Volume = 0.55, PitchMin = 1.75, PitchMax = 1.9, RollOffMax = 55, Cut = 0.14 },
+	BoltHit = { Ids = { "rbxassetid://9120950231", "rbxassetid://9120946512" }, Volume = 0.6, PitchMin = 1.25, PitchMax = 1.45, RollOffMax = 60 },
+	-- the lobby's smith: his hammer on the anvil, blow after blow, so not loud (Client/Controllers/FolkController)
+	SmithBlow = { Ids = { "rbxassetid://9113445305", "rbxassetid://9113447422" }, Volume = 0.34, PitchMin = 0.9, PitchMax = 1.02, RollOffMax = 80 },
 	-- a sword drawn to fight (not at a spawn, not when the scene gives it back: AudioController)
 	Draw = {
 		Id = "rbxassetid://9119747260", -- PSE: sword out of a scabbard (peak 1.0)

@@ -8,6 +8,9 @@
 	it in place. Avatar appearance is PUBLIC data, so any user id works: the
 	person does not need to be a collaborator on the place, or be told at all.
 
+	Since 2026-12-25 he is not a statue: his root stays where it is put, and Client/Controllers/FolkController moves the
+	rest of him (he breathes, looks at who comes, and speaks with his hands while his lines are on the screen).
+
 	That is what makes "put my friend's skin in the game" a one-line config change
 	rather than a modelling job — set `Avatar.UserId` in `configs/Interactions`
 	and place any part where he should stand.
@@ -21,6 +24,7 @@
 	Location: ServerScriptService.Server.Hub.NpcService
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -77,10 +81,15 @@ local function freeze(model: Model)
 		humanoid.JumpPower = 0
 		humanoid:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
 	end
+	-- Only the root is nailed down: the rest hangs from it by its own joints, which every player's game moves
+	-- (Client/Controllers/FolkController, by the tag and what is written here).
+	local root = model:FindFirstChild("HumanoidRootPart")
 	for _, descendant in model:GetDescendants() do
 		if descendant:IsA("BasePart") then
-			descendant.Anchored = true
+			descendant.Anchored = descendant == root
 			descendant.CanCollide = false
+			descendant.CanTouch = false
+			descendant.Massless = descendant ~= root
 		end
 	end
 end
@@ -131,6 +140,12 @@ local function place(point: any, anchor: Instance): boolean
 			* CFrame.Angles(0, math.rad(point.Avatar.FaceAngle or 0), 0)
 	)
 	freeze(avatar)
+	avatar:SetAttribute("Work", point.Avatar.Work or "tell")
+	avatar:SetAttribute("Sole", footOffset)
+	-- an avatar is held by its hands' own grips and points its tools forward
+	avatar:SetAttribute("Axis", Vector3.new(0, 0, -1))
+	avatar:SetAttribute("Fist", Vector3.new(0, -0.05, 0))
+	CollectionService:AddTag(avatar, "TLK_Folk")
 
 	-- The placeholder stays (the interaction ring is drawn from it) but stops
 	-- being seen.

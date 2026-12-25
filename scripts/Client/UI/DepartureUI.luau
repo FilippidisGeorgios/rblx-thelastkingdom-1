@@ -87,6 +87,7 @@ local MAX_PARTY = 8
 
 -- The whole panel is drawn a little smaller than its natural size: it was too big on the screen.
 local PANEL_SCALE = 0.9
+local PANEL_WIDTH = 700
 local STACK_SCALE = 0.92
 
 -- Leave is a smaller commitment than boarding, and its button should read that
@@ -107,7 +108,8 @@ local notice: TextLabel? = nil
 local localName = ""
 local isLeader = false
 
-local wagonLabel: TextLabel? = nil
+local wagonName = ""
+local subtitleText = ""
 local modeValue: TextLabel? = nil
 local modeButtons: Frame? = nil
 local normalButton: TextButton? = nil
@@ -150,7 +152,8 @@ local function fit()
 		return
 	end
 	local room = gui.AbsoluteSize.Y - 170 -- the button below, and a margin
-	fitScale = math.clamp(room / natural, 0.5, PANEL_SCALE)
+	local wide = (gui.AbsoluteSize.X - 24) / PANEL_WIDTH -- (a phone held upright is narrower than the panel)
+	fitScale = math.clamp(math.min(room / natural, wide), 0.5, PANEL_SCALE)
 	root.Position = UDim2.new(0.5, 0, 0, math.floor(room / 2 + 12))
 	if os.clock() >= enterUntil then
 		scale.Scale = fitScale
@@ -217,7 +220,7 @@ end
 local function buildMeter(parent: Instance, order: number, compact: boolean): Meter
 	local frame = Components.group({
 		Name = "DangerMeter",
-		Size = UDim2.new(1, 0, 0, if compact then 46 else 58),
+		Size = UDim2.new(1, 0, 0, 60),
 		LayoutOrder = order,
 		Parent = parent,
 	})
@@ -272,11 +275,11 @@ local function buildMeter(parent: Instance, order: number, compact: boolean): Me
 	local note = Components.label({
 		Name = "DangerNote",
 		Text = "",
-		TextSize = Theme.TextSize.Micro - 3,
+		TextSize = Theme.TextSize.Micro - 1,
 		TextColor = Theme.Color.Muted,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Position = UDim2.fromOffset(0, 37),
-		Size = UDim2.new(1, 0, 0, 16),
+		Position = UDim2.fromOffset(0, 38),
+		Size = UDim2.new(1, 0, 0, 20),
 		Parent = frame,
 	})
 	note.TextTruncate = Enum.TextTruncate.AtEnd
@@ -307,17 +310,12 @@ end
 local function buildPanel(parent: ScreenGui)
 	local root = Components.panel({
 		Name = "DeparturePanel",
-		Size = UDim2.fromOffset(Theme.Size.PanelWidth, 0),
+		Size = UDim2.fromOffset(PANEL_WIDTH, 0),
 		Position = UDim2.fromScale(0.5, 0.44),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = parent,
 	})
 	root.AutomaticSize = Enum.AutomaticSize.Y
-
-	local sizeConstraint = Instance.new("UISizeConstraint")
-	sizeConstraint.MinSize = Vector2.new(Theme.Size.PanelMin, 0)
-	sizeConstraint.MaxSize = Vector2.new(Theme.Size.PanelMax, math.huge)
-	sizeConstraint.Parent = root
 
 	Theme.padding(root, Theme.Size.Pad)
 	Components.list(root, 10)
@@ -364,33 +362,37 @@ local function buildPanel(parent: ScreenGui)
 		Parent = root,
 	})
 
-	Components.divider(root, 3)
-
-	wagonLabel = Components.label({
-		Name = "Wagon",
-		Text = "",
-		Role = Theme.Role.Heading,
-		TextSize = Theme.TextSize.Small,
-		TextColor = Theme.Color.Gold,
-		LayoutOrder = 4,
-		Parent = root,
-	})
-
+	-- which wagon, and what it is for, in one line
 	subtitle = Components.label({
 		Name = "Subtitle",
-		Text = "Board the train to the Forgotten Lands",
+		Text = "",
 		TextSize = Theme.TextSize.Small,
 		TextColor = Theme.Color.Parchment,
-		LayoutOrder = 5,
+		LayoutOrder = 3,
 		Parent = root,
 	})
+	;(subtitle :: TextLabel).RichText = true
+
+	Components.divider(root, 4)
+
+	-- Two columns: how many, and how hard (2026-12-25: they were one above the other, and on a short screen the whole
+	-- panel was drawn at half its size to fit).
+	local columns = Components.group({ Name = "Columns", Size = UDim2.new(1, 0, 0, 0), LayoutOrder = 5, Parent = root })
+	columns.AutomaticSize = Enum.AutomaticSize.Y
+	local across = Instance.new("UIListLayout")
+	across.FillDirection = Enum.FillDirection.Horizontal
+	across.SortOrder = Enum.SortOrder.LayoutOrder
+	across.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	across.VerticalAlignment = Enum.VerticalAlignment.Top
+	across.Padding = UDim.new(0, 26)
+	across.Parent = columns
 
 	-- Party size.
 	stepperGroup = Components.group({
 		Name = "PartySize",
-		Size = UDim2.new(1, 0, 0, 106),
-		LayoutOrder = 6,
-		Parent = root,
+		Size = UDim2.new(0.5, -13, 0, 112),
+		LayoutOrder = 1,
+		Parent = columns,
 	})
 	Components.list(stepperGroup :: Frame, 2)
 
@@ -398,7 +400,7 @@ local function buildPanel(parent: ScreenGui)
 		Name = "PlayersCaption",
 		Text = Components.spaced("PLAYERS"),
 		Role = Theme.Role.Heading,
-		TextSize = Theme.TextSize.Small,
+		TextSize = Theme.TextSize.Micro,
 		TextColor = Theme.Color.Gold,
 		LayoutOrder = 1,
 		Parent = stepperGroup,
@@ -416,21 +418,21 @@ local function buildPanel(parent: ScreenGui)
 		end,
 	})
 
-	-- The mode: chosen by a small party, forced on a big one; and the danger it makes.
+	-- The mode: chosen by a small party, forced on a big one; and under both columns the danger it makes.
 	modeGroup = Components.group({
 		Name = "Mode",
-		Size = UDim2.new(1, 0, 0, 0),
-		LayoutOrder = 7,
-		Parent = root,
+		Size = UDim2.new(0.5, -13, 0, 0),
+		LayoutOrder = 2,
+		Parent = columns,
 	})
 	;(modeGroup :: Frame).AutomaticSize = Enum.AutomaticSize.Y
-	Components.list(modeGroup :: Frame, 6)
+	Components.list(modeGroup :: Frame, 8)
 
 	Components.label({
 		Name = "ModeCaption",
 		Text = Components.spaced("GAME MODE"),
 		Role = Theme.Role.Heading,
-		TextSize = Theme.TextSize.Small,
+		TextSize = Theme.TextSize.Micro,
 		TextColor = Theme.Color.Gold,
 		LayoutOrder = 1,
 		Parent = modeGroup,
@@ -491,16 +493,15 @@ local function buildPanel(parent: ScreenGui)
 	modeHint = Components.label({
 		Name = "ModeHint",
 		Text = "",
-		TextSize = Theme.TextSize.Micro - 3,
+		TextSize = Theme.TextSize.Micro - 1,
 		TextColor = Theme.Color.Muted,
 		LayoutOrder = 4,
-		Size = UDim2.new(1, 0, 0, 16),
+		Size = UDim2.new(1, 0, 0, 38),
 		Parent = modeGroup,
 	})
+	;(modeHint :: TextLabel).TextYAlignment = Enum.TextYAlignment.Top
 
-	panelMeter = buildMeter(modeGroup :: Frame, 5, false)
-
-	Components.divider(root, 8)
+	panelMeter = buildMeter(root, 6, false)
 
 	timerLabel = Components.label({
 		Name = "Timer",
@@ -550,13 +551,14 @@ local function buildBottomStack(parent: ScreenGui)
 	-- first thing a player looks for.
 	rosterCard = Components.panel({
 		Name = "RosterCard",
-		Size = UDim2.new(0, 320, 0, 0),
+		Size = UDim2.new(0, 380, 0, 0),
 		LayoutOrder = 2,
+		Corner = 28,
 		Parent = stack,
 	})
 	local card = rosterCard :: Frame
 	card.AutomaticSize = Enum.AutomaticSize.Y
-	Theme.padding(card, 12)
+	Theme.padding(card, 22)
 	Components.list(card, 4)
 
 	Components.label({
@@ -756,6 +758,15 @@ local function setModeEditable(editable: boolean)
 	end
 end
 
+function DepartureUI.setSubtitle(text: string)
+	subtitleText = text
+	if subtitle then
+		subtitle.Text = if wagonName ~= ""
+			then ('<font color="#%s"><b>%s</b></font>   ·   %s'):format(Theme.Color.Gold:ToHex(), wagonName, text)
+			else text
+	end
+end
+
 -- `mode` is one of "hidden" | "create" | "join" | "aboard".
 function DepartureUI.setFace(mode: string)
 	face = mode
@@ -773,9 +784,10 @@ function DepartureUI.setFace(mode: string)
 		if stepperGroup then
 			stepperGroup.Visible = true
 		end
-		if subtitle then
-			subtitle.Text = "Board the train to the Forgotten Lands"
+		if modeGroup then
+			modeGroup.Size = UDim2.new(0.5, -13, 0, 0)
 		end
+		DepartureUI.setSubtitle("Board the train to the Forgotten Lands")
 		setModeEditable(true)
 		DepartureUI.refreshPreview()
 		setAction("CREATE PARTY", "green", true)
@@ -786,9 +798,10 @@ function DepartureUI.setFace(mode: string)
 			-- The leader already chose the size; a joiner only accepts it.
 			stepperGroup.Visible = false
 		end
-		if subtitle then
-			subtitle.Text = "A party is forming in this wagon"
+		if modeGroup then
+			modeGroup.Size = UDim2.new(1, 0, 0, 0)
 		end
+		DepartureUI.setSubtitle("A party is forming in this wagon")
 		setModeEditable(false)
 		setAction("JOIN PARTY", "green", true)
 		setBottom(true, false)
@@ -855,9 +868,8 @@ function DepartureUI.setStatus(status: Status)
 		departButton.Visible = face == "aboard" and isLeader
 	end
 
-	if wagonLabel then
-		wagonLabel.Text = if status.wagon then ("WAGON %d"):format(status.wagon) else ""
-	end
+	wagonName = if status.wagon then ("WAGON %d"):format(status.wagon) else ""
+	DepartureUI.setSubtitle(subtitleText)
 
 	if face == "join" or face == "aboard" then
 		DepartureUI.setPreviewTier(tier)

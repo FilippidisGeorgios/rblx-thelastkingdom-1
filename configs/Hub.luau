@@ -32,6 +32,17 @@ local Hub = {
 		ZonePrefix = "BoardingZone",
 		AutoZonePadding = Vector3.new(0, 8, 0),
 
+		-- The engine itself (the developer's model under the station). It stands with its fire in: a thin smoke from the
+		-- stack, and when a wagon leaves, its whistle and a great breath of smoke, for everyone in the camp.
+		Engine = {
+			Name = "Main Train",
+			Horn = "Horn",
+			Smoke = "Smoke",
+			RestRate = 10,
+			PuffRate = 60,
+			PuffSeconds = 4,
+		},
+
 		PollSeconds = 0.4,
 
 		-- Timings.
@@ -71,12 +82,14 @@ local Hub = {
 	-- ground beneath each boarding zone, so it always matches the real trigger.
 	Marker = {
 		Enabled = true,
-		Color = Color3.fromRGB(198, 158, 66), -- antique gold, matching the UI
-		Thickness = 0.6,
-		Height = 0.1,
-		LightBrightness = 2,
-		LightRange = 22,
-		PulseSeconds = 1.6,
+		Color = Color3.fromRGB(188, 136, 58), -- antique gold, matching the UI
+		Thickness = 0.24,
+		Height = 0.06,
+		Faint = 0.72, -- how see-through it is at its lowest, and at its highest
+		Bright = 0.3,
+		LightBrightness = 0.8,
+		LightRange = 16,
+		PulseSeconds = 2.2,
 	},
 
 	-- EVERY lamp in the camp is driven from here. The lanterns are hand-placed in
@@ -98,6 +111,14 @@ local Hub = {
 		-- A light is matched by the names of the models it sits inside. FIRST
 		-- MATCH WINS, so keep specific names above generic ones.
 		Groups = {
+			{
+				Name = "Chapel", -- candles and a brazier between stone walls (first: its own torches are not the lane's)
+				Match = { "Chapel" },
+				Brightness = 0.9,
+				Range = 18,
+				Color = Color3.fromRGB(255, 190, 120),
+				Shadows = false,
+			},
 			{
 				-- TEST (2026-07-31): wide, soft throw down the lanes. Sits ABOVE
 				-- the generic "Lantern" group so the posts are claimed first.
@@ -138,6 +159,14 @@ local Hub = {
 				Brightness = 1.2,
 				Range = 11,
 				Color = Color3.fromRGB(255, 120, 40),
+				Shadows = false,
+			},
+			{
+				Name = "Indoors", -- the rooms of the two houses (Dressing.Houses): a room is walked in, not only seen from the lane
+				Match = { "Houses" },
+				Brightness = 1.05,
+				Range = 18,
+				Color = Color3.fromRGB(255, 200, 138),
 				Shadows = false,
 			},
 			{

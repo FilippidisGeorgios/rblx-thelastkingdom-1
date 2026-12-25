@@ -4,7 +4,7 @@
 	The Settings panel, in three pages (the developer, 2026-11-10: "two or three categories", and no small print under
 	the switches):
 
-	  GAME         FIELD OF VIEW (how wide the eyes see), HEAD BOB (the picture steps with the feet), HOLD TO CROUCH
+	  GAME         SOUND (how loud the game is), HEAD BOB (the picture steps with the feet), HOLD TO CROUCH
 	               (Ctrl held, or pressed once).
 	  PERFORMANCE  GRAPHICS (Low, Medium, High, Ultra) and SHADOWS (on, off). Names and nothing else.
 	               In the castle a quality can only be LOWERED (configs/Graphics.Lock): the ones above the best that may
@@ -33,7 +33,7 @@ local PlayerSettings = require(ReplicatedStorage.Shared.PlayerSettings)
 
 local SettingsUI = {}
 
-export type Change = { graphics: string?, shadows: boolean?, fov: number?, headBob: boolean?, crouchHold: boolean? }
+export type Change = { graphics: string?, shadows: boolean?, fov: number?, headBob: boolean?, crouchHold: boolean?, volume: number? }
 
 local player = Players.LocalPlayer
 
@@ -178,7 +178,7 @@ local function switch(parent: Frame, get: () -> boolean, set: (boolean) -> ())
 	draw()
 end
 
--- A small square button with one sign on it (the - and + of the field of view).
+-- A small square button with one sign on it (the - and + of the sound).
 local function sign(parent: Instance, text: string, x: number): TextButton
 	local button = Components.button({
 		Name = text,
@@ -264,10 +264,59 @@ local function showPage(name: string)
 end
 
 local function buildGame(parent: Frame)
-	local view = Config.get("View")
-
 	-- (the field of view is no longer a choice, 2026-11-14: the developer locked it to one standard, configs/View.Fov)
-	local _ = view
+
+	-- how loud the game is: ten notches between a minus and a plus
+	local soundRow = row(parent, "Sound", "SOUND", 1)
+	local caption_ = soundRow:FindFirstChild("Caption")
+	if caption_ and caption_:IsA("TextLabel") then
+		caption_.Size = UDim2.new(0, 130, 1, 0)
+	end
+	local more = sign(soundRow, "+", 0)
+	local less = sign(soundRow, "–", -(34 + 14 + 10 * 17 + 10))
+	local notches: { Frame } = {}
+	for i = 1, 10 do
+		local notch = Instance.new("Frame")
+		notch.Name = "Notch" .. i
+		notch.AnchorPoint = Vector2.new(1, 0.5)
+		notch.Position = UDim2.new(1, -(34 + 12 + (10 - i) * 17), 0.5, 0)
+		notch.Size = UDim2.fromOffset(12, 10 + i * 1.4)
+		notch.BorderSizePixel = 0
+		notch.ZIndex = 4
+		notch.Parent = soundRow
+		local edge = Instance.new("UIStroke")
+		edge.Color = Color3.fromRGB(104, 80, 50)
+		edge.Thickness = 1
+		edge.Transparency = 0.3
+		edge.Parent = notch
+		notches[i] = notch
+	end
+	local function volume(): number
+		local kept = player:GetAttribute("SoundVolume")
+		return if typeof(kept) == "number" then kept else 100
+	end
+	local function draw()
+		local now = volume()
+		for i, notch in notches do
+			notch.BackgroundColor3 = if i * 10 <= now then Theme.Color.Gold:Lerp(Theme.Color.Bronze, 0.35) else Theme.Color.Void
+		end
+	end
+	local function turn(by: number)
+		local wanted = math.clamp(volume() + by, 0, 100)
+		if wanted ~= volume() then
+			player:SetAttribute("SoundVolume", wanted) -- heard at once; the server keeps it and answers with the same
+			send({ volume = wanted })
+		end
+	end
+	more.Activated:Connect(function()
+		turn(10)
+	end)
+	less.Activated:Connect(function()
+		turn(-10)
+	end)
+	table.insert(redraws, draw)
+	draw()
+	Components.divider(parent, 2)
 
 	local bobRow = row(parent, "HeadBob", "HEAD BOB", 3)
 	switch(bobRow, function()
@@ -544,8 +593,8 @@ local function build()
 	limit.MinSize = Vector2.new(330, 0)
 	limit.MaxSize = Vector2.new(WIDTH, math.huge)
 	limit.Parent = root
-	Theme.padding(root, 24)
-	Components.list(root, 12)
+	Theme.padding(root, 22)
+	Components.list(root, 11)
 	panel = root
 
 	local s = Instance.new("UIScale")
@@ -553,17 +602,8 @@ local function build()
 	s.Parent = root
 	scale = s
 
-	-- the title, with the way out hanging from its corner
-	local title = Components.label({
-		Name = "Title",
-		Text = Components.spaced("SETTINGS"),
-		Role = Theme.Role.Heading,
-		TextSize = Theme.TextSize.Heading,
-		TextColor = Theme.Color.GoldBright,
-		LayoutOrder = 1,
-		Parent = root,
-	})
-	Components.closeButton(title, function()
+	-- the title, with the way out at its end
+	Components.header(root, 1, "SETTINGS", function()
 		SettingsUI.close()
 	end)
 
@@ -607,7 +647,7 @@ local function build()
 	buildConfirm(screen)
 
 	-- the server keeps every choice; the panel draws what it kept
-	for _, attribute in { "ViewFov", "ViewBob", "CrouchHold", "GfxLocked", "GfxCeiling" } do
+	for _, attribute in { "ViewFov", "ViewBob", "CrouchHold", "SoundVolume", "GfxLocked", "GfxCeiling" } do
 		player:GetAttributeChangedSignal(attribute):Connect(function()
 			for _, draw in redraws do
 				draw()

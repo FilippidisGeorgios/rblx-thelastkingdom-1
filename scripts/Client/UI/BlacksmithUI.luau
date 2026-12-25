@@ -8,8 +8,8 @@
 	"is this worth my gold?" — so every row states the price and the exact damage
 	it buys, side by side. No percentages, no hidden maths.
 
-	Two tabs from the start. Armour is not built yet, but the blacksmith owns it
-	too, and adding a second tab later would have meant redesigning the header.
+	(There was a second tab, ARMOUR, that said "nothing to fit yet": taken out on 2026-12-25. A player wears no armour in
+	this game, only a shield, and a screen does not advertise what is not there.)
 
 	Presentation only: the server decides every price and every purchase.
 
@@ -51,12 +51,9 @@ local onClosed: (() -> ())? = nil
 local screen: ScreenGui? = nil
 local panel: Frame? = nil
 local goldLabel: TextLabel? = nil
+local levelLabel: TextLabel? = nil
 local listFrame: Frame? = nil
 local noticeLabel: TextLabel? = nil
-local tabButtons: { [string]: TextButton } = {}
-
-local activeTab = "Weapons"
-local lastState: State? = nil
 
 --============================================================================
 -- Rows
@@ -91,10 +88,11 @@ local function buildRow(entry: Entry, order: number)
 		Name = entry.id,
 		Size = UDim2.new(1, 0, 0, 0),
 		LayoutOrder = order,
+		Card = true,
 		Parent = listFrame,
 	})
 	row.AutomaticSize = Enum.AutomaticSize.Y
-	Theme.padding(row, 14)
+	Theme.padding(row, 12)
 
 	local columns = Instance.new("UIListLayout")
 	columns.FillDirection = Enum.FillDirection.Horizontal
@@ -220,17 +218,6 @@ end
 -- Build
 --============================================================================
 
-local function selectTab(name: string)
-	activeTab = name
-	for tabName, button in tabButtons do
-		local active = tabName == name
-		Components.setTextColor(button, if active then Theme.Color.GoldBright else Theme.Color.Muted)
-	end
-	if lastState then
-		BlacksmithUI.setState(lastState)
-	end
-end
-
 local function build(parent: ScreenGui)
 	local root = Components.panel({
 		Name = "ForgePanel",
@@ -250,83 +237,26 @@ local function build(parent: ScreenGui)
 	Components.list(root, 10)
 	Theme.shadow(root)
 
-	local title = Components.label({
-		Name = "Title",
-		Text = Components.spaced("THE FORGE"),
-		Role = Theme.Role.Logo,
-		TextSize = Theme.TextSize.Heading,
-		TextColor = Theme.Color.EmberBright,
-		LayoutOrder = 1,
-		Parent = root,
-	})
-	-- the way out is the red X in the corner, not a button under the list
-	Components.closeButton(title, function()
+	-- the purse on one side, the player's level on the other, and the red X at the end
+	goldLabel, levelLabel = Components.header(root, 1, "THE FORGE", function()
 		BlacksmithUI.close()
 	end)
+	local purse = goldLabel :: TextLabel
+	purse.TextColor3 = Theme.Color.GoldBright
+	Icons.beside(purse, "coin", 26)
+	Components.divider(root, 2)
 
-	goldLabel = Components.label({
-		Name = "Gold",
-		Text = "",
-		Role = Theme.Role.Heading,
-		TextSize = Theme.TextSize.Body,
-		TextColor = Theme.Color.GoldBright,
-		LayoutOrder = 2,
-		Parent = root,
-	})
-	-- the purse is counted with a coin before the figure
-	Icons.beside(goldLabel :: TextLabel, "coin", 26)
-
-	Components.divider(root, 3)
-
-	-- Tabs. Armour is here from day one so the header never has to be redesigned.
-	local tabs = Components.group({
-		Name = "Tabs",
-		Size = UDim2.new(1, 0, 0, 46),
-		LayoutOrder = 4,
-		Parent = root,
-	})
-	Components.row(tabs, 10)
-
-	for index, name in { "Weapons", "Armour" } do
-		local button = Components.button({
-			Name = name,
-			Text = name:upper(),
-			Variant = "ghost",
-			TextSize = Theme.TextSize.Small,
-			Size = UDim2.fromOffset(180, 42),
-			LayoutOrder = index,
-			Parent = tabs,
-		})
-		button.Activated:Connect(function()
-			selectTab(name)
-		end)
-		tabButtons[name] = button
-	end
-
-	local scroller = Instance.new("ScrollingFrame")
-	scroller.Name = "Stock"
-	-- what is left under the title, the gold, the tabs and the notice
-	scroller.Size = UDim2.new(1, 0, 1, -200)
-	scroller.BackgroundTransparency = 1
-	scroller.BorderSizePixel = 0
-	scroller.ScrollBarThickness = 4
-	scroller.ScrollBarImageColor3 = Theme.Color.Gold
-	scroller.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	scroller.CanvasSize = UDim2.new()
-	scroller.LayoutOrder = 5
-	scroller.ZIndex = 3
-	scroller.Parent = root
-	Components.list(scroller, 8)
-	listFrame = scroller :: any
+	listFrame = Components.scroller(root, 3, 8) :: any
 
 	noticeLabel = Components.label({
 		Name = "Notice",
 		Text = "",
 		TextSize = Theme.TextSize.Small,
 		TextColor = Theme.Color.EmberBright,
-		LayoutOrder = 6,
+		LayoutOrder = 4,
 		Parent = root,
 	})
+	;(noticeLabel :: TextLabel).Visible = false
 
 	panel = root
 	root.Visible = false
@@ -352,30 +282,16 @@ function BlacksmithUI.mount(handlers: { onUpgrade: (string) -> (), onClose: (() 
 
 	screen = gui
 	build(gui)
-	selectTab("Weapons")
 end
 
 function BlacksmithUI.setState(state: State)
-	lastState = state
-
 	if goldLabel then
-		goldLabel.Text = ("%d           LEVEL %d"):format(state.gold, state.playerLevel)
+		goldLabel.Text = tostring(state.gold)
 	end
-
+	if levelLabel then
+		levelLabel.Text = ("LEVEL %d"):format(state.playerLevel)
+	end
 	clearList()
-
-	if activeTab == "Armour" then
-		Components.label({
-			Name = "Empty",
-			Text = "The armourer's bench is cold. Nothing to fit yet.",
-			TextSize = Theme.TextSize.Small,
-			TextColor = Theme.Color.Muted,
-			LayoutOrder = 1,
-			Parent = listFrame,
-		})
-		return
-	end
-
 	for index, entry in state.stock do
 		buildRow(entry, index)
 	end
@@ -387,6 +303,7 @@ function BlacksmithUI.setNotice(message: string?)
 		return
 	end
 	label.Text = message or ""
+	label.Visible = label.Text ~= "" -- (empty, its height belongs to the list)
 end
 
 function BlacksmithUI.open()

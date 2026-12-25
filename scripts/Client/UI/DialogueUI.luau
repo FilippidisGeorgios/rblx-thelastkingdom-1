@@ -41,7 +41,6 @@ local synthVoice: AudioTextToSpeech? = nil
 local panel: Frame? = nil
 local titleLabel: TextLabel? = nil
 local bodyLabel: TextLabel? = nil
-local hintLabel: TextLabel? = nil
 local nextButton: TextButton? = nil
 local closeButton: TextButton? = nil
 
@@ -184,9 +183,6 @@ local function typeLine(entry: any)
 			return
 		end
 		typing = false
-		if hintLabel then
-			hintLabel.Visible = true
-		end
 
 		-- The scene plays itself: hold on the finished line, then move on. The
 		-- opening line gets longer, because it is the one that has to land —
@@ -213,9 +209,6 @@ end
 
 function showLine(position: number)
 	index = position
-	if hintLabel then
-		hintLabel.Visible = false
-	end
 	typeLine(lines[index] or "")
 
 	local isLast = index >= #lines
@@ -230,88 +223,88 @@ end
 -- Build
 --============================================================================
 
+-- A low, wide page at the foot of the screen (2026-12-25: it was a tall one, over the face of whoever was speaking):
+-- the name and the words on the left, the way on and the way out one above the other on the right.
+local BUTTON_W = 196
+
 local function build(parent: ScreenGui)
 	local root = Components.panel({
 		Name = "DialoguePanel",
-		Size = UDim2.fromOffset(640, 0),
-		Position = UDim2.new(0.5, 0, 1, -60),
+		Size = UDim2.new(0.72, 0, 0, 0),
+		Position = UDim2.new(0.5, 0, 1, -18),
 		AnchorPoint = Vector2.new(0.5, 1),
+		Corner = 36,
 		Parent = parent,
 	})
 	root.AutomaticSize = Enum.AutomaticSize.Y
 
 	local constraint = Instance.new("UISizeConstraint")
-	constraint.MinSize = Vector2.new(420, 0)
-	constraint.MaxSize = Vector2.new(760, math.huge)
+	constraint.MinSize = Vector2.new(460, 0)
+	constraint.MaxSize = Vector2.new(940, math.huge)
 	constraint.Parent = root
 
-	Theme.padding(root, Theme.Size.Pad)
-	Components.list(root, 10)
+	Theme.padding(root, 20)
 	Theme.shadow(root)
+
+	local words = Components.group({ Name = "Words", Size = UDim2.new(1, -(BUTTON_W + 22), 0, 0), Parent = root })
+	words.AutomaticSize = Enum.AutomaticSize.Y
+	Components.list(words, 4, Enum.HorizontalAlignment.Left)
 
 	titleLabel = Components.label({
 		Name = "Title",
 		Text = "",
 		Role = Theme.Role.Heading,
-		TextSize = Theme.TextSize.Small,
+		TextSize = Theme.TextSize.Micro,
 		TextColor = Theme.Color.Gold,
+		TextXAlignment = Enum.TextXAlignment.Left,
 		LayoutOrder = 1,
-		Parent = root,
+		Parent = words,
 	})
-
-	Components.divider(root, 2)
 
 	bodyLabel = Components.label({
 		Name = "Body",
 		Text = "",
-		TextSize = Theme.TextSize.Body,
+		TextSize = 24,
 		TextColor = Theme.Color.Parchment,
+		TextXAlignment = Enum.TextXAlignment.Left,
 		Size = UDim2.new(1, 0, 0, 0),
-		LayoutOrder = 3,
-		Parent = root,
+		LayoutOrder = 2,
+		Parent = words,
 	})
 	local body = bodyLabel :: TextLabel
 	body.AutomaticSize = Enum.AutomaticSize.Y
-	body.TextXAlignment = Enum.TextXAlignment.Left
+	body.TextYAlignment = Enum.TextYAlignment.Top
 	-- Room for the longest line, so the panel does not jump height as it types.
 	local bodyMin = Instance.new("UISizeConstraint")
-	bodyMin.MinSize = Vector2.new(0, 76)
+	bodyMin.MinSize = Vector2.new(0, 78)
 	bodyMin.Parent = body
-
-	hintLabel = Components.label({
-		Name = "Hint",
-		Text = "",
-		TextSize = Theme.TextSize.Micro,
-		TextColor = Theme.Color.Muted,
-		LayoutOrder = 4,
-		Parent = root,
-	})
-	;(hintLabel :: TextLabel).Visible = false
 
 	local actions = Components.group({
 		Name = "Actions",
-		Size = UDim2.new(1, 0, 0, 54),
-		LayoutOrder = 5,
+		Size = UDim2.new(0, BUTTON_W, 1, 0),
+		Position = UDim2.fromScale(1, 0),
+		AnchorPoint = Vector2.new(1, 0),
 		Parent = root,
 	})
-	Components.row(actions, 12)
+	local column = Components.list(actions, 10)
+	column.VerticalAlignment = Enum.VerticalAlignment.Center
+
+	nextButton = Components.button({
+		Name = "Next",
+		Text = "CONTINUE",
+		Variant = "green",
+		TextSize = Theme.TextSize.Small,
+		Size = UDim2.new(1, 0, 0, 46),
+		LayoutOrder = 1,
+		Parent = actions,
+	})
 
 	closeButton = Components.button({
 		Name = "Close",
 		Text = "LEAVE",
 		Variant = "exit",
-		TextSize = Theme.TextSize.Body,
-		Size = UDim2.fromOffset(180, 50),
-		LayoutOrder = 1,
-		Parent = actions,
-	})
-
-	nextButton = Components.button({
-		Name = "Next",
-		Text = "CONTINUE",
-		Variant = "gold",
-		TextSize = Theme.TextSize.Body,
-		Size = UDim2.fromOffset(240, 50),
+		TextSize = Theme.TextSize.Small,
+		Size = UDim2.new(1, 0, 0, 40),
 		LayoutOrder = 2,
 		Parent = actions,
 	})
@@ -322,9 +315,6 @@ local function build(parent: ScreenGui)
 			stopTyping()
 			if bodyLabel then
 				bodyLabel.Text = textOf(lines[index] or "")
-			end
-			if hintLabel then
-				hintLabel.Visible = true
 			end
 			return
 		end
@@ -419,9 +409,6 @@ function DialogueUI.open(script_: Script, closed: (() -> ())?)
 
 	if titleLabel then
 		titleLabel.Text = Components.spaced(script_.Title or "")
-	end
-	if hintLabel then
-		hintLabel.Text = "Click CONTINUE to hear the rest"
 	end
 
 	root.Visible = true

@@ -504,7 +504,13 @@ function Icons.beside(label: TextLabel, kind: string, size: number): Frame?
 	end
 	icon.ZIndex = label.ZIndex
 	local function place()
-		icon.Position = UDim2.new(0.5, -label.TextBounds.X / 2 - 6, 0.5, 0)
+		if label.TextXAlignment == Enum.TextXAlignment.Left then
+			-- words that start at the edge have no room before them: the picture stands after them
+			icon.AnchorPoint = Vector2.new(0, 0.5)
+			icon.Position = UDim2.new(0, label.TextBounds.X + 7, 0.5, 0)
+		else
+			icon.Position = UDim2.new(0.5, -label.TextBounds.X / 2 - 6, 0.5, 0)
+		end
 		icon.Visible = label.Text ~= ""
 	end
 	label:GetPropertyChangedSignal("TextBounds"):Connect(place)

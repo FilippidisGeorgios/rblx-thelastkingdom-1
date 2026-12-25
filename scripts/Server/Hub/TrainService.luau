@@ -23,7 +23,8 @@
 	join. Players leaving never disturbs a running countdown.
 
 	The train does not move. With a single rake, watching it roll away cost frames
-	and emptied the platform.
+	and emptied the platform. It lives where it stands instead (since 2026-12-25): a
+	thin smoke from the stack, and at a departure its whistle and a breath of smoke.
 
 	Server-authoritative: standing in a zone only OFFERS the panel. Boarding is an
 	explicit, validated request, so a client can neither seat itself nor board a
@@ -188,8 +189,9 @@ local function buildMarker(container: Instance, zone: BasePart)
 
 	local info = TweenInfo.new(markerCfg.PulseSeconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 	for _, rail in parts do
-		rail.Transparency = 0.55
-		TweenService:Create(rail, info, { Transparency = 0.1 }):Play()
+		rail.CastShadow = false
+		rail.Transparency = markerCfg.Faint
+		TweenService:Create(rail, info, { Transparency = markerCfg.Bright }):Play()
 	end
 	TweenService:Create(light, info, { Brightness = markerCfg.LightBrightness * 2 }):Play()
 end
@@ -535,6 +537,50 @@ end
 -- Departure
 --============================================================================
 
+-- The engine's stack and whistle, when the station has them (they are part of its model).
+local engineHorn: Sound? = nil
+local engineSmoke: ParticleEmitter? = nil
+local puffs = 0
+
+local function lightEngine()
+	local lobby = workspace:FindFirstChild(cfg.LobbyFolder)
+	local station = lobby and lobby:FindFirstChild(cfg.StationFolder)
+	local model = station and station:FindFirstChild(cfg.Engine.Name)
+	if not model then
+		return
+	end
+	local horn = model:FindFirstChild(cfg.Engine.Horn, true)
+	local smoke = model:FindFirstChild(cfg.Engine.Smoke, true)
+	engineHorn = if horn and horn:IsA("Sound") then horn else nil
+	if smoke and smoke:IsA("ParticleEmitter") then
+		engineSmoke = smoke
+		smoke.Rate = cfg.Engine.RestRate
+		smoke.Enabled = true
+	end
+end
+
+-- Said once for every party that leaves: the whistle, the smoke, and a count others may listen to (the chapel's bell).
+local function whistle()
+	local lobby = workspace:FindFirstChild(cfg.LobbyFolder)
+	if lobby then
+		lobby:SetAttribute("Departures", (tonumber(lobby:GetAttribute("Departures")) or 0) + 1)
+	end
+	if engineHorn then
+		engineHorn:Play()
+	end
+	local smoke = engineSmoke
+	if smoke then
+		puffs += 1
+		local mine = puffs
+		smoke.Rate = cfg.Engine.PuffRate
+		task.delay(cfg.Engine.PuffSeconds, function()
+			if puffs == mine then
+				smoke.Rate = cfg.Engine.RestRate
+			end
+		end)
+	end
+end
+
 local function depart(berth: Berth)
 	if berth.state == State.Departing then
 		return
@@ -582,6 +628,7 @@ local function depart(berth: Berth)
 		trainEvent:FireClient(player, { kind = "departing", wagon = berth.index })
 	end
 
+	whistle()
 	berth.attempts += 1
 	local _, sent = MatchService.startMatch(leader, run.MissionId, {
 		chapterId = run.ChapterId,
@@ -805,6 +852,7 @@ function TrainService.Start()
 	if not resolveStation() then
 		return
 	end
+	lightEngine()
 
 	boardRequest.OnServerEvent:Connect(onBoardRequest)
 	leaveRequest.OnServerEvent:Connect(onLeaveRequest)

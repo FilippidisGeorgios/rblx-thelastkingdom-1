@@ -33,6 +33,28 @@ return function(t: any)
 		end
 	end)
 
+	t.test("a lid put down again starts where it stood open, ends shut, and never jumps", function()
+		for _, full in { 78, 100 } do
+			local function lid(s: number): number
+				return Motion.lidShut(s, full)
+			end
+			assert(lid(0) == full, "open")
+			assert(math.abs(lid(1e6)) < 0.01, "shut")
+			assert(math.abs(lid(Motion.LID_SHUT)) < 0.5, "still by the end")
+			assert(leap(Motion.LID_SHUT, lid) < 8, "no jump")
+		end
+	end)
+
+	t.test("a door pulled to does the same, either way", function()
+		for _, full in { 92, -92 } do
+			local function door(s: number): number
+				return Motion.doorShut(s, full)
+			end
+			assert(door(0) == full and math.abs(door(1e6)) < 0.01, "from open to shut")
+			assert(leap(Motion.DOOR_SHUT, door) < 6, "no jump")
+		end
+	end)
+
 	t.test("a lever goes from one side to the other and stays", function()
 		local function lever(s: number): number
 			return Motion.lever(s, 35, -35)

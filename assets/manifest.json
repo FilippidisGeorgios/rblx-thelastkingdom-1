@@ -2214,6 +2214,53 @@
         "tools/DressDoors.luau"
       ],
       "note": "as garth_v2, with the carved words; takes its place"
+    },
+    {
+      "name": "chapel_v1",
+      "class": "model",
+      "id": "rbxassetid://123682888307723",
+      "source": {
+        "tool": "Blender (headless)",
+        "author": "own work, tools/blender/make_chapel.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/lobby/chapel.glb",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadLobbyKit.luau"
+      ]
+    },
+    {
+      "name": "camp_v1",
+      "class": "model",
+      "id": "rbxassetid://111611980893606",
+      "source": {
+        "tool": "Blender (headless)",
+        "author": "own work, tools/blender/make_camp.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/lobby/camp.glb",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadLobbyKit.luau"
+      ]
+    },
+    {
+      "name": "lobby_folk_v1",
+      "class": "model",
+      "id": "rbxassetid://108970090048129",
+      "source": {
+        "tool": "Roblox Studio (AssetService)",
+        "author": "own work, tools/PackLobbyFolk.luau"
+      },
+      "licence": "own",
+      "uploadedAt": "2026-12-25",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadLobbyKit.luau"
+      ]
     }
   ]
 }

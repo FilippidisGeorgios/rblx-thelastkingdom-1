@@ -48,7 +48,7 @@ export type Profile = {
 	stats: { [string]: any },
 	unlockedLore: { [string]: boolean },
 	achievements: { [string]: boolean },
-	settings: { graphics: string?, shadows: boolean?, fov: number?, headBob: boolean?, crouchHold: boolean? },
+	settings: { graphics: string?, shadows: boolean?, fov: number?, headBob: boolean?, crouchHold: boolean?, volume: number? },
 	prizes: { claimed: { [string]: number }, titles: { [string]: boolean } },
 }
 

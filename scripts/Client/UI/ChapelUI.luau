@@ -94,10 +94,11 @@ local function row(order: number, itemId: string?, dim: boolean?): (Frame, Frame
 		Name = "Row",
 		Size = UDim2.new(1, 0, 0, 0),
 		LayoutOrder = order,
+		Card = true,
 		Parent = listFrame,
 	})
 	frame.AutomaticSize = Enum.AutomaticSize.Y
-	Theme.padding(frame, 14)
+	Theme.padding(frame, 12)
 
 	local columns = Instance.new("UIListLayout")
 	columns.FillDirection = Enum.FillDirection.Horizontal
@@ -110,17 +111,10 @@ local function row(order: number, itemId: string?, dim: boolean?): (Frame, Frame
 		local picture = Instance.new("Frame")
 		picture.Name = "Picture"
 		picture.Size = UDim2.fromOffset(72, 72)
-		picture.BackgroundColor3 = Theme.Color.Void
-		picture.BorderSizePixel = 0
 		picture.LayoutOrder = 0
 		picture.ZIndex = 3
 		picture.Parent = frame
-		Theme.corner(picture, Theme.Size.CornerSmall)
-		Theme.surface(picture, Theme.Color.Navy, Theme.Color.Void)
-		local pictureStroke = Instance.new("UIStroke")
-		pictureStroke.Color = Theme.Color.GoldDim
-		pictureStroke.Thickness = 1.2
-		pictureStroke.Parent = picture
+		Theme.sunk(picture)
 		local art = ItemArt.mount(itemId, { Parent = picture, Size = UDim2.fromScale(1, 1) })
 		if dim then
 			art.ImageColor3 = Color3.fromRGB(90, 80, 70)
@@ -398,7 +392,7 @@ local DRAW = { Stash = drawStash, Tithe = drawTithe, Reliquary = drawReliquary, 
 local function selectTab(name: string)
 	activeTab = name
 	for tabName, b in tabButtons do
-		Components.setTextColor(b, if tabName == name then Theme.Color.GoldBright else Theme.Color.Muted)
+		Components.setVariant(b, if tabName == name then "gold" else "ghost")
 	end
 	if lastState then
 		lastState.notice = nil -- a line about the last thing done belongs to the tab it was done on
@@ -425,16 +419,7 @@ local function build(parent: ScreenGui)
 	Components.list(root, 10)
 	Theme.shadow(root)
 
-	local title = Components.label({
-		Name = "Title",
-		Text = Components.spaced("THE CHAPEL"),
-		Role = Theme.Role.Logo,
-		TextSize = Theme.TextSize.Heading,
-		TextColor = Theme.Color.GoldBright,
-		LayoutOrder = 1,
-		Parent = root,
-	})
-	Components.closeButton(title, function()
+	Components.header(root, 1, "THE CHAPEL", function()
 		ChapelUI.close()
 	end)
 
@@ -450,7 +435,7 @@ local function build(parent: ScreenGui)
 
 	Components.divider(root, 3)
 
-	local tabs = Components.group({ Name = "Tabs", Size = UDim2.new(1, 0, 0, 46), LayoutOrder = 4, Parent = root })
+	local tabs = Components.group({ Name = "Tabs", Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 4, Parent = root })
 	Components.row(tabs, 8)
 	for index, name in TABS do
 		local b = Components.button({
@@ -458,7 +443,7 @@ local function build(parent: ScreenGui)
 			Text = name:upper(),
 			Variant = "ghost",
 			TextSize = Theme.TextSize.Small,
-			Size = UDim2.fromOffset(136, 42),
+			Size = UDim2.new(0.2, -7, 0, 38),
 			LayoutOrder = index,
 			Parent = tabs,
 		})
@@ -468,21 +453,7 @@ local function build(parent: ScreenGui)
 		tabButtons[name] = b
 	end
 
-	local scroller = Instance.new("ScrollingFrame")
-	scroller.Name = "Content"
-	-- what is left under the title, the tabs, the notice and the close button
-	scroller.Size = UDim2.new(1, 0, 1, -200)
-	scroller.BackgroundTransparency = 1
-	scroller.BorderSizePixel = 0
-	scroller.ScrollBarThickness = 4
-	scroller.ScrollBarImageColor3 = Theme.Color.Gold
-	scroller.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	scroller.CanvasSize = UDim2.new()
-	scroller.LayoutOrder = 5
-	scroller.ZIndex = 3
-	scroller.Parent = root
-	Components.list(scroller, 8, Enum.HorizontalAlignment.Left)
-	listFrame = scroller :: any
+	listFrame = Components.scroller(root, 5, 8, Enum.HorizontalAlignment.Left) :: any
 
 	noticeLabel = Components.label({
 		Name = "Notice",
@@ -492,6 +463,8 @@ local function build(parent: ScreenGui)
 		LayoutOrder = 6,
 		Parent = root,
 	})
+
+	;(noticeLabel :: TextLabel).Visible = false
 
 	panel = root
 	root.Visible = false
@@ -529,6 +502,7 @@ function ChapelUI.setState(state: any)
 	end
 	if noticeLabel then
 		noticeLabel.Text = state.notice or ""
+		noticeLabel.Visible = noticeLabel.Text ~= "" -- (empty, its height belongs to the list)
 	end
 end
 
@@ -543,6 +517,7 @@ function ChapelUI.open(tab: string?)
 	reading = nil
 	if noticeLabel then
 		noticeLabel.Text = ""
+		noticeLabel.Visible = false
 	end
 	root.Visible = true
 

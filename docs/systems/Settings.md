@@ -19,7 +19,7 @@ The panel has three pages (`UI/SettingsUI`), and no small print under anything (
 
 | Page | What is on it |
 |---|---|
-| **GAME** | FIELD OF VIEW (60 to 100, steps of 5, starts at 80), HEAD BOB (the picture steps with the feet; off for players it makes dizzy), HOLD TO CROUCH (Ctrl held, or pressed once) |
+| **GAME** | SOUND (0 to 100 in tens, everything together; since 0.56, `profile.settings.volume`), HEAD BOB (the picture steps with the feet; off for players it makes dizzy), HOLD TO CROUCH (Ctrl held, or pressed once) |
 | **PERFORMANCE** | GRAPHICS (Low, Medium, High, Ultra), SHADOWS (on, off) |
 | **KEYS** | what every key does (a computer only) |
 

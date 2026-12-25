@@ -8,6 +8,7 @@
 	  GfxQuality, GfxShadows   the picture quality and the shadows switch (Controllers/GraphicsController)
 	  ViewFov, ViewBob         the field of view and the step of the picture (Controllers/ViewController)
 	  CrouchHold               Ctrl held to crouch, or pressed once (Controllers/CrouchController)
+  SoundVolume              how loud the game is, 0 to 100 (Controllers/AudioController)
 	  GfxLocked, GfxCeiling    in the castle only: the quality may only go DOWN there, and this is the best one that may
 	                           still be chosen (see below)
 
@@ -60,6 +61,7 @@ local function publish(player: Player, settings: PlayerSettings.Settings)
 	player:SetAttribute("ViewFov", settings.fov)
 	player:SetAttribute("ViewBob", settings.headBob)
 	player:SetAttribute("CrouchHold", settings.crouchHold)
+	player:SetAttribute("SoundVolume", settings.volume)
 	player:SetAttribute("GfxLocked", if locked then true else nil)
 	player:SetAttribute("GfxCeiling", ceiling[player])
 end
@@ -103,13 +105,14 @@ local function onRequest(player: Player, request: any)
 	profile.settings = nextSettings
 	publish(player, nextSettings)
 	scheduleSave(player)
-	log:info(("%s: picture %s, shadows %s, view %s, step %s, hold to crouch %s%s"):format(
+	log:info(("%s: picture %s, shadows %s, view %s, step %s, hold to crouch %s, sound %s%s"):format(
 		player.Name,
 		tostring(nextSettings.graphics),
 		tostring(nextSettings.shadows),
 		tostring(nextSettings.fov),
 		tostring(nextSettings.headBob),
 		tostring(nextSettings.crouchHold),
+		tostring(nextSettings.volume),
 		if locked then ", ceiling " .. tostring(ceiling[player]) else ""
 	))
 end

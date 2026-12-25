@@ -16,9 +16,12 @@
 	            "bellows"  Bellows_Top, Bellows_Tacks and Bellows_Fold_1..4 about `Hinge`
 	            "fall"     the part itself, from where it is to `Falls`
 
+	A "lid" or a "door" can be shut again: `Shut` = true beside a new `At`. `Rate` = how many times quicker than it is
+	written it goes (a house door is not a castle's).
+
 	A thing far away (streamed out) is simply not here; when it comes, it is drawn as it was left.
 
-	Place: client; there are such things only in the Forgotten Lands.
+	Place: client (both places: the Trials' rooms, and the lobby's inn door and chests, Server/Hub/HouseService).
 
 	Location: StarterPlayer.StarterPlayerScripts.Client.Controllers.FixtureController
 ]]
@@ -44,14 +47,21 @@ type Kind = {
 	long: number, -- seconds until it is still
 	draw: (number) -> (), -- the seconds since it was touched; a very long time = as it was left
 	cues: { { at: number, name: string, share: number?, dust: boolean? } },
+	shut: Kind?, -- the way back, for what can be closed again
 }
+
+-- Where each part stood when it was first seen: the server never moves one, so that is always its place at rest, however
+-- late it came in and whatever has been drawn since.
+local first: { [BasePart]: CFrame } = {}
 
 local function gather(from: Instance?, hinge: CFrame, only: { [string]: boolean }?): { Held }
 	local l: { Held } = {}
 	if from then
 		for _, p in from:GetDescendants() do
 			if p:IsA("BasePart") and p.Name ~= "Body" and (not only or only[p.Name]) then
-				table.insert(l, { part = p, rest = hinge:ToObjectSpace(p.CFrame) })
+				local stood = first[p] or p.CFrame
+				first[p] = stood
+				table.insert(l, { part = p, rest = hinge:ToObjectSpace(stood) })
 			end
 		end
 	end
@@ -75,6 +85,13 @@ function kinds.lid(thing: Instance, hinge: CFrame): Kind
 			place(lid, hinge * CFrame.Angles(rad(Motion.lid(t, full)), 0, 0))
 		end,
 		cues = { { at = 0.02, name = "LidCreak" }, { at = Motion.LID_KNOCK, name = "LidKnock" } },
+		shut = {
+			long = Motion.LID_SHUT,
+			draw = function(t: number)
+				place(lid, hinge * CFrame.Angles(rad(Motion.lidShut(t, full)), 0, 0))
+			end,
+			cues = { { at = 0.02, name = "LidCreak", share = 0.6 }, { at = Motion.LID_SHUT_KNOCK, name = "LidKnock", share = 1.3 } },
+		},
 	}
 end
 
@@ -93,7 +110,7 @@ end
 
 function kinds.bell(thing: Instance, hinge: CFrame): Kind
 	local bronze, clapper = gather(thing:FindFirstChild("Swing"), hinge), gather(thing:FindFirstChild("Clapper"), hinge)
-	local cues: { { at: number, name: string, share: number? } } = {}
+	local cues: { { at: number, name: string, share: number?, dust: boolean? } } = {}
 	for i, at in Motion.STROKES do
 		table.insert(cues, { at = at, name = "BellStroke", share = 1 - (i - 1) * 0.17 })
 	end
@@ -131,6 +148,13 @@ function kinds.door(thing: Instance, hinge: CFrame): Kind
 			place(leaf, hinge * CFrame.Angles(0, rad(Motion.door(t, full)), 0))
 		end,
 		cues = if typeof(made) == "string" then { { at = 0.05, name = made }, { at = Motion.DOOR_KNOCK, name = "DoorKnock" } } else {},
+		shut = {
+			long = Motion.DOOR_SHUT,
+			draw = function(t: number)
+				place(leaf, hinge * CFrame.Angles(0, rad(Motion.doorShut(t, full)), 0))
+			end,
+			cues = if typeof(made) == "string" then { { at = 0.03, name = made, share = 0.7 }, { at = Motion.DOOR_SHUT_KNOCK, name = "DoorKnock" } } else {},
+		},
 	}
 end
 
@@ -229,16 +253,19 @@ local function fall(piece: BasePart): Kind?
 end
 
 local function watch(thing: Instance)
-	local kindName = thing:GetAttribute("Fixture")
 	local made: Kind? = nil
 	local loop: RBXScriptConnection? = nil
-	if typeof(kindName) == "string" and kinds[kindName] then
+	-- What it is, where it turns, and the parts that turn. The server writes the first two beside the tag, and the tag can
+	-- reach a player before them, or before the thing's own parts (the lobby's door, 2026-12-25: it was made with no leaf
+	-- in it and never moved): so it is made anew every time it is touched, and when a part of it comes in late.
+	local function make()
+		local kindName = thing:GetAttribute("Fixture")
 		local hinge = thing:GetAttribute("Hinge")
-		if typeof(hinge) ~= "CFrame" then
-			return
+		if typeof(kindName) == "string" and kinds[kindName] and typeof(hinge) == "CFrame" then
+			made = kinds[kindName](thing, hinge)
 		end
-		made = kinds[kindName](thing, hinge)
 	end
+	make()
 
 	local function sound(name: string, share: number?)
 		local at = if thing:IsA("BasePart") then thing else thing:FindFirstChildWhichIsA("BasePart", true)
@@ -254,6 +281,8 @@ local function watch(thing: Instance)
 		end
 		if thing:IsA("BasePart") then
 			made = fall(thing)
+		else
+			make()
 		end
 		local kind = made
 		if not kind then
@@ -264,7 +293,11 @@ local function watch(thing: Instance)
 			kind.draw(0)
 			return
 		end
-		local t = Workspace:GetServerTimeNow() - began
+		if thing:GetAttribute("Shut") == true and kind.shut then
+			kind = kind.shut
+		end
+		local rate = tonumber(thing:GetAttribute("Rate")) or 1
+		local t = (Workspace:GetServerTimeNow() - began) * rate
 		if t > kind.long then
 			kind.draw(1e6)
 			return
@@ -275,7 +308,7 @@ local function watch(thing: Instance)
 			cue += 1
 		end
 		loop = RunService.RenderStepped:Connect(function()
-			local now = math.max(0, Workspace:GetServerTimeNow() - began)
+			local now = math.max(0, Workspace:GetServerTimeNow() - began) * rate
 			while kind.cues[cue] and now >= kind.cues[cue].at do
 				sound(kind.cues[cue].name, kind.cues[cue].share)
 				if kind.cues[cue].dust and thing:IsA("BasePart") then
@@ -296,7 +329,31 @@ local function watch(thing: Instance)
 	end
 
 	thing:GetAttributeChangedSignal("At"):Connect(begin)
+	local again = false
+	thing.DescendantAdded:Connect(function(d: Instance)
+		if d:IsA("BasePart") and not again then
+			again = true
+			task.defer(function() -- (once for all that come together)
+				again = false
+				begin()
+			end)
+		end
+	end)
+	thing.DescendantRemoving:Connect(function(d: Instance)
+		if d:IsA("BasePart") then
+			task.defer(function() -- (moved to another folder of the same thing, it is still the same part)
+				if not d:IsDescendantOf(Workspace) then
+					first[d] = nil
+				end
+			end)
+		end
+	end)
 	thing.Destroying:Connect(function()
+		for p in first do
+			if p:IsDescendantOf(thing) then
+				first[p] = nil
+			end
+		end
 		if loop then
 			loop:Disconnect()
 			loop = nil
