@@ -36,6 +36,16 @@ A practice blow touches straw men only: that file knows no health, gold or exper
 Studio are not what is seen in the game**: change `configs/Hub -> Lights`. New groups: `Chapel` (first of all, so that its torches are
 not the lane's) and `Indoors` (`Dressing.Houses`).
 
+**0.62.0, 2026-12-26, asked for by the developer:**
+
+- **Every light reaches about a quarter further and is about a tenth weaker** ("the area they reach a little larger, not brighter").
+- **Six fire bowls**: bronze bowls on an iron tripod with a fire in them, as they stood at altars; no more wooden lantern posts. They stand where a
+  grid of measurements said no lamp reached: two at the sides of the square, one by the practice yard, one between the smithy and the inn, one
+  behind the stable, one in the lane to the east house. Model: `tools/blender/make_firebowl.py`; placed by `tools/LightLobby`, which makes the folder
+  `Dressing/Fire Bowls` once and never touches it again. One to drag out by hand: `ServerStorage.Assets.LobbyKit["Fire Bowl"]`; it lights itself.
+- **Other ideas for light, told to the developer and NOT built:** low stones with a candle along the paths; embers and ash on the ground where a fire
+  was; candles in the windows of the houses; a warm glow from the chapel's door on the ground before it; one pale shaft of moon on the graves.
+
 ## 3b. Changing it by hand (2026-12-26)
 
 **The lobby is the developer's to change.** What belongs together is ONE model now (`tools/GroupLobby`): the stall with its bread and its candle,
@@ -79,6 +89,8 @@ shadows. Not measured on a phone.
 
 ## 7. Not done
 
-- The smith and the Storyteller wear the clothes of today's Roblox avatars; medieval ones need the developer's word.
+- The smith and the Storyteller keep the clothes they have: **no medieval ones** (the developer, 2026-12-26). The Storyteller gets another skin one
+  day, on their word.
+- The smith's bench still lists the axe and the mace, which the profile shows as "Locked".
 - Never tried with several real players at once, on a phone, or with a gamepad; nobody has listened to the new sounds with their own ears.
 - The board's lists are empty until the place is published and somebody plays.

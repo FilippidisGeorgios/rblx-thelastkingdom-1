@@ -3,8 +3,8 @@
 	PlayerCard (domain)
 	The page of the MUSTER ROLL for one player, built from their profile: who they are (the Company number,
 	the names), their level on the road to 100 with its prizes, Might (the rating that sets how hard their runs
-	are), Renown (the whole player in one number, with its breakdown), their arms, their statistics and their
-	collection. PURE: a profile and the config tables go in, a plain table comes out, so it is unit-tested and
+	are), Renown (the whole player in one number, with its breakdown), their arms, their statistics, their
+	collection, and since 2026-12-26 the looks of their weapons (Domain/Skins) and their battle pass (Domain/Pass). PURE: a profile and the config tables go in, a plain table comes out, so it is unit-tested and
 	the server can send it as it is.
 
 	MIGHT is Server/Domain/TeamPower's rating. A player is rated by the best weapon they own
@@ -22,8 +22,11 @@
 local TeamPower = require(script.Parent.TeamPower)
 local Chapel = require(script.Parent.Chapel)
 local LevelMilestones = require(script.Parent.LevelMilestones)
+local Pass = require(script.Parent.Pass)
 local PlayerId = require(script.Parent.PlayerId)
+local Prizes = require(script.Parent.Prizes)
 local Renown = require(script.Parent.Renown)
+local Skins = require(script.Parent.Skins)
 
 local PlayerCard = {}
 
@@ -34,7 +37,24 @@ export type Context = {
 	profileCfg: any, -- configs/Profile
 	chapel: any, -- configs/Chapel
 	pages: any, -- configs/Pages
+	skins: any, -- configs/Skins
+	pass: any, -- configs/Pass
+	items: any, -- configs/Items (the names of what a prize holds)
 }
+
+-- A prize of the road as the profile draws it: where it stands, and what is in it.
+export type Stop = {
+	level: number,
+	milestone: boolean,
+	reached: boolean,
+	claimed: boolean,
+	gold: number,
+	title: string?,
+	items: { { id: string, name: string, count: number, use: string } },
+	skins: { { id: string, name: string, rarity: string } },
+}
+
+export type TitleView = { name: string, worn: boolean }
 
 export type Arm = {
 	id: string,
@@ -57,7 +77,11 @@ export type Card = {
 	xpFraction: number,
 	totalXp: number, -- everything earned, from level 1
 	nextReward: { level: number, away: number }?,
-	road: { LevelMilestones.Stop },
+	road: { Stop },
+	wornTitle: string?, -- the title shown under the name
+	titles: { TitleView }, -- the ones earned
+	skins: { Skins.WeaponView },
+	pass: Pass.View,
 	gold: number,
 	might: {
 		rating: number,
@@ -130,6 +154,13 @@ function PlayerCard.nextTitleFor(level: number, titles: { { Level: number, Name:
 	return nil
 end
 
+-- The title worn, while it is still one the player earned.
+function PlayerCard.wornTitle(profile: any): string?
+	local prizes = profile.prizes
+	local worn = prizes and prizes.worn
+	return if worn and prizes.titles and prizes.titles[worn] then worn else nil
+end
+
 function PlayerCard.build(profile: any, ctx: Context): Card
 	local exp = ctx.experience
 	local maxLevel = exp.MaxLevel or (#exp.XpToLevel + 1)
@@ -151,11 +182,49 @@ function PlayerCard.build(profile: any, ctx: Context): Card
 	local title = PlayerCard.titleFor(level, titles)
 	local nextTitle = PlayerCard.nextTitleFor(level, titles)
 
-	-- the road to the top: a prize every few levels, a milestone every tenth
+	-- the road to the top, and what waits at each prize
 	local rules = exp.Milestones
 	local nextLevel = LevelMilestones.nextRewardLevel(level, maxLevel, rules)
 	local nextReward = if nextLevel then { level = nextLevel, away = nextLevel - level } else nil
-	local road = LevelMilestones.road(level, maxLevel, rules, exp.LevelRewards)
+	local road: { Stop } = {}
+	for _, stop in LevelMilestones.road(level, maxLevel, rules, exp.LevelRewards) do
+		local reward = exp.LevelRewards[stop.level] or {}
+		local things = {}
+		for itemId, count in reward.Items or {} do
+			local item = ctx.items[itemId]
+			table.insert(things, { id = itemId, name = (item and item.DisplayName) or itemId, count = count, use = (item and item.Use) or "" })
+		end
+		table.sort(things, function(a, b)
+			return a.name < b.name
+		end)
+		local looks = {}
+		for _, skinId in reward.Skins or {} do
+			local skin = ctx.skins.List[skinId]
+			if skin then
+				table.insert(looks, { id = skinId, name = skin.Name, rarity = skin.Rarity })
+			end
+		end
+		table.insert(road, {
+			level = stop.level,
+			milestone = stop.milestone,
+			reached = stop.reached,
+			claimed = Prizes.isClaimed(profile, stop.level),
+			gold = reward.Gold or 0,
+			title = reward.Title,
+			items = things,
+			skins = looks,
+		})
+	end
+
+	-- the titles earned (from the great prizes and the pass), and the one worn
+	local wornTitle = PlayerCard.wornTitle(profile)
+	local earned: { TitleView } = {}
+	for name in (profile.prizes and profile.prizes.titles) or {} do
+		table.insert(earned, { name = name, worn = name == wornTitle })
+	end
+	table.sort(earned, function(a, b)
+		return a.name < b.name
+	end)
 
 	-- arms, and the rating they make
 	local curveTop = math.min(ctx.curve.MaxLevel or #ctx.curve.Levels, #ctx.curve.Levels)
@@ -271,6 +340,10 @@ function PlayerCard.build(profile: any, ctx: Context): Card
 		totalXp = totalXp,
 		nextReward = nextReward,
 		road = road,
+		wornTitle = wornTitle,
+		titles = earned,
+		skins = Skins.view(profile, ctx.skins),
+		pass = Pass.view(profile, ctx.pass, ctx.skins),
 		gold = profile.currency or 0,
 		might = {
 			rating = rating,

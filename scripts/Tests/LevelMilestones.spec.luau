@@ -1,8 +1,9 @@
 --!strict
 --[[
 	LevelMilestones.spec
-	Where the prizes sit: one at every 5th level, a milestone at every 10th; the next one and how far, the
-	prizes passed by a gain, and the whole road for drawing.
+	Where the prizes sit: at the levels the config names and nowhere else, the great ones from a level up; the next one and
+	how far, the prizes passed by a gain, and the whole road for drawing. And the real config, level by level, as the
+	developer set it (2026-12-26).
 
 	Location: TestService.Tests.LevelMilestones.spec
 ]]
@@ -12,57 +13,53 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local LevelMilestones = require(ServerScriptService.Server.Domain.LevelMilestones)
 local Experience: any = require(ReplicatedStorage.Config.Experience)
 
-local rules = { RewardEvery = 5, MilestoneEvery = 10 }
+local rules = { Levels = { 10, 20, 30, 70 }, GreatFrom = 70 }
 
 return function(t: any)
-	t.test("a prize at every fifth level, a milestone at every tenth, none at level 1", function()
+	t.test("a prize at the levels named and at no other; the great ones from GreatFrom up", function()
 		assert(not LevelMilestones.isRewardLevel(1, rules), "level 1 is where everyone starts")
-		assert(LevelMilestones.isRewardLevel(5, rules) and LevelMilestones.isRewardLevel(15, rules), "5 and 15")
-		assert(not LevelMilestones.isRewardLevel(7, rules), "7 is not")
-		assert(LevelMilestones.isMilestone(10, rules) and LevelMilestones.isMilestone(100, rules), "10 and 100")
-		assert(not LevelMilestones.isMilestone(5, rules) and not LevelMilestones.isMilestone(15, rules), "a prize level that is not a milestone")
+		assert(LevelMilestones.isRewardLevel(10, rules) and LevelMilestones.isRewardLevel(70, rules), "10 and 70")
+		assert(not LevelMilestones.isRewardLevel(40, rules) and not LevelMilestones.isRewardLevel(15, rules), "40 and 15 are not named")
+		assert(LevelMilestones.isMilestone(70, rules) and not LevelMilestones.isMilestone(30, rules), "70 is great, 30 is not")
+		assert(not LevelMilestones.isMilestone(80, rules), "a high level without a prize is no great prize")
 	end)
 
-	t.test("the next prize above a level, and none past the top", function()
-		assert(LevelMilestones.nextRewardLevel(1, 100, rules) == 5, "from 1 it is 5")
-		assert(LevelMilestones.nextRewardLevel(5, 100, rules) == 10, "standing on one, the next")
-		assert(LevelMilestones.nextRewardLevel(94, 100, rules) == 95, "94 -> 95")
-		assert(LevelMilestones.nextRewardLevel(100, 100, rules) == nil, "nothing above 100")
-		assert(LevelMilestones.nextRewardLevel(99, 100, rules) == 100, "99 -> 100")
+	t.test("the next prize above a level, and none past the last", function()
+		assert(LevelMilestones.nextRewardLevel(1, 100, rules) == 10, "from 1 it is 10")
+		assert(LevelMilestones.nextRewardLevel(10, 100, rules) == 20, "standing on one, the next")
+		assert(LevelMilestones.nextRewardLevel(31, 100, rules) == 70, "over the gap")
+		assert(LevelMilestones.nextRewardLevel(70, 100, rules) == nil, "nothing above the last")
+		assert(LevelMilestones.nextRewardLevel(31, 60, rules) == nil, "nor past the top level")
 	end)
 
 	t.test("the prizes a gain passes: not the level left, the level reached", function()
-		local got = LevelMilestones.reachedBetween(3, 11, rules)
-		assert(#got == 2 and got[1] == 5 and got[2] == 10, "3 to 11 passes 5 and 10")
-		assert(#LevelMilestones.reachedBetween(5, 9, rules) == 0, "5 to 9: the 5 was already had")
-		assert(#LevelMilestones.reachedBetween(4, 5, rules) == 1, "reaching 5 counts")
-		assert(#LevelMilestones.reachedBetween(7, 7, rules) == 0, "no gain, no prize")
+		local got = LevelMilestones.reachedBetween(3, 21, rules)
+		assert(#got == 2 and got[1] == 10 and got[2] == 20, "3 to 21 passes 10 and 20")
+		assert(#LevelMilestones.reachedBetween(10, 19, rules) == 0, "10 to 19: the 10 was already had")
+		assert(#LevelMilestones.reachedBetween(9, 10, rules) == 1, "reaching 10 counts")
+		assert(#LevelMilestones.reachedBetween(17, 17, rules) == 0, "no gain, no prize")
 	end)
 
-	t.test("the road has twenty stops to 100, reached up to the player's level, the tens marked", function()
-		local road = LevelMilestones.road(23, 100, rules, nil)
-		assert(#road == 20, "twenty stops")
-		assert(road[1].level == 5 and road[20].level == 100, "from 5 to 100")
-		local reached, big = 0, 0
-		for _, stop in road do
-			if stop.reached then
-				reached += 1
-			end
-			if stop.milestone then
-				big += 1
-			end
-			assert(not stop.given, "no prize is decided yet")
+	t.test("the road has a stop at each, reached up to the player's level", function()
+		local road = LevelMilestones.road(23, 100, rules, { [10] = { Gold = 100 } })
+		assert(#road == 4 and road[1].level == 10 and road[4].level == 70, "four stops in order")
+		assert(road[2].reached and not road[3].reached, "20 is behind a level-23 player, 30 ahead")
+		assert(road[4].milestone and not road[1].milestone, "the last is great")
+		assert(road[1].given and not road[2].given, "a prize in the config shows as given")
+	end)
+
+	t.test("the real config: 10, 20, 30, 40, 50, 70, 90, 100, a prize at every one and at no other", function()
+		local wanted = { 10, 20, 30, 40, 50, 70, 90, 100 }
+		assert(#Experience.Milestones.Levels == #wanted, "eight")
+		for i, level in wanted do
+			assert(Experience.Milestones.Levels[i] == level, "stop " .. i .. " is " .. level)
+			assert(Experience.LevelRewards[level] ~= nil, "a prize at " .. level)
 		end
-		assert(reached == 4, "5, 10, 15 and 20 are behind a level-23 player")
-		assert(big == 10, "ten milestones")
-		local withPrize = LevelMilestones.road(1, 100, rules, { [10] = { gold = 100 } })
-		assert(withPrize[2].given and not withPrize[1].given, "a prize in the config shows as given")
-	end)
-
-	t.test("the real config: prizes every 5th and milestones every 10th, with the prizes still to decide", function()
-		local m = Experience.Milestones
-		assert(m.RewardEvery == 5 and m.MilestoneEvery == 10, "5 and 10, as asked")
-		assert(m.MilestoneEvery % m.RewardEvery == 0, "every milestone is on a prize level")
-		assert(next(Experience.LevelRewards) == nil, "no prize is decided yet")
+		local n = 0
+		for _ in Experience.LevelRewards do
+			n += 1
+		end
+		assert(n == #wanted, "and at no other level")
+		assert(Experience.Milestones.GreatFrom == 70, "the last three are the good ones")
 	end)
 end

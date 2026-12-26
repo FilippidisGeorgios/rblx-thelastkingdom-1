@@ -81,4 +81,18 @@ function Stamina.roll(state: State, cost: number, now: number): boolean
 	return true
 end
 
+--[[
+	Spends `cost` for something that cannot be refused (a blow taken on a raised shield). Returns whether the bar held it;
+	where it did not, all that was left is gone.
+]]
+function Stamina.spend(state: State, cost: number, now: number): boolean
+	if cost <= 0 then
+		return true
+	end
+	local held = state.value >= cost - 1e-6
+	state.value = math.max(0, state.value - cost)
+	state.lastUse = now
+	return held
+end
+
 return Stamina

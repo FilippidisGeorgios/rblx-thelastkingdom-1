@@ -1,3 +1,22 @@
+## Version 0.62.0 — Fire bowls, the shield, eight prizes, the profile in four pages with skins and a battle pass
+
+What the developer asked for (2026-12-26): light in the dark corners of the lobby from bowls of fire on tripods, and lamps that reach further
+without being brighter; prizes only at 10, 20, 30, 40, 50, 70, 90, 100, the last three good and nothing pay to win; nothing falling from the dead; of the weapons
+only the shield, the one at the smith's; and a start on the profile.
+
+- **The lobby's light** (`docs/systems/Lobby.md` 3): six fire bowls where no lamp reached; every light reaches a quarter further and is a tenth weaker.
+- **Nothing falls from the dead** (`docs/systems/Spoils.md`): one switch for the day it comes back.
+- **Eight prizes** (`docs/systems/Profile.md` 2), claimed by the player, once.
+- **The shield** (`docs/systems/Gear.md`): on the left arm or the back, held up with the right mouse button, a guard that can be broken.
+- **The profile** (`docs/systems/ProfilePass.md` 5): Profile info, Battle pass, Equipment, Statistics; eighteen skins in five rarities, each with one known
+  place; a free pass of twelve steps that the runs move.
+- **Found and mended:** on the Medium setting the people and the dead of one skin lost their picture and stood white.
+- **Found and mended on the way:** the profile closes when the player falls; the news of a new skin reads "New skin: ..." in a colour that can be read.
+- 403 of 403 tests pass in both places; both builds are clean; Hub saved v375, FL saved v396 (**not published**). Played in Studio: claiming, wearing, a
+  title under the name, the shield up, down and on the back, a guard broken by six blows of 20, the lantern and the shield changing places, three areas
+  cleared by hand giving their three skins, the profile in the castle and on a simulated small phone.
+- **Not tried:** a real phone, a gamepad, several real players, a whole real run, the guard in a long fight.
+
 ## Version 0.61.0 — A lobby to change by hand, no spear
 
 What the developer asked for (2026-12-26): to be able to change the lobby themself, since there is a lot in it and some of it is not needed; the

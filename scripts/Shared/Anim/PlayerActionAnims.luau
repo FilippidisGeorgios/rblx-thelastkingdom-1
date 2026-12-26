@@ -110,6 +110,27 @@ local LANTERN_HOLD: { Frame } = {
 }
 
 --==========================================================================
+-- THE SHIELD on the left forearm (configs/Shield). LOW: the elbow bent, the forearm ahead along the hip, the shield standing at
+-- the left side with its face outward; it breathes. UP: the forearm comes across in front of the chest, the shield's face
+-- to whoever strikes, its top edge under the eyes. The right side is not touched: the sword keeps its own guard.
+--==========================================================================
+local function shieldArm(time: number, upper: CFrame, lower: CFrame): Frame
+	return { time = time, ease = "smooth", pose = { LeftUpperArm = upper, LeftLowerArm = lower, LeftHand = CFrame.new() } }
+end
+
+local SHIELD_LOW: { Frame } = {
+	shieldArm(0, deg(4, 8, -10), deg(78, 0, 0)),
+	shieldArm(1.7, deg(2, 8, -11), deg(80, 0, 0)),
+	shieldArm(3.3, deg(5, 9, -10), deg(77, 0, 0)),
+	shieldArm(4.8, deg(4, 8, -10), deg(78, 0, 0)),
+}
+local SHIELD_UP: { Frame } = {
+	shieldArm(0, deg(46, -52, -6), deg(84, 0, 0)),
+	shieldArm(1.2, deg(47, -52, -6), deg(83, 0, 0)),
+	shieldArm(2.4, deg(46, -52, -6), deg(84, 0, 0)),
+}
+
+--==========================================================================
 -- Clips by name
 --==========================================================================
 local FRAMES: { [string]: { frames: { Frame }, looped: boolean } } = {
@@ -117,11 +138,13 @@ local FRAMES: { [string]: { frames: { Frame }, looped: boolean } } = {
 	sword_cut_a = { frames = SWORD_CUT_A, looped = false },
 	sword_cut_b = { frames = SWORD_CUT_B, looped = false },
 	lantern_hold = { frames = LANTERN_HOLD, looped = true },
+	shield_low = { frames = SHIELD_LOW, looped = true },
+	shield_up = { frames = SHIELD_UP, looped = true },
 }
 
 local built: { [string]: ClipPlayer.Clip } = {}
 
--- A clip by name ("sword_hold", "sword_cut_a", "sword_cut_b", "lantern_hold").
+-- A clip by name ("sword_hold", "sword_cut_a", "sword_cut_b", "lantern_hold", "shield_low", "shield_up").
 function PlayerActionAnims.clip(name: string): ClipPlayer.Clip?
 	local have = built[name]
 	if have then

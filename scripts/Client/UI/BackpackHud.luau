@@ -396,6 +396,9 @@ function BackpackHud.create(): Handle
 		for _, thing in prize.items or {} do
 			table.insert(words, ("%s x%d"):format(thing.name, thing.count))
 		end
+		for _, name in prize.skins or {} do
+			table.insert(words, ('the skin "%s"'):format(name))
+		end
 		if prize.title then
 			table.insert(words, ('the title "%s"'):format(prize.title))
 		end
@@ -406,7 +409,7 @@ function BackpackHud.create(): Handle
 		head.TextXAlignment = Enum.TextXAlignment.Left
 		head.TextSize = 16
 		head.TextColor3 = if prize.milestone then Theme.Color.GoldBright else Theme.Color.Cream
-		head.Text = if prize.milestone then ("Level %d  -  a milestone"):format(prize.level) else ("Level %d"):format(prize.level)
+		head.Text = if prize.milestone then ("Level %d, a great prize"):format(prize.level) else ("Level %d"):format(prize.level)
 		head.Parent = row
 		Theme.applyFont(head, Theme.Role.Strong)
 		local gives = Instance.new("TextLabel")
@@ -547,7 +550,7 @@ function BackpackHud.create(): Handle
 		end)
 
 		if #stacks == 0 then
-			addRow("Nothing yet", nil, "What the dead leave behind will be here.", Theme.Color.Muted)
+			addRow("Nothing yet", nil, "What you find in the castle will be here.", Theme.Color.Muted)
 		else
 			for _, s in stacks do
 				local def = items[s.id]
@@ -603,7 +606,8 @@ function BackpackHud.create(): Handle
 		end)
 	end
 
-	local function pushLine(key: string, name: string, count: number, colour: Color3, sub: string?)
+	-- (`plain`: a line that is news and not a count, "New skin: Raven")
+	local function pushLine(key: string, name: string, count: number, colour: Color3, sub: string?, plain: boolean?)
 		local existing = lines[key]
 		if existing and existing.label.Parent then
 			existing.count += count
@@ -622,7 +626,7 @@ function BackpackHud.create(): Handle
 		label.TextSize = 18
 		label.TextColor3 = colour
 		label.TextTransparency = 1
-		label.Text = ("+%d %s"):format(count, name)
+		label.Text = if plain then name else ("+%d %s"):format(count, name)
 		label.LayoutOrder = lineOrder
 		label.Parent = logFrame
 		Theme.applyFont(label, Theme.Role.Strong)
@@ -771,9 +775,11 @@ function BackpackHud.create(): Handle
 				pushLine("gold", "gold", payload.count, Theme.Color.GoldBright, nil)
 				return
 			end
-			local colour = rankColour(payload.rank)
+			-- (a skin brings the colour of its rarity with it; a thing of the pack has its rank's)
+			local skin = typeof(payload.colour) == "Color3"
+			local colour = if skin then payload.colour else rankColour(payload.rank)
 			local sub = if payload.rank ~= "Worn" and typeof(payload.flavour) == "string" then payload.flavour else nil
-			pushLine(tostring(payload.item), tostring(payload.name), payload.count, colour, sub)
+			pushLine(tostring(payload.item), tostring(payload.name), payload.count, colour, sub, skin)
 		end,
 
 		full = function()

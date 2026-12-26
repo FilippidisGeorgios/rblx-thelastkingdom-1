@@ -313,6 +313,8 @@ end
 --==========================================================================
 -- Your own body, seen by your own eyes
 --==========================================================================
+local SHIELD = "(shield)" -- on the arm it is seen, on the back it is not (configs/Shield)
+
 local function gatherParts(character: Model)
 	table.clear(shownParts)
 	table.clear(shownOnBack)
@@ -329,6 +331,8 @@ local function gatherParts(character: Model)
 				local id = string.match(model.Name, "^Weapon_(.+)$")
 				if model.Name == "Quiver" then
 					shownOnBack[d] = ""
+				elseif model.Name == "Shield" then
+					shownOnBack[d] = SHIELD
 				elseif id and weapons[id] and weapons[id].Sheath.Part == "UpperTorso" then
 					shownOnBack[d] = id
 				end
@@ -340,6 +344,7 @@ local function gatherParts(character: Model)
 end
 
 local drawingFade = 0 -- how far the drawing arm has faded out of your own picture
+local guardFade = 0 -- how far the arm behind a raised shield has faded out of it: the shield is seen, not the sleeve
 local DRAWING_ARM = { RightHand = true, RightLowerArm = true, RightUpperArm = true }
 
 local function showBody(hidden: boolean, dt: number)
@@ -356,16 +361,20 @@ local function showBody(hidden: boolean, dt: number)
 	-- the string and the arrow stay.
 	drawingFade = math.clamp(drawingFade + (if BodyAnimController.localDrawing() then dt / 0.1 else -dt / 0.25), 0, 1)
 	local arm = math.max(value, drawingFade)
+	guardFade = math.clamp(guardFade + (if character:GetAttribute("Guarding") == true then dt / 0.1 else -dt / 0.2), 0, 1)
 	-- What hangs on your back is never in front of your eyes: the end of the bow swept through the picture whenever a
 	-- thrust turned the chest.
 	local held = if character:GetAttribute("WeaponDrawn") == true then character:GetAttribute("Weapon") else nil
+	local shieldOnArm = character:GetAttribute("Shield") == "arm"
 	for _, part in shownParts do
 		local want = value
 		local back = shownOnBack[part]
 		if back then
-			want = if back == held then value else 1
+			want = if back == held or (back == SHIELD and shieldOnArm) then value else 1
 		elseif DRAWING_ARM[part.Name] and part.Parent == character then
 			want = arm
+		elseif part.Name == "LeftUpperArm" and part.Parent == character then
+			want = math.max(value, guardFade)
 		end
 		if part.LocalTransparencyModifier ~= want then
 			part.LocalTransparencyModifier = want

@@ -110,12 +110,23 @@ local Hub = {
 
 		-- A light is matched by the names of the models it sits inside. FIRST
 		-- MATCH WINS, so keep specific names above generic ones.
+		-- 2026-12-26, the developer: "let the area they reach be a little larger, not brighter, so that the light is not spoiled":
+		-- every range went up by about a quarter and every strength came down by about a tenth (a wider light is also a little
+		-- stronger under the lamp; this takes that back).
 		Groups = {
+			{
+				Name = "FireBowls", -- the bronze bowls on tripods (tools/LightLobby): a place's own fire, wide and low
+				Match = { "Fire Bowl" },
+				Brightness = 1.1,
+				Range = 30,
+				Color = Color3.fromRGB(255, 160, 80),
+				Shadows = false,
+			},
 			{
 				Name = "Chapel", -- candles and a brazier between stone walls (first: its own torches are not the lane's)
 				Match = { "Chapel" },
-				Brightness = 0.9,
-				Range = 18,
+				Brightness = 0.82,
+				Range = 23,
 				Color = Color3.fromRGB(255, 190, 120),
 				Shadows = false,
 			},
@@ -124,56 +135,56 @@ local Hub = {
 				-- the generic "Lantern" group so the posts are claimed first.
 				Name = "LanternPosts",
 				Match = { "Lantern Post" },
-				Brightness = 0.8,
-				Range = 40,
+				Brightness = 0.72,
+				Range = 49,
 				Color = Color3.fromRGB(255, 186, 112),
 				Shadows = false,
 			},
 			{
 				Name = "Lanterns", -- any other lantern: the camp's baseline light
 				Match = { "Lantern" },
-				Brightness = 0.9,
-				Range = 16,
+				Brightness = 0.82,
+				Range = 20,
 				Color = Color3.fromRGB(255, 186, 112),
 				Shadows = false,
 			},
 			{
 				Name = "Torches", -- shorter throw, hotter colour
 				Match = { "Torch" },
-				Brightness = 1,
-				Range = 13,
+				Brightness = 0.9,
+				Range = 17,
 				Color = Color3.fromRGB(255, 166, 82),
 				Shadows = false,
 			},
 			{
 				Name = "Campfires", -- the one thing allowed to dominate its corner
 				Match = { "Campfire", "Fire Pit", "Bonfire" },
-				Brightness = 1.5,
-				Range = 24,
+				Brightness = 1.35,
+				Range = 30,
 				Color = Color3.fromRGB(255, 148, 62),
 				Shadows = false,
 			},
 			{
 				Name = "Forge", -- ember light: bright but tight, so it reads as heat
 				Match = { "Smelter", "Forgable", "Anvil", "Forge" },
-				Brightness = 1.2,
-				Range = 11,
+				Brightness = 1.1,
+				Range = 14,
 				Color = Color3.fromRGB(255, 120, 40),
 				Shadows = false,
 			},
 			{
 				Name = "Indoors", -- the rooms of the two houses (Dressing.Houses): a room is walked in, not only seen from the lane
 				Match = { "Houses" },
-				Brightness = 1.05,
-				Range = 18,
+				Brightness = 0.95,
+				Range = 22,
 				Color = Color3.fromRGB(255, 200, 138),
 				Shadows = false,
 			},
 			{
 				Name = "Windows", -- warm interiors seen from the lane
 				Match = { "House" },
-				Brightness = 0.8,
-				Range = 14,
+				Brightness = 0.72,
+				Range = 18,
 				Color = Color3.fromRGB(255, 206, 150),
 				Shadows = false,
 			},
@@ -183,8 +194,8 @@ local Hub = {
 		-- models still called "Model". Rename those in Studio and they can join a
 		-- group instead of falling back here.
 		Default = {
-			Brightness = 0.7,
-			Range = 12,
+			Brightness = 0.65,
+			Range = 15,
 			Color = Color3.fromRGB(255, 196, 130),
 			Shadows = false,
 		},

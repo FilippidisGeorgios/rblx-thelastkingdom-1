@@ -5,7 +5,8 @@
 
 	IN THE KINGDOM HUB each player wears a small, quiet name of our own making in place of Roblox's: their
 	nickname (the Roblox display name, never the @account name) in cream serif letters with a thin brass rule
-	beneath, readable at a distance and never louder than the person. Nobody sees their own.
+	beneath, readable at a distance and never louder than the person. Nobody sees their own. Under the rule stands the
+	TITLE they chose to wear, if they have earned one (the attribute `WornTitle`, Services/WardrobeService).
 
 	IN THE FORGOTTEN LANDS there is no name at all, ours or Roblox's: in the castle you are looking at a person, not
 	at a label, and a label over every head would tell the player where their friends are through a wall.
@@ -40,8 +41,8 @@ local function buildTag(player: Player, head: BasePart): BillboardGui
 	local gui = Instance.new("BillboardGui")
 	gui.Name = TAG
 	gui.Adornee = head
-	gui.Size = UDim2.fromOffset(220, 30)
-	gui.StudsOffset = Vector3.new(0, 2.3, 0)
+	gui.Size = UDim2.fromOffset(220, 48)
+	gui.StudsOffset = Vector3.new(0, 2.5, 0)
 	gui.MaxDistance = 70
 	gui.AlwaysOnTop = false
 	gui.LightInfluence = 0
@@ -86,6 +87,30 @@ local function buildTag(player: Player, head: BasePart): BillboardGui
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	fade.Parent = rule
+
+	-- the title worn, smaller than the name
+	local title = Instance.new("TextLabel")
+	title.Name = "Title"
+	title.BackgroundTransparency = 1
+	title.Position = UDim2.fromOffset(0, 28)
+	title.Size = UDim2.new(1, 0, 0, 18)
+	title.TextSize = 14
+	title.TextColor3 = Color3.fromRGB(226, 208, 172)
+	title.TextTruncate = Enum.TextTruncate.AtEnd
+	title.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Regular, Enum.FontStyle.Italic)
+	title.Parent = gui
+	local titleStroke = stroke:Clone()
+	titleStroke.Thickness = 1.3
+	titleStroke.Parent = title
+	local function draw()
+		local worn = player:GetAttribute("WornTitle")
+		title.Text = if typeof(worn) == "string" then worn else ""
+	end
+	local following = player:GetAttributeChangedSignal("WornTitle"):Connect(draw)
+	gui.Destroying:Connect(function()
+		following:Disconnect()
+	end)
+	draw()
 
 	return gui
 end

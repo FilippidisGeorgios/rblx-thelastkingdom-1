@@ -48,10 +48,9 @@ together) is paid the shared prizes (chambers, deeds, the victory) at 30% and no
 A wiped run pays everything but the victory bonus: progress persists. Before 0.38.0 a run paid NO experience at all (only the old
 placeholder missions did).
 
-**THE PRIZES OF THE ROAD can now be CLAIMED (0.39.0, `Domain/Prizes`, `Hub/HubInventoryService`).** The prize of a level is taken by the
-player from the Inventory panel (a CLAIM button), once: gold goes to the purse, items to the stash, the level is marked in
-`profile.prizes.claimed` and the profile is saved at once. What the prizes ARE is still not decided (`Experience.LevelRewards` is empty),
-so nothing waits yet; the whole path is tested with a fake reward table (`Prizes.spec`) and was claimed end to end in a playtest.
+**THE PRIZES OF THE ROAD are CLAIMED by the player (`Domain/Prizes`, `Hub/HubInventoryService`)**, once each: from the first page of the profile, or from the
+Inventory panel. Gold goes to the purse, items to the stash, a skin among the player's own, a title to `profile.prizes.titles`; the level is marked in
+`profile.prizes.claimed` and the profile is saved at once.
 
 **The roll of honour (0.39.0, `Domain/Mvp`).** On a victory the closing card ends with the company in order of what each did (the dead by
 tier, assists, friends raised, damage), one quiet line each, a thin bar and a laurel on the first place when there are two or more.
@@ -59,44 +58,23 @@ tier, assists, friends raised, damage), one quiet line each, a thin bar and a la
 **Titles** (`configs/Profile.Titles`): a new rank at every tenth level: Recruit 1, Footman 10, Man-at-Arms 20, Sergeant 30, Standard-Bearer
 40, Knight-Errant 50, Banneret 60, Castellan 70, Marshal 80, Lord Marshal 90, Warden of the Last Kingdom 100.
 
-**The road and its prizes** (`Experience.Milestones`, `Domain/LevelMilestones`): a prize at **every 5th level**, a **milestone at every
-10th**. WHAT the prizes are is not decided: `Experience.LevelRewards[level]` is empty, the Roll shows the twenty stops (reached ones in
-gold, the tens larger, the next one outlined) and says they are "still being forged". `RewardService` already works out which prize
-levels a gain passes (`Applied.prizeLevels`) and logs them: the day the prizes exist, that is where they are handed over.
+**The road and its prizes** (`Experience.Milestones.Levels`, `Domain/LevelMilestones`). The developer, 2026-12-26: prizes at **10, 20, 30, 40, 50, 70, 90 and
+100**, "and the last three must be good, without making it pay to win". (Before that: a prize every fifth level, twenty of them, proposed and never
+put in.) Runs to a level: a full victory of about 2,300 XP each.
 
-### The prizes, PROPOSED 2026-12-24 (waiting for the developer's yes; `LevelRewards` is still empty)
-
-Only things that already do something. Read before choosing: bandages, oil pots, arrows and dishes in the stash never reach a
-run (only the Tithe's kit does), so they are no prize; the Company's Signet and the Sexton's Key do nothing yet
-(`configs/Chapel.Charms` `Pending`). One weapon forged to the top costs 7,460 gold; the list gives 16,800 in all. Runs to a
-level: a full victory of about 2,300 XP each.
-
-| Level | Prize | Worth | Runs |
+| Level | Prize | What it is | Runs |
 |---|---|---|---|
-| 5 | 100 gold | the first forging of a weapon (80) | 1 |
-| **10** | Saint's Medal, 150 gold | one more bandage each run | 1 |
-| 15 | 60 Bone Dust | one Tithe | 1 |
-| **20** | Brass Stirrup, 300 gold | a faster walk out of a fight | 2 |
-| 25 | 1 Hollow Ember, 2 Grave Silver | one Blessed Edge | 4 |
-| **30** | Hollow Lantern, 500 gold | the dead notice you later | 6 |
-| 35 | 120 Bone Dust | two Tithes | 10 |
-| **40** | Mourner's Veil, 750 gold | survives one killing blow a run | 14 |
-| 45 | 2 Hollow Ember, 4 Grave Silver | two Blessed Edges | 20 |
-| **50** | 1,000 gold, 3 Hollow Ember, 6 Grave Silver | | 27 |
-| 55 | 180 Bone Dust | three Tithes | 35 |
-| **60** | 1,500 gold | | 45 |
-| 65 | 3 Hollow Ember, 6 Grave Silver | three Blessed Edges | 57 |
-| **70** | 2,000 gold | | 72 |
-| 75 | 240 Bone Dust | four Tithes | 91 |
-| **80** | 2,500 gold | | 113 |
-| 85 | 4 Hollow Ember, 8 Grave Silver | four Blessed Edges | 139 |
-| **90** | 3,000 gold | | 172 |
-| 95 | 5 Hollow Ember, 10 Grave Silver, 300 Bone Dust | five of each | 212 |
-| **100** | 5,000 gold | | 260 |
+| 10 | Saint's Medal, 150 gold | one more bandage each run | 1 |
+| 20 | Brass Stirrup, 300 gold | a faster walk out of a fight | 2 |
+| 30 | Hollow Lantern, 500 gold | the dead notice you later | 6 |
+| 40 | Mourner's Veil, 750 gold | survives one killing blow a run | 14 |
+| 50 | the shield "The chapel star" (Epic), 1,000 gold | a look | 27 |
+| **70** | the bow "Vesper" (Mythical), the title "The Unbowed", 2,000 gold | looks | 72 |
+| **90** | the sword "Night over Asterfall" (Mythical), the title "Bane of the Hollow", 3,000 gold | looks | 172 |
+| **100** | the King's sword AND the King's shield (Special), the title "Heir of Asterfall", 5,000 gold | looks | 260 |
 
-Open: a charm the player has already found (give gold in its place); something others can SEE at 50 and at 100 (a cape, a
-sword of its own): it has to be made first. Putting the list in changes two tests that say it is empty
-(`Prizes.spec`, `LevelMilestones.spec`).
+**Why it is not pay to win:** none of it can be bought. The four charms were already in the game, one is worn at a time and none makes a blow stronger; from
+50 up there are only looks, titles and gold. The gold is **provisional**: the money of the game is decided last.
 
 ## 3. Renown: the whole player in one number (`configs/Profile.Renown`, `Domain/Renown`)
 
@@ -138,21 +116,20 @@ A player who leaves mid-run adds nothing. The ending card now says "Experience: 
 - `Server/Hub/ProfileService` answers `RequestProfile` with `ProfileEvent {kind = "card", card}`. The request carries **no
   player id**: a player can only ever ask for their own page. Asks are throttled.
 - `Client/UI/ProfileUI` only draws; `Client/Controllers/ProfileController` is the key, the button and the asking (Hub only).
-- The page is read-only: the client changes nothing, so there is nothing to tamper with.
+- The client only ASKS: to claim a prize or a step, to wear a skin or a title it owns. The server checks each and answers with the page anew.
 - **The train** (`TrainService.statusPayload`): every member comes with `{ level, title, might, renown }` (`ProfileService.brief`) and the
   party's Might (the average). The panel shows the name, and under it in a smaller hand `Lv 12 · Sergeant · Might 5`, and for a party
   of two or more `Party Might 4.3 of 10`. The party Might is SHOWN, not used. Since 0.39.0 the train also shows the DANGER
   (`+34 of 100 harder`) and lets a small party choose Hard; the difficulty comes from the party's LEVELS, with a shield for new players,
   not from Might (`Danger.md`).
 
-(The page itself will become four: info, battle pass, equipment, statistics. The developer's description: `ProfilePass.md`. Not started.)
+**The page is four since 0.62.0**: info, battle pass, equipment, statistics (`ProfilePass.md`).
 
 ## 7. What is NOT built (see the ideas in the Changelog and the backlog)
 
 - Any use of Might in matchmaking or in `Scaling`: the developer chose levels instead (`Danger.md`); Might stays on the page.
 - Looking at another player's roll (consent and what is public first).
-- What the prizes of the road ARE (the claim, the claimed mark and the hand-over to the inventory are built).
 - A custom nickname, with filtering.
 - The admin panel (the Company number and `profile.account` are ready for it).
-- A picture of each weapon on the arms list, a crest per rank.
+- A crest per rank.
 - Cross-place session locking (`Progression.md` §3).

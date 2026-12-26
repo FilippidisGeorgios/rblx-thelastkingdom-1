@@ -1,8 +1,8 @@
 --!strict
 --[[
 	Prizes.spec
-	The claim: a prize at every fifth level is collected once, by the player, into the purse and the stash;
-	nothing is pending while the config has no prizes; a bad reward is refused whole.
+	The claim: a prize of the road is collected once, by the player, into the purse, the stash and the skins; a bad reward
+	is refused whole; and the real eight prizes give things that exist, the last three great, and no strength for money.
 
 	Location: TestService.Tests.Prizes.spec
 ]]
@@ -12,7 +12,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Prizes = require(ServerScriptService.Server.Domain.Prizes)
 local Experience: any = require(ReplicatedStorage.Config.Experience)
 
-local milestones = { RewardEvery = 5, MilestoneEvery = 10 }
+local milestones = { Levels = { 5, 10, 15 }, GreatFrom = 10 }
 local items = { bone_dust = true, iron_shard = true }
 
 local rewards: { [number]: Prizes.Reward } = {
@@ -26,19 +26,43 @@ local function profile(level: number): { [string]: any }
 end
 
 return function(t: any)
-	t.test("a prize level is every fifth level, up to the player's own", function()
-		local levels = Prizes.prizeLevels(23, milestones)
-		assert(#levels == 4 and levels[1] == 5 and levels[4] == 20, "5, 10, 15, 20")
-		assert(#Prizes.prizeLevels(4, milestones) == 0, "none before the fifth")
-		assert(#Prizes.prizeLevels(100, milestones) == 20, "twenty stops on the road")
+	t.test("the prize levels up to the player's own", function()
+		local levels = Prizes.prizeLevels(12, milestones)
+		assert(#levels == 2 and levels[1] == 5 and levels[2] == 10, "5 and 10")
+		assert(#Prizes.prizeLevels(4, milestones) == 0, "none before the first")
+		assert(#Prizes.prizeLevels(100, Experience.Milestones) == 8, "eight stops on the real road")
 	end)
 
-	t.test("while the config has no prizes, nothing is ever waiting", function()
-		assert(next(Experience.LevelRewards) == nil, "(the prizes are still being forged)")
+	t.test("the real prizes: things that exist, skins and titles for the great ones, nothing that is a stronger blow", function()
+		local realItems: any = require(ReplicatedStorage.Config.Items)
+		local skins: any = require(ReplicatedStorage.Config.Skins)
+		local chapel: any = require(ReplicatedStorage.Config.Chapel)
 		local p = profile(100)
-		assert(#Prizes.waiting(p, Experience.LevelRewards, milestones) == 0, "nothing to claim at level 100")
-		local claimed, why = Prizes.claim(p, 50, Experience.LevelRewards, milestones, items)
-		assert(claimed == nil and why == "no prize", "and a claim finds nothing")
+		for _, level in Experience.Milestones.Levels do
+			local reward = Experience.LevelRewards[level]
+			for key in reward do
+				assert(key == "Gold" or key == "Items" or key == "Skins" or key == "Title", "only these four kinds of prize: " .. tostring(key))
+			end
+			for itemId in reward.Items or {} do
+				local charm = chapel.Charms[itemId]
+				assert(charm and not charm.Pending, itemId .. " is a charm that does something")
+				assert(not (charm.Mods and charm.Mods.damage), itemId .. " does not strike harder")
+			end
+			if level >= Experience.Milestones.GreatFrom then
+				assert(reward.Skins and #reward.Skins >= 1 and reward.Title, level .. " is a great prize: a skin and a title")
+			end
+			local claim, why = Prizes.claim(p, level, Experience.LevelRewards, Experience.Milestones, realItems, skins)
+			assert(claim ~= nil, ("level %d can be claimed: %s"):format(level, tostring(why)))
+			assert(#claim.skins == #(reward.Skins or {}), "every skin of it was new")
+		end
+		assert(#Prizes.waiting(p, Experience.LevelRewards, Experience.Milestones) == 0, "and then the road is collected")
+	end)
+
+	t.test("a prize with a skin nobody defined is refused whole", function()
+		local p = profile(5)
+		local broken: { [number]: Prizes.Reward } = { [5] = { Gold = 50, Skins = { "no_such_skin" } } }
+		assert(Prizes.claim(p, 5, broken, milestones, items, { List = {} }) == nil, "refused")
+		assert(p.currency == 0 and not Prizes.isClaimed(p, 5), "no gold given and not marked taken")
 	end)
 
 	t.test("what is waiting is what was reached, defined and not yet taken, lowest first", function()

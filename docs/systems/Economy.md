@@ -10,6 +10,10 @@ pipeline (currency + XP into the persistent profile) exist (Changelog 0.9.0, see
 
 ---
 
+> **2026-12-26, the developer's word: the money of the game is the VERY LAST thing.** How it works, what is sold, what things cost: after the mechanics and
+> everything else are finished. Until then nothing is sold, the battle pass is free, and every amount of gold in the game is provisional. The same day
+> they took out everything that falls from the dead (`Spoils.md`); that too comes back at the end.
+
 > **2026-10-21:** loot, materials and the backpack are now designed in `Spoils.md` (what drops, ranks, pity,
 > what a heap is for) and the first slice is built. The open questions below stay open.
 

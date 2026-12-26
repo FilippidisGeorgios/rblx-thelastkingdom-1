@@ -11,9 +11,7 @@ a full armour worn by the player. Take out any armour that goes on the head, arm
 place until I say." So 0.46.1 removed all of it: the F key, putting plate on and off piece by piece, the bundle on the
 back, the swap between armour and quiver (`RequestArmour`, `RequestBack`, `GearController`), the plate clips
 (`armour_don`, `armour_doff`), the armour icon, and the 25% turned aside / 10% slower breath. The back now carries the
-spear, the bow and the quiver. **The shield is not built.** When it is: a weapon-like entry in `Weapons` with `Hand =
-"Left"`, a model of its own (not made of parts), its own raise / block clip, and F or the right mouse button for it.
-`MovementService.setRefillScale` is kept for it (a heavy shield may slow the breath).
+spear, the bow and the quiver. **The shield was built in 0.62.0: "The shield" below.**
 
 ## What the developer asked for
 
@@ -71,17 +69,34 @@ the pack by itself. Published on the player: `Arrows`. (Before 0.46.1 the back h
 armour, with a swap line and F; see the correction at the top. A quiver is shown whether or not the player carries a bow:
 to be decided with the armoury.)
 
+## The shield (0.62.0, `configs/Shield`, `World/ShieldService`, `Domain/Guard`, `Controllers/ShieldController`)
+
+The developer, 2026-12-26: "of the weapons only the shield is to be made, and let it be the one that hangs at the blacksmith's in the lobby". It is that very
+model. Everybody carries it: on the left arm, or on the back while a bow is in hand.
+
+| Key | Does |
+|---|---|
+| Right mouse button, held (a phone: its own button; a gamepad: left trigger) | the shield up in front |
+| F | from the arm to the back and back again |
+
+- Up, it takes **85% of a blow from the front** (160 degrees). Each blow costs breath from the blue bar; with too little left the **guard breaks**: the
+  rest of the blow comes through and the arm needs 1.6 seconds.
+- Behind it the player walks at 0.6 of their pace, cannot run, and the bar fills slower. A cut lowers it for a moment.
+- It stops blows and arrows, not a fall, a fire or a trap.
+- The lantern and the shield cannot be in the same hand: taking one hangs the other up.
+- What it looks like is its skin; no number of the fight belongs to a skin.
+
 ## The lantern's belt (`World/LanternService`, `Controllers/LanternController`)
 
 With the mouse free: "Hang the lantern on your belt" (it hangs at the left hip and burns the same) and "Take the
-lantern in your hand". Taking a spear or a bow in hand hangs it up by itself (both hands are needed). In the hand, the
-left arm holds it up and the hand is kept level so it hangs straight. The shutter is **G** (it was F until 0.46.0; F is kept free for the shield).
+lantern in your hand". Taking a bow or the shield in hand hangs it up by itself. In the hand, the
+left arm holds it up and the hand is kept level so it hangs straight. The shutter is **G** (F is the shield's).
 
 ## Still to do
 
 - The developer's choice: what the armoury hands out (and whether a player with no bow carries a quiver).
-- **The shield** (left hand, a real model, a raise and a block clip) and the guard and parry that go with it (Arsenal 3).
+- A parry with the shield (Arsenal 3). Nobody has yet felt the guard in a whole real fight: its numbers are a first try.
 - **Real 3D weapons** from Blender instead of the kit's sculpted cubes: see `docs/Tooling.md`.
-- Axe and mace are in the data and use the sword's cuts (slower) until they have models and moves of their own.
+- Axe and mace are in the data and use the sword's cuts (slower). **They are not to be made for now** (the developer, 2026-12-26).
 - A heavy attack; hit-stop and sounds (Animation 6).
 - See a thrust, a cut and a loose from OUTSIDE with a second player.

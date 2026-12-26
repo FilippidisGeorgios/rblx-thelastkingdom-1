@@ -59,6 +59,11 @@ local EVENT_NAMES: { string } = {
 	"ProfileEvent", -- server -> client: { kind = "card", card = PlayerCard } or { kind = "unavailable" }
 	"RequestSettings", -- client -> server: { graphics = "Low"|"Medium"|"High"|"Ultra"?, shadows = boolean?, fov = number?, headBob = boolean?, crouchHold = boolean?, volume = number? } (checked by Shared/PlayerSettings)
 	"RequestInventory", -- client -> server: "my inventory" (the Hub fills the left-hand panel with the stash and the road's prizes)
+	"RequestWearSkin", -- client -> server: the id of the skin to put on its weapon (Services/WardrobeService: only one you own)
+	"RequestClaimPass", -- client -> server: the step of the battle pass to take (Domain/Pass decides)
+	"RequestWearTitle", -- client -> server: the title to show under your name ("" for none)
+	"RequestShield", -- client -> server: { action = "take" } (arm or back) or { action = "guard", on = boolean }
+	"ShieldEvent", -- server -> client: { kind = "blocked", amount, by } / { kind = "broken" } (your own shield)
 	"RequestClaimPrize", -- client -> server: the level of the road's prize to take (Domain/Prizes decides if it may be taken)
 	"ClientReady", -- client -> server: this player's loading screen has gone (the world is drawn); the arrival scene waits for it
 	"RequestCrouch", -- client -> server: a boolean, duck down (true) or stand up (false); the server checks there is room to stand

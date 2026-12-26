@@ -815,7 +815,9 @@ function King.create(ctx: any, def: any)
 		end
 		ctx.hint(nil)
 		ctx.note("The crown cracks. He lets go of it. The keep door answers somewhere above.", 7)
-		LootService.grantAll("the_king", m:GetPivot().Position + Vector3.new(0, 3, -4))
+		if LootService.fromTheDead() then
+			LootService.grantAll("the_king", m:GetPivot().Position + Vector3.new(0, 3, -4))
+		end
 		restoreSpeed()
 		task.delay(3.2, function()
 			ctx.done()

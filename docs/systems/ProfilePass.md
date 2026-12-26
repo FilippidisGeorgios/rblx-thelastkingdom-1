@@ -1,8 +1,8 @@
 # The profile in four pages: info, battle pass, equipment with skins, statistics
 
-**Status: WRITTEN DOWN, NOT STARTED (2026-12-26).** The developer wants this last and alone: "when I tell you to start, you will do only
-this". Do not begin before they say so. Replaces the short "Skins and rarities" note of `Realism.md`; `Profile.md` stays the design of
-what is already built (levels, Renown, Might, statistics).
+**Status: BUILT (0.62.0, 2026-12-26), not published.** The developer said "start with the profile" on 2026-12-26. Sections 1 to 4 are what they asked
+for and what was open; section 5 is what stands. Replaces the short "Skins and rarities" note of `Realism.md`; `Profile.md` stays the design of the
+numbers (levels, prizes, Renown, Might, statistics). Pictures: `docs/media/profile_*_2026-12-26.jpg`.
 
 ## 1. What the developer asked for
 
@@ -48,7 +48,7 @@ what is already built (levels, Renown, Might, statistics).
 - Look: the dark steel of the HUD (0.57), bordeaux for every way out, green for every way forward; medieval; models, not blocks.
 - On a phone a square is never smaller than a thumb (44 pixels).
 
-## 4. To decide with the developer on the day it starts
+## 4. What was open on the day it started (the answers: section 5.4)
 
 1. Is the pass **free**, or a free road and a paid one (Robux, looks only)? How long is a season, and how many steps?
 2. What moves the pass: the XP of the runs, or tasks ("put down 50 of the dead with the bow")?
@@ -58,3 +58,46 @@ what is already built (levels, Renown, Might, statistics).
 4. The first set: how many skins for the sword and the bow (each is a new model or texture, uploaded for good; a picture is shown first).
 5. Which weapons stand locked in the list: the axe (level 3) and the mace (level 8) have numbers but no model in the hand yet. The shield?
 6. The twenty level prizes of `Profile.md` still wait for a yes: they and the pass must not give the same thing twice.
+
+## 5. What stands (0.62.0)
+
+### 5.1 The page
+
+`Client/UI/ProfileUI` is the window (four tabs in one row, a gold number on a tab where something waits, the bordeaux X); each page is a file in
+`Client/UI/ProfilePages`: `InfoPage`, `PassPage`, `EquipmentPage`, `StatsPage`, and `Kit` (the plates, bars, squares and buttons they share).
+`Client/UI/SkinArt` draws the real model of a skin in a square. `P` or the person opens it in the lobby, the person in the castle.
+
+- **Profile info:** picture, name, Company number, rank, level; the eight prizes in a row with a green **Claim** (in the lobby only; in the castle it
+  says "Waits for you"); Renown, Might, charm; the title under the name.
+- **Battle pass:** twelve steps in a row that slides, with the bar of the step above it.
+- **Equipment:** squares of 94 with the grey shape and the name; beside each a plus of 91; it opens the row of all its skins (85), those not yet found with
+  a padlock and the place where they are found. The one chosen turns slowly on the right with its name, rarity, a line and **Wear**.
+- **Statistics:** what the old long page said in numbers.
+- It closes by itself when the player falls.
+
+### 5.2 Skins (`configs/Skins`, `Domain/Skins`, `Services/WardrobeService`, `World/WeaponSkinService`, `Shared/SkinLook`)
+
+Eighteen: six for the sword, six for the bow, six for the shield. Each has ONE known place and it is written on its square: three are there from the
+start, five are found by clearing an area (1, 2, 3, 5, 6), one when the King kneels, five with the levels 50, 70, 90, 100 (two), four on the pass.
+Nothing is random. `Skins.spec` refuses any number of the fight in the file and holds the skins, the prizes and the pass together: nothing is given twice.
+The models are ours (`tools/blender/make_skins.py`, put in the place by `tools/BuildWeaponModels`). `WeaponVisualService` was not touched.
+
+### 5.3 The pass (`configs/Pass`, `Domain/Pass`)
+
+"The First Muster": 12 steps of 1,000 XP. The same XP a run pays moves it, won or lost. On it: 500 gold in four steps, four titles, four skins.
+
+### 5.4 The answers chosen (any of them can change on the developer's word)
+
+1. **Free**, one road, no paid one. The money of the game is the very last thing to be decided (`Economy.md`).
+2. The XP of the runs moves it; no tasks.
+3. Skins have known places; **no boxes, nothing by chance**.
+4. Six for each weapon.
+5. **Only the shield was made** (the developer's word). The axe and the mace stand "Locked. It comes later."
+6. Eight level prizes; none of them is on the pass too.
+
+A season has no date yet: it ends when `Season.Id` is changed.
+
+### 5.5 Not tried
+
+Several real players seeing each other's skins, a real phone (only the simulated one), a gamepad, a whole real run. (Areas 1 to 3 cleared by a test gave their
+three skins, with the news in the corner.)

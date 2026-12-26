@@ -49,6 +49,9 @@ designers edit heavily may migrate to `.json` later (Rojo can sync JSON as a mod
 | `Waves.luau` | Encounter & invasion pacing/composition | Combat |
 | `Loot.luau` | Loot & drop tables | Combat / Progression |
 | `Experience.luau` | XP curve & level rewards | Progression |
+| `Skins.luau` | The looks of the weapons, their rarities and where each is found (never a number of the fight) | Profile |
+| `Pass.luau` | The battle pass: season, steps, what each gives | Profile |
+| `Shield.luau` | The shield: where it sits, the guard, its keys | Combat |
 | `Settings.luau` | Global timers & feature flags | Ongoing |
 | `Look.luau` | How a place looks: lighting, atmosphere, sky, clouds, post-FX, terrain palette, water. Baked in at edit time by `tools/ApplyLook.luau`, never read at runtime | Art Direction |
 | `Intro.luau` | The Forgotten Lands arrival scene: title, lines, camera beats and timing, skip vote share | Art Direction |

@@ -13,6 +13,8 @@
 	  sword, axe, mace, spear, bow   the weapons on the weapon bar
 	  armour, quiver                 the one thing on the back
 
+	  shield, lock                   grey shapes off one sheet (`Icons.shape`: the Equipment page's squares)
+
 	Every icon is a Frame of the size asked for that holds its parts at SCALE positions, so it can be any size.
 	They have no click of their own: put one inside a button.
 
@@ -517,6 +519,56 @@ function Icons.beside(label: TextLabel, kind: string, size: number): Frame?
 	label:GetPropertyChangedSignal("Text"):Connect(place)
 	place()
 	return icon
+end
+
+--[[
+	SHAPES (2026-12-26): a weapon as a plain grey shape, for the squares of the Equipment page (tools/blender/make_shapes.py: one
+	sheet of 3 x 2 cells; assets/Icons/profile/shapes.png). `Tint` colours it.
+]]
+local SHAPES = "rbxassetid://126249137944184"
+local CELL = 320
+local SHAPE_AT: { [string]: Vector2 } = {
+	sword = Vector2.new(0, 0),
+	bow = Vector2.new(1, 0),
+	shield = Vector2.new(2, 0),
+	axe = Vector2.new(0, 1),
+	mace = Vector2.new(1, 1),
+	lock = Vector2.new(2, 1),
+}
+
+function Icons.shape(kind: string, props: Props): Frame?
+	local cell = SHAPE_AT[kind]
+	if not cell then
+		return nil
+	end
+	local holder = Instance.new("Frame")
+	holder.Name = "Shape"
+	holder.BackgroundTransparency = 1
+	local size = props.Size or 40
+	holder.Size = UDim2.fromOffset(size, size)
+	holder.AnchorPoint = props.AnchorPoint or Vector2.new(0, 0)
+	holder.Position = props.Position or UDim2.new()
+	holder.LayoutOrder = props.LayoutOrder or 0
+	local image = Instance.new("ImageLabel")
+	image.Name = "Image"
+	image.BackgroundTransparency = 1
+	image.Size = UDim2.fromScale(1, 1)
+	image.Image = SHAPES
+	image.ImageRectOffset = cell * CELL
+	image.ImageRectSize = Vector2.new(CELL, CELL)
+	image.ImageColor3 = props.Tint or Color3.new(1, 1, 1)
+	image.ScaleType = Enum.ScaleType.Fit
+	image.Parent = holder
+	holder.Parent = props.Parent
+	return holder
+end
+
+function Icons.shield(props: Props): Frame
+	return Icons.shape("shield", props) :: Frame
+end
+
+function Icons.lock(props: Props): Frame
+	return Icons.shape("lock", props) :: Frame
 end
 
 --[[

@@ -28,6 +28,9 @@ local ctx: PlayerCard.Context = {
 	profileCfg = ProfileCfg,
 	chapel = ChapelCfg,
 	pages = Pages,
+	skins = require(ReplicatedStorage.Config.Skins) :: any,
+	pass = require(ReplicatedStorage.Config.Pass) :: any,
+	items = require(ReplicatedStorage.Config.Items) :: any,
 }
 
 local function fresh(): any
@@ -96,16 +99,32 @@ return function(t: any)
 		assert(PlayerCard.build(p, ctx).title == "Lord Marshal", "the rank below the top at 99")
 	end)
 
-	t.test("the road: a prize every fifth level, the next one and how far", function()
+	t.test("the road: a prize at each level the developer named, the next one, how far, and what is in it", function()
 		local p = fresh()
 		p.level = 7
 		local card = PlayerCard.build(p, ctx)
 		assert(card.nextReward ~= nil and card.nextReward.level == 10 and card.nextReward.away == 3, "level 10 is three away")
-		assert(#card.road == 20, "twenty stops from 5 to 100")
-		assert(card.road[1].level == 5 and card.road[1].reached and not card.road[1].milestone, "5 is reached and small")
-		assert(card.road[2].level == 10 and not card.road[2].reached and card.road[2].milestone, "10 is ahead and big")
-		p.level = 5
-		assert(PlayerCard.build(p, ctx).nextReward.level == 10, "standing on a prize level, the next is the one above")
+		assert(#card.road == 8, "eight stops from 10 to 100")
+		assert(card.road[1].level == 10 and not card.road[1].reached and not card.road[1].milestone, "10 is ahead, a small one")
+		assert(card.road[1].items[1].name == "Saint's Medal" and card.road[1].items[1].use ~= "", "and says what it holds")
+		assert(card.road[8].level == 100 and card.road[8].milestone and #card.road[8].skins == 2, "100 is a great one, with two skins")
+		p.level = 50
+		local fifty = PlayerCard.build(p, ctx)
+		assert(fifty.nextReward.level == 70, "standing on a prize level, the next is the one above")
+		assert(fifty.road[5].reached and not fifty.road[5].claimed, "reached and not taken")
+		p.prizes.claimed["50"] = 1
+		assert(PlayerCard.build(p, ctx).road[5].claimed, "and taken once it is")
+	end)
+
+	t.test("a title is worn only while it is earned; the skins and the pass are on the card", function()
+		local p = fresh()
+		p.prizes.worn = "Heir of Asterfall"
+		assert(PlayerCard.build(p, ctx).wornTitle == nil, "not earned: not worn")
+		p.prizes.titles["Heir of Asterfall"] = true
+		local card = PlayerCard.build(p, ctx)
+		assert(card.wornTitle == "Heir of Asterfall" and card.titles[1].worn, "earned and worn")
+		assert(#card.skins == #ctx.skins.Weapons and card.skins[1].id == "starter_sword", "every weapon of the list")
+		assert(card.pass.steps == #ctx.pass.Steps and card.pass.step == 0, "at the foot of the pass")
 	end)
 
 	t.test("Might is the best weapon, and owning more never lowers it", function()

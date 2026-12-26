@@ -1,15 +1,13 @@
 --!strict
 --[[
 	Prizes (domain)
-	The prizes of the road to level 100, and how a player CLAIMS one: a prize waits at every fifth level
-	(`Experience.Milestones.RewardEvery`), the player collects it, and it goes into their inventory.
+	The prizes of the road to level 100, and how a player CLAIMS one: a prize waits at each level that
+	`Experience.Milestones.Levels` names, the player collects it, and it is theirs.
 
-	WHAT the prizes are is not decided: `Experience.LevelRewards` is empty today, so nothing is ever pending.
-	The day it is filled, the claim, the saving and the "claimed" mark below already work. A reward is
-		LevelRewards[level] = { Gold = number?, Items = { [itemId] = count }?, Title = string? }
+	WHAT the prizes are is `Experience.LevelRewards`:
+		LevelRewards[level] = { Gold = number?, Items = { [itemId] = count }?, Skins = { skinId }?, Title = string? }
 	Gold goes to the purse (`profile.currency`), items to the stash (`profile.stash`, which the Hub's
-	inventory shows), a title to `profile.prizes.titles`. Anything else a prize may become later (a banner, a
-	tabard) is another key here, nothing else changes.
+	inventory shows), a skin among the player's own (Domain/Skins), a title to `profile.prizes.titles`.
 
 	Claiming is the player's act, never automatic, and happens ONCE per level: `profile.prizes.claimed` keeps the
 	levels already taken, keyed by the level as a string (a DataStore turns numeric keys into trouble).
@@ -19,11 +17,14 @@
 	Location: ServerScriptService.Server.Domain.Prizes
 ]]
 
+local LevelMilestones = require(script.Parent.LevelMilestones)
+local Skins = require(script.Parent.Skins)
+
 local Prizes = {}
 
-export type Reward = { Gold: number?, Items: { [string]: number }?, Title: string? }
+export type Reward = { Gold: number?, Items: { [string]: number }?, Skins: { string }?, Title: string? }
 
-export type Milestones = { RewardEvery: number, MilestoneEvery: number }
+export type Milestones = LevelMilestones.Rules
 
 export type Waiting = { level: number, reward: Reward, milestone: boolean }
 
@@ -31,19 +32,15 @@ export type Claimed = {
 	level: number,
 	gold: number,
 	items: { [string]: number },
+	skins: { string },
 	title: string?,
 	milestone: boolean,
 }
 
 -- The levels up to `level` that carry a prize (reached or not), whether or not the prize is defined yet.
 function Prizes.prizeLevels(upTo: number, milestones: Milestones): { number }
-	local out: { number } = {}
-	local every = math.max(milestones.RewardEvery, 1)
-	local level = every
-	while level <= upTo do
-		table.insert(out, level)
-		level += every
-	end
+	local out = LevelMilestones.reachedBetween(0, upTo, milestones)
+	table.sort(out)
 	return out
 end
 
@@ -71,7 +68,7 @@ function Prizes.waiting(profile: { [string]: any }, rewards: { [number]: Reward 
 			table.insert(out, {
 				level = level,
 				reward = reward,
-				milestone = level % math.max(milestones.MilestoneEvery, 1) == 0,
+				milestone = LevelMilestones.isMilestone(level, milestones),
 			})
 		end
 	end
@@ -83,21 +80,23 @@ end
 	  "not reached"   the player's level is lower
 	  "no prize"      that level has no prize (not a prize level, or not defined yet)
 	  "already taken" it was claimed before
-	`known` is the table of item ids that exist (configs/Items): a reward naming an item nobody defined is
-	refused whole, so a typo in the config can never hand out nothing and mark the prize taken.
+	`known` is the table of item ids that exist (configs/Items) and `skinCfg` the skins (configs/Skins): a reward naming
+	an item or a skin nobody defined is refused whole, so a typo in the config can never hand out nothing and mark the
+	prize taken.
 ]]
 function Prizes.claim(
 	profile: { [string]: any },
 	level: number,
 	rewards: { [number]: Reward },
 	milestones: Milestones,
-	known: { [string]: any }?
+	known: { [string]: any }?,
+	skinCfg: any?
 ): (Claimed?, string?)
 	if (profile.level or 1) < level then
 		return nil, "not reached"
 	end
 	local reward = rewards[level]
-	if not reward or level % math.max(milestones.RewardEvery, 1) ~= 0 then
+	if not reward or not LevelMilestones.isRewardLevel(level, milestones) then
 		return nil, "no prize"
 	end
 	if Prizes.isClaimed(profile, level) then
@@ -108,6 +107,12 @@ function Prizes.claim(
 			if known[itemId] == nil then
 				return nil, "no prize"
 			end
+		end
+	end
+	local looks: { string } = reward.Skins or {}
+	for _, skinId in looks do
+		if not (skinCfg and skinCfg.List[skinId]) then
+			return nil, "no prize"
 		end
 	end
 
@@ -126,6 +131,13 @@ function Prizes.claim(
 		end
 	end
 
+	local skins: { string } = {}
+	for _, skinId in looks do
+		if Skins.give(profile, skinCfg, skinId, os.time()) then
+			table.insert(skins, skinId)
+		end
+	end
+
 	local claimed = claimedOf(profile)
 	claimed[tostring(level)] = os.time()
 	if reward.Title then
@@ -136,8 +148,9 @@ function Prizes.claim(
 		level = level,
 		gold = gold,
 		items = items,
+		skins = skins,
 		title = reward.Title,
-		milestone = level % math.max(milestones.MilestoneEvery, 1) == 0,
+		milestone = LevelMilestones.isMilestone(level, milestones),
 	},
 		nil
 end

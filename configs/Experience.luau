@@ -85,15 +85,31 @@ local Experience = {
 	},
 
 	--[[
-		A prize at every `RewardEvery`th level, and a milestone (a new rank, a bigger prize) at every
-		`MilestoneEvery`th. What the prizes ARE is not decided yet: `LevelRewards[level]` stays empty
-		until it is, and the Muster Roll shows the road with its prizes "being forged".
+		THE PRIZES OF THE ROAD, exactly where the developer put them (2026-12-26: "10, 20, 30, 40, 50, 70, 90, 100, and
+		the last three must be good, without making it pay to win"). From `GreatFrom` up a prize is a GREAT one: a look
+		nobody else has and a title.
+
+		WHAT THEY ARE. The first four are the four charms that do something (configs/Chapel.Charms): one is worn at a time, and
+		each is a small comfort, not a stronger blow. From 50 up they are looks and titles only. None of it can be bought,
+		so nothing here is strength for money. The gold is PROVISIONAL: the money of the game is the last thing to be
+		decided, and these numbers with it.
+
+		Schema:  LevelRewards[level] = { Gold = number?, Items = { [itemId] = count }?, Skins = { skinId }?, Title = string? }
 	]]
 	Milestones = {
-		RewardEvery = 5,
-		MilestoneEvery = 10,
+		Levels = { 10, 20, 30, 40, 50, 70, 90, 100 },
+		GreatFrom = 70,
 	},
-	LevelRewards = {},
+	LevelRewards = {
+		[10] = { Items = { saints_medal = 1 }, Gold = 150 },
+		[20] = { Items = { brass_stirrup = 1 }, Gold = 300 },
+		[30] = { Items = { hollow_lantern = 1 }, Gold = 500 },
+		[40] = { Items = { mourners_veil = 1 }, Gold = 750 },
+		[50] = { Skins = { "shield_chapel" }, Gold = 1000 },
+		[70] = { Skins = { "bow_vesper" }, Gold = 2000, Title = "The Unbowed" },
+		[90] = { Skins = { "sword_night" }, Gold = 3000, Title = "Bane of the Hollow" },
+		[100] = { Skins = { "sword_king", "shield_king" }, Gold = 5000, Title = "Heir of Asterfall" },
+	},
 }
 
 return table.freeze(Experience)

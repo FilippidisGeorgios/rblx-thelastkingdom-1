@@ -24,7 +24,8 @@
 	THE LOOK. Each client sends where its player looks, up and down, a few times a second (`LookSync`, an event that may
 	lose one: only the newest matters); this passes it on to everybody else, who turn that player's head and chest.
 
-	THE REFILL can be slowed for one player (`setRefillScale`; nothing uses it now that body armour is gone: a heavy shield may).
+	THE GUARD (2026-12-26, World/ShieldService). `setGuard` makes a player walk slower and not run while a shield is raised,
+	`spend` takes breath for a blow the shield took, `setRefillScale` slows how fast the bar fills meanwhile.
 
 	Place: shared (both places: the lobby walks the same).
 	Location: ServerScriptService.Server.Services.MovementService
@@ -48,9 +49,11 @@ local log = Logger.new("MovementService")
 type State = {
 	bar: Stamina.State,
 	shift: boolean, -- Shift is held
-	running: boolean, -- the run claim is on
-	base: number?, -- the walking speed before the run claim
-	set: number?, -- the speed the run claim wrote
+	running: boolean, -- the claim is on, and it is the run's
+	mult: number?, -- the claim now on the walking speed: the run's, or a raised shield's
+	guard: number?, -- a shield is raised: the share of the walking speed that is left
+	base: number?, -- the walking speed before the claim
+	set: number?, -- the speed the claim wrote
 	humanoid: Humanoid?,
 	rollUntil: number,
 	rollSeq: number,
@@ -73,6 +76,8 @@ local function stateOf(player: Player): State
 			bar = Stamina.new(cfg().Stamina),
 			shift = false,
 			running = false,
+			mult = nil,
+			guard = nil,
 			base = nil,
 			set = nil,
 			humanoid = nil,
@@ -98,13 +103,13 @@ local function livingHumanoid(player: Player): (Humanoid?, BasePart?)
 	return nil, nil
 end
 
--- the run claim: take it (the current speed x the multiplier) / give it back (only if it is still ours)
-local function claim(state: State, humanoid: Humanoid)
+-- the claim: take it (the current speed x the multiplier) / give it back (only if it is still ours)
+local function claim(state: State, humanoid: Humanoid, mult: number)
 	if state.set ~= nil then
 		return
 	end
 	state.base = humanoid.WalkSpeed
-	state.set = humanoid.WalkSpeed * cfg().Run.SpeedMult
+	state.set = humanoid.WalkSpeed * mult
 	humanoid.WalkSpeed = state.set :: number
 end
 
@@ -116,17 +121,18 @@ local function release(state: State, humanoid: Humanoid?)
 	end
 end
 
-local function setRunning(state: State, humanoid: Humanoid?, on: boolean)
-	if state.running == on then
+-- One claim at a time: the run's, a raised shield's, or none (nil).
+local function setPace(state: State, humanoid: Humanoid?, mult: number?, running: boolean)
+	if state.mult == mult and state.running == running then
 		return
 	end
-	state.running = on
-	if humanoid then
-		if on then
-			claim(state, humanoid)
-		else
-			release(state, humanoid)
-		end
+	state.running = running
+	if state.mult ~= nil then
+		release(state, humanoid)
+	end
+	state.mult = mult
+	if humanoid and mult then
+		claim(state, humanoid, mult)
 	end
 end
 
@@ -154,10 +160,28 @@ function MovementService.stopRun(player: Player)
 		return
 	end
 	local humanoid = livingHumanoid(player)
-	setRunning(state, humanoid or state.humanoid, false)
+	setPace(state, humanoid or state.humanoid, nil, false)
 	if state.humanoid then
 		state.humanoid:SetAttribute("Running", nil)
 	end
+end
+
+-- A shield is raised: `player` walks at `mult` of the walking speed and cannot run, until it is called again with nil.
+function MovementService.setGuard(player: Player, mult: number?)
+	stateOf(player).guard = mult
+end
+
+-- How much is in `player`'s bar (seconds of running).
+function MovementService.breath(player: Player): number
+	return stateOf(player).bar.value
+end
+
+-- Takes `cost` from the bar, whatever is in it (a blow on a raised shield). Returns whether the bar held it.
+function MovementService.spend(player: Player, cost: number): boolean
+	local state = stateOf(player)
+	local held = Stamina.spend(state.bar, cost, os.clock())
+	publish(player, state, os.clock(), true)
+	return held
 end
 
 local function onRun(player: Player, held: any)
@@ -211,6 +235,7 @@ local function onCharacter(player: Player, character: Model)
 	-- a new body: a full bar, standing, not running
 	state.bar = Stamina.new(cfg().Stamina)
 	state.running = false
+	state.mult = nil
 	state.base, state.set = nil, nil
 	state.rollUntil = 0
 	state.humanoid = nil
@@ -228,8 +253,8 @@ local function step(dt: number)
 	for player, state in states do
 		local humanoid, root = livingHumanoid(player)
 		if not (humanoid and root) then
-			if state.running then
-				setRunning(state, state.humanoid, false)
+			if state.mult then
+				setPace(state, state.humanoid, nil, false)
 			end
 			continue
 		end
@@ -237,9 +262,14 @@ local function step(dt: number)
 		local v = root.AssemblyLinearVelocity
 		local moving = Vector3.new(v.X, 0, v.Z).Magnitude > c.Stamina.MovingSpeed
 		local rolling = now < state.rollUntil
-		local allowed = state.shift and Stamina.canRun(state.bar) and player:GetAttribute("Crouching") ~= true
+		local crouched = player:GetAttribute("Crouching") == true
+		local allowed = state.shift and state.guard == nil and Stamina.canRun(state.bar) and not crouched
 		-- the speed is on whenever the run is allowed (so the first steps are already fast); the bar drains only on the move
-		setRunning(state, humanoid, allowed)
+		if allowed then
+			setPace(state, humanoid, c.Run.SpeedMult, true)
+		else
+			setPace(state, humanoid, if crouched then nil else state.guard, false)
+		end
 		local draining = allowed and moving and not rolling
 		local rules = c.Stamina
 		if state.refill ~= 1 then
@@ -247,7 +277,7 @@ local function step(dt: number)
 		end
 		local still = Stamina.step(state.bar, rules, dt, now, draining)
 		if draining and not still then
-			setRunning(state, humanoid, false) -- the bar is empty
+			setPace(state, humanoid, nil, false) -- the bar is empty
 		end
 		local shownRunning = state.running and moving
 		if (humanoid:GetAttribute("Running") == true) ~= shownRunning then

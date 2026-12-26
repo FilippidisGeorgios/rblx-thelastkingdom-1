@@ -672,7 +672,7 @@ function DepartureUI.refreshPreview()
 	if modeHint then
 		modeHint.Text = if closed
 			then ("A party of %d or more fights only in Hard."):format(tiers()[1].maxPlayers + 1)
-			elseif tier == "Hard" then "Hard: the dead are tougher and the spoils richer."
+			elseif tier == "Hard" then "Hard: the dead are tougher and strike harder."
 			else "Normal. A small party may choose Hard."
 	end
 	local d = Danger.compute({ yourLevel }, tier, rules())

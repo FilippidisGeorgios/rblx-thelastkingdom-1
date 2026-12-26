@@ -47,6 +47,21 @@ local Audio = {
 		PitchMax = 1.4,
 		RollOffMax = 55,
 	},
+	-- a blow on a raised shield: iron struck low, and the wood behind it (both at once)
+	ShieldIron = {
+		Ids = { "rbxassetid://9113445305", "rbxassetid://9113447422" },
+		Volume = 0.42,
+		PitchMin = 0.62,
+		PitchMax = 0.76,
+		RollOffMax = 60,
+	},
+	ShieldWood = {
+		Ids = { "rbxassetid://9113484814" },
+		Volume = 0.5,
+		PitchMin = 0.82,
+		PitchMax = 0.96,
+		RollOffMax = 60,
+	},
 	-- a blow YOU take
 	Hurt = {
 		Ids = { "rbxassetid://9113510182" }, -- PSE: a forceful body hit (peak 0.72, at 0.04 s)

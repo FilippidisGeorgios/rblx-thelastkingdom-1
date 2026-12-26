@@ -122,4 +122,16 @@ return function(t: any)
 		local drops = LootTable.roll(d, items, rules, scripted({ 0.5 }), nil)
 		assert(#drops == 1 and drops[1].count >= 3 and drops[1].count <= 5, "3 to 5 embers")
 	end)
+
+	t.test("nothing falls from the dead for now (the developer, 2026-12-26); chests keep their own tables", function()
+		local real: any = require(game:GetService("ReplicatedStorage").Config.Loot)
+		assert(real.Rules.FromTheDead == false, "the switch is off")
+		local caches = 0
+		for id in real.Tables do
+			if string.sub(id, 1, 6) == "cache_" then
+				caches += 1
+			end
+		end
+		assert(caches > 0, "the containers are still there")
+	end)
 end

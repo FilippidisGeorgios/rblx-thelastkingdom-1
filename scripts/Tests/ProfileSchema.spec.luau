@@ -86,7 +86,7 @@ return function(t: any)
 		old.opening = nil
 		old.currency = 9
 		local migrated = ProfileSchema.migrate(old)
-		assert(migrated.version == 7 and ProfileSchema.VERSION == 7, "the schema is at 7")
+		assert(migrated.version == ProfileSchema.VERSION and ProfileSchema.VERSION >= 7, "the schema is up to date")
 		assert(migrated.opening.seen > 0 and migrated.opening.tries == 0, "counts as seen")
 		assert(migrated.currency == 9, "nothing else touched")
 		assert(ProfileSchema.default().opening.seen == 0, "a new player has not seen it")
@@ -111,5 +111,19 @@ return function(t: any)
 		p.account.id = "TLK-OLD0-0000-0"
 		ProfileSchema.stamp(p, { userId = 5, name = "A", displayName = "A" }, 1)
 		assert(p.account.id == "TLK-OLD0-0000-0", "the first number given stays")
+	end)
+
+	t.test("a v7 profile migrates to v8 with no skins found and the pass not begun, keeping everything it had", function()
+		local old: any = ProfileSchema.default()
+		old.version = 7
+		old.skins = nil
+		old.pass = nil
+		old.currency = 31
+		old.prizes.titles["The Unbowed"] = true
+		local migrated = ProfileSchema.migrate(old)
+		assert(migrated.version == ProfileSchema.VERSION and ProfileSchema.VERSION >= 8, "the schema is up to date")
+		assert(next(migrated.skins.owned) == nil and next(migrated.skins.worn) == nil, "nothing found yet")
+		assert(migrated.pass.xp == 0 and next(migrated.pass.claimed) == nil, "the pass not begun")
+		assert(migrated.currency == 31 and migrated.prizes.titles["The Unbowed"], "nothing else touched")
 	end)
 end

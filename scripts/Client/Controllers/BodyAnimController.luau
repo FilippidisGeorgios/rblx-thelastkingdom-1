@@ -57,6 +57,7 @@ local moveCfg: any = nil
 local viewCfg: any = nil
 local gearCfg: any = nil
 local weaponsCfg: any = nil
+local shieldCfg: any = nil
 
 local IDENTITY = CFrame.new()
 local viewOffset: (any, { [string]: CFrame }, number) -> { [string]: CFrame }
@@ -162,6 +163,10 @@ type Body = {
 	hold: WeaponPose.Hold?,
 	holdOn: number,
 	lantern: number,
+	shield: number, -- how far the shield is on the arm (0 on the back .. 1)
+	guard: number, -- how far it is raised (0 .. 1)
+	knock: number, -- a blow on it: 1 at the blow, dies away
+	shieldHit: number?,
 	action: Action?,
 	attack: number,
 	bowSeq: number?,
@@ -200,6 +205,9 @@ local VIEW_OFFSET: { [string]: { yaw: number, pitch: number, only: string? } } =
 	sword = { yaw = -17, pitch = -25, only = "Right" }, -- (2026-11-15: lower and further right; it stood in the middle)
 	spear = { yaw = -9, pitch = -11 },
 }
+-- the shield in your own picture: lower and further off than it really is, so that you see over it (studs; low, raised)
+local VIEW_SHIELD_LOW = Vector3.new(-0.12, -0.34, -0.05)
+local VIEW_SHIELD_UP = Vector3.new(-0.04, -0.62, -0.38)
 local VIEW_FADE = 0.18
 local VIEW_PIVOT = Vector3.new(0, 0.55, 0) -- the chest's space: between the shoulders
 local viewWeight = 0
@@ -241,12 +249,16 @@ function viewOffset(body: any, pose: { [string]: CFrame }, dt: number): { [strin
 	local shown = table.clone(pose)
 	shown.UpperTorso = (pose.UpperTorso or IDENTITY) * back
 	-- (an arm that holds nothing hangs from the chest and goes back with it: its shoulder stood up in the picture)
-	local leftBusy = body.lantern > 0 or (body.weaponId ~= nil and body.drawn and body.kind ~= nil and PlayerActionAnims.KINDS[body.kind] ~= nil and PlayerActionAnims.KINDS[body.kind].tracks ~= nil)
+	local leftBusy = body.lantern > 0 or body.shield > 0 or (body.weaponId ~= nil and body.drawn and body.kind ~= nil and PlayerActionAnims.KINDS[body.kind] ~= nil and PlayerActionAnims.KINDS[body.kind].tracks ~= nil)
 	for _, part in { "RightUpperArm", "LeftUpperArm", "Head" } do
 		local a0 = body.rig.a0[part]
 		if a0 and (part ~= "LeftUpperArm" or leftBusy) then
 			local swung = part ~= "Head" and (o.only == nil or part == o.only .. "UpperArm")
-			shown[part] = a0:Inverse() * (if swung then stay * q else stay) * a0 * (pose[part] or IDENTITY)
+			local moved = if swung then stay * q else stay
+			if part == "LeftUpperArm" and body.shield > 0 then
+				moved = CFrame.new(VIEW_SHIELD_LOW:Lerp(VIEW_SHIELD_UP, body.guard) * body.shield * chestWeight) * moved
+			end
+			shown[part] = a0:Inverse() * moved * a0 * (pose[part] or IDENTITY)
 		end
 	end
 	return shown
@@ -638,6 +650,20 @@ local function stepHands(body: Body, dt: number, now: number, pose: { [string]: 
 	local twoHands = def ~= nil and def.TwoHanded == true and body.drawn
 	body.lantern = moveToward(body.lantern, if inHand and not twoHands then 1 else 0, dt / 0.25)
 
+	-- the shield (World/ShieldService says where it is, and whether it is up)
+	local character = body.character
+	local onArm = character:GetAttribute("Shield") == "arm"
+	body.shield = moveToward(body.shield, if onArm and not twoHands then 1 else 0, dt / 0.25)
+	body.guard = moveToward(body.guard, if onArm and character:GetAttribute("Guarding") == true then 1 else 0, dt / shieldCfg.RaiseSeconds)
+	body.knock = moveToward(body.knock, 0, dt / 0.28)
+	local hits = character:GetAttribute("ShieldHit")
+	if typeof(hits) == "number" and hits ~= body.shieldHit then
+		if body.shieldHit ~= nil or hits == 1 then
+			body.knock = 1
+		end
+		body.shieldHit = hits
+	end
+
 	body.holdOn = moveToward(body.holdOn, if body.drawn and body.kind ~= nil then 1 else 0, dt / HOLD_FADE)
 	local kind = body.kind and PlayerActionAnims.KINDS[body.kind]
 
@@ -677,6 +703,21 @@ local function stepHands(body: Body, dt: number, now: number, pose: { [string]: 
 		local clip = PlayerActionAnims.clip("lantern_hold")
 		if clip then
 			ClipPlayer.sample(clip, now, pose, smooth(body.lantern))
+		end
+	end
+	if body.shield > 0 then
+		local low, up = PlayerActionAnims.clip("shield_low"), PlayerActionAnims.clip("shield_up")
+		if low and up then
+			ClipPlayer.sample(low, now, pose, smooth(body.shield))
+			if body.guard > 0 then
+				ClipPlayer.sample(up, now, pose, smooth(body.guard))
+			end
+		end
+		if body.knock > 0 then
+			-- the arm gives: back toward the chest, and comes out again
+			local k = body.knock * body.knock
+			pose.LeftUpperArm = CFrame.Angles(-math.rad(13) * k, 0, 0) * (pose.LeftUpperArm or IDENTITY)
+			pose.UpperTorso = (pose.UpperTorso or IDENTITY) * CFrame.Angles(math.rad(5) * k, 0, 0)
 		end
 	end
 end
@@ -771,6 +812,10 @@ local function stepLook(body: Body, dt: number, pose: { [string]: CFrame })
 	end
 	if body.lantern > 0 then
 		pose.LeftUpperArm = CFrame.Angles(pitch * look.ArmShare * 0.8 * body.lantern, 0, 0) * (pose.LeftUpperArm or IDENTITY)
+	end
+	-- a raised shield goes where the eyes go
+	if body.guard > 0 then
+		pose.LeftUpperArm = CFrame.Angles(pitch * look.ArmShare * 0.8 * body.guard, 0, 0) * (pose.LeftUpperArm or IDENTITY)
 	end
 end
 
@@ -1037,6 +1082,10 @@ local function adopt(target: Player, character: Model)
 			hold = nil,
 			holdOn = 0,
 			lantern = 0,
+			shield = 0,
+			guard = 0,
+			knock = 0,
+			shieldHit = nil,
 			action = nil,
 			attack = 0,
 			bowSeq = nil,
@@ -1197,6 +1246,7 @@ function BodyAnimController.Start()
 	viewCfg = Config.get("View")
 	gearCfg = Config.get("Gear")
 	weaponsCfg = Config.get("Weapons")
+	shieldCfg = Config.get("Shield")
 
 	for _, p in Players:GetPlayers() do
 		watch(p)

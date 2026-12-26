@@ -74,6 +74,11 @@ local function inHand(): Carried?
 	return if drawn then weapons[selected] else nil
 end
 
+-- When your own last cut began (os.clock()): the shield is down while it lasts (Controllers/ShieldController).
+function CombatController.swungAt(): number
+	return lastSwing
+end
+
 function CombatController.Init() end
 
 function CombatController.Start()

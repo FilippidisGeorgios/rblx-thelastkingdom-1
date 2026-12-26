@@ -4,6 +4,9 @@
 	Turns a death (or a task's prize) into things lying on the floor that belong
 	to a player, and walks them into that player's backpack.
 
+	SINCE 2026-12-26 A DEATH LEAVES NOTHING (configs/Loot, Rules.FromTheDead = false): the developer takes the dead's
+	spoils up again when everything else is finished. Chests, veins and deeds give as they did.
+
 	The roll is the pure `Domain/LootTable`; the tables are `configs/Loot`; the
 	pack is `BackpackService`. This is the glue and the picture.
 
@@ -403,8 +406,8 @@ local function award(player: Player, tableId: string, at: Vector3, usePity: bool
 end
 
 local function onDied(entity: any)
-	if entity.faction ~= "Enemies" then
-		return
+	if entity.faction ~= "Enemies" or not Config.get("Loot").Rules.FromTheDead then
+		return -- (set aside until everything else is finished: configs/Loot, Rules.FromTheDead)
 	end
 	local model = entity.model
 	if not (model and model:IsA("Model")) then
@@ -444,6 +447,11 @@ end
 function LootService.give(player: Player, itemId: string, count: number, at: Vector3)
 	local item = Config.get("Items")[itemId]
 	spawnPickup(player, itemId, count, if item and item.Rank then item.Rank else "Worn", at)
+end
+
+-- Does a kill leave anything? (The King's fight ends in a prize of its own, and that is a dead man's too.)
+function LootService.fromTheDead(): boolean
+	return Config.get("Loot").Rules.FromTheDead == true
 end
 
 function LootService.giveGold(player: Player, amount: number, at: Vector3)

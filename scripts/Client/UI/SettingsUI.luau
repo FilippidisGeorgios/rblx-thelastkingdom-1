@@ -73,6 +73,8 @@ local KEYS = {
 	{ "Space", "Jump" },
 	{ "L", "Unlock your mouse" },
 	{ "Left click", "Strike  (hold to draw the bow)" },
+	{ "Right click", "Hold to raise the shield" },
+	{ "F", "Shield on your arm or your back" },
 	{ "Wheel  /  1 2 3", "Choose a weapon" },
 	{ "G", "Cover the lantern" },
 	{ "E", "Use what is in front of you" },

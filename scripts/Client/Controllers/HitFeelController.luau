@@ -317,9 +317,18 @@ local function follow(character: Model)
 		return
 	end
 	local last = humanoid.Health
+	-- a blow that a raised shield took is the shield's (Controllers/ShieldController), not a wound
+	local onShield = -math.huge
+	character:GetAttributeChangedSignal("ShieldHit"):Connect(function()
+		onShield = os.clock()
+	end)
 	humanoid.HealthChanged:Connect(function(now: number)
 		local lost = (last - now) / math.max(1, humanoid.MaxHealth)
 		last = now
+		task.wait() -- (the news of the shield comes with the same frame, in no fixed order)
+		if os.clock() - onShield < 0.25 then
+			return
+		end
 		if lost >= cfg.Hurt.Least then
 			hurt(character, lost)
 			local root = character:FindFirstChild("HumanoidRootPart")

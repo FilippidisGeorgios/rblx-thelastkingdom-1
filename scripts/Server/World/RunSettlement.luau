@@ -44,10 +44,12 @@ local RunXp = require(Server.Domain.RunXp)
 local Mvp = require(Server.Domain.Mvp)
 local PlayerStats = require(Server.Domain.PlayerStats)
 local PlayerCard = require(Server.Domain.PlayerCard)
+local SkinRules = require(Server.Domain.Skins)
 local DataService = require(Server.Services.DataService)
 local GameService = require(Server.Services.GameService)
 local SaveService = require(Server.Services.SaveService)
 local TeleportService = require(Server.Services.TeleportService)
+local WardrobeService = require(Server.Services.WardrobeService)
 local RewardService = require(Server.Services.RewardService)
 local BackpackService = require(script.Parent.BackpackService)
 local RunStatsService = require(script.Parent.RunStatsService)
@@ -228,6 +230,12 @@ local function bank(player: Player, outcome: Settlement.Outcome): Settlement.Led
 		ledger.level = (profile :: any).level
 		ledger.levelsGained = if paid then paid.levelsGained else 0
 		PlayerStats.addRun((profile :: any).stats, snap, outcome, ledger.gold + ledger.bonusGold, xp.total)
+		-- the skin that is found when the King kneels (configs/Skins)
+		if outcome == "won" then
+			for _, skinId in SkinRules.foundInVictory(Config.get("Skins")) do
+				WardrobeService.give(player, skinId)
+			end
+		end
 		SaveService.save(player)
 	else
 		log:warn(player.Name .. " has no profile: nothing was banked")

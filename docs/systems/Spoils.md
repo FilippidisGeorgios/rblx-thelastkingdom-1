@@ -3,6 +3,9 @@
 **Status:** DESIGN written 2026-10-21. **Built (0.26.0): items, tables, the roll with pity, the backpack, personal
 pickups and the HUD (§10 steps 1–4); the camp bench and the banking of a run (0.33.0); the Hub's Chapel (0.34.0).** Supersedes the "Loot" paragraph of
 `Economy.md` §1 and fills `configs/Loot.luau` / `configs/Items.luau` (both empty until now).
+**SET ASIDE, 2026-12-26 (0.62.0): NOTHING FALLS FROM THE DEAD.** The developer: "whatever you have put to drop from the zombies, take it out; we take it up again when
+everything is finished". One switch, `configs/Loot -> Rules.FromTheDead = false`, for all of them, the Doctor and the King too. The tables stay for that
+day. Chests, veins and finished deeds give as before, so what the Tithe and the forge ask for now comes only from those.
 **Reads with:** `Trials.md` (where the tasks pay out), `Bestiary.md` §9 (equipment of the dead),
 `Arsenal.md` §7 (the run), `Inventory.md`, `Economy.md`, `Progression.md`.
 **Tags:** **[BUILT]** · **[PROPOSED]** (needs a yes) · **[LOCKED]**.

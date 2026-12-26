@@ -21,6 +21,9 @@
 	v7 adds `opening`: whether this player has seen the film of the first join (Domain/Opening). Whoever has a profile from
 	before it is not new, and counts as having seen it.
 
+	v8 adds `skins` (the looks this player has found and the one each weapon wears, Domain/Skins), `pass` (how far along the
+	battle pass, Domain/Pass) and `prizes.worn` (the title shown under the name).
+
 	Location: ServerScriptService.Server.Domain.ProfileSchema
 ]]
 
@@ -53,13 +56,15 @@ export type Profile = {
 	unlockedLore: { [string]: boolean },
 	achievements: { [string]: boolean },
 	settings: { graphics: string?, shadows: boolean?, fov: number?, headBob: boolean?, crouchHold: boolean?, volume: number? },
-	prizes: { claimed: { [string]: number }, titles: { [string]: boolean } },
+	prizes: { claimed: { [string]: number }, titles: { [string]: boolean }, worn: string? },
 	opening: Opening.Record,
+	skins: { owned: { [string]: any }, worn: { [string]: string } },
+	pass: { season: string, xp: number, claimed: { [string]: any } },
 }
 
 local ProfileSchema = {}
 
-ProfileSchema.VERSION = 7
+ProfileSchema.VERSION = 8
 
 -- Returns a fresh default profile for a brand-new player.
 function ProfileSchema.default(): Profile
@@ -80,6 +85,8 @@ function ProfileSchema.default(): Profile
 		settings = {},
 		prizes = { claimed = {}, titles = {} },
 		opening = Opening.new(),
+		skins = { owned = {}, worn = {} },
+		pass = { season = "", xp = 0, claimed = {} },
 	}
 end
 
@@ -108,6 +115,11 @@ function ProfileSchema.migrate(profile: Profile): Profile
 	profile.prizes.claimed = profile.prizes.claimed or {}
 	profile.prizes.titles = profile.prizes.titles or {}
 	profile.opening = profile.opening or (if (profile.version or 0) < 7 then Opening.veteran() else Opening.new())
+	profile.skins = profile.skins or { owned = {}, worn = {} }
+	profile.skins.owned = profile.skins.owned or {}
+	profile.skins.worn = profile.skins.worn or {}
+	-- (no season yet: Domain/Pass begins the one that is running)
+	profile.pass = profile.pass or { season = "", xp = 0, claimed = {} }
 	profile.version = ProfileSchema.VERSION
 	return profile
 end

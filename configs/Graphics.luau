@@ -31,6 +31,7 @@
 		                      are taken off, the materials stay. "flat": that, and every material becomes smooth plastic
 		                      and the tiled pictures on walls are hidden: the world in plain colours. Shapes, colours,
 		                      light and dark are the same on all three (the rule above), only the surface is cheaper.
+		                      The bodies of people and of the dead keep their picture on all three: it is their face.
 
 	LOW MUST LOOK LOW (the developer, 2026-11-10): a player who chooses Low on a weak machine should SEE that the game
 	became lighter, so Low is "flat" with a fifth of the particles and half the far lights, and Medium is "plain".

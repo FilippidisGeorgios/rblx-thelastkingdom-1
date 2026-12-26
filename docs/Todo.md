@@ -10,8 +10,14 @@
 - [x] Phase 2 core systems implemented (see `docs/Changelog.md` 0.2.0)
 
 ## Next, on the developer's word only
-- [ ] **The profile in four pages, the battle pass, the skins** (`docs/systems/ProfilePass.md`). Written down on 2026-12-26. Do NOT start before they
-      say so; then do only this.
+- [x] The profile in four pages, the battle pass, the skins, eight level prizes (0.62.0, `docs/systems/ProfilePass.md`)
+- [x] The shield (0.62.0, `docs/systems/Gear.md`); **no axe and no mace for now**
+- [x] Fire bowls and wider lights in the lobby (0.62.0, `docs/systems/Lobby.md` 3)
+- [ ] The other lights proposed (`Lobby.md` 3): which of them?
+- [ ] Another skin for the Storyteller (no medieval clothes for them or for the smith)
+- [ ] **AFTER the mechanics:** what falls from the dead (`configs/Loot -> Rules.FromTheDead`)
+- [ ] **THE VERY LAST THING:** the money of the game (`docs/systems/Economy.md`): what is sold, what things cost, all the gold there is
+- [ ] The developer has not yet seen the areas or the mechanics of the castle: their first walk through it decides what comes next there
 - [x] The lobby can be changed by hand (0.61.0, `docs/systems/Lobby.md` 3b); what to take out is theirs to choose
 - [x] No spear on the player (0.61.0)
 
@@ -20,7 +26,7 @@
 - [x] Sentinel (now a man at arms), gravedigger, scribe, burned, cured, prisoner, crawlers
 - [x] The Hollow Knight, the Doctor, the Huntsman; nothing in the hands of any but the archer
 - [ ] **The King: the developer's word** (the new body is made; old and new: `docs/media/zombies/11_king_old_and_new.jpg`). His fight uses sword and shield
-- [ ] The archer: keep the bow, or stones thrown by hand? (asked 2026-12-26)
+- [x] The archer keeps the bow; it falls with them and is gone (the developer, 2026-12-26)
 - [ ] Play areas 5 to 8 through: the man at arms has no spear (reach 14 -> 6.5, health 90 -> 120, speed 7 -> 8.5) and nobody has felt it in a real fight
 - [ ] Look at them on a phone and on a weak PC
 

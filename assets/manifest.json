@@ -9484,6 +9484,54 @@
       "usedBy": [
         "tools/zombie/Pictures.luau"
       ]
+    },
+    {
+      "name": "firebowl_v1",
+      "class": "model",
+      "id": "rbxassetid://102542283096751",
+      "source": {
+        "tool": "Blender",
+        "author": "own work, tools/blender/make_firebowl.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/firebowl/firebowl.glb",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LightLobby.luau"
+      ]
+    },
+    {
+      "name": "weapon_skins_v1",
+      "class": "model",
+      "id": "rbxassetid://115630211644475",
+      "source": {
+        "tool": "Blender",
+        "author": "own work, tools/blender/make_skins.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/skins/skins.glb",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/BuildWeaponModels.luau"
+      ]
+    },
+    {
+      "name": "weapon_shapes_v1",
+      "class": "image",
+      "id": "rbxassetid://126249137944184",
+      "source": {
+        "tool": "Blender",
+        "author": "own work, tools/blender/make_shapes.py"
+      },
+      "licence": "own",
+      "file": "assets/Icons/profile/shapes.png",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Client/UI/Icons.luau"
+      ]
     }
   ]
 }

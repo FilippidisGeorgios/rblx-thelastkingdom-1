@@ -17,6 +17,7 @@
 	Ranks[rank] = { Colour = Color3, Glow = number }       -- 0..3
 
 	Rules = {
+		FromTheDead     = boolean,  -- false: a kill leaves nothing (LootService asks before it rolls)
 		Radius          = number,   -- a kill is rolled for every player within this many studs
 		PityGuaranteeSound   = number,  -- kills without a Sound-or-better drop before one is forced
 		PityUpgradeHallowed  = number,  -- kills without a Hallowed drop before the next Sound roll is upgraded
@@ -51,6 +52,10 @@ local Loot = {
 	},
 
 	Rules = {
+		-- NOTHING FALLS FROM THE DEAD (the developer, 2026-12-26: "whatever you have put to drop from the zombies, take it out; we
+		-- take it up again when everything is finished"). It holds for all of them, the Doctor and the King too. The tables
+		-- stay below for that day; what a chest, a vein or a finished deed gives is not the dead's and is as it was.
+		FromTheDead = false,
 		Radius = 70,
 		PityGuaranteeSound = 30,
 		PityUpgradeHallowed = 120,
