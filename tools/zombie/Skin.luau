@@ -239,6 +239,8 @@ end
 	  skin      (r, g, b) -> r, g, b: a change for bare skin                         (its colour turned down by `keep`)
 	  cloth     (r, g, b) -> r, g, b: a change for the rest
 	  living    true: a living person: the eyes and the teeth stay as they were painted, nothing shines
+	  paint     (part's name, where on it as a share of its size, r, g, b) -> r, g, b: a change that depends on the PLACE
+	            (hair that came out pink at the back of a head)
 	  only      { [part] = true }: bake these only
 ]]
 function Skin.bake(model: Model, opts: any?): string
@@ -281,6 +283,12 @@ function Skin.bake(model: Model, opts: any?): string
 				local q = y * colour.size + x
 				if buffer.readu8(worn, q) == 0 then
 					buffer.writeu8(worn, q, 1)
+					if o.paint then
+						local r, g, b = o.paint(name, p / h, buffer.readu8(colour.data, q * 4), buffer.readu8(colour.data, q * 4 + 1), buffer.readu8(colour.data, q * 4 + 2))
+						buffer.writeu8(colour.data, q * 4, clamp8(r))
+						buffer.writeu8(colour.data, q * 4 + 1, clamp8(g))
+						buffer.writeu8(colour.data, q * 4 + 2, clamp8(b))
+					end
 					if name == "Head" and not o.living and p.Z < -h.Z * 0.2 and math.abs(p.X) < h.X * 0.3 and p.Y > h.Y * mouth[1] and p.Y < h.Y * mouth[2] then
 						local r, g, b = buffer.readu8(colour.data, q * 4), buffer.readu8(colour.data, q * 4 + 1), buffer.readu8(colour.data, q * 4 + 2)
 						-- yellow ivory to old, dirty bone: the yellower, the more; less and less toward the edge of the mouth

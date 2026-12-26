@@ -1,3 +1,20 @@
+## Version 0.60.0 — The King of the film as one man, calmer words, an empty square
+
+What the developer asked for (2026-12-26): the King in the intro looks "put together out of pieces" and should act better at the magic; the
+words nicer and calmer (not the music); the Veteran a touch quieter; the man who only stands in the middle of the lobby gone.
+
+- **The King** (`docs/systems/Opening.md`, old and new: `docs/media/opening_king_old_and_new_2026-12-26.jpg`): a new body of one skin, gaunt, grey
+  beard and hair, a plain dark red coat, a low crown; no cloak, nothing in his hands. He walks down slowly, looks into the well, puts out a hand
+  that stops short, goes on, and the light climbs to his fingers in threads until it has hold of him. Smaller and fewer sparks before the lens.
+- **The words:** the same seven takes, 5 to 10% slower, with a breath between the sentences and softer highs. The music is untouched.
+- **Quieter:** the voice of the film 1.5 -> 1.28; the Veteran in the lobby speaks at 0.85 of what he did (`configs/Interactions.Dialogue.VoiceVolume`).
+- **The lobby:** the Watchman of the Square is gone; nine people are left, each with something to do.
+- **Found and mended:** the arms of every LIVING person of one skin hung with elbows bent 70 degrees where 16 were asked for: the sum went to the wrist
+  and put the palm there. Mended for the living only; the dead walk as the developer approved them.
+- 379 of 379 tests pass in both places; both builds are clean; Hub saved v366, FL saved v388 (**not published**). The whole film was played and filmed
+  in Studio, all seven lines sounded.
+- **Not tried:** a real first join in the published game, a phone; the new King's body in his fight (area 9) still waits for the developer's word.
+
 ## Version 0.59.0 — All of the dead as people, empty hands, and a walk that begins well
 
 What the developer asked for (2026-12-26): the rest of the zombies in the same way, precise, like one family and realistic; great care for how

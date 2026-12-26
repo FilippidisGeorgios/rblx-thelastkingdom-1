@@ -25,6 +25,9 @@ local Walkers = {}
 type Pose = { [string]: CFrame }
 type Ground = (Vector3) -> number?
 
+-- Where a hand is led, all of it in the world: the wrist, the way the fingers point, the way the palm looks. `weight` 0..1.
+export type Reach = { at: Vector3, fingers: Vector3, palm: Vector3, elbow: Vector3?, weight: number }
+
 export type Walker = {
 	model: Model,
 	root: BasePart,
@@ -37,8 +40,8 @@ export type Walker = {
 	fist: Vector3,
 	k: number, -- the length of an arm against a common one
 	seed: number,
-	reach: number, -- 0..1: how far the right hand has gone out to `goal`
-	goal: Vector3?, -- (world)
+	hands: { [string]: Reach }, -- "Right", "Left": a hand that is led somewhere (the King's, over the light)
+	open: { [string]: number }?, -- the fingers of a body that has them: -1 spread, 0 as they hang, 1 a fist
 	bow: number, -- degrees the back is bent forward, on top of the walk
 	look: Vector3?, -- what the head turns to (world)
 	landed: number,
@@ -81,8 +84,8 @@ function Walkers.new(model: Model, kind: string, carry: string, seed: number): W
 		fist = vector(model, "Fist", Vector3.new(0, -0.25, 0.15)),
 		k = arm / 2.15,
 		seed = seed,
-		reach = 0,
-		goal = nil,
+		hands = {},
+		open = nil,
 		bow = 0,
 		look = nil,
 		landed = 0,
@@ -130,17 +133,17 @@ local function arms(w: Walker)
 	elseif w.carry == "bow" then
 		hand(w, chest, "Left", grip(w, by("Left", 0.16, -1.62, -0.34), Vector3.new(0.02, 0.36, -0.93), Vector3.new(-0.05, 0.95, 0.3)), Vector3.new(-0.6, -0.4, 0.7))
 	end
-	if w.goal and w.reach > 0.001 then
-		-- the right hand goes out to it, open, the palm down
-		local to = w.root.CFrame:PointToObjectSpace(w.goal)
-		local shoulder = chest * rig.a0.RightUpperArm.Position
-		local way = to - shoulder
-		local far = math.min(way.Magnitude, 2.02 * k)
-		local at = shoulder + way.Unit * far
-		local now = chest * ClipPlayer.hand(rig, pose, "Right")
-		local want = Springs.hand(at, way.Unit + Vector3.new(0, 0.12, 0), Vector3.new(-0.25, -1, -0.1)) * ClipPlayer.palm(rig, "Right")
-		local e = Springs.smooth(w.reach)
-		hand(w, chest, "Right", now:Lerp(want, e), Vector3.new(0.8, -0.7, 0.2))
+	for side, r in w.hands do
+		if r.weight > 0.001 then
+			local root = w.root.CFrame
+			local shoulder = chest * rig.a0[side .. "UpperArm"].Position
+			local way = root:PointToObjectSpace(r.at) - shoulder
+			local at = shoulder + way.Unit * math.min(way.Magnitude, 2.02 * k) -- (never a quite straight arm)
+			local now = chest * ClipPlayer.hand(rig, pose, side)
+			local want = Springs.hand(at, root:VectorToObjectSpace(r.fingers), root:VectorToObjectSpace(r.palm)) * ClipPlayer.palm(rig, side)
+			local out = if side == "Right" then 1 else -1
+			hand(w, chest, side, now:Lerp(want, r.weight), r.elbow or Vector3.new(0.8 * out, -0.7, 0.2))
+		end
 	end
 end
 
@@ -156,6 +159,9 @@ function Walkers.step(w: Walker, dt: number, at: CFrame, ground: Ground?)
 	ZombieMotion.legs(m, rig, pose, dt, at)
 	arms(w)
 	ClipPlayer.write(rig, pose)
+	if w.open then
+		ZombieMotion.fingers(m, rig, dt, w.open)
+	end
 end
 
 -- The feet that came down since the last time this was asked (for the sound of boots).

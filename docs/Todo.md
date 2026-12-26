@@ -18,6 +18,11 @@
 - [ ] Play areas 5 to 8 through: the man at arms has no spear (reach 14 -> 6.5, health 90 -> 120, speed 7 -> 8.5) and nobody has felt it in a real fight
 - [ ] Look at them on a phone and on a weak PC
 
+## The opening film (0.57.0, 0.60.0, `docs/systems/Opening.md`)
+- [x] The King at the well: one body, calmer words, a slightly lower voice (his and the Veteran's of the lobby)
+- [ ] A new recording of the seven lines in a calm voice, if the developer wants one (the voice service was busy on 2026-12-26; the old takes were slowed and softened)
+- [ ] A real first join in the published game, a phone, a slow connection
+
 ## Phase 2 wrap-up
 - [x] Expand `docs/Story.md` — story canon locked (Asterfall, the 40-year return, the Fallen King, TLK2 seed).
 - [x] Add a test harness for the pure domain modules (Match state machine, Party rules,

@@ -639,12 +639,13 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 		beam.Parent = base
 		table.insert(shafts, beam)
 	end
-	local motes = emitter(point(world, DEEP + V(0, 3, 0), V(8, 0.4, 8)), {
+	-- (over the half of the well before him: on the other side stands the camera, and what passes close to it is a white blot)
+	local motes = emitter(point(world, DEEP + V(0.5, 3, 4.1), V(5, 0.4, 2)), {
 		Texture = SMOKE, -- (so small that only its soft middle is seen: dust in the light)
 		Color = ColorSequence.new(Color3.fromRGB(206, 232, 248)),
-		LightEmission = 1, LightInfluence = 0, Rate = 34, Lifetime = NumberRange.new(3, 6), Speed = NumberRange.new(1.4, 3.6),
-		SpreadAngle = Vector2.new(9, 9), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.2, 0.1), NumberSequenceKeypoint.new(1, 0) }),
-		Transparency = NumberSequence.new(0.1), EmissionDirection = Enum.NormalId.Top, Enabled = false,
+		LightEmission = 1, LightInfluence = 0, Rate = 26, Lifetime = NumberRange.new(2.5, 5), Speed = NumberRange.new(1.2, 2.8),
+		SpreadAngle = Vector2.new(9, 9), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.2, 0.036), NumberSequenceKeypoint.new(1, 0) }),
+		Transparency = NumberSequence.new(0.35), EmissionDirection = Enum.NormalId.Top, Enabled = false,
 	})
 	local vapour = emitter(point(world, DEEP + V(0, 3, 0), V(8, 0.4, 8)), {
 		Texture = SMOKE, Color = ColorSequence.new(Color3.fromRGB(150, 178, 200)), LightEmission = 0.4, LightInfluence = 0.4,
@@ -655,43 +656,39 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 	})
 
 	local K = cfg.King
-	local king = enlist(graves:FindFirstChild("king_living") :: Model, "the_king", "none", 3)
-	local cloak: { BasePart } = {}
-	local cloakOff: { CFrame } = {}
-	local cloakTo: { CFrame } = {}
-	for _, p in (kit:FindFirstChild("Cloak") :: Instance):GetChildren() do
-		if p:IsA("BasePart") then
-			-- made as long as he is from his shoulders to the floor
-			local floor = if king then -king.sole else -3
-			p.Size *= V(1, K.Cloak, 1)
-			table.insert(cloak, p)
-			table.insert(cloakOff, p.CFrame.Rotation + V(p.CFrame.X, floor + (p.CFrame.Y - floor) * K.Cloak, p.CFrame.Z))
-			table.insert(cloakTo, CFrame.new(O + PARK))
-			still(p)
-			p.Parent = people
+	-- one skin from the crown to the boots (tools/zombie/Cast: living_king). Until 0.60.0 he was forty pieces, with a cloak
+	-- moved by hand behind them, and he looked it.
+	local king = enlist(graves:FindFirstChild("living_king") :: Model, "living_king", "none", 3)
+	-- what he draws out of the well: threads of light from the water to the ends of his fingers
+	type Thread = { beam: Beam, seed: number, late: number }
+	local threads: { Thread } = {}
+	if king then
+		local band = king.model:FindFirstChild("Crown")
+		if band and band:IsA("BasePart") then
+			band.Color = K.Gold -- (the gold it wears by day goes green in this blue light)
 		end
-	end
-	-- his ermine, a second time and wider: it lies over the shoulders, where the cloak begins
-	local chest = king and king.model:FindFirstChild("UpperTorso")
-	if king and chest and chest:IsA("BasePart") then
-		for _, name in { "Ermine", "ErmineSpots" } do
-			local fur = king.model:FindFirstChild(name, true)
-			if fur and fur:IsA("BasePart") then
-				local wide_ = fur:Clone()
-				wide_:ClearAllChildren()
-				for _, look_ in fur:GetChildren() do
-					if look_:IsA("SurfaceAppearance") then
-						look_:Clone().Parent = wide_
-					end
-				end
-				wide_.Anchored = false
-				wide_.CanCollide, wide_.CanQuery, wide_.CanTouch, wide_.Massless = false, false, false, true
-				wide_.Size = fur.Size * K.Fur.Size
-				wide_.CFrame = chest.CFrame * (CFrame.new(0, -K.Fur.Down, 0) * chest.CFrame:ToObjectSpace(fur.CFrame))
-				local weld = Instance.new("WeldConstraint")
-				weld.Part0, weld.Part1 = chest, wide_
-				weld.Parent = wide_
-				wide_.Parent = king.model
+		for i, tip in K.Threads do
+			local hand = king.model:FindFirstChild(tip.side .. "Hand")
+			local bone = hand and hand:FindFirstChild(tip.side .. "Hand" .. tip.finger, true)
+			if bone and bone:IsA("Bone") then
+				local from = Instance.new("Attachment")
+				from.CFrame = CFrame.Angles(0, 0, rad(90)) -- (a beam leaves along its attachment's X: straight up)
+				from.Parent = point(world, DEEP + tip.from)
+				local beam = Instance.new("Beam")
+				beam.Attachment0, beam.Attachment1 = from, bone
+				beam.Texture = cfg.ShaftImage
+				beam.TextureMode = Enum.TextureMode.Stretch
+				beam.TextureSpeed = 0
+				beam.FaceCamera = true
+				beam.Segments = 16
+				beam.Width0, beam.Width1 = 0.2, 0.05
+				beam.CurveSize0, beam.CurveSize1 = 1.4, 0
+				beam.LightEmission = 1
+				beam.LightInfluence = 0
+				beam.Color = ColorSequence.new(Color3.fromRGB(196, 228, 246))
+				beam.Transparency = NumberSequence.new(1)
+				beam.Parent = world
+				table.insert(threads, { beam = beam, seed = i * 3.7, late = tip.late })
 			end
 		end
 	end
@@ -702,6 +699,21 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 	local function kingGround(p: Vector3): number?
 		local r = V(p.X - DEEP.X, 0, p.Z - DEEP.Z).Magnitude
 		return DEEP.Y + (if r < 8.7 then 1.1 elseif r < 10.4 then 0.55 else 0)
+	end
+	-- a value led through moments: { when, value } ...
+	local function through(keys: { { any } }, t: number): any
+		if t <= keys[1][1] then
+			return keys[1][2]
+		end
+		for i = 2, #keys do
+			local k, before = keys[i], keys[i - 1]
+			if t < k[1] then
+				local e = Springs.smooth((t - before[1]) / (k[1] - before[1]))
+				local x, y = before[2], k[2]
+				return if typeof(x) == "Vector3" then x:Lerp(y, e) else x + (y - x) * e
+			end
+		end
+		return keys[#keys][2]
 	end
 	local function crown(t: number, dt: number, fresh: boolean)
 		if not king then
@@ -715,38 +727,55 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 			local over = t - (stop - 0.5 / K.Speed)
 			z = K.To + 0.5 * math.exp(-over * K.Speed / 0.5)
 		end
-		local cf = CFrame.new(DEEP + V(0.15 * math.sin(t * 0.8), steps(z) + king.sole, z))
 		if fresh then
 			king.motion.last = nil
 		end
-		king.goal = DEEP + V(0.35, 4.55, 5.1)
-		king.reach = math.clamp((t - 19.9) / 2.6, 0, 1)
-		king.bow = 15 * Springs.smooth((t - 19.6) / 2.8)
-		king.look = DEEP + V(0, 3.1, 2.5)
-		Walkers.step(king, dt, cf, kingGround)
-		kingOn = true
-		-- the cloak hangs from his shoulders: it swings a little behind his walk
-		local walk = king.motion.vel.Magnitude / K.Speed
-		local hang = cf * CFrame.Angles(rad(-king.bow * 0.55 + 1.6 * walk * math.sin(t * 5.2)), rad(2.2 * walk * math.sin(t * 2.6)), rad(1.5 * walk * math.sin(t * 2.6 + 0.6)))
-		for i, off in cloakOff do
-			cloakTo[i] = hang * off
+		-- his hands (configs/Opening.King): one goes out, stops short of it, goes on; then the other. What he took hold of
+		-- pulls at them: they shake, more and more
+		local shake = through(K.Shake, t)
+		king.open = {}
+		for side, h in K.Hands do
+			local n = if side == "Right" then 0 else 9.3
+			local by = V(math.noise(t * 5.1, n), math.noise(t * 6.3, n + 4), math.noise(t * 4.7, n + 8)) * shake
+			king.hands[side] = {
+				at = DEEP + through(h.at, t) + by,
+				fingers = through(h.fingers, t),
+				palm = through(h.palm, t),
+				weight = through(h.weight, t),
+			};
+			(king.open :: any)[side] = through(h.open, t) + 1.6 * shake * math.noise(t * 7, n + 2)
 		end
-		Workspace:BulkMoveTo(cloak, cloakTo, Enum.BulkMoveMode.FireCFrameChanged)
+		king.bow = through(K.Bow, t)
+		king.look = DEEP + through(K.Look, t)
+		Walkers.step(king, dt, CFrame.new(DEEP + V(0.15 * math.sin(t * 0.8), steps(z) + king.sole, z)), kingGround)
+		kingOn = true
+		local lit = through(K.Lit, t)
+		for _, th in threads do
+			local on = math.clamp(lit * 1.5 - th.late, 0, 1) * (0.78 + 0.3 * math.noise(t * 3.1, th.seed))
+			th.beam.Enabled = on > 0.01
+			th.beam.CurveSize0 = 1.5 + 1.1 * math.noise(t * 0.9, th.seed)
+			th.beam.Width0 = 0.16 + 0.1 * on
+			th.beam.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.2, 1 - 0.75 * on),
+				NumberSequenceKeypoint.new(0.85, 1 - 0.9 * on),
+				NumberSequenceKeypoint.new(1, 1 - 0.3 * on),
+			})
+		end
 	end
 	local function uncrown()
 		if king and kingOn then
 			kingOn = false
 			Walkers.park(king, CFrame.new(O + PARK))
-			for i in cloakTo do
-				cloakTo[i] = CFrame.new(O + PARK)
+			for _, th in threads do
+				th.beam.Enabled = false
 			end
-			Workspace:BulkMoveTo(cloak, cloakTo, Enum.BulkMoveMode.FireCFrameChanged)
 		end
 	end
 	local function swell(t: number)
-		-- it wakes as he comes near, and leaps when he puts out his hand
+		-- it wakes as he comes near, and leaps when his fingers open over it
 		local near = Springs.smooth((t - 15.2) / 5)
-		local wake = Springs.smooth((t - 20.8) / 2.7)
+		local wake = Springs.smooth((t - 21.3) / 2.2)
 		local beat = 1 + 0.06 * math.sin(t * 7.3) + 0.05 * math.sin(t * 11.9)
 		glow.Brightness = (0.5 + 1.9 * near + 3.4 * wake) * beat
 		glow.Range = 34 + 20 * near + 6 * wake

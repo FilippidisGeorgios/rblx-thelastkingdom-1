@@ -79,6 +79,28 @@ local function boneAt(b: Instance): CFrame
 end
 
 --[[
+	A crown made to a head: one ring of old gold that lies over the band painted on the brow. `at` and `size` are shares of
+	the head (the ring's middle, and how wide, high and long it is).
+]]
+function Cast.crown(m: Model, at: Vector3, size: Vector3): string
+	local head = m:FindFirstChild("Head") :: BasePart
+	local ring = ((ServerStorage :: any).Assets.Arms.Crown.Crown_Band :: BasePart):Clone()
+	ring:ClearAllChildren()
+	ring.Name = "Crown"
+	ring.Size = head.Size * size
+	ring.CFrame = head.CFrame * CFrame.new(head.Size * at)
+	ring.Color = Color3.fromRGB(150, 116, 62)
+	ring.Material = Enum.Material.Metal
+	ring.Reflectance = 0.06
+	ring.Anchored, ring.CanCollide, ring.CanQuery, ring.CanTouch, ring.Massless = false, false, false, false, true
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1 = head, ring
+	weld.Parent = ring
+	ring.Parent = m
+	return "crown " .. tostring(ring.Size)
+end
+
+--[[
 	The quill between the thumb's end and the ends of two fingers, leaning back over the root of the thumb, and the key across
 	the open left palm (unseen until it is held out): both lent by the older scribe (tools/BuildScribe made them). The hand has
 	real fingers, so where they meet is asked of the fingers. Leaves the attachment QuillTip (Shared/Anim/ScribeMotion).
@@ -494,6 +516,42 @@ Cast.RECIPE = {
 				quiverScale = 0.82,
 			})
 			return ("fists off by %.3f and %.3f"):format(a, b)
+		end,
+	},
+	-- the King as he was, for the opening scene: a gaunt old man, a grey beard, long hair, a dark burgundy coat to the
+	-- knees, bare hands. (No cloak, no fur, no sceptre: the older body was forty pieces and looked it.)
+	living_king = {
+		from = "living_king_v2",
+		type = "the_king",
+		carriage = "undead_shambler",
+		living = true,
+		scale = 1.12,
+		bake = {
+			living = true,
+			keep = 0.9,
+			-- his hair came out of the painter pink: steel grey, down the back of the head and over the shoulders
+			paint = function(part: string, at: Vector3, r: number, g: number, b: number): (number, number, number)
+				local w = 0
+				if part == "Head" then
+					w = math.clamp((at.Z + 0.02) / 0.08, 0, 1) * math.clamp((r - b - 4) / 12, 0, 1)
+				elseif part == "UpperTorso" and at.Y > -0.2 and math.abs(at.X) < 0.36 then
+					-- (the ends of it lie on the back of the coat, and are part of the coat's piece: what stands out of the back)
+					w = math.clamp((at.Z - (0.365 - 0.25 * at.X * at.X - math.max(0, at.Y - 0.05) * 0.7)) / 0.012, 0, 1)
+					if at.Y > 0.03 and at.Z > 0.05 then
+						w = math.max(w, math.clamp((r - 92) / 20, 0, 1)) -- (and beside the neck, by its colour)
+					end
+				end
+				if w == 0 then
+					return r, g, b
+				end
+				local l = 0.3 * r + 0.55 * g + 0.15 * b
+				l = if part == "Head" then l * 0.82 else 38 + l * 0.52
+				return r + (l * 1.0 - r) * w, g + (l * 0.985 - g) * w, b + (l * 0.96 - b) * w
+			end,
+		},
+		wear = { tint = { skin = c(216, 202, 192), cloth = c(214, 206, 200) } },
+		arm = function(m: Model)
+			return Cast.crown(m, Vector3.new(0, 0.335, 0.004), Vector3.new(1.06, 0.3, 0.98))
 		end,
 	},
 	-- the scribe: an old man, a white beard, a black wool cap, a long dark gown

@@ -12,7 +12,7 @@ them: what was there stays where it was put, and what was added stands in folder
 | `Buildings`, `Decorations`, `TrainStation`, `NPCs` | the developer | houses, towers, windmill, lantern posts, racks, wagons, the smith, the Storyteller |
 | `Chapel` | `tools/BuildLobbyChapel` | a stone chapel south of the square with the five tables of `Spoils.md` 6.2 inside, a bell, a small graveyard |
 | `Dressing` | `tools/DressLobby` | `Train`, `Square`, `Market`, `Smithy`, `Board`, `Inn`, `Mess`, `Stable`, `Houses` (inside the two houses), `Far` (the castle on the skyline) |
-| `People` | `tools/PlacePeople` | the people of `configs/LobbyPeople` |
+| `People` | `tools/PlacePeople` | the nine people of `configs/LobbyPeople`. Nobody stands idle in the middle: the Watchman of the Square was taken out on the developer's word (2026-12-26). His body (`watchman`) and his way of standing (`FolkMotion`, `watch`) are kept: he marches in the opening film |
 | `ServerStorage.Assets.LobbySpare` | the developer | what was taken out: doubles standing in each other, two leather sofas, a cast-iron range. Nothing is deleted; each remembers where it stood |
 
 ## 2. What works

@@ -344,7 +344,7 @@ function DialogueUI.mount()
 	-- previous one off rather than talking over it.
 	local speaker = Instance.new("Sound")
 	speaker.Name = "DialogueVoice"
-	speaker.Volume = 1
+	speaker.Volume = cfg.VoiceVolume or 1
 	speaker.Parent = SoundService
 	voice = speaker
 

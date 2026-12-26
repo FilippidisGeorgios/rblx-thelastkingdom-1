@@ -58,19 +58,6 @@ local People: { Person } = {
 			"If the King is still up there, he knows we are coming.",
 		},
 	},
-	-- the square: the first face a newcomer sees
-	{
-		Name = "Watchman of the Square",
-		Body = "watchman",
-		At = Vector3.new(-10.5, 2, 31),
-		Yaw = 200,
-		Work = "watch",
-		Says = {
-			"New face. Good. We need every one.",
-			"The Veteran is by the train. Hear him out before you ride.",
-			"Quiet tonight. I do not like it quiet.",
-		},
-	},
 	-- the towers
 	{ Name = "Archer of the West Tower", Body = "archer", At = Vector3.new(-92.4, 22.68, -49.0), Yaw = 6, Work = "archer", Drop = { "arrow" } },
 	{ Name = "Archer of the East Tower", Body = "archer", At = Vector3.new(102.2, 22.68, -42.4), Yaw = -8, Work = "archer", Drop = { "arrow" } },

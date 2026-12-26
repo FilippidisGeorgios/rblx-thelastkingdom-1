@@ -26,10 +26,23 @@ player's own back. Black, and their eyes open.
 ## How the stage is made
 
 1. Forgotten Lands: `tools/PackOpening` takes from our own castle only what a ray from one of the camera's places hits, and the ground under it
-   column by column. `("upload")` sends it to the group. `tools/PackOpeningDead` does the same for the dead alone (`TheDead[..].body`).
-2. `tools/blender/make_opening.py`: wheat, mountains, a crow, the King's cloak, the room of the well (`assets/Models/opening/opening.glb`).
+   column by column. `("upload")` sends it to the group. `tools/PackOpeningDead` does the same for the dead alone (`TheDead[..].body`), and
+   `("upload", { "living_king" })` for the King (tools/zombie/Cast, recipe `living_king`: one skin, a grey beard, a low crown).
+2. `tools/blender/make_opening.py`: wheat, mountains, a crow, the room of the well (`assets/Models/opening/opening.glb`).
 3. Kingdom Hub: `tools/LoadOpening` fills `ServerStorage.Assets.Opening` (Rojo does not own it; safe to run again).
 4. The seven lines are spoken by one voice (`assets/Audio/Opening`). They were trimmed and evened out before upload.
+   Since 0.60.0 the calmer cut of the same takes is played (`opening_calm_1..7`, made by `tools/sounds/calm_voice.sh`: 5 to 10% slower,
+   a longer breath between sentences, softer highs) and a little lower (`Voice.Volume` 1.5 -> 1.28).
+
+## The King at the well (0.60.0)
+
+He used to be forty pieces with a cloak moved by hand behind them, and looked it. Now he is one body, and what he does is written in
+`configs/Opening.King` as moments, `{ when, what }`, measured from the middle of the well:
+he comes down slowly with his hands at his sides (walk `regal`, only his) -> stands over the light and looks down -> the right hand goes out, half
+closed, stops short of it and draws back a little -> goes on and opens, and the light comes up to his fingers in thin threads -> the left hand
+too -> he looks up, both hands shaking: now it has hold of him -> white.
+`Walkers`: `hands[side] = { at, fingers, palm, elbow, weight }` leads a hand of anybody in the film, `open[side]` its fingers. The crown has a
+colour of its own for this light (`King.Gold`): the gold of the castle turns green in it.
 
 ## What it taught us
 

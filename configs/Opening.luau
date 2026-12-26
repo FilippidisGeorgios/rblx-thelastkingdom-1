@@ -93,8 +93,8 @@ local Opening = {
 			focus = { 4, 0.4, 0.2 },
 			who = { "king" }, deep = true,
 			cam = {
-				{ share = 0, eye = V(-3.6, 4.3, -0.6), aim = V(0, 5.6, 8), fov = 40 },
-				{ share = 1, eye = V(-2.5, 4.6, 1.4), aim = V(-0.15, 5.95, 8), fov = 33 },
+				{ share = 0, eye = V(-3.6, 4.4, -0.6), aim = V(0, 5.85, 8), fov = 40 },
+				{ share = 1, eye = V(-2.4, 4.9, 1.2), aim = V(-0.1, 6.35, 8), fov = 34 },
 			},
 		},
 		{
@@ -182,16 +182,16 @@ local Opening = {
 	-- WHAT IS SAID (the Veteran's voice; the words are written small under the picture)
 	--======================================================================
 	Voice = {
-		Volume = 1.5,
+		Volume = 1.28, -- (1.5 until 2026-12-26: the developer wanted him a little quieter)
 		Duck = 0.72, -- how loud the music stays while someone speaks
 		Lines = {
-			{ at = 1.2, seconds = 3.8, id = "rbxassetid://93677904070977", text = "Asterfall. The strongest kingdom of the north." },
-			{ at = 5.6, seconds = 5.3, id = "rbxassetid://88284096974495", text = "When a darkness woke beyond its borders, the king sent out his finest." },
-			{ at = 12.2, seconds = 1.8, id = "rbxassetid://76320112563339", text = "You were one of them." },
-			{ at = 15.0, seconds = 5.3, id = "rbxassetid://89171395738294", text = "You did not come back. So the king reached for the power beneath his castle." },
-			{ at = 20.7, seconds = 2.7, id = "rbxassetid://123372347246458", text = "It was never meant for human hands." },
-			{ at = 27.6, seconds = 2.2, id = "rbxassetid://92292127683997", text = "And the dead rose." },
-			{ at = 31.9, seconds = 5.6, id = "rbxassetid://137361855994421", text = "Forty years have passed. Tonight, at last, you come home." },
+			{ at = 1.0, seconds = 4.3, id = "rbxassetid://96451134372992", text = "Asterfall. The strongest kingdom of the north." },
+			{ at = 5.9, seconds = 5.65, id = "rbxassetid://88471308563437", text = "When a darkness woke beyond its borders, the king sent out his finest." },
+			{ at = 12.3, seconds = 1.55, id = "rbxassetid://98558587657358", text = "You were one of them." },
+			{ at = 14.85, seconds = 5.5, id = "rbxassetid://100166530712890", text = "You did not come back. So the king reached for the power beneath his castle." },
+			{ at = 20.55, seconds = 2.7, id = "rbxassetid://92301921693864", text = "It was never meant for human hands." },
+			{ at = 27.6, seconds = 2.15, id = "rbxassetid://102806221901314", text = "And the dead rose." },
+			{ at = 31.7, seconds = 6.2, id = "rbxassetid://122849959380929", text = "Forty years have passed. Tonight, at last, you come home." },
 		},
 	},
 	Title = { at = 35.4, to = 38.6, text = "THE LAST KINGDOM", sub = "The road back begins here" },
@@ -249,8 +249,40 @@ local Opening = {
 		{ kind = "undead_shambler", body = "dead_buried", x = 8.0, z = 111.5 },
 	},
 	King = {
-		From = 21.0, To = 8.35, Speed = 2.55, Seconds = { 14.6, 20.4 }, Cloak = 1.215,
-		Fur = { Size = V(2.15, 2.4, 1.75), Down = 0.55 }, -- the ermine over his shoulders, wide enough for the cloak under it
+		From = 21.0, To = 8.15, Speed = 2.6, Seconds = { 14.6, 20.4 }, Gold = Color3.fromRGB(159, 104, 55),
+		--[[
+			What he does there, all of it { when, what } and measured from the middle of the well (y from the floor):
+			19.6 he stands over it, looks down   20.2 the right hand goes out, half closed   21.0 it stops, draws back a little
+			21.5 it goes on, and opens: the light comes up to it   22.0 the left one too   22.7 he looks up; it has hold of HIM
+		]]
+		Hands = {
+			Right = {
+				weight = { { 19.7, 0 }, { 20.9, 1 } },
+				at = { { 20.2, V(0.72, 4.7, 7.0) }, { 21.0, V(0.62, 4.95, 6.7) }, { 21.5, V(0.68, 5.05, 6.92) }, { 22.3, V(0.5, 4.95, 6.3) }, { 23.6, V(0.62, 5.2, 6.25) } },
+				fingers = { { 21.0, V(-0.05, -0.35, -1) }, { 21.5, V(-0.05, -0.2, -1) }, { 22.3, V(-0.15, 0.02, -1) }, { 23.6, V(-0.2, 0.3, -1) } },
+				palm = { { 21.5, V(-0.35, -1, 0.1) }, { 22.3, V(-0.2, -1, -0.05) }, { 23.6, V(-0.55, -0.85, -0.2) } },
+				open = { { 19.7, 0 }, { 20.8, 0.32 }, { 21.5, 0.5 }, { 22.3, -0.6 }, { 23.6, -0.35 } },
+			},
+			Left = {
+				weight = { { 21.4, 0 }, { 22.5, 1 } },
+				at = { { 21.4, V(-0.8, 4.4, 7.3) }, { 22.6, V(-0.6, 4.75, 6.55) }, { 23.6, V(-0.7, 5.05, 6.4) } },
+				fingers = { { 21.8, V(0.1, -0.2, -1) }, { 22.6, V(0.15, 0.05, -1) }, { 23.6, V(0.2, 0.3, -1) } },
+				palm = { { 21.8, V(0.4, -1, 0) }, { 23.6, V(0.6, -0.8, -0.2) } },
+				open = { { 21.4, 0.1 }, { 22.0, 0.25 }, { 22.8, -0.5 }, { 23.6, -0.3 } },
+			},
+		} :: { [string]: { [string]: { { any } } } },
+		Bow = { { 19.4, 0 }, { 21.0, 9 }, { 21.5, 7 }, { 22.4, 13 }, { 23.4, 5 } },
+		Look = { { 18.4, V(0, 5.5, -2) }, { 19.8, V(0, 3.0, 3) }, { 22.2, V(0, 3.4, 3.4) }, { 23.2, V(-1.6, 6.3, 0.5) } } :: { { any } },
+		Shake = { { 21.5, 0 }, { 22.6, 0.05 }, { 23.5, 0.16 } },
+		Lit = { { 21.5, 0 }, { 23.3, 1 } },
+		-- threads of light: which finger, where on the water it comes from, how much later than the first
+		Threads = {
+			{ side = "Right", finger = "Middle3", from = V(0.5, 2.3, 4.3), late = 0 },
+			{ side = "Right", finger = "Index3", from = V(0.1, 2.3, 3.6), late = 0.15 },
+			{ side = "Right", finger = "Ring3", from = V(1.2, 2.3, 3.8), late = 0.3 },
+			{ side = "Left", finger = "Middle3", from = V(-0.7, 2.3, 4.1), late = 0.4 },
+			{ side = "Left", finger = "Index3", from = V(-0.2, 2.3, 3.2), late = 0.5 },
+		},
 	},
 	Wheat = { Many = 330, Few = 130, From = V(-138, 0, 214), To = V(-18, 0, 326) },
 	-- the two sides of the road past the bridge: no blades of grass before the camera there, but ripe wheat

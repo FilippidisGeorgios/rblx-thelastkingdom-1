@@ -9,9 +9,9 @@
 	Server/Hub/OpeningService hands a copy of it to a player who joins for the first time, and to nobody else:
 
 	  Castle, Land   our castle and its ground, only what the camera sees (tools/PackOpening, made in the Forgotten Lands)
-	  Dead           the dead (tools/PackOpeningDead: one skin each, nothing in their hands), and king_living, the King as he was
+	  Dead           the dead (tools/PackOpeningDead: one skin each, nothing in their hands), and living_king, the King as he was
 	  Folk           three of the lobby's guards (a spear, a sword, a bow), with what a hand needs to hold them
-	  Kit            wheat, the mountains, a crow, the King's cloak (tools/blender/make_opening.py)
+	  Kit            wheat, the mountains, a crow (tools/blender/make_opening.py)
 	  Deep           the room under the castle, its pivot the middle of the well's mouth on the floor
 
 	Everything of the stage stands in the castle's own coordinates; configs/Opening says where in the world that is.
@@ -26,6 +26,7 @@ local MaterialService = game:GetService("MaterialService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local PACK = 102518642989192 -- tools/PackOpening
+local KING = 71694091394930 -- tools/PackOpeningDead("upload", { "living_king" }): one skin, a crown, no cloak
 local DEAD = 88265019115247 -- tools/PackOpeningDead: the dead of one skin, in the place of the older ones
 local MODELS = 74436534669251 -- tools/blender/make_opening.py, assets/Models/opening/opening.glb
 
@@ -70,16 +71,14 @@ end
 raw:Destroy()
 do
 	local graves = opening:FindFirstChild("Dead") :: Instance
-	for _, m in graves:GetChildren() do
-		if m.Name ~= "king_living" then -- (he goes down to the well; the others are the older, armed ones)
-			m:Destroy()
+	graves:ClearAllChildren() -- (the older bodies, made of many pieces, that came with the castle)
+	for _, id in { DEAD, KING } do
+		local packed = InsertService:LoadAsset(id)
+		for _, m in (packed:FindFirstChild("OpeningDead", true) :: Instance):GetChildren() do
+			m.Parent = graves
 		end
+		packed:Destroy()
 	end
-	local packed = InsertService:LoadAsset(DEAD)
-	for _, m in (packed:FindFirstChild("OpeningDead", true) :: Instance):GetChildren() do
-		m.Parent = graves
-	end
-	packed:Destroy()
 end
 for _, d in opening:GetDescendants() do
 	if d:IsA("BasePart") and d.MaterialVariant ~= "" and not MaterialService:FindFirstChild(d.MaterialVariant) then
@@ -99,8 +98,6 @@ local LOOKS: { [string]: Look } = {
 	Ridge = { m = M.Rock, color = rgb(112, 104, 102) },
 	Bird_Body = { m = M.Fabric, color = rgb(22, 21, 24) },
 	Bird_Wing = { m = M.Fabric, color = rgb(22, 21, 24) },
-	Cloak_Wool = { m = M.Fabric, color = rgb(92, 26, 34), v = "TLK_OldWool" },
-	Cloak_Ermine = { m = M.Fabric, color = rgb(206, 198, 184) },
 	Deep_Wall = STONE,
 	Deep_Back = { m = M.Slate, color = rgb(24, 24, 28) },
 	Deep_Dome = { m = M.Slate, color = rgb(70, 70, 76) },
@@ -172,7 +169,6 @@ for _, n in { "Wheat_1", "Wheat_2", "Ridge", "Bird_Body", "Bird_Wing" } do
 end
 pieces.Deep_Rune.CastShadow = false
 pieces.Ridge.CastShadow = false
-model("Cloak", kit, { "Cloak_Wool", "Cloak_Ermine" })
 local deep = {}
 for name in LOOKS do
 	if string.sub(name, 1, 5) == "Deep_" then
@@ -182,30 +178,35 @@ end
 model("Deep", opening, deep)
 
 --==========================================================================
--- three of the lobby's guards, as they stand there (tools/PlacePeople has put the tools in their hands)
+-- two of the lobby's guards, as they stand there (tools/PlacePeople has put the tools in their hands), and a swordsman who
+-- stands nowhere (the watchman of the square: the developer wanted nobody idle there)
 --==========================================================================
 local folk = Instance.new("Folder")
 folk.Name = "Folk"
 folk.Parent = opening
-for name, work in { spear = "guard", sword = "watch", bow = "archer" } do
+local function hire(name: string, m: Instance)
+	local c = m:Clone() :: Model
+	for _, tag in c:GetTags() do
+		c:RemoveTag(tag)
+	end
+	for _, d in c:GetDescendants() do
+		if d:IsA("LuaSourceContainer") or d:IsA("ProximityPrompt") or d:IsA("BillboardGui") or d:IsA("Sound") then
+			d:Destroy()
+		end
+	end
+	c.Name = name
+	c:PivotTo(CFrame.new(0, 2.5, 0))
+	c.Parent = folk
+end
+for name, work in { spear = "guard", bow = "archer" } do
 	for _, m in CollectionService:GetTagged("TLK_Folk") do
 		if m:IsDescendantOf(workspace) and m:GetAttribute("Work") == work then
-			local c = m:Clone()
-			for _, tag in c:GetTags() do
-				c:RemoveTag(tag)
-			end
-			for _, d in c:GetDescendants() do
-				if d:IsA("LuaSourceContainer") or d:IsA("ProximityPrompt") or d:IsA("BillboardGui") or d:IsA("Sound") then
-					d:Destroy()
-				end
-			end
-			c.Name = name
-			c:PivotTo(CFrame.new(0, 2.5, 0))
-			c.Parent = folk
+			hire(name, m)
 			break
 		end
 	end
 end
+hire("sword", (assets :: any).LobbyFolk.watchman)
 
 for _, d in opening:GetDescendants() do
 	if d:IsA("Model") then

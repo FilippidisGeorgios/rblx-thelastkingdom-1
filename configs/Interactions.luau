@@ -55,6 +55,9 @@ local Interactions = {
 		TypeSoundEvery = 3, -- characters between ticks
 		TypeSoundVolume = 0.25,
 
+		-- How loud a recorded line is (1 until 2026-12-26: the developer wanted the Veteran a little quieter)
+		VoiceVolume = 0.85,
+
 		-- Roblox's built-in text-to-speech, used for any line that has no
 		-- recording of its own. It is the stand-in until real takes are uploaded:
 		-- a line with a `Sound` always wins. VoiceId is a string ("1", "2", …);

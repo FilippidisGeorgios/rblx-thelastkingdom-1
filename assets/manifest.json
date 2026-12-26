@@ -2405,6 +2405,21 @@
       ]
     },
     {
+      "name": "opening_king_v1",
+      "class": "model",
+      "id": "rbxassetid://71694091394930",
+      "source": {
+        "tool": "Roblox Studio (AssetService)",
+        "author": "own work, tools/PackOpeningDead.luau"
+      },
+      "licence": "own",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadOpening.luau"
+      ]
+    },
+    {
       "name": "opening_shaft_v1",
       "class": "image",
       "id": "rbxassetid://139207286004991",
@@ -2449,7 +2464,7 @@
       "uploadedAt": "2026-12-26",
       "owner": "group:32361153",
       "usedBy": [
-        "configs/Opening.luau"
+        "(none since 0.60.0: opening_calm_1 took its place)"
       ]
     },
     {
@@ -2465,7 +2480,7 @@
       "uploadedAt": "2026-12-26",
       "owner": "group:32361153",
       "usedBy": [
-        "configs/Opening.luau"
+        "(none since 0.60.0: opening_calm_2 took its place)"
       ]
     },
     {
@@ -2481,7 +2496,7 @@
       "uploadedAt": "2026-12-26",
       "owner": "group:32361153",
       "usedBy": [
-        "configs/Opening.luau"
+        "(none since 0.60.0: opening_calm_3 took its place)"
       ]
     },
     {
@@ -2497,7 +2512,7 @@
       "uploadedAt": "2026-12-26",
       "owner": "group:32361153",
       "usedBy": [
-        "configs/Opening.luau"
+        "(none since 0.60.0: opening_calm_4 took its place)"
       ]
     },
     {
@@ -2513,7 +2528,7 @@
       "uploadedAt": "2026-12-26",
       "owner": "group:32361153",
       "usedBy": [
-        "configs/Opening.luau"
+        "(none since 0.60.0: opening_calm_5 took its place)"
       ]
     },
     {
@@ -2529,7 +2544,7 @@
       "uploadedAt": "2026-12-26",
       "owner": "group:32361153",
       "usedBy": [
-        "configs/Opening.luau"
+        "(none since 0.60.0: opening_calm_6 took its place)"
       ]
     },
     {
@@ -2542,6 +2557,118 @@
       },
       "licence": "generated",
       "file": "assets/Audio/Opening/opening_7.mp3",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "(none since 0.60.0: opening_calm_7 took its place)"
+      ]
+    },
+    {
+      "name": "opening_calm_1",
+      "class": "audio",
+      "id": "rbxassetid://96451134372992",
+      "source": {
+        "tool": "ElevenLabs (text to speech), then tools/sounds/calm_voice.sh",
+        "url": "docs/systems/Opening.md"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Opening/opening_calm_1.mp3",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Opening.luau"
+      ]
+    },
+    {
+      "name": "opening_calm_2",
+      "class": "audio",
+      "id": "rbxassetid://88471308563437",
+      "source": {
+        "tool": "ElevenLabs (text to speech), then tools/sounds/calm_voice.sh",
+        "url": "docs/systems/Opening.md"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Opening/opening_calm_2.mp3",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Opening.luau"
+      ]
+    },
+    {
+      "name": "opening_calm_3",
+      "class": "audio",
+      "id": "rbxassetid://98558587657358",
+      "source": {
+        "tool": "ElevenLabs (text to speech), then tools/sounds/calm_voice.sh",
+        "url": "docs/systems/Opening.md"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Opening/opening_calm_3.mp3",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Opening.luau"
+      ]
+    },
+    {
+      "name": "opening_calm_4",
+      "class": "audio",
+      "id": "rbxassetid://100166530712890",
+      "source": {
+        "tool": "ElevenLabs (text to speech), then tools/sounds/calm_voice.sh",
+        "url": "docs/systems/Opening.md"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Opening/opening_calm_4.mp3",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Opening.luau"
+      ]
+    },
+    {
+      "name": "opening_calm_5",
+      "class": "audio",
+      "id": "rbxassetid://92301921693864",
+      "source": {
+        "tool": "ElevenLabs (text to speech), then tools/sounds/calm_voice.sh",
+        "url": "docs/systems/Opening.md"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Opening/opening_calm_5.mp3",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Opening.luau"
+      ]
+    },
+    {
+      "name": "opening_calm_6",
+      "class": "audio",
+      "id": "rbxassetid://102806221901314",
+      "source": {
+        "tool": "ElevenLabs (text to speech), then tools/sounds/calm_voice.sh",
+        "url": "docs/systems/Opening.md"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Opening/opening_calm_6.mp3",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Opening.luau"
+      ]
+    },
+    {
+      "name": "opening_calm_7",
+      "class": "audio",
+      "id": "rbxassetid://122849959380929",
+      "source": {
+        "tool": "ElevenLabs (text to speech), then tools/sounds/calm_voice.sh",
+        "url": "docs/systems/Opening.md"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Opening/opening_calm_7.mp3",
       "uploadedAt": "2026-12-26",
       "owner": "group:32361153",
       "usedBy": [
@@ -9017,6 +9144,336 @@
       "name": "dead_huntsman_LeftFoot_rough",
       "class": "image",
       "id": "rbxassetid://138921458512805",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_Head_color",
+      "class": "image",
+      "id": "rbxassetid://91650910670976",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_Head_rough",
+      "class": "image",
+      "id": "rbxassetid://116273930959894",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_UpperTorso_color",
+      "class": "image",
+      "id": "rbxassetid://120001129230616",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_UpperTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://138577361652484",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_LowerTorso_color",
+      "class": "image",
+      "id": "rbxassetid://104881217348574",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_LowerTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://93313561158013",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_RightUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://139341225402456",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_RightLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://99528044714748",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_RightHand_color",
+      "class": "image",
+      "id": "rbxassetid://89546644006152",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_RightHand_rough",
+      "class": "image",
+      "id": "rbxassetid://111895099623354",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_LeftUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://95640276696454",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_LeftLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://128829965716610",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_LeftHand_color",
+      "class": "image",
+      "id": "rbxassetid://97575136452925",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_LeftHand_rough",
+      "class": "image",
+      "id": "rbxassetid://139436828865899",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_RightUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://129623372862113",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_RightLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://74332198757099",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_RightFoot_color",
+      "class": "image",
+      "id": "rbxassetid://128385417014625",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_RightFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://102237748734089",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_LeftUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://127386870966821",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_LeftLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://107867301268885",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_LeftFoot_color",
+      "class": "image",
+      "id": "rbxassetid://71089770753226",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "living_king_LeftFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://110611369920459",
       "source": {
         "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
         "url": "docs/systems/ZombieLooks.md"

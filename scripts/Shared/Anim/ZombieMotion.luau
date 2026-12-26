@@ -104,6 +104,8 @@ local STYLES: { [string]: Style } = {
 	king = { pitch = 0, crouch = 0.05, stride = 0.84, stance = 0.6, lift = 0.28, roll = 2.5, yaw = 6, sway = 0.4, impact = 1.2, arms = 5, loose = 11, R = { 0, 0, 0 }, L = { 0, 0, 0 }, headTilt = 0, headPitch = -2, limp = 0.5, twist = 0, hr = { 4, 4, 18 }, hl = { 2, 4, 14 } },
 	-- the cured: a person again
 	living = { pitch = 2, crouch = 0.05, stride = 1.1, stance = 0.6, lift = 0.34, roll = 3, yaw = 8, sway = 0.35, impact = 0.6, arms = 24, loose = 11, R = { 0, 2, 14 }, L = { 0, 2, 14 }, headTilt = 0, headPitch = 0, limp = 0.5, twist = 0, living = true, hr = { 3, 2, 16 }, hl = { 1, 2, 13 } },
+	-- the King while he still was one (the film of the first join): slower, nearly still in the shoulders, the hands at his sides
+	regal = { pitch = 1, crouch = 0.05, stride = 0.96, stance = 0.62, lift = 0.3, roll = 2.5, yaw = 6, sway = 0.35, impact = 0.8, arms = 11, loose = 9, R = { 0, 2, 14 }, L = { 0, 2, 14 }, headTilt = 0, headPitch = -2, limp = 0.5, twist = 0, living = true, hr = { 4, 6, 20 }, hl = { 2, 6, 17 } },
 }
 ZombieMotion.STYLES = STYLES
 
@@ -125,6 +127,7 @@ local BY_KIND: { [string]: string } = {
 	prisoner_villager = "living",
 	villager_npc = "living",
 	scribe_npc = "living",
+	living_king = "regal",
 }
 
 function ZombieMotion.styleOf(kind: string, variant: number): Style
@@ -697,6 +700,11 @@ function ZombieMotion.hang(m: Motion, rig: ClipPlayer.Rig, pose: Pose)
 			down = math.max(0, math.sin(raised))
 		end
 		local fingers = chest:VectorToObjectSpace(along(raised + 0.12 - droop))
+		-- `at` is where the WRIST should be, and what is put there is the middle of the PALM. The dead were given their ways of
+		-- walking like that and keep them; on a person it bent the elbows to 70 degrees where 16 were asked for (2026-12-26)
+		if not dead then
+			at += fingers * (ClipPlayer.palm(rig, side):Inverse().Position - rig.a1[side .. "Hand"].Position).Magnitude
+		end
 		local palm = chest:VectorToObjectSpace(Vector3.new(-x, -0.9 * down, 0.25))
 		ArmIK.solve(rig, pose, side, Springs.hand(at, fingers, palm) * ClipPlayer.palm(rig, side), chest:VectorToObjectSpace(Vector3.new(0.45 * x, -0.1, 1)), if m.hangs then 0.5 else nil)
 	end
