@@ -41,6 +41,7 @@ not the lane's) and `Indoors` (`Dressing.Houses`).
 **The lobby is the developer's to change.** What belongs together is ONE model now (`tools/GroupLobby`): the stall with its bread and its candle,
 the tent with its blankets, the well with its bucket. In Studio, in Edit:
 
+- first press **Select** (top left, or Ctrl+1): with no tool pressed, or after opening Terrain, a click picks nothing (this stopped the developer);
 - a click on it takes the whole thing; `Delete` removes it, `Ctrl+Z` brings it back; Alt+click takes only one piece of it;
 - in the Explorer: `Workspace > Lobby > Dressing` (by neighbourhood), `Chapel`, `People`; a whole folder can go too;
 - a full copy as it stood on 2026-12-26 is in `ServerStorage.Assets.LobbyCopy`: copy a thing there, paste it into its old folder, it lands in its old place.

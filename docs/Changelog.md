@@ -4,7 +4,7 @@ What the developer asked for (2026-12-26): to be able to change the lobby themse
 spear off the player's back; a profile with a battle pass and skins written down for later.
 
 - **The lobby** (`docs/systems/Lobby.md` 3b, `tools/GroupLobby`): 100-odd loose pieces became whole things with plain names, so one click and
-  Delete takes away a stall with everything on it. Nothing is locked, a full copy is kept, and the tools that would put things back refuse to run.
+  Delete takes away a stall with everything on it. Nothing is locked, a full copy is kept, and the tools that would put things back refuse to run. The train, its platform and the wire fence, locked since long before, can be clicked too.
   **Nothing was removed:** that is theirs to choose.
 - **The spear** is gone from the player: the back, the bar, the weapons list, the forge. 1 is the sword, 2 is the bow. A save that had forged one
   still loads. The guards of the lobby and the rack by the smithy keep theirs.
