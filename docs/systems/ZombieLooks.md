@@ -17,13 +17,28 @@ description in words. No plugin, nothing bought.
 | `dead_villager` | the walking dead | torn shirt, breeches, worn shoes, thin hair |
 | `dead_scullion` | the walking dead | the cook of the castle: coif, apron, rolled sleeves, a long skirt |
 | `dead_starved` | the runner | open torn shirt, ribs to be counted, bare feet |
-| `dead_spearman` | the spearman | kettle hat, torn mail over a gambeson, both hands on the spear |
-| `dead_archer` | the archer | quilted jack, bow, string, arrow and quiver |
+| `dead_burned` | the walking dead | charred skin and rags; no lights, no smoke |
+| `dead_spearman` | the man at arms (and the crowd of the film) | kettle hat, a burgundy tunic over torn mail; no spear since 0.59.0 |
+| `dead_guard` | the man at arms | a bare skull over a rolled neckcloth, a grey surcoat, a padded coat gone to rags; he was the sentinel, without shield and sword |
+| `dead_archer` | the archer | quilted jack, bow, string, arrow and quiver: the one of the dead who holds something |
+| `dead_gravedigger` | the gravedigger | a head over the rest, leather apron, rolled sleeves, great hands |
+| `dead_knight` | the Hollow Knight | breast-plate, iron sleeves and leggings, open helm, iron fists |
+| `dead_doctor` | the Doctor (area 4) | bare skull with empty sockets, grey smock, apron |
+| `dead_huntsman` | the Huntsman (area 6) | hood and cape over a wool coat, long hands |
+| `living_man`, `living_woman` | the cured, the prisoner | living skin, a face, clean clothes |
+| `living_archer` | the cured with a bow | the same, and he draws before he shoots |
+| `living_scribe` | the scribe of the keep | an old man at his desk, the quill in his hand |
+
+**The crawler** is made of `dead_buried` or `dead_villager` at spawn (`Domain/CrawlerBody`): laid down, one forearm gone.
+
+**The rule for all of them (the developer, 2026-12-26): not many things that stand out of the body, no sticks, sceptres, spears.** A new one
+of the dead is told from the others by its shape, its clothes and its walk, never by what it holds.
 
 `dead_runner`, the first runner, is out: its recipe is kept in `Cast`, its body is not in the place.
 
-Still the older bodies: the crawler, the sentinel, the gravedigger, the scribe, the burned, the prisoners and the cured
-(`LivingBody` and `CrawlerBody` work on separate pieces), the Doctor, the Huntsman, the knight and the King.
+Still the older body: **the King** alone. A new one is made and photographed beside the old one (`docs/media/zombies/11_king_old_and_new.jpg`,
+`Assets.ZombieCandidates`), and waits for the developer: his whole fight is written for the sword and the shield, so it is work of its own.
+The older bodies stay in `Assets.Undead` (the archer's bow and the scribe's quill are borrowed from them).
 
 ### From a description to one of the dead (all in `tools/zombie`, Edit mode, Forgotten Lands)
 
@@ -55,6 +70,14 @@ Still the older bodies: the crawler, the sentinel, the gravedigger, the scribe, 
   the next draw.
 
 ### What it taught us
+
+- **White pieces the first time (again):** the loading screen drew the row of bodies wider than its own picture, so those at the ends were
+  never fetched. They stand in rows now, and all sixteen are inside the picture (`Loading.standBodies`).
+- `ClipPlayer.hand` answers in the space of the CHEST: multiply by `ClipPlayer.chest` before comparing with the world.
+- A hand made to hold a haft looks like a claw when it is empty: `OneBody` has `hang` and `upright`, `ZombieMotion` sets the fingers.
+- A black picture from Studio is a minimised window, not a broken camera.
+- To film the dead walking at a test player, make that player invulnerable on the SERVER (`entity.invulnerableUntil`), and keep them out of the
+  picture: three films were lost to a player who died and came back somewhere else.
 
 - What shines is the colour picture THROUGH the mask: black under the mask does not glow. The light is painted in both.
 - A perfectly dull black looks grey at night. The pools of the eyes stay wet (roughness 34 of 255).

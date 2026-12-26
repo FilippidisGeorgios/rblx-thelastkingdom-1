@@ -90,7 +90,7 @@ local Forest = {
 	--======================================================================
 	Huntsman = {
 		Id = "the_huntsman",
-		Height = 9, -- to the tips of the antlers
+		Height = 8, -- to the top of his hood
 		Speeds = { Round = 7, Search = 8.5, Hunt = 14.5 }, -- studs a second (walking 16, crouching 8)
 		See = {
 			Open = 70, -- an open lantern, along a clear line, inside his sight
@@ -143,7 +143,7 @@ local Forest = {
 		Catch = { Id = "rbxassetid://9114463219", Speed = 0.8, Volume = 1.1, Reach = 120 }, -- a fire catching: one breath of flame
 		Pour = { Id = "rbxassetid://9125992382", Speed = 0.7, Volume = 0.5, Reach = 40, From = 0.85, To = 2.6 },
 		Step = { Id = "rbxassetid://9114523358", Speed = 0.6, Volume = 1.7, Reach = 60 }, -- his step
-		Strike = { Id = "rbxassetid://9120972321", Speed = 0.7, Volume = 1.6, Reach = 60 }, -- the blade through the air
+		Strike = { Id = "rbxassetid://9120972321", Speed = 0.7, Volume = 1.6, Reach = 60 }, -- his arm through the air
 		Gate = { Id = "rbxassetid://9119077404", Speed = 0.6, Volume = 1.3, Reach = 400 }, -- a ratchet, far off
 	},
 

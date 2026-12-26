@@ -9,7 +9,7 @@
 	    body's height, so four SEALS a door; the fifth and sixth are strength.
 	  - A barricade is a COMBAT ENTITY on the players' side, with `healthPerPlank`
 	    health a plank. The dead, whose rule is "go for the nearest thing that is
-	    not one of us", go for it. Spearmen thrust at it, archers shoot it,
+	    not one of us", go for it. The men at arms beat on it, archers shoot it,
 	    the heavy ones lean on it. When its health is gone it breaks and the way
 	    is open; it can be built again.
 	  - A door that is not boarded is simply an open door. The siege never waits

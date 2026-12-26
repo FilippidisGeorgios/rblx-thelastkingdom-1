@@ -231,12 +231,14 @@ end
 	  eyes      { Vector3, Vector3 }: where the eyes are, in the head's space       (found: Skin.eyes)
 	  socket    how far round an eye everything is black, for a face whose eyes are grey balls
 	  glow      how wide the light of an eye is, in studs                            (0.026)
+	  blind     true: no light in the eyes, only the dark of the sockets
 	  mouth     { low, high }: the heights of the teeth, as a share of the head      ({ -0.3, -0.1 })
-	  metal     true: the metal pictures are kept (a helmet, a shirt of mail)
+	  metal     true: the metal pictures are kept (a helmet, a shirt of mail); "all": on every piece (a suit of plate)
 	  keep      how much of its colour bare skin keeps: a face painted too loud wants less  (0.72)
 	  keepAll   true: the same for the clothes (a body whose skin shows on the pieces of its clothes too)
 	  skin      (r, g, b) -> r, g, b: a change for bare skin                         (its colour turned down by `keep`)
 	  cloth     (r, g, b) -> r, g, b: a change for the rest
+	  living    true: a living person: the eyes and the teeth stay as they were painted, nothing shines
 	  only      { [part] = true }: bake these only
 ]]
 function Skin.bake(model: Model, opts: any?): string
@@ -264,8 +266,8 @@ function Skin.bake(model: Model, opts: any?): string
 			local glow: Map? = nil
 			local eyes = {}
 			local holes = buffer.create(colour.size * colour.size)
-			local open = if name == "Head" then findHoles(colour, read((look :: any).RoughnessMap), holes) else 0
-			if name == "Head" then
+			local open = if name == "Head" and not o.living then findHoles(colour, read((look :: any).RoughnessMap), holes) else 0
+			if name == "Head" and not o.living then
 				eyes = o.eyes or Skin.eyes(part :: BasePart, colour, if open > 0 then holes else nil, state, o.dark)
 				if #eyes < 2 then
 					eyes = Skin.eyes(part :: BasePart, colour, nil, state, o.dark)
@@ -279,7 +281,7 @@ function Skin.bake(model: Model, opts: any?): string
 				local q = y * colour.size + x
 				if buffer.readu8(worn, q) == 0 then
 					buffer.writeu8(worn, q, 1)
-					if name == "Head" and p.Z < -h.Z * 0.2 and math.abs(p.X) < h.X * 0.3 and p.Y > h.Y * mouth[1] and p.Y < h.Y * mouth[2] then
+					if name == "Head" and not o.living and p.Z < -h.Z * 0.2 and math.abs(p.X) < h.X * 0.3 and p.Y > h.Y * mouth[1] and p.Y < h.Y * mouth[2] then
 						local r, g, b = buffer.readu8(colour.data, q * 4), buffer.readu8(colour.data, q * 4 + 1), buffer.readu8(colour.data, q * 4 + 2)
 						-- yellow ivory to old, dirty bone: the yellower, the more; less and less toward the edge of the mouth
 						local yellow = math.clamp((r - b - 14) / 34, 0, 1) * math.clamp((r - 70) / 50, 0, 1)
@@ -316,6 +318,9 @@ function Skin.bake(model: Model, opts: any?): string
 						end
 					end)
 				end
+				if o.blind then
+					eyes = {}
+				end
 				raster(part :: BasePart, colour.size, state, function(x, y, p)
 					for _, e in eyes do
 						local d = Vector3.new(p.X - e.X, p.Y - e.Y, (p.Z - e.Z) * 0.2).Magnitude / wide
@@ -345,7 +350,7 @@ function Skin.bake(model: Model, opts: any?): string
 						end
 					end
 				end)
-				baked.glow = image(g)
+				baked.glow = if o.blind then nil else image(g)
 			end
 
 			local small = shrink(colour, worn, size, state)
@@ -368,7 +373,7 @@ function Skin.bake(model: Model, opts: any?): string
 					baked.rough = image(r2)
 				end
 			end
-			if o.metal and (name == "Head" or name == "UpperTorso" or name == "LowerTorso" or string.find(name, "UpperArm$")) then
+			if o.metal and (o.metal == "all" or name == "Head" or name == "UpperTorso" or name == "LowerTorso" or string.find(name, "UpperArm$")) then
 				local metal = read((look :: any).MetalnessMap)
 				if metal and metal.size == colour.size then
 					baked.metal = image(shrink(metal, worn, 256, state))

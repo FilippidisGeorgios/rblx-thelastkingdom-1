@@ -100,7 +100,7 @@ local Difficulty = {
 			Unlocks = { "undead_brute_heavy" },
 		},
 		[5] = {
-			-- THE SPIKE. Reach and range arrive in the same room.
+			-- THE SPIKE. Iron and arrows arrive in the same room.
 			Label = "Smithy",
 			EnemyCountMult = 2.1,
 			EnemyHealthMult = 1.5,

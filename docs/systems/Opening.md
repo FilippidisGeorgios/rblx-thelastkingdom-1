@@ -26,7 +26,7 @@ player's own back. Black, and their eyes open.
 ## How the stage is made
 
 1. Forgotten Lands: `tools/PackOpening` takes from our own castle only what a ray from one of the camera's places hits, and the ground under it
-   column by column. `("upload")` sends it to the group.
+   column by column. `("upload")` sends it to the group. `tools/PackOpeningDead` does the same for the dead alone (`TheDead[..].body`).
 2. `tools/blender/make_opening.py`: wheat, mountains, a crow, the King's cloak, the room of the well (`assets/Models/opening/opening.glb`).
 3. Kingdom Hub: `tools/LoadOpening` fills `ServerStorage.Assets.Opening` (Rojo does not own it; safe to run again).
 4. The seven lines are spoken by one voice (`assets/Audio/Opening`). They were trimmed and evened out before upload.

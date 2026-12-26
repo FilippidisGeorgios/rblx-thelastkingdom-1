@@ -125,9 +125,9 @@ recover. The hold at the end of *W* is where the player reads the attack.
 |---|---|---|---|
 | Shambler | Walk×3 | **Shove-bite** 0.8 (hold 0.2) / 0.15 / 0.6 | arm draws back, jaw opens, breath flash |
 | Runner | Lope→Run | **Lunge** 0.45 (crouch, hold 0.12) / 0.2 (airborne, committed) / 0.9 | drops low with a hitch, then springs |
-| Gravedigger | Heavy walk | **Overhead slam** 1.1 (hold 0.35) / 0.18 / **1.3 stuck** | spade rises, soil falls from it, a groan *before* the strike |
-| Pikeman | Stiff march | **Thrust** 0.8 (hold 0.25) / 0.14 / 0.7 | spear draws back along the body, feet plant |
-| Archer | Shuffle-step | **Draw** 0.9 (hold 0.3) / release / 0.5 | nock, a line of breath, a held draw |
+| Gravedigger | Heavy walk | **Both fists down** 1.1 (hold 0.35) / 0.18 / **1.3 stuck** | both arms over the head, held |
+| Man-at-Arms | Stiff march | **Long reach** 0.8 (hold 0.25) / 0.14 / 0.7 | the shoulder goes back, feet plant |
+| Archer | Shuffle-step | **Draw** 0.9 (hold 0.3) / release / 0.5 | hand to the quiver, arrow to the string, a held draw (`BowMotion`) |
 | Shieldman | Wedge advance | **Bash** 0.6 / 0.12 / 0.5, then **Cut** 0.8 / 0.15 / 0.7 | shield rises, boots slide, shoulder drops |
 | Sexton | Stoop-shuffle | **Toll** 1.4 (bell raised, hold 0.5) | the bell *is* the tell, and a ring on the ground |
 | Cinder | Smoulder-walk | **Grab** 0.7 / 0.2 / 0.6 | arms out, embers flare |
@@ -200,7 +200,7 @@ distance LOD already built.
 | **Impact: flesh/cloth** | player hits | a puff of dust and thread; no spray |
 | **Impact: metal** | armour, shields | sparks, a ring-shaped flash |
 | **Parry flash** | a parry | a white star-shaped burst (the falling star) |
-| **Dirt flick** | Gravedigger | soil off the spade at the wind-up and a crater at the slam |
+| **Dirt flick** | Gravedigger | soil where both fists come down |
 | **Toll ring** | the Sexton | an expanding ring on the ground when the bell rings |
 | **Ember trail** | Cinder | embers dropping behind; a pool on death |
 | **Arrow** | archers, player | the kit's own arrow (0.58.0, `GearModels.flying`); a "thunk" and a splinter where it lands |
@@ -228,6 +228,24 @@ be sourced in one go:
 - **Music:** sparse. A low drone for exploration, a drum and one voice when a wave begins, silence at the
   gate opening (the loudest sound in the game, which is then the *absence*), a single plain melody for
   the King that breaks in phase 3.
+
+---
+
+## 8b. The walk of the new bodies (0.59.0) **[BUILT]**
+
+Everything here is `Shared/Anim/ZombieMotion` (written in code, not clips), measured with `tools/UndeadFilm` and guarded by `Tests/BareHands.spec`.
+
+- **Setting off was the worst fault.** From standing to full speed in one frame a foot was left 59% of a leg behind: they did the splits.
+  Now the first step is short and quick (`FIRST_STEP`), a foot left more than 0.76 of a leg behind lifts early, and the **server**
+  lets every one of them reach its speed in half a second (`Server/Domain/Pace`; the three systems that move the dead use the same).
+  The hips drop 1 to 26% now, by body. It costs each of them about two studs at every start.
+- **The first sight of you** opened the arms wide, all alike, like scarecrows. The arms stay by the body and no two are the same.
+- **Hands:** the arms hang from the shoulders whatever the back does, the palms to the thighs, fingers half closed, each hand its own.
+  A blow opens the hand and shuts it on the hit; the strike lands where the hand is (`Leeway` in `configs/Enemies`).
+- **Steps only as long as there is room:** short legs take more steps, not longer ones. A foot on the ground stays there (it slides 0.08 to
+  0.20 studs in a step).
+- **The archer** (`Shared/Anim/BowMotion`): hand to the quiver, arrow to the string, the draw to the cheek, the shot, a hand that follows.
+- **How to judge a walk:** always film the START, the STOP and the first sight, never only the steady walk: the steady walk was good for weeks.
 
 ---
 

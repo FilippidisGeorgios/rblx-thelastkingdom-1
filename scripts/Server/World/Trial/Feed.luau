@@ -16,7 +16,7 @@
 	Bodies with no brain and no combat entity (`EnemyService.spawnStatic`): they
 	cannot chase, be targeted or be killed, so the chamber can never be made
 	impossible by a stray swing. They play the idle. Feeding one swaps it for a
-	real `cured_villager` (or `_bow`) with the same body and the curse put out.
+	real `cured_villager` (or `_bow`): behind the puff of steam stands a living person.
 
 	THE FIVE
 	Three fight in melee and two carry bows (docs/systems/AreaPlan.md §3). The

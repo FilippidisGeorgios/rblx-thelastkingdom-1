@@ -33,8 +33,8 @@ local HitFeel = {
 		Shreds = 9,
 		Sparks = 16,
 		Fall = 9, -- the dust a body lifts as it comes down
-		-- the units that wear plate: sparks, and the ring of iron (configs/Audio.Iron)
-		Iron = { undead_knight = true, undead_sentinel = true, the_king = true },
+		-- the units that wear plate or mail: sparks, and the ring of iron (configs/Audio.Iron)
+		Iron = { undead_knight = true, undead_spearman = true, undead_sentinel = true, the_king = true },
 	},
 
 	-- YOU are struck: the picture is thrown away from whoever did it and the edges go dark for a moment.

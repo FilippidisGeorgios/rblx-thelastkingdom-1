@@ -65,6 +65,9 @@ function Walkers.new(model: Model, kind: string, carry: string, seed: number): W
 	local leg = (a0.RightLowerLeg.Position - a1.RightUpperLeg.Position).Magnitude + (a0.RightFoot.Position - a1.RightLowerLeg.Position).Magnitude
 	local sole = leg + a1.RightFoot.Position.Y + foot.Size.Y / 2 - hips.Y
 	local motion = ZombieMotion.new(rig, root, kind, 1 + math.floor(seed) % 6, seed)
+	if model:GetAttribute("OneBody") then
+		sole = motion.ground -- a body of one skin says itself where its soles are
+	end
 	motion.ground = sole
 	return {
 		model = model,
@@ -99,7 +102,7 @@ end
 -- puts a hand where it should be; everything in the ROOT's space
 local function hand(w: Walker, chest: CFrame, side: string, cf: CFrame, elbow: Vector3)
 	local inverse = chest:Inverse()
-	ArmIK.solve(w.rig, w.pose, side, inverse * cf, inverse:VectorToWorldSpace(elbow))
+	ArmIK.solve(w.rig, w.pose, side, inverse * cf, (inverse:VectorToWorldSpace(elbow)))
 end
 
 local function arms(w: Walker)
@@ -120,7 +123,7 @@ local function arms(w: Walker)
 		hand(w, chest, "Right", grip(w, by("Right", 0.12, -0.66, -0.88), Vector3.new(0.05, 0.93, 0.36), Vector3.new(0.2, -0.75, 0.6)), Vector3.new(0.7, -0.7, 0.4))
 	elseif w.carry == "sword" then
 		hand(w, chest, "Right", grip(w, by("Right", 0.10, -0.94, -0.84), Vector3.new(0.12, 0.80, 0.58), Vector3.new(0.15, -0.75, 0.6)), Vector3.new(0.7, -0.6, 0.5))
-		hand(w, chest, "Left", Springs.hand(by("Left", 0.02, -1.12, -1.02), Vector3.new(0.62, 0.08, -0.78), Vector3.new(0.7, -0.35, 0.5)), Vector3.new(-0.7, -0.5, 0.5))
+		hand(w, chest, "Left", Springs.hand(by("Left", 0.02, -1.12, -1.02), Vector3.new(0.62, 0.08, -0.78), Vector3.new(0.7, -0.35, 0.5)) * ClipPlayer.palm(rig, "Left"), Vector3.new(-0.7, -0.5, 0.5))
 	elseif w.carry == "upright" then
 		-- the player's own way: the blade straight up before the right shoulder, beside the face; the left arm swings
 		hand(w, chest, "Right", grip(w, by("Right", 0.22, -0.62, -0.92), Vector3.new(0.10, 0.98, 0.16), Vector3.new(0.12, -0.8, 0.55)), Vector3.new(0.75, -0.7, 0.35))
@@ -135,7 +138,7 @@ local function arms(w: Walker)
 		local far = math.min(way.Magnitude, 2.02 * k)
 		local at = shoulder + way.Unit * far
 		local now = chest * ClipPlayer.hand(rig, pose, "Right")
-		local want = Springs.hand(at, way.Unit + Vector3.new(0, 0.12, 0), Vector3.new(-0.25, -1, -0.1))
+		local want = Springs.hand(at, way.Unit + Vector3.new(0, 0.12, 0), Vector3.new(-0.25, -1, -0.1)) * ClipPlayer.palm(rig, "Right")
 		local e = Springs.smooth(w.reach)
 		hand(w, chest, "Right", now:Lerp(want, e), Vector3.new(0.8, -0.7, 0.2))
 	end

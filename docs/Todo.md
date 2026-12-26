@@ -9,10 +9,13 @@
 - [x] Architecture + dual-place structure implemented (`docs/Architecture.md`)
 - [x] Phase 2 core systems implemented (see `docs/Changelog.md` 0.2.0)
 
-## The dead as people (0.58.0, `docs/systems/ZombieLooks.md`)
+## The dead as people (0.58.0, 0.59.0, `docs/systems/ZombieLooks.md`)
 - [x] Soldier, buried, villager, scullion, starved (runner), spearman, archer
-- [ ] Sentinel, gravedigger, scribe, burned, cured, crawlers
-- [ ] One by one, with the developer: the Hollow Knight, the Doctor, the Huntsman, the King
+- [x] Sentinel (now a man at arms), gravedigger, scribe, burned, cured, prisoner, crawlers
+- [x] The Hollow Knight, the Doctor, the Huntsman; nothing in the hands of any but the archer
+- [ ] **The King: the developer's word** (the new body is made; old and new: `docs/media/zombies/11_king_old_and_new.jpg`). His fight uses sword and shield
+- [ ] The archer: keep the bow, or stones thrown by hand? (asked 2026-12-26)
+- [ ] Play areas 5 to 8 through: the man at arms has no spear (reach 14 -> 6.5, health 90 -> 120, speed 7 -> 8.5) and nobody has felt it in a real fight
 - [ ] Look at them on a phone and on a weak PC
 
 ## Phase 2 wrap-up

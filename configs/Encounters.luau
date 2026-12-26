@@ -166,7 +166,7 @@ local Encounters = {
 	}),
 
 	--======================================================================
-	-- 5 — Smithy. THE SPIKE. Reach and range in the same room, on top of a
+	-- 5 — Smithy. THE SPIKE. Iron and arrows in the same room, on top of a
 	-- count multiplier that jumps by 0.55 where every other step is 0.15-0.30.
 	-- This is the room that is supposed to nearly take you apart.
 	--======================================================================
@@ -206,8 +206,8 @@ local Encounters = {
 	-- 6 — Great Hall. THE SIEGE. Not started when you walk in: the Great Hall's
 	-- trial (configs/Trials[6], `ownsWaves`) starts it after a pause, when the
 	-- doors have had their chance to be boarded. Three waves that come to the
-	-- DOORS and break them: spearmen and archers in numbers, because behind a
-	-- plank wall their reach and their arrows are what matter, with the heavy
+	-- DOORS and break them: men-at-arms and archers in numbers, because behind a
+	-- plank wall their weight and their arrows are what matter, with the heavy
 	-- ones to put a shoulder to the boards.
 	--======================================================================
 	area_6 = chamber(6, {

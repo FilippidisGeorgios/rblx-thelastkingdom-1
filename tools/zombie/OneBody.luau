@@ -168,7 +168,9 @@ local function drawnOf(avatar: Model, a0: any, a1: any): { [string]: CFrame }
 		local s = if side == "Right" then 1 else -1
 		local mid = boneAt(hand, side .. "HandMiddle1")
 		local tip = boneAt(hand, side .. "HandMiddle3")
-		local index, little = boneAt(hand, side .. "HandIndex1"), boneAt(hand, side .. "HandPinky1")
+		-- (some hands are drawn with bones for the first two fingers and the thumb only)
+		local index = boneAt(hand, side .. "HandIndex1")
+		local little = boneAt(hand, side .. "HandPinky1") or boneAt(hand, side .. "HandRing1") or mid
 		local thumb = boneAt(hand, side .. "HandThumb1")
 		local along: Vector3, across: Vector3
 		if mid and tip and index and little then
@@ -271,7 +273,10 @@ function OneBody.close(hand: BasePart, turn: CFrame, side: string, curl: { numbe
 			local line = along:Cross(palm).Unit
 			local k = if finger == "Thumb" then 0.45 elseif finger == "Index" then 0.82 elseif finger == "Pinky" then 1.18 else 1
 			for i, b in bones do
-				b.CFrame = b.CFrame * CFrame.fromAxisAngle(world[i]:VectorToObjectSpace(line), math.rad(curl[i] * k))
+				local axis = world[i]:VectorToObjectSpace(line)
+				b.CFrame = b.CFrame * CFrame.fromAxisAngle(axis, math.rad(curl[i] * k))
+				-- the line it closes about, and how much of the closing is its own: ZombieMotion.fingers opens and shuts the hand
+				b:SetAttribute("Curl", axis.Unit * k)
 			end
 		end
 	end
@@ -363,6 +368,8 @@ end
 	  carriage   the old body whose stance it takes                               (required)
 	  scale      of the maker's character (which is 6 studs tall)                 (1)
 	  curl       how far the fingers are closed: { first, second, third } degrees (24, 30, 22); a table per side is allowed
+	  hang       true: nothing in its hands, the arms hang from the shoulders at rest instead of as the carriage held them
+	  upright    true: it stands straight, as a living person does (the carriage lends only where the hips are)
 	  grip       { Right = <radius of the haft>, Left = ... }: that hand closes round a haft instead (OneBody.grip)
 	  tint       { [part name or "skin"/"cloth"] = Color3 }: SurfaceAppearance.Color
 	  dressing   its Dressing attribute
@@ -383,6 +390,34 @@ function OneBody.make(avatar: Model, spec: any): Model
 			stood = stood * QUARTER:Inverse()
 		end
 		rot[name] = stood * turn[name]
+	end
+	if spec.upright then
+		for _, name in ORDER do
+			frame[name] = CFrame.new()
+			rot[name] = turn[name]
+		end
+		for _, side in { "Right", "Left" } do
+			-- the feet a hand apart, the toes a little out
+			local s = if side == "Right" then 1 else -1
+			local apart = CFrame.Angles(0, math.rad(-6 * s), 0) * CFrame.Angles(0, 0, math.rad(2.5 * s))
+			rot[side .. "UpperLeg"] = apart * turn[side .. "UpperLeg"]
+			rot[side .. "LowerLeg"] = apart * turn[side .. "LowerLeg"]
+			rot[side .. "Foot"] = CFrame.Angles(0, math.rad(-6 * s), 0) * turn[side .. "Foot"]
+		end
+	end
+	-- EMPTY HANDS HANG. The old bodies stood with their arms held out in front of them, all alike, like sleepwalkers. With
+	-- `hang` the arms go straight down from the shoulders, whatever the back does, a little off the body, the palms to the
+	-- thighs; how each one then carries them is ZombieMotion's (STYLES: hr, hl).
+	if spec.hang then
+		for _, side in { "Right", "Left" } do
+			local s = if side == "Right" then 1 else -1
+			local off = CFrame.Angles(0, 0, math.rad(6 * s))
+			for part, palm in { UpperArm = 0, LowerArm = 0.5, Hand = 1 } do
+				local name = side .. part
+				frame[name] = CFrame.new()
+				rot[name] = off * CFrame.Angles(0, math.rad(-78 * s * palm), 0) * turn[name]
+			end
+		end
 	end
 
 	local model = Instance.new("Model")
@@ -480,6 +515,9 @@ function OneBody.make(avatar: Model, spec: any): Model
 	model:SetAttribute("Dressing", spec.dressing or "one body")
 	model:SetAttribute("Variant", 1)
 	model:SetAttribute("OneBody", 1)
+	if spec.hang then
+		model:SetAttribute("Hangs", true) -- ZombieMotion carries its arms from here
+	end
 	src:Destroy()
 	return model
 end

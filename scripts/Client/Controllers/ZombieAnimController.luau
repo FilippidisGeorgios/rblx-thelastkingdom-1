@@ -56,6 +56,7 @@ local ArmIK = require(ReplicatedStorage.Shared.Anim.ArmIK)
 local PoseStep = require(ReplicatedStorage.Shared.Anim.PoseStep)
 local ScribeMotion = require(ReplicatedStorage.Shared.Anim.ScribeMotion)
 local CaptiveMotion = require(ReplicatedStorage.Shared.Anim.CaptiveMotion)
+local BowMotion = require(ReplicatedStorage.Shared.Anim.BowMotion)
 local ZombieAnims = require(ReplicatedStorage.Shared.Anim.ZombieAnims)
 local ZombieMotion = require(ReplicatedStorage.Shared.Anim.ZombieMotion)
 local BodyAnimController = require(script.Parent.BodyAnimController)
@@ -145,8 +146,9 @@ type Agent = {
 	gripHand: BasePart?,
 	held: { ZombieMotion.Held }, -- what is in its hands, for when it falls
 	-- the weapon's path during an attack or a block (per hand), and each fist's rest frame in the chest's space
-	arrow: { joint: Motor6D, nock: Attachment, rest: Attachment }?, -- an archer's: on the string, over the bow hand
+	bow: BowMotion.Bow?, -- an archer's: his arms, his string and his arrow (Shared/Anim/BowMotion)
 	actionGrips: { [string]: any }?,
+	actionHands: { [string]: { ZombieMotion.HandKey } }?, -- where the bare hands go during an attack
 	blockGrips: boolean,
 	restFist: { [string]: CFrame },
 	fists: { [string]: Attachment },
@@ -208,18 +210,6 @@ local function seqOf(model: Model): number
 	return if typeof(n) == "number" then n else 0
 end
 
--- The arrow on an archer's string (tools/zombie/Cast names it): gone from the shot until the next one is taken.
-local function nocked(agent: Agent, there: boolean)
-	local arrow = agent.model:FindFirstChild("Nocked")
-	if arrow then
-		for _, d in arrow:GetChildren() do
-			if d:IsA("BasePart") then
-				d.LocalTransparencyModifier = if there then 0 else 1
-			end
-		end
-	end
-end
-
 --[[
 	Brings the body to whatever its State says it is doing right now.
 ]]
@@ -249,7 +239,7 @@ local function apply(agent: Agent)
 	elseif state == "Aggro" then
 		local cries = if held then s.aggroArmed else s.aggro
 		setAction(agent, cries[(agent.number + seqOf(model)) % #cries + 1])
-		agent.actionGrips = nil
+		agent.actionGrips, agent.actionHands = nil, nil
 		agent.blockGrips = false
 	elseif state == "Windup" then
 		-- a unit that fights more than one way says which one it is doing right now
@@ -260,11 +250,16 @@ local function apply(agent: Agent)
 			-- by the server's own count, so everybody sees the same blow
 			kindName = variants[(agent.variant + seqOf(model)) % #variants + 1]
 		end
-		local clip = s.attack[kindName or "shove"] or s.attack.shove
+		local name = ZombieAnims.of(s, kindName or "shove", agent.kind)
+		local clip = s.attack[name] or s.attack.shove
 		setAction(agent, clip)
-		agent.steps = s.steps[kindName or "shove"]
-		agent.actionGrips = s.grips[kindName or "shove"]
+		agent.steps = s.steps[name]
+		agent.actionGrips = s.grips[name]
+		agent.actionHands = if held or agent.crawler == 1 then nil else s.hands[name]
 		agent.blockGrips = false
+		if agent.bow then
+			BowMotion.draw(agent.bow, s.windup[name] or 0.9)
+		end
 	elseif state == "Death" then
 		local fall = model:GetAttribute("Fall")
 		local n = if typeof(fall) == "number" then math.clamp(fall, 1, #s.death) else 1
@@ -277,7 +272,7 @@ local function apply(agent: Agent)
 		end
 		agent.dead = true
 		agent.alive = agent.crawler == 0 and ZombieAnims.ALIVE_AFTER[n] == true
-		agent.actionGrips = nil
+		agent.actionGrips, agent.actionHands = nil, nil
 		agent.blockGrips = false
 		agent.fallen = 0
 		-- nothing goes on walking or holding under a fall
@@ -286,10 +281,12 @@ local function apply(agent: Agent)
 			agent.base.speed = 0
 		end
 	end
-	if state == "Strike" then
-		nocked(agent, false)
-	elseif state ~= "Recover" and state ~= "Death" then
-		nocked(agent, true)
+	if agent.bow then
+		if state == "Strike" then
+			BowMotion.loose(agent.bow)
+		elseif state == "Death" then
+			BowMotion.drop(agent.bow)
+		end
 	end
 	-- Strike and Recover belong to the attack clip already running. A state the action does not belong to fades it.
 	if agent.action and state ~= "Windup" and state ~= "Strike" and state ~= "Recover" and state ~= "Aggro" and state ~= "Death" then
@@ -308,7 +305,7 @@ local function guard(agent: Agent)
 	local state = agent.model:GetAttribute("State")
 	if agent.model:GetAttribute("Guard") == true and state ~= "Death" and state ~= "Windup" and state ~= "Strike" then
 		setAction(agent, s.attack.block, true, ZombieAnims.BLOCK_IN)
-		agent.actionGrips = nil
+		agent.actionGrips, agent.actionHands = nil, nil
 		agent.blockGrips = true
 	elseif agent.blockGrips and agent.action then
 		agent.action.out = true
@@ -534,7 +531,7 @@ local function compose(agent: Agent, dt: number)
 		end
 	elseif not (dying and a and a.w >= 1) then
 		ZombieMotion.body(motion, pose, dt, at, held, if agent.every == 1 then ground else nil)
-		if agent.empty then
+		if agent.empty or motion.hangs then
 			ZombieMotion.hang(motion, rig, pose)
 		end
 		if dying then
@@ -549,8 +546,13 @@ local function compose(agent: Agent, dt: number)
 	end
 	-- an action over it all, and its feet
 	if a then
+		local room = 1
 		if advance(a, dt) then
 			ClipPlayer.sample(a.clip, a.t, pose, a.w)
+			local goal = agent.watching
+			if agent.actionHands and motion.hangs and agent.crawler == 0 and not dying and goal and goal.Parent then
+				room = ZombieMotion.room(motion, pose, at, goal.Position) -- no further forward than there is room for
+			end
 		else
 			agent.action = nil
 		end
@@ -558,7 +560,7 @@ local function compose(agent: Agent, dt: number)
 		if steps then
 			for _, st in steps do
 				if a.t >= st.at then
-					motion.lunge = if st.forward > 0 and agent.action then { side = st.foot, forward = st.forward * motion.scale, dur = st.dur } else nil
+					motion.lunge = if st.forward > 0 and agent.action then { side = st.foot, forward = st.forward * motion.scale * room, dur = st.dur } else nil
 				end
 			end
 			if not agent.action then
@@ -639,6 +641,28 @@ local function compose(agent: Agent, dt: number)
 			ZombieMotion.legs(motion, rig, pose, dt, at)
 		end
 	end
+	-- the bare hands of a blow, after the legs (they move the hips): to where you are, and the fingers with them
+	local open = nil
+	if agent.crawler == 2 and motion.hangs and not dying then
+		-- the crawler's one hand: down on its spot of the floor while the body is dragged past it
+		local crawl, old, base = set and set.crawl2, agent.baseOld, agent.base
+		if crawl and base and base.clip == crawl then
+			open = ZombieMotion.hands(motion, rig, pose, at, ZombieAnims.CRAWL_HAND, base.t % crawl.length, if old then base.w else 1, nil)
+		elseif crawl and old and base and old.clip == crawl then
+			open = ZombieMotion.hands(motion, rig, pose, at, ZombieAnims.CRAWL_HAND, old.t % crawl.length, 1 - base.w, nil)
+		end
+	end
+	local hands = agent.actionHands
+	if act and hands and not dying and motion.hangs then
+		open = ZombieMotion.hands(motion, rig, pose, at, hands, act.t, act.w, if watching and watching.Parent then watching.Position - Vector3.new(0, 1.25, 0) else nil)
+	end
+	local bow = agent.bow
+	if bow and not dying then
+		open = BowMotion.compose(bow, motion, rig, pose, dt, at, if watching and watching.Parent then watching.Position - Vector3.new(0, 1.2, 0) else nil)
+	end
+	if agent.every == 1 then
+		ZombieMotion.fingers(motion, rig, dt, open)
+	end
 	if writes and agent.scribe then
 		-- after the legs: his hands are put on the page, so nothing under them may move any more
 		local near = watching and watching.Parent and (watching.Position - at.Position).Magnitude < 30
@@ -657,15 +681,8 @@ local function compose(agent: Agent, dt: number)
 		end
 	end
 	ClipPlayer.write(rig, pose)
-	local arrow = agent.arrow
-	if arrow and not dying then
-		-- from the string to its place over the bow hand, wherever the two hands are by now
-		local right = ClipPlayer.hand(rig, pose, "Right")
-		local from, to = right * arrow.nock.Position, ClipPlayer.hand(rig, pose, "Left") * arrow.rest.Position
-		if (to - from).Magnitude > 0.1 then
-			local aim = CFrame.lookAt(from, to)
-			arrow.joint.Transform = (right * arrow.joint.C0):Inverse() * CFrame.fromMatrix(from, aim.LookVector, aim.UpVector)
-		end
+	if bow and not dying then
+		BowMotion.thread(bow, rig, pose)
 	end
 	if #agent.cloth > 0 then
 		sway(agent, dt)
@@ -797,14 +814,8 @@ local function findRig(agent: Agent): ClipPlayer.Rig?
 			end
 		end
 	end
-	-- the arrow on an archer's string (tools/zombie/Cast)
-	local string, bow = agent.model:FindFirstChild("RightHand"), agent.model:FindFirstChild("LeftHand")
-	local joint = string and string:FindFirstChild("ArrowNock")
-	local nock = string and string:FindFirstChild("Nock")
-	local rest = bow and bow:FindFirstChild("ArrowRest")
-	agent.arrow = if joint and joint:IsA("Motor6D") and nock and nock:IsA("Attachment") and rest and rest:IsA("Attachment")
-		then { joint = joint, nock = nock, rest = rest }
-		else nil
+	-- the bow, the string and the arrow of an archer (tools/zombie/Cast)
+	agent.bow = if agent.rig then BowMotion.new(agent.model, agent.rig) else nil
 	-- the weapon's second grip, if it holds one in two hands
 	local style = agent.style
 	if agent.rig and style and style.twoHands then
@@ -895,8 +906,9 @@ local function setup(instance: Instance)
 		grip2 = nil,
 		gripHand = nil,
 		held = {},
-		arrow = nil,
+		bow = nil,
 		actionGrips = nil,
+		actionHands = nil,
 		blockGrips = false,
 		restFist = {},
 		fists = {},
@@ -1001,21 +1013,8 @@ function ZombieAnimController.Start()
 		Clip lengths come from the same numbers the server's attacks use, by attack kind, so a swing's picture and its
 		damage line up.
 	]]
-	local timings: { [string]: ZombieAnims.Timing } = {}
-	local enemies = Config.get("Enemies")
-	for enemyId, kind in ZombieAnims.KIND do
-		local def = enemies[enemyId]
-		local ai = def and def.AI
-		local kinds = { kind }
-		for _, v in ZombieAnims.VARIANTS[enemyId] or {} do
-			table.insert(kinds, v)
-		end
-		for _, k in kinds do
-			if ai and timings[k] == nil then
-				timings[k] = { windup = ai.Windup or 0.8, strike = ai.Strike or 0.15, recover = ai.Recover or 0.6 }
-			end
-		end
-	end
+	-- the two that have no brain of their own in configs/Enemies say their pace where their trial is
+	local timings = ZombieAnims.timings(Config.get("Enemies"), { plague_doctor = Config.get("Catacombs").Doctor, the_huntsman = Config.get("Forest").Huntsman })
 	-- the King's last face fights faster (Server/World/Trial/King tunes him): his cleave is timed for it
 	timings.kingCleave = { windup = 1.0, strike = 0.25, recover = 1.0 }
 	local ok, built = pcall(ZombieAnims.build, ClipPlayer, timings)

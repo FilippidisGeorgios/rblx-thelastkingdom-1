@@ -157,7 +157,7 @@ the new fields. Everything else is **[PROPOSED]**.
 | a crowd of Shamblers | spear (hold the line) · heater shield · kick |
 | Runners | a set spear · a roll through the lunge · the dagger on the downed |
 | a Gravedigger | any weapon + a roll, punish the stuck frames; mace staggers |
-| a Pikeman | roll inside, or billhook-pull |
+| a Man-at-Arms | step out of the long reach; mace or a heavy blow on the mail |
 | Archers | shield, cover, crossbow |
 | a Shieldman | axe hook · mace · kick · flank |
 | a Sexton | bow / thrown oil — he walks away |
@@ -195,7 +195,7 @@ pieces that make a *second* run different from the first without ever making the
   (+stagger). The choice decides how chamber 8 goes (Hollow Knights) and *is* the reason to replay: a
   mace player and a spear player want opposite tempers.
 - **Spoils of the dead** (Bestiary §9): Elites may drop what they carried. A Shieldman's tower shield, a
-  Pikeman's spear, a Knight's helm. Rare, run-specific, and it tells you who they were.
+  Knight's helm (they no longer hold these in their hands: Bestiary §5.5). Rare, run-specific, and it tells you who they were.
 - **Search**: containers (crates, chests, barrels, sacks) hold bandages, arrows, oil pots, relics and
   lore. *Which* ones, changes per run (as the winch handle already does).
 

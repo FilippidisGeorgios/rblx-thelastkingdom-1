@@ -65,7 +65,7 @@ local FILM_SILENT_SECONDS = 30 -- how long to wait for the first sign of it
 local FILM_LENGTH_SECONDS = 90 -- longer than the film can last
 local BATCH = 24 -- assets per request
 local WORKERS = 6 -- requests in flight at once
-local BODY_STEP, BODY_AWAY = 3, 9 -- the dead held behind this screen: how far apart, how far from the eye (studs)
+local BODY_WIDE, BODY_HIGH, BODY_AWAY = 3.6, 8, 9 -- the dead held behind this screen: the room each one takes, and the nearest they stand (studs)
 local BODY_LOOK_SECONDS = 20 -- how long to look for them (the lobby has none)
 local MAX_ASSETS = 3000 -- a world with more than this is loaded for this long and no longer
 
@@ -207,7 +207,9 @@ end
 	given one, it says nothing was asked for), they come only when the thing is DRAWN; so the first of the dead a player
 	met stood there white for some seconds. One of each body (ReplicatedStorage.TLK_Bodies, laid out by the server's
 	EnemyService) is therefore held in front of the camera while this screen covers everything, and is gone before the
-	screen is. Answers with what takes them away again.
+	screen is. They stand in as many rows as the screen needs, and only as far off as it takes for ALL of them to be in the
+	picture: in one long row the ones at its ends were outside it, and stayed white (sixteen bodies, 2026-12-26).
+	Answers with what takes them away again.
 ]]
 local function standBodies(): () -> ()
 	local held: { Model } = {}
@@ -217,10 +219,23 @@ local function standBodies(): () -> ()
 		if not camera then
 			return
 		end
+		local shape = camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y)
+		local open = 2 * math.tan(math.rad(camera.FieldOfView) / 2) * 0.94 -- the height of the picture, one stud from the eye
+		local away, columns, rows = BODY_AWAY, 1, 1
+		while away < 60 do
+			columns, rows = math.floor(away * open * shape / BODY_WIDE), math.floor(away * open / BODY_HIGH)
+			if columns * rows >= #held then
+				break
+			end
+			away += 1
+		end
+		columns = math.clamp(columns, 1, math.max(1, #held))
+		rows = math.ceil(#held / columns)
 		for i, body in held do
 			body.Parent = camera
-			local across = (i - (#held + 1) / 2) * BODY_STEP
-			body:PivotTo(camera.CFrame * CFrame.new(across, 0, -BODY_AWAY) * CFrame.Angles(0, math.pi, 0))
+			local across = ((i - 1) % columns - (columns - 1) / 2) * BODY_WIDE
+			local up = ((rows - 1) / 2 - math.floor((i - 1) / columns)) * BODY_HIGH
+			body:PivotTo(camera.CFrame * CFrame.new(across, up, -away) * CFrame.Angles(0, math.pi, 0))
 		end
 	end)
 	task.spawn(function()

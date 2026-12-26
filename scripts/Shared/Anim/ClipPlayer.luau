@@ -184,6 +184,7 @@ export type Rig = {
 	character: Model,
 	count: number, -- how many of the 15 joints were found
 	complete: boolean, -- all of them (a friend's body streams in piece by piece: a rig with the neck missing never turns the head)
+	palm: { [string]: CFrame }?, -- by side: from a hand as it is SAID (fingers -Y, palm +Z) to its part (ClipPlayer.palm)
 }
 
 local function seats(joint: any): (CFrame?, CFrame?)
@@ -222,7 +223,26 @@ function ClipPlayer.rig(character: Model, legless: boolean?): Rig?
 	if not (joints.LowerTorso and joints.UpperTorso and (legless or (joints.RightUpperLeg and joints.LeftUpperLeg))) then
 		return nil
 	end
-	return { joints = joints, a0 = a0, a1 = a1, character = character, count = count, complete = count == total }
+	local palm: { [string]: CFrame } = {}
+	for _, side in { "Right", "Left" } do
+		local hand = character:FindFirstChild(side .. "Hand")
+		local frame = hand and hand:GetAttribute("BulkFrame")
+		if typeof(frame) == "CFrame" then
+			palm[side] = frame.Rotation:Inverse()
+		end
+	end
+	return { joints = joints, a0 = a0, a1 = a1, character = character, count = count, complete = count == total, palm = palm }
+end
+
+--[[
+	A hand is spoken of by where its fingers point and where its palm looks (Springs.hand). In the bodies built from pieces
+	that is the hand's part itself. A body of one skin was DRAWN with its arms held away from it, so its hand lies aslant in
+	its own part (tools/zombie/OneBody writes how: BulkFrame): `cf * ClipPlayer.palm(rig, side)` is where the part goes.
+	(Until 2026-12-26 this was left out, and every hand of the new dead was turned some forty degrees off its forearm.)
+]]
+function ClipPlayer.palm(rig: Rig, side: string): CFrame
+	local palm = rig.palm
+	return palm and palm[side] or IDENTITY
 end
 
 -- Is every joint of this rig still in the body? (A body whose parts were swapped, by a new avatar description, is not.)

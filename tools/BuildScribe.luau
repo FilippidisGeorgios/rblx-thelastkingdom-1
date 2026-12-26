@@ -141,8 +141,13 @@ local function mark(name: string, size: Vector3, at: CFrame, solid: boolean?): P
 	return p
 end
 
-for _, name in { "Desk_Wood", "Desk_Iron", "Book_Cover", "Book_Pages", "Book_Ribbon", "Ink_Pot", "Ink_Black", "Candle_Wax", "Candle_Iron", "Paper_Desk" } do
+for _, name in { "Desk_Wood", "Desk_Iron", "Book_Cover", "Book_Pages", "Book_Ribbon", "Candle_Wax", "Candle_Iron", "Paper_Desk" } do
 	put(name, DESK)
+end
+-- the ink, close by the book: an arm is an arm long (2026-12-26: the scribe of one skin has a man's arms)
+local INK_NEARER = 0.42
+for _, name in { "Ink_Pot", "Ink_Black" } do
+	put(name, DESK * CFrame.new(-INK_NEARER, 0, 0))
 end
 put("Scroll_Heap", DESK * CFrame.new(2.95, 2.95, -0.2) * CFrame.Angles(0, 0.1, 0))
 put("Stool_Wood", DESK * CFrame.new(2.55, 0, 2.75) * CFrame.Angles(0, 0.7, 0))
@@ -200,13 +205,13 @@ for i, w in WICKS do
 end
 
 -- what the game reads
-mark("ScribeAt", Vector3.one, DESK * CFrame.new(0, 1, 2.0) * BEHIND)
+mark("ScribeAt", Vector3.one, DESK * CFrame.new(0, 1, 1.85) * BEHIND)
 mark("DeskFrame", Vector3.one, DESK)
 local SLOPE = math.atan2(0.80, 2.25) -- make_scribe.py: SLOPE, O, PW, PH, ZC, page_h
 local BOARD = DESK * CFrame.new(0, 3.459, 0.15) * CFrame.Angles(SLOPE, 0, 0)
 mark("PageRight", Vector3.new(1.60, 0.01, 1.80), BOARD * CFrame.new(0.96, 0.222, 0.06))
 mark("PageLeft", Vector3.new(1.60, 0.01, 1.80), BOARD * CFrame.new(-0.92, 0.222, 0.06))
-mark("InkAt", Vector3.new(0.1, 0.1, 0.1), DESK * CFrame.new(2.88, 3.26, 0.55))
+mark("InkAt", Vector3.new(0.1, 0.1, 0.1), DESK * CFrame.new(2.88 - INK_NEARER, 3.26, 0.55))
 desk.Parent = interior
 
 --==========================================================================

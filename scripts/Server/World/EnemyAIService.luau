@@ -57,6 +57,7 @@ local ProjectileService = require(script.Parent.ProjectileService)
 local RunModService = require(script.Parent.RunModService)
 local CombatEntity = require(Server.Domain.Combat.CombatEntity)
 local EnemyBrain = require(Server.Domain.AI.EnemyBrain)
+local Pace = require(Server.Domain.Pace)
 local Enums = require(ReplicatedStorage.Shared.Combat.Enums)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
@@ -141,7 +142,7 @@ local LEVEL_GAP = 6
 	Every state is also written onto the model (State, Seq, Move) so each client
 	can play the matching clip: nothing is streamed per frame.
 ]]
-local STRIKE_LEEWAY = 2.5 -- studs past AttackRange that a strike can still reach
+local STRIKE_LEEWAY = 2.5 -- studs past AttackRange that a strike can still reach (a unit may say its own: AI.Leeway)
 local STRIKE_CONE = math.cos(math.rad(75)) -- the target must be this far in front
 local FACE_LOCK = 0.65 -- fraction of the windup after which it stops turning
 local AGGRO_SECONDS = 0.9 -- the first time it sees you it stops and cries out
@@ -187,6 +188,8 @@ type Agent = {
 	spawnPosition: Vector3,
 	params: EnemyBrain.Params,
 	moveSpeed: number,
+	pace: number, -- how fast it goes right now: it takes a moment to get up to moveSpeed (Domain/Pace)
+	leeway: number, -- how far past AttackRange its strike still lands
 	attackCooldown: number,
 	attackDamage: number,
 	attackDamageType: string,
@@ -486,7 +489,9 @@ function EnemyAIService.attach(entity: CombatEntity.CombatEntity, enemyId: strin
 			ArrivalRadius = if ai.Follow then math.max(ai.ArrivalRadius, FOLLOW_GAP) else ai.ArrivalRadius,
 			MinRange = ai.MinRange,
 		},
+		leeway = ai.Leeway or STRIKE_LEEWAY,
 		moveSpeed = ai.MoveSpeed,
+		pace = 0,
 		attackCooldown = ai.AttackCooldown,
 		attackDamage = ai.AttackDamage,
 		attackDamageType = ai.AttackDamageType,
@@ -619,7 +624,7 @@ local function travelTo(entityId: string, agent: Agent, model: Instance, selfPos
 	if sameLevel and not obstacleBetween(model, selfPos, goal) then
 		agent.waypoints = {}
 		agent.pathGoal = nil
-		moveToward(model, goal, agent.moveSpeed, dt)
+		moveToward(model, goal, agent.pace, dt)
 		return
 	end
 
@@ -641,7 +646,7 @@ local function travelTo(entityId: string, agent: Agent, model: Instance, selfPos
 			is both what they would do and what makes coming down dangerous.
 		]]
 		if not sameLevel and not obstacleBetween(model, selfPos, goal) then
-			moveToward(model, goal, agent.moveSpeed, dt)
+			moveToward(model, goal, agent.pace, dt)
 		end
 		return -- otherwise nothing to follow yet; the probe keeps it honest either way
 	end
@@ -662,7 +667,7 @@ local function travelTo(entityId: string, agent: Agent, model: Instance, selfPos
 		has moved, or the waypoint cuts a corner too fine. Ask again now rather
 		than grinding against the obstacle for the rest of the second.
 	]]
-	if not moveToward(model, point, agent.moveSpeed, dt) then
+	if not moveToward(model, point, agent.pace, dt) then
 		agent.repathAt = 0
 	end
 end
@@ -829,6 +834,8 @@ local function stepAgent(entityId: string, agent: Agent, dt: number)
 		only then the ordinary walking and attacking. While it is swinging or
 		crying out the body does not move.
 	]]
+	local pace = agent.pace
+	agent.pace = 0 -- whatever stops it, it sets off again from standing
 	if agent.phase == "windup" then
 		if target and target.model and now < agent.faceUntil then
 			faceToward(model, positionOf(target.model))
@@ -847,7 +854,7 @@ local function stepAgent(entityId: string, agent: Agent, dt: number)
 				local look = model:GetPivot().LookVector
 				local meleeNow = agent.ranged == nil or (agent.meleeRange ~= nil and targetDist <= agent.meleeRange)
 				local inFront = flatTo.Magnitude < 0.5 or flatTo.Unit:Dot(Vector3.new(look.X, 0, look.Z).Unit) >= STRIKE_CONE
-				if not meleeNow or (targetDist <= agent.params.AttackRange + STRIKE_LEEWAY and inFront) then
+				if not meleeNow or (targetDist <= agent.params.AttackRange + agent.leeway and inFront) then
 					attack(entityId, agent, target, selfPos, targetDist)
 				end
 			end
@@ -872,6 +879,7 @@ local function stepAgent(entityId: string, agent: Agent, dt: number)
 		setVisual(model, agent, "Aggro")
 	else
 		local moving = false
+		agent.pace = Pace.next(pace, agent.moveSpeed, dt)
 		if state == States.Chase then
 			if target and target.model then
 				travelTo(entityId, agent, model, selfPos, approachPoint(target.model, selfPos), dt)
@@ -889,7 +897,7 @@ local function stepAgent(entityId: string, agent: Agent, dt: number)
 				local targetPos = positionOf(target.model)
 				local away = selfPos - targetPos
 				if away.Magnitude > 0.1 then
-					moveToward(model, selfPos + away.Unit * 12, agent.moveSpeed, dt)
+					moveToward(model, selfPos + away.Unit * 12, agent.pace, dt)
 					moving = true
 				end
 				faceToward(model, targetPos)
@@ -931,6 +939,7 @@ local function stepAgent(entityId: string, agent: Agent, dt: number)
 			if moving then
 				setVisual(model, agent, if agent.moveSpeed >= RUN_SPEED then "Run" else "Walk", agent.moveSpeed)
 			else
+				agent.pace = 0
 				setVisual(model, agent, "Idle")
 			end
 		end

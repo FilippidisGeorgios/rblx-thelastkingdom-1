@@ -27,6 +27,7 @@ local Server = script.Parent.Parent.Parent
 local CatacombMaze = require(Server.Domain.CatacombMaze)
 local Hearing = require(Server.Domain.Hearing)
 local DoctorBrain = require(Server.Domain.DoctorBrain)
+local Pace = require(Server.Domain.Pace)
 local EnemyService = require(script.Parent.Parent.EnemyService)
 local CombatService = require(script.Parent.Parent.CombatService)
 local Cue = require(script.Parent.Cue)
@@ -73,6 +74,7 @@ function Doctor.create(ctx: any, maze: any, cfg: any, plan: any)
 	local lastRoar = -100
 	local stepClock: { [Player]: number } = {}
 	local lastState = "Prowl"
+	local pace = 0 -- how fast he goes right now
 
 	local handle: any = {}
 
@@ -88,6 +90,9 @@ function Doctor.create(ctx: any, maze: any, cfg: any, plan: any)
 			m:SetAttribute("Seq", seq)
 		end
 		m:SetAttribute("Move", move)
+		if move <= 0 then
+			pace = 0
+		end
 	end
 
 	local function position(): Vector3?
@@ -180,7 +185,8 @@ function Doctor.create(ctx: any, maze: any, cfg: any, plan: any)
 		local target = if onLine then Vector3.new(nx, pos.Y, nz) else Vector3.new(cx, pos.Y, cz)
 		local delta = target - pos
 		local dist = Vector3.new(delta.X, 0, delta.Z).Magnitude
-		local step = math.min(speed * TICK, dist)
+		pace = Pace.next(pace, speed, TICK)
+		local step = math.min(pace * TICK, dist)
 		if dist > 0.01 then
 			local dir = Vector3.new(delta.X, 0, delta.Z).Unit
 			m:PivotTo(turned(m:GetPivot(), dir, pos + dir * step, 0.35))

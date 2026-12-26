@@ -174,7 +174,7 @@ local Trials = {
 	--======================================================================
 	-- 5 — Smithy. THE SPIKE. The forge, and the door that is burned.
 	--
-	-- Two jobs, in any order, in a yard full of spears and bows: work the
+	-- Two jobs, in any order, in a yard full of men-at-arms and bows: work the
 	-- forge (three blows at a heat that will not hold, then a temper that
 	-- changes how you fight for the rest of the run), and burn the timber door
 	-- out of the yard (oil from the far west, fire from the forge, the door at
@@ -409,7 +409,7 @@ local Trials = {
 				id = "surge2",
 				kind = "surge",
 				from = "signal:shore2",
-				warn = "Horns on the east wall. Spears are coming along the line.",
+				warn = "Horns on the east wall. Men-at-arms are coming along the line.",
 				delay = 12,
 				groups = {
 					{ id = "undead_spearman", count = 3, spawn = "Battleground.Chamber8.Spawns.West", spread = 12 },

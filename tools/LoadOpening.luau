@@ -9,7 +9,7 @@
 	Server/Hub/OpeningService hands a copy of it to a player who joins for the first time, and to nobody else:
 
 	  Castle, Land   our castle and its ground, only what the camera sees (tools/PackOpening, made in the Forgotten Lands)
-	  Dead           the dead, the King as he is met in the castle, and king_living, as he was
+	  Dead           the dead (tools/PackOpeningDead: one skin each, nothing in their hands), and king_living, the King as he was
 	  Folk           three of the lobby's guards (a spear, a sword, a bow), with what a hand needs to hold them
 	  Kit            wheat, the mountains, a crow, the King's cloak (tools/blender/make_opening.py)
 	  Deep           the room under the castle, its pivot the middle of the well's mouth on the floor
@@ -26,6 +26,7 @@ local MaterialService = game:GetService("MaterialService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local PACK = 102518642989192 -- tools/PackOpening
+local DEAD = 88265019115247 -- tools/PackOpeningDead: the dead of one skin, in the place of the older ones
 local MODELS = 74436534669251 -- tools/blender/make_opening.py, assets/Models/opening/opening.glb
 
 assert(workspace:FindFirstChild("Lobby"), "LoadOpening: no workspace.Lobby - is this the lobby place?")
@@ -67,6 +68,19 @@ for _, name in { "Castle", "Land", "Dead" } do
 	(pack:FindFirstChild(name) :: Instance).Parent = opening
 end
 raw:Destroy()
+do
+	local graves = opening:FindFirstChild("Dead") :: Instance
+	for _, m in graves:GetChildren() do
+		if m.Name ~= "king_living" then -- (he goes down to the well; the others are the older, armed ones)
+			m:Destroy()
+		end
+	end
+	local packed = InsertService:LoadAsset(DEAD)
+	for _, m in (packed:FindFirstChild("OpeningDead", true) :: Instance):GetChildren() do
+		m.Parent = graves
+	end
+	packed:Destroy()
+end
 for _, d in opening:GetDescendants() do
 	if d:IsA("BasePart") and d.MaterialVariant ~= "" and not MaterialService:FindFirstChild(d.MaterialVariant) then
 		warn("LoadOpening: no surface " .. d.MaterialVariant)

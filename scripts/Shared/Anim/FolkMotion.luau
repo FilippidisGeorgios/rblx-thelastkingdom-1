@@ -636,7 +636,7 @@ function FolkMotion.compose(m: Folk, rig: ClipPlayer.Rig, pose: Pose, dt: number
 			h.cf = CFrame.new(h.cf.Position) * h.cf.Rotation:Lerp((if side == "Right" then say.right else say.left).Rotation, 1 - math.exp(-h.stiff * dt))
 		end
 		local elbow = (if side == "Right" then say.elbowRight else say.elbowLeft) or Vector3.new(0.65 * s, -0.55, 0.6)
-		ArmIK.solve(rig, pose, side, inverse * h.cf, inverse:VectorToWorldSpace(elbow))
+		ArmIK.solve(rig, pose, side, inverse * h.cf, (inverse:VectorToWorldSpace(elbow)))
 	end
 end
 

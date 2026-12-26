@@ -149,21 +149,21 @@ provisional until tuned in play. "Windup" and "Recover" are new fields needed fo
 
 **Gravedigger** — `undead_brute_heavy` **[BUILT]** · Elite · chambers 4+
 - HP 260 · speed 6 · 30 damage · cooldown 2.6 · windup **1.1** (overhead) · stuck **1.3** after a miss
-- *Silhouette:* the biggest thing in the room, hooded, burlap and leather, a long grave-spade or
-  mattock held two-handed over the shoulder. Dirt falling off it.
-- *Behaviour:* walks without hurry; the swing **cannot be parried**, only avoided. A miss buries the
-  blade — a long, vulnerable pause.
-- *Tell:* spade up, a flick of soil, a low groan *before* the strike (audio is half the telegraph).
+- *Silhouette:* the biggest thing in the room, a head over the rest: bare-headed, a leather apron, rolled sleeves, huge
+  empty hands. **No spade since 0.59.0** (the dead carry nothing, §5.5).
+- *Behaviour:* walks without hurry; the blow of both fists **cannot be parried**, only avoided. A miss takes
+  him down after it — a long, vulnerable pause. Reach 6.5.
+- *Tell:* both arms go up over the head and stay there a breath.
 - *Counter:* sidestep or roll, then punish the stuck frames; mace and heavy attacks stagger it.
 
-**Pikeman** — `undead_spearman` **[BUILT]** · chambers 5+
-- HP 90 · speed 7 · 16 damage · reach ~12 · windup **0.8** thrust
-- *Silhouette:* the tall thin one, kettle-hat, brigandine with the faded star, a long ash-wood spear
-  with a rag of pennon. A pole you can see before the man.
-- *Behaviour:* stops at the edge of its reach and thrusts; stands in twos and threes with the points
-  together. **Never thrown** (AreaPlan law: melee reach only, or ranged balance breaks).
-- *Tell:* the spear draws back along the body and the feet plant.
-- *Counter:* close the distance (inside the point, a spear is nearly harmless: a shove); or roll in.
+**Man-at-Arms** (the Pikeman until 0.59.0) — `undead_spearman` **[BUILT]** · chambers 5+
+- HP 120 · speed 8.5 · 16 damage · reach 6.5 · cooldown 2 · windup **0.8**
+- *Silhouette:* kettle hat and a burgundy tunic over torn mail, or a grey surcoat over a padded coat gone to rags. **Empty hands:** the developer took
+  the spears, sticks and sceptres from the dead (2026-12-26). The id stays, because waves, loot and old records name it.
+- *Behaviour:* one long step, the arm out behind the shoulder, a hand that shuts on you and pulls. What the spear gave in
+  distance (it reached 14) he has in the mail on his back and in his step.
+- *Tell:* the shoulder goes back and the feet plant.
+- *Counter:* step out of the long reach, then punish; iron rings on him, so a heavy blow does more than a quick one.
 
 **Wall Archer** — `undead_archer` **[BUILT]** · chambers 5+
 - HP 55 · speed 9 · arrow 12 · draw **0.9**
@@ -201,10 +201,10 @@ Each of these exists to put a *question* to the player that the five above do no
 - *Question:* "do I stand where I killed it?" — punishes swinging in a pile and rewards knockback.
 
 **Hollow Knight** — `undead_knight` · Elite+ · chambers 8–9 (the King's guard in plate) **[BUILT 0.31.0]**
-- HP 300 (x2 at depth 8) · speed 6 · great-sword sweep 38 · windup **1.0** · `Armour 0.4` (an ordinary blow does 60%; the forge's Weight temper does 84%). Cut/pierce/crush are not separate damage types yet, so armour is one number.
-- *Silhouette:* the tallest thing that is not the King: full plate, a great helm with a crest, the star
-  on a surcoat that has outlived its owner. The eyes are the brightest in the castle apart from his.
-- *Behaviour:* guards doorways and the way to the keep; wide 360° sweep after a long, loud wind-up.
+- HP 300 (x2 at depth 8) · speed 6 · iron fist 38 · windup **1.0** · `Armour 0.4` (an ordinary blow does 60%; the forge's Weight temper does 84%). Cut/pierce/crush are not separate damage types yet, so armour is one number.
+- *Silhouette:* the tallest thing that is not the King: breast-plate, iron sleeves and leggings, an open helm with the dead face in
+  it, bare iron fists. **No sword since 0.59.0.** The eyes are the brightest in the castle apart from his.
+- *Behaviour:* guards doorways and the way to the keep; a wide swing of the whole iron arm after a long, loud wind-up. Reach 6.5.
 - *Question:* "do you have something that breaks armour?" — the mace, the war hammer, a heavy attack,
   and the forge upgrade you chose in chamber 5.
 
@@ -215,9 +215,8 @@ Each of these exists to put a *question* to the player that the five above do no
 
 **The Crawler** — `undead_crawler` · Standard · **[BUILT 0.39.0, NOT PLACED YET]**
 - HP 36 · speed 8.5 · 7 damage · reach 5 · notices you from 70 studs (a shambler: 110) · windup 0.8 (the shambler's)
-- *Silhouette:* a body with no legs. A torso sloping up from the hips along the ground, the head lifted, the
-  arms planted in front, the ribs and spine showing and two short thighbones broken off at the hips. It is
-  low enough to be lost in a crowd of standing dead, which is its purpose.
+- *Silhouette (since 0.48, one skin since 0.59.0):* one that lies on its front with one forearm gone and drags itself with the other
+  hand, one pull at a time, 4.8 studs a second. (The first one had no legs; what follows on how it was made is that older one.)
 - *How it is made:* at spawn, from a shambler body (`Crawler = true`; `Domain/CrawlerBody`): everything joined
   to a leg is found by following the joints out from the thighs and removed, the torso is laid down by the
   Root joint's C1 so the standing clips still read (a lean is a rise and fall of the front, a lurch goes forward),
@@ -229,9 +228,16 @@ Each of these exists to put a *question* to the player that the five above do no
 - *Still to do:* a dedicated crawl clip (alternate arms, a drag of the hips) and a low hiss for the sound.
 
 ### 5.3 The cured **[BUILT]**
-`cured_villager` (melee ×3) and `cured_villager_bow` (×2): the same bodies as the dead, restored (§2),
-that follow the party through chambers 4–6. They share the living-skin palette and simple tool-weapons
-(a ladle-turned-club, a woodsman's axe, a short bow). Their animations are the dead's, minus the wrongness.
+`cured_villager` (melee ×3) and `cured_villager_bow` (×2) follow the party through chambers 4–6. Since 0.59.0 they are **living
+people** (`living_man`, `living_woman`, `living_archer`): a warm skin, a face, clean clothes, an upright walk with arms that swing.
+Behind the puff of steam the dead one is gone and a person stands there. The prisoner of chamber 7 (`living_man`) and the scribe of
+the keep (`living_scribe`) are of the same family.
+
+### 5.5 The dead carry nothing (the developer's rule, 2026-12-26)
+No sticks, no sceptres, no spears, nothing that stands out of the body: each of the dead is known by its *shape* (big, thin, iron,
+hooded, low) and by its *walk*. **One exception, because it is what he does:** the Wall Archer holds one plain bow and a quiver.
+The King has his sword and shield until the developer says otherwise. Older pages that give the dead spades, bells, lanterns or
+keys are overtaken by this rule.
 
 ### 5.4 Roster at a glance
 
@@ -241,7 +247,7 @@ that follow the party through chambers 4–6. They share the living-skin palette
 | Runner | punishes retreating | 2 | "can you stand your ground?" |
 | Gravedigger | slow, lethal | 4 | "do you know the gap?" |
 | Sexton | support, summoner | 4 | "who do you hit first?" |
-| Pikeman | reach | 5 | "can you close in?" |
+| Man-at-Arms | mail, a long step | 5 | "did you judge the step?" |
 | Wall Archer | range | 5 | "do you use cover?" |
 | Cinder | punishes piling | 5 | "where do you stand?" |
 | Shieldman | blocks the front | 6 | "can you get round?" |
@@ -259,8 +265,8 @@ with one move, and every area should feel like a change of *problem*, not a chan
 |---|---|---|
 | Shambler | lurch: weight thrown from one hip to the other, one foot dragged | head lags a beat behind the body |
 | Runner | all-fours lope that straightens into a run | arms swing *backward* |
-| Gravedigger | heavy, flat-footed, shoulders rolling | the spade never touches the ground, as if weightless to it |
-| Pikeman | stiff march, upright | steps in time with nobody |
+| Gravedigger | heavy, flat-footed, shoulders rolling | the hands hang open and swing late |
+| Man-at-Arms | stiff march, upright | steps in time with nobody |
 | Archer | shuffling sidestep, bow arm held out | draws and releases with too-regular a rhythm |
 | Sexton | stoop and shuffle, bell swinging | the bell rings out of step with his walk |
 | Shieldman | wedge advance, shield forward | stops dead, then lunges |

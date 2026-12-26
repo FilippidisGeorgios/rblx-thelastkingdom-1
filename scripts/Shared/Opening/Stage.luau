@@ -558,11 +558,10 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 			end
 		end
 	end
-	local ARMED = { undead_knight = true, undead_spearman = true, undead_sentinel = true, undead_brute_heavy = true }
 	for i, d in cfg.TheDead :: { any } do
-		local source = graves:FindFirstChild(d.kind)
+		local source = graves:FindFirstChild(d.body)
 		if source and source:IsA("Model") then
-			local w = enlist(source, d.kind, if ARMED[d.kind] then "arms" else "none", i)
+			local w = enlist(source, d.kind, "none", i) -- nothing in their hands: the arms hang
 			if w then
 				table.insert(dead, { w = w, x = d.x, z = d.z, speed = cfg.DeadSpeed * random:NextNumber(0.88, 1.1), seed = i, on = false })
 			end

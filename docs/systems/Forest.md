@@ -35,10 +35,11 @@ crowns of the trees hide the sky; a lit watch-fire is the only other light.
 
 ## 4. The figure: the Huntsman
 
-The King's Master of the Hunt. He kept the wood for the King, and he still does. Tall (9 studs to the tips of his antlers) and thin,
-built on the first blocky rig like the Doctor and dressed in the same rot (`RotCloth`, `RotLeather`, `RotSkin`): a long hunting
-coat, a belt with a horn, gloved hands with real fingers, and for a face the skull of a stag with its antlers (a generated mesh, as the
-Doctor's mask is), two dim points of light in the sockets. He carries a boar spear.
+The King's Master of the Hunt. He kept the wood for the King, and he still does. Tall (8 studs to the top
+of his hood) and thin, one body of one skin like the rest of the dead (`dead_huntsman`, 0.59.0): a hood and a short cape over a wool
+coat, a cord at the waist, the dead face under the hood with two dim points of light, long bare hands. He carries nothing: until 0.59.0
+he had a stag's skull with antlers and a boar spear, and the developer asked for dead without things that stand out of them. He walks
+like an animal that hunts: low, the arms gathered in front, the head still while the body moves under it.
 
 **He hunts by sight, and what he sees is light** (the Doctor was blind and heard; the Huntsman is the other half):
 
@@ -50,7 +51,7 @@ Doctor's mask is), two dim points of light in the sockets. He carries a boar spe
 - He **hunts** the light at 14.5 studs a second (a walking player does 16, a crouching one 8), as long as he sees it; when it is
   gone (covered, hidden behind a trunk) he goes to where it was and **searches** for 8 seconds, then goes back to his **round**
   (the paths, at 7).
-- In reach (7 studs) he swings the spear: a windup of 1.0 second that can be stepped out of, then 50 damage.
+- In reach (7 studs) he strikes with the whole arm: a windup of 1.0 second that can be stepped out of, then 50 damage.
 - **He cannot be killed.** Hurt him enough (about 300, more with more players) and he goes back into the dark for 25 seconds.
 
 **Cover the lantern: F** (and a button on a phone). Covered, the lantern gives a glimmer of 5 studs: you see your feet. It is the
@@ -145,4 +146,4 @@ wood is part of the errand, not a detour.
 | The dark | `configs/LightZones` `Forest` |
 | The stone, the ground, the places | `tools/BuildForest.luau` |
 | The mesh trees, ferns, edge fence, plain bark | `tools/ForestDress.luau` (kit `ServerStorage.Assets.ForestKit`; the grown trees kept in `Retired.ForestTreesGrown`) |
-| The figure | `tools/BuildHuntsman.luau` (`ServerStorage.Assets.Undead.the_huntsman`) |
+| The figure | `tools/zombie/Cast.luau` (`ServerStorage.Assets.Undead.dead_huntsman`); the older one: `tools/BuildHuntsman.luau` (`the_huntsman`) |

@@ -28,6 +28,7 @@ local Workspace = game:GetService("Workspace")
 
 local Server = script.Parent.Parent.Parent
 local HuntsmanBrain = require(Server.Domain.HuntsmanBrain)
+local Pace = require(Server.Domain.Pace)
 local EnemyService = require(script.Parent.Parent.EnemyService)
 local CombatService = require(script.Parent.Parent.CombatService)
 local LanternService = require(script.Parent.Parent.LanternService)
@@ -70,6 +71,7 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 	local pathAt = 0
 	local wp = 1
 	local lastStep = 0
+	local pace = 0 -- how fast he goes right now
 	local connections: { any } = {}
 
 	local groundParams = RaycastParams.new()
@@ -93,6 +95,9 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 			m:SetAttribute("Seq", seq)
 		end
 		m:SetAttribute("Move", move)
+		if move <= 0 then
+			pace = 0
+		end
 	end
 
 	local function inGlow(at: Vector3, extra: number?): boolean
@@ -212,7 +217,8 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 			return
 		end
 		local dir = delta.Unit
-		local nextFeet = feet + dir * math.min(speed * TICK, dist)
+		pace = Pace.next(pace, speed, TICK)
+		local nextFeet = feet + dir * math.min(pace * TICK, dist)
 		-- never into a burning fire's light
 		if inGlow(nextFeet, 1) then
 			m:PivotTo(CFrame.lookAt(pos, pos + dir))

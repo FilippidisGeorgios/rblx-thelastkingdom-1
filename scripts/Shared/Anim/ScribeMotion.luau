@@ -68,6 +68,8 @@ export type Scribe = {
 	lean: Num,
 	twist: Num,
 	roll: Num,
+	reachF: Num, -- how far he bends after what his hand reaches for: forward, and to his right
+	reachS: Num,
 	yaw: Num,
 	pitch: Num,
 	t: number,
@@ -380,6 +382,8 @@ local GESTURES: { [string]: Gesture } = {
 	},
 }
 
+local WAIST = 1.75 -- from the waist to the shoulders: how far a turn there carries them
+
 local REST: Reach = { at = Vector3.zero, fingers = Vector3.new(0.28, 0.30, -0.92), palm = Vector3.new(0, -0.94, -0.33) }
 
 --==========================================================================
@@ -446,6 +450,8 @@ function ScribeMotion.new(model: Model): Scribe?
 		lean = { x = 0, v = 0 },
 		twist = { x = 0, v = 0 },
 		roll = { x = 0, v = 0 },
+		reachF = { x = 0, v = 0 },
+		reachS = { x = 0, v = 0 },
 		yaw = { x = 0, v = 0 },
 		pitch = { x = 0, v = 0 },
 		t = 0,
@@ -499,7 +505,7 @@ function ScribeMotion.compose(m: Scribe, rig: ClipPlayer.Rig, pose: Pose, dt: nu
 	local wantR: CFrame
 	if g and g.right then
 		local r = g.right
-		wantR = hand(d:PointToWorldSpace(r.at), d:VectorToWorldSpace(r.fingers), d:VectorToWorldSpace(r.palm))
+		wantR = hand(d:PointToWorldSpace(r.at), d:VectorToWorldSpace(r.fingers), d:VectorToWorldSpace(r.palm)) * ClipPlayer.palm(rig, "Right")
 	else
 		local q = if g then (g.quill or HELD) else nil
 		local tip = if q then d:PointToWorldSpace(q.at) + Vector3.new(0, 0.03 * math.sin(t * 1.9), 0) else m.tip
@@ -524,7 +530,7 @@ function ScribeMotion.compose(m: Scribe, rig: ClipPlayer.Rig, pose: Pose, dt: nu
 		wantL = hand((m.board * CFrame.new(-0.95 + 0.04 * math.noise(t * 0.2, 1), 0.46, 0.55)).Position, d:VectorToWorldSpace(REST.fingers), d:VectorToWorldSpace(REST.palm))
 	end
 	m.L.stiff += ((if m.leftWant then 18 else 7) - m.L.stiff) * (1 - math.exp(-dt * 5))
-	carry(m.L, wantL, dt)
+	carry(m.L, wantL * ClipPlayer.palm(rig, "Left"), dt)
 
 	-- the back: over the page, further for its first lines, round toward what he shows
 	local lean = if g then g.lean else 7 + 9 * math.clamp(1 - lower, 0, 1)
@@ -533,7 +539,23 @@ function ScribeMotion.compose(m: Scribe, rig: ClipPlayer.Rig, pose: Pose, dt: nu
 		lean -= 6
 	end
 	local bend = CFrame.Angles(rad(-ease(m.lean, lean, 5, dt)), rad(ease(m.twist, twist, 5, dt)), 0)
-	pose.UpperTorso = (pose.UpperTorso or CFrame.identity) * bend
+	local straight = pose.UpperTorso or CFrame.identity
+	pose.UpperTorso = straight * bend
+	-- what lies further than his arm goes (the head of the page, the ink) he bends after: from the waist, no further than needed
+	local forward, aside = 0, 0
+	do
+		local shoulder = (root * ClipPlayer.chest(rig, pose) * rig.a0.RightUpperArm).Position
+		local wrist = (m.R.cf * rig.a1.RightHand).Position
+		local long = (rig.a0.RightLowerArm.Position - rig.a1.RightUpperArm.Position).Magnitude + (rig.a0.RightHand.Position - rig.a1.RightLowerArm.Position).Magnitude
+		local way = wrist - shoulder
+		local missing = way.Magnitude - 0.94 * long
+		if missing > 0 then
+			local by = root:VectorToObjectSpace(way.Unit * missing * 1.15)
+			forward, aside = math.clamp(-by.Z / WAIST, 0, 0.6), math.clamp(by.X / WAIST, -0.3, 0.4)
+		end
+	end
+	local f, s = ease(m.reachF, forward, 7, dt), ease(m.reachS, aside, 7, dt)
+	pose.UpperTorso = straight * CFrame.Angles(0, 0, -s) * CFrame.Angles(-f, 0, 0) * bend
 
 	-- the head: the pen, the one he talks to, or what he speaks of
 	local want: Vector3
@@ -565,8 +587,9 @@ function ScribeMotion.compose(m: Scribe, rig: ClipPlayer.Rig, pose: Pose, dt: nu
 
 	-- the arms last, onto a chest that will not move again
 	local inverse = chest:Inverse()
-	ArmIK.solve(rig, pose, "Right", inverse * m.R.cf, chest:VectorToObjectSpace(d:VectorToWorldSpace(Vector3.new(0.9, -0.75, 0.35))))
-	ArmIK.solve(rig, pose, "Left", inverse * m.L.cf, chest:VectorToObjectSpace(d:VectorToWorldSpace(Vector3.new(-0.9, -0.75, 0.35))))
+	local share = if m.model:GetAttribute("OneBody") then 0.5 else nil -- on one skin the forearm turns with its hand
+	ArmIK.solve(rig, pose, "Right", inverse * m.R.cf, chest:VectorToObjectSpace(d:VectorToWorldSpace(Vector3.new(0.9, -0.75, 0.35))), share)
+	ArmIK.solve(rig, pose, "Left", inverse * m.L.cf, chest:VectorToObjectSpace(d:VectorToWorldSpace(Vector3.new(-0.9, -0.75, 0.35))), share)
 end
 
 return ScribeMotion

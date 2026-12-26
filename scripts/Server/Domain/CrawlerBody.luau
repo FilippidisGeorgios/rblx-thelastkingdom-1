@@ -24,6 +24,11 @@
 	  7. IT LIES ON THE FLOOR: the whole body is lowered on the Root joint until its lowest point touches the ground
 	     under the root. The anchored HumanoidRootPart stays where the AI puts it (hits are measured to the root).
 
+	A BODY OF ONE SKIN (2026-12-26, tools/zombie/OneBody): the arm is cut at the ELBOW, where one of its fifteen pieces ends,
+	so nothing has to be squeezed; the cut is closed with a dark dome under the torn sleeve, and nothing else is stuck on
+	it (the developer: "the dead must not have many lumps on them"). Its left arm is as short as a man's already. How big
+	its limbs really are is what the body says itself (Bulk).
+
 	The pitch is put on the Root joint's C1 (after an animation's own shift), so a clip that shifts the hips still moves
 	them along the ground. It crawls with its own clip (Shared/Anim/ZombieAnims `crawl`): one long reach and pull of the
 	left arm, the stump shoving, the body lurching forward on each pull.
@@ -193,6 +198,15 @@ local function place(model: Model, root: BasePart, base: CFrame): Placed
 	return placed
 end
 
+-- How big a part really is, and where that box sits in it (a body of one skin says so: its parts' boxes overlap).
+local function bulkOf(part: BasePart): (CFrame, Vector3)
+	local size, frame = part:GetAttribute("Bulk"), part:GetAttribute("BulkFrame")
+	if typeof(size) == "Vector3" and typeof(frame) == "CFrame" then
+		return frame, size
+	end
+	return CFrame.new(), part.Size
+end
+
 -- The lowest point of the parts one can see, once the root stands at `base`.
 local function lowest(model: Model, root: BasePart, base: CFrame): number
 	local placed = place(model, root, base)
@@ -201,7 +215,8 @@ local function lowest(model: Model, root: BasePart, base: CFrame): number
 		local owner = placed.owner[part]
 		local arm = owner and (owner.Name == "LeftUpperArm" or owner.Name == "LeftLowerArm" or owner.Name == "LeftHand")
 		if part ~= root and part.Transparency < 0.95 and not arm then
-			local s = part.Size
+			local frame, s = bulkOf(part)
+			cf = cf * frame
 			local ext = math.abs(cf.RightVector.Y) * s.X / 2 + math.abs(cf.UpVector.Y) * s.Y / 2 + math.abs(cf.LookVector.Y) * s.Z / 2
 			low = math.min(low, cf.Position.Y - ext)
 		end
@@ -276,6 +291,28 @@ local function shorten(model: Model, part: BasePart, scale: number, childJoint: 
 	end
 end
 
+-- a slow, dark drip
+local function drip(arm: BasePart, position: Vector3)
+	local at = Instance.new("Attachment")
+	at.Name = "StumpDrip"
+	at.Position = position
+	at.Parent = arm
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "Blood"
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.Color = ColorSequence.new(Color3.fromRGB(70, 6, 8))
+	e.LightEmission = 0
+	e.LightInfluence = 1
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.07), NumberSequenceKeypoint.new(1, 0.04) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 0.5) })
+	e.Lifetime = NumberRange.new(0.35, 0.6)
+	e.Speed = NumberRange.new(0.2, 0.6)
+	e.Acceleration = Vector3.new(0, -30, 0)
+	e.Rate = 2.2
+	e.SpreadAngle = Vector2.new(10, 10)
+	e.Parent = at
+end
+
 -- The wound at the end of the stump: the cut skin, the bone, a dark wet core and a slow drip.
 local function wound(model: Model, arm: BasePart)
 	local r = math.min(arm.Size.Y, arm.Size.Z) / 2
@@ -297,25 +334,22 @@ local function wound(model: Model, arm: BasePart)
 	weldAt(arm, bone, CFrame.new(endX - 0.12, -0.02, 0.03) * CFrame.Angles(0, math.rad(6), math.rad(4)))
 	local splinter = newPart(model, "StumpBone", Enum.PartType.Block, Vector3.new(0.18, r * 0.22, r * 0.3), BONE, Enum.Material.Limestone)
 	weldAt(arm, splinter, CFrame.new(endX - 0.3, 0.04, 0.02) * CFrame.Angles(0, 0, math.rad(12)))
-	-- a slow, dark drip
-	local at = Instance.new("Attachment")
-	at.Name = "StumpDrip"
-	at.Position = Vector3.new(endX - 0.1, -r * 0.6, 0)
-	at.Parent = arm
-	local drip = Instance.new("ParticleEmitter")
-	drip.Name = "Blood"
-	drip.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	drip.Color = ColorSequence.new(Color3.fromRGB(70, 6, 8))
-	drip.LightEmission = 0
-	drip.LightInfluence = 1
-	drip.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.07), NumberSequenceKeypoint.new(1, 0.04) })
-	drip.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 0.5) })
-	drip.Lifetime = NumberRange.new(0.35, 0.6)
-	drip.Speed = NumberRange.new(0.2, 0.6)
-	drip.Acceleration = Vector3.new(0, -30, 0)
-	drip.Rate = 2.2
-	drip.SpreadAngle = Vector2.new(10, 10)
-	drip.Parent = at
+	drip(arm, Vector3.new(endX - 0.1, -r * 0.6, 0))
+end
+
+-- The same for a body of one skin, whose arm ends at the elbow (`at`, in the arm's own space): a dark dome that fills the
+-- open end, the broken bone in it, the drip.
+local function woundAtElbow(model: Model, arm: BasePart, at: Vector3)
+	local frame, bulk = bulkOf(arm)
+	local down = -frame.YVector -- along the arm, away from the shoulder
+	local r = bulk.X / 2
+	local out = CFrame.fromMatrix(at, down, frame.ZVector:Cross(down).Unit)
+	local dome = newPart(model, "StumpWound", Enum.PartType.Ball, Vector3.one * r * 1.7, WOUND, Enum.Material.SmoothPlastic)
+	dome.Reflectance = 0.02
+	weldAt(arm, dome, out * CFrame.new(-r * 0.55, 0, 0))
+	local bone = newPart(model, "StumpBone", Enum.PartType.Cylinder, Vector3.new(r * 0.7, r * 0.5, r * 0.5), BONE, Enum.Material.Limestone)
+	weldAt(arm, bone, out * CFrame.new(r * 0.12, 0, 0) * CFrame.Angles(0, math.rad(7), math.rad(5)))
+	drip(arm, (out * CFrame.new(r * 0.2, 0, 0)).Position)
 end
 
 -- Turns the left shoulder (two ways) until the hand is as near as it can come to REACH_AT (the root's frame).
@@ -359,6 +393,32 @@ local function holdUp(model: Model, root: BasePart, base: CFrame)
 	model:SetAttribute("CrawlerReachMiss", math.floor(bestMiss * 100) / 100)
 end
 
+-- Turns each hip and each knee (about X) until the knee and the ankle rest on the floor, as thick as the leg is there.
+local function layLegs(model: Model, root: BasePart, base: CFrame)
+	local FLOOR = base.Position.Y - ROOT_Y + FLOOR_GAP
+	for _, side in { "Left", "Right" } do
+		for _, step in { { side .. "Hip", side .. "UpperLeg", side .. "Knee" }, { side .. "Knee", side .. "LowerLeg", side .. "Ankle" } } do
+			local turning, nextJoint = joint(model, step[1]), joint(model, step[3])
+			local limb = model:FindFirstChild(step[2])
+			if turning and nextJoint and limb and limb:IsA("BasePart") then
+				local _, bulk = bulkOf(limb)
+				local want = FLOOR + math.min(bulk.X, bulk.Z) * 0.42
+				local before = turning.C0
+				local best, bestMiss = before, math.huge
+				for turn = -50, 50, 2 do
+					turning.C0 = before * CFrame.Angles(math.rad(turn), 0, 0)
+					local at = place(model, root, base).at[limb]
+					local miss = if at then math.abs((at * nextJoint.C0).Position.Y - want) + math.abs(turn) * 0.001 else math.huge
+					if miss < bestMiss then
+						best, bestMiss = turning.C0, miss
+					end
+				end
+				turning.C0 = best
+			end
+		end
+	end
+end
+
 -- Makes `model` a crawler. Returns how many parts were taken away (0 if it has no Root joint: nothing is changed).
 function CrawlerBody.make(model: Model): number
 	local root = joint(model, "Root")
@@ -397,6 +457,9 @@ function CrawlerBody.make(model: Model): number
 	end
 
 	-- 1. the right forearm and all that hangs from it
+	local oneSkin = model:GetAttribute("OneBody") ~= nil
+	local rightElbow = joint(model, "RightElbow")
+	local elbowAt = if rightElbow then rightElbow.C0.Position else Vector3.zero
 	for _, part in CrawlerBody.forearmParts(model) do
 		part:Destroy()
 		removed += 1
@@ -412,7 +475,9 @@ function CrawlerBody.make(model: Model): number
 
 	-- 1. the stump: what is welded beyond the cut goes, the arm is cut short, the wound is made
 	local stump = model:FindFirstChild("RightUpperArm")
-	if stump and stump:IsA("BasePart") then
+	if stump and stump:IsA("BasePart") and oneSkin then
+		woundAtElbow(model, stump, elbowAt)
+	elseif stump and stump:IsA("BasePart") then
 		local cutX = stump.Size.X / 2 - stump.Size.X * CrawlerBody.STUMP
 		for _, d in model:GetDescendants() do
 			if d:IsA("Weld") and (d.Part0 == stump or d.Part1 == stump) then
@@ -430,7 +495,7 @@ function CrawlerBody.make(model: Model): number
 
 	-- 2. the left forearm, shorter
 	local leftFore = model:FindFirstChild("LeftLowerArm")
-	if leftFore and leftFore:IsA("BasePart") then
+	if leftFore and leftFore:IsA("BasePart") and not oneSkin then
 		shorten(model, leftFore, CrawlerBody.LEFT_ARM, joint(model, "LeftWrist"))
 	end
 
@@ -479,6 +544,12 @@ function CrawlerBody.make(model: Model): number
 	local low = lowest(model, rootPart, base)
 	if low < math.huge then
 		root.C0 = CFrame.new(0, -(low - FLOOR_GAP), 0) * root.C0
+	end
+
+	-- 3. and the legs of a body of one skin are laid right down on it (its thighs and shins are what the maker drew: how
+	-- the old body stood says too little about where they end up)
+	if oneSkin then
+		layLegs(model, rootPart, base)
 	end
 
 	-- 2. the left hand up, reaching

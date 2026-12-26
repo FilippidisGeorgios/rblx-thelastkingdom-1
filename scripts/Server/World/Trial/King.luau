@@ -10,7 +10,7 @@
 	                                Walks down the Steps and cuts. He DEFENDS: when you come at him from the
 	                                front the shield comes up and a blow on it does almost nothing (GUARD):
 	                                go round him, or wait for the cut and answer it. At 80% he raises his
-	                                voice and the guard answers: two spearmen out of the dark.
+	                                voice and the guard answers: two men at arms out of the dark.
 	  2. THE COLD COURT (66 to 33%) he raises the sword and the cold falls on the court: a ring of pale frost
 	                                on the ground shows where the ice will come down, a second and a bit
 	                                before it does. He fights on with sword and shield between. (Until

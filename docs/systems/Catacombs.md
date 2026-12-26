@@ -37,7 +37,8 @@ the Studio place; the churchyard, the chapel, the new graves and the mass grave 
   house, the mausoleum, in the yard, 40 studs from the gate to area 5).
 - **The passages** are 7 wide (two wide avatars side by side) and 7.6 high (a head and more over a tall avatar). **Crawls** are 3.4 high
   and 10.5 long. The plan lies at y -70, under ground that is solid to y -46.
-- **The Doctor** is 6.9 high and 4.6 wide (a stooped giant: he fits a 7.6 passage with a hand of air, and in a passage he cannot be
+- **The Doctor** (since 0.59.0 `dead_doctor`: a bare skull with dark, empty sockets, because he is blind, a grey smock and a leather apron,
+  bare hands; no beak and no staff any more) is 6.9 high and 4.6 wide (a stooped giant: he fits a 7.6 passage with a hand of air, and in a passage he cannot be
   passed). The developer asked for "two avatars wide, up to two tall"; two tall (10 studs) does not fit a passage of a head and a half, so
   he is as tall as the passages allow.
 

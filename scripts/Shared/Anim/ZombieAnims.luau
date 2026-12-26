@@ -35,10 +35,11 @@
 	  live, with feet that stay where they are put (Shared/Anim/ZombieMotion). These are laid over that:
 
 	  Crawl       a body with no legs, hand over hand along the floor (and its own death, where it lies)
-	  Aggro x3    the first sight of you: a cry with the chest arched; low, the head cracking from side to side; a shudder
+	  Aggro x3    the first sight of you: a cry with the head thrown up; low, the head cracking from side to side; a shudder
 	  Death x7    on its face, on its back, to its knees and over, spun round (left, right), folded up where it stood,
 	              headlong in the middle of a run. ZombieMotion.lie keeps every one of them on the ground
-	  Attacks     shove, two swipes, maul, lunge, rake, overhead, thrust, draw, bash...: each built from the
+	  Attacks     shove, two swipes, maul, lunge, rake, overhead, haul with bare hands (HANDS: a path for each hand);
+	              draw, sweep, the cuts of the knight and the King with what they hold: each built from the
 	              unit's own Windup / Strike / Recover (configs/Enemies), so the
 	              clip and the server agree on when the blow lands
 
@@ -185,8 +186,9 @@ end
 	moves, then forward in one surge. A clip authored for CRAWL2_PACE, played faster for a faster crawler, moves the
 	body by the same distance a cycle, so this holds at any pace.
 ]]
-ZombieAnims.CRAWL2_PACE = 6 -- studs a second the clip is authored for
-ZombieAnims.CRAWL2_SECONDS = 0.62 -- one pull
+-- (2026-12-26: it was 6 studs a second and 0.62: nearly four studs to a pull, and an arm is a stud and three quarters long)
+ZombieAnims.CRAWL2_PACE = 4.4 -- studs a second the clip is authored for
+ZombieAnims.CRAWL2_SECONDS = 0.7 -- one pull
 
 local function smoothstep(x: number): number
 	x = math.clamp(x, 0, 1)
@@ -210,6 +212,9 @@ local function pullArm(p: number): (number, number, number)
 	return -98 + 98 * q, 46 - 46 * q, -6 + 6 * q
 end
 
+-- where in a pull the hand is down on the floor, and where it leaves it (shares of the clip)
+local CRAWL_PLANT, CRAWL_LIFT = 0.47, 0.83
+
 local function crawl2Frames(): { Frame }
 	local frames: { Frame } = {}
 	local T = ZombieAnims.CRAWL2_SECONDS
@@ -218,18 +223,25 @@ local function crawl2Frames(): { Frame }
 	for i = 0, n do
 		local p = i / n
 		-- the hips behind the root while the hand reaches, then the surge (centred on the root)
-		local back = if p < 0.5 then D * p else D * 0.5 * (1 - smoothstep((p - 0.5) / 0.5))
-		back -= D * 0.24
+		local back = if p < 0.5 then D * 0.8 * p else D * 0.4 * (1 - smoothstep((p - 0.5) / 0.5))
+		back -= D * 0.19
 		local surge = math.max(0, math.sin(math.pi * math.clamp((p - 0.48) / 0.4, 0, 1)))
 		local slam = math.exp(-((p - 0.48) / 0.05) ^ 2)
+		-- the chest is never far from the floor (an arm that pulls has to lie along it), goes down with the arm as it
+		-- reaches, is drawn up a little over the planted hand, sinks once more behind it and is pushed up again
+		local dip = if p < 0.22 then 16
+			elseif p < CRAWL_PLANT then 16 + 27 * smoothstep((p - 0.22) / (CRAWL_PLANT - 0.22))
+			elseif p < 0.65 then 43 - 7 * smoothstep((p - CRAWL_PLANT) / (0.65 - CRAWL_PLANT))
+			elseif p < CRAWL_LIFT then 36 + 5 * smoothstep((p - 0.65) / (CRAWL_LIFT - 0.65))
+			else 16 + 25 * (1 - smoothstep((p - CRAWL_LIFT) / (1 - CRAWL_LIFT)))
 		local sx, el, out = pullArm(p)
 		frames[i + 1] = {
 			time = p * T,
 			ease = "flat",
 			pose = {
 				LowerTorso = move(0, 0.03 * surge, back, 0, -4 * surge, 3 * surge),
-				UpperTorso = deg(5 - 14 * surge - 4 * slam, 9 * surge, -4 * surge),
-				Head = deg(-8 * slam + 5 * surge, -6 * surge, 4 * math.sin(2 * math.pi * p)),
+				UpperTorso = deg(4 - dip - 3 * slam, 9 * surge, -4 * surge),
+				Head = deg(0.8 * dip - 6 * slam, -6 * surge, 4 * math.sin(2 * math.pi * p)),
 				LeftUpperArm = deg(sx, 0, out),
 				LeftLowerArm = deg(el, 0, 0),
 				LeftHand = deg(-20 * slam + 12 * surge, 0, 0),
@@ -269,25 +281,29 @@ end
 -- AGGRO: the first sight of you
 --==========================================================================
 local function aggroClips(): { { Frame } }
-	-- 1. the cry: the chin drops, then the chest arches, the arms go back and the head shakes with it
+	--[[
+		Nobody opens the arms wide at the sight of something (2026-12-26: a row of them did, all together, like scarecrows).
+		The arms stay by the body and are never alike: one starts to come up, the other hangs. What tells is the head.
+	]]
+	-- 1. the cry: the chin drops, then the chest arches and the head comes up with it, shaking
 	local cry: Pose = {
-		Head = deg(38, 0, 0),
-		UpperTorso = deg(15, 0, 0),
-		RightUpperArm = deg(-18, 0, 22),
-		LeftUpperArm = deg(-18, 0, -22),
-		RightLowerArm = deg(24, 0, 0),
-		LeftLowerArm = deg(24, 0, 0),
+		Head = deg(27, 0, 0),
+		UpperTorso = deg(12, 0, 0),
+		RightUpperArm = deg(13, 0, 5),
+		LeftUpperArm = deg(-9, 0, -4),
+		RightLowerArm = deg(30, 0, 0),
+		LeftLowerArm = deg(15, 0, 0),
 		LowerTorso = move(0, -0.1, 0.14, 4),
 	}
 	local function shake(t: number, y: number): Frame
 		local p = table.clone(cry)
-		p.Head = deg(38, y, y * 0.8)
-		p.UpperTorso = deg(15, -y * 0.5, 0)
+		p.Head = deg(27, y, y * 0.8)
+		p.UpperTorso = deg(12, -y * 0.5, 0)
 		return { time = t, ease = "flat", pose = p }
 	end
 	local one: { Frame } = {
 		{ time = 0, ease = "smooth", pose = rest(cry) },
-		{ time = 0.14, ease = "out", pose = { Head = deg(-14, 0, 0), UpperTorso = deg(-11, 0, 0), RightUpperArm = deg(10, 0, 0), LeftUpperArm = deg(10, 0, 0), RightLowerArm = deg(12, 0, 0), LeftLowerArm = deg(12, 0, 0), LowerTorso = move(0, -0.16, 0, -3) } },
+		{ time = 0.14, ease = "out", pose = { Head = deg(-14, 0, 0), UpperTorso = deg(-11, 0, 0), RightUpperArm = deg(6, 0, 0), LeftUpperArm = deg(8, 0, 0), RightLowerArm = deg(10, 0, 0), LeftLowerArm = deg(6, 0, 0), LowerTorso = move(0, -0.16, 0, -3) } },
 		{ time = 0.34, ease = "in", pose = cry },
 		shake(0.46, 7),
 		shake(0.54, -8),
@@ -295,12 +311,12 @@ local function aggroClips(): { { Frame } }
 		shake(0.7, -4),
 		{ time = 0.92, ease = "smooth", pose = rest(cry) },
 	}
-	-- 2. low, the head cracking over to one side, then to the other, and out it comes with the arms wide
-	local low: Pose = { Head = deg(-6, -14, -34), UpperTorso = deg(-14, 0, -6), RightUpperArm = deg(12, 0, 6), LeftUpperArm = deg(12, 0, -6), RightLowerArm = deg(30, 0, 0), LeftLowerArm = deg(30, 0, 0), LowerTorso = move(0, -0.34, 0.05, -4) }
+	-- 2. low, the head cracking over to one side, then to the other, and out it comes, one hand already on its way to you
+	local low: Pose = { Head = deg(-6, -14, -34), UpperTorso = deg(-14, 0, -6), RightUpperArm = deg(8, 0, 3), LeftUpperArm = deg(12, 0, -3), RightLowerArm = deg(14, 0, 0), LeftLowerArm = deg(26, 0, 0), LowerTorso = move(0, -0.34, 0.05, -4) }
 	local other = table.clone(low)
 	other.Head = deg(2, 18, 30)
 	other.UpperTorso = deg(-15, 6, 6)
-	local out: Pose = { Head = deg(26, 0, 6), UpperTorso = deg(-18, 0, 0), RightUpperArm = deg(24, 0, 44), LeftUpperArm = deg(24, 0, -44), RightLowerArm = deg(46, 0, 0), LeftLowerArm = deg(46, 0, 0), LowerTorso = move(0, -0.26, -0.4, -8) }
+	local out: Pose = { Head = deg(26, 0, 6), UpperTorso = deg(-18, 0, 0), RightUpperArm = deg(10, 0, 6), LeftUpperArm = deg(38, 0, -5), RightLowerArm = deg(26, 0, 0), LeftLowerArm = deg(34, 0, 0), LowerTorso = move(0, -0.26, -0.4, -8) }
 	local two: { Frame } = {
 		{ time = 0, ease = "smooth", pose = rest(low) },
 		{ time = 0.12, ease = "out", pose = low },
@@ -325,10 +341,10 @@ local function aggroClips(): { { Frame } }
 				LowerTorso = move(0.05 * k, -0.18 * up, 0, 0, 5 * k, 0),
 				UpperTorso = deg(-10 * up + 20 * rise, -8 * k, 5 * k),
 				Head = deg(-18 * up + 40 * rise, 12 * k, 14 * k),
-				RightUpperArm = deg(10 * up - 14 * rise, 0, 12 * up + 7 * k),
-				LeftUpperArm = deg(10 * up - 14 * rise, 0, -12 * up + 7 * k),
-				RightLowerArm = deg(34 * up, 0, 0),
-				LeftLowerArm = deg(34 * up, 0, 0),
+				RightUpperArm = deg(12 * up - 8 * rise, 0, 4 * up + 4 * k),
+				LeftUpperArm = deg(5 * up - 6 * rise, 0, -3 * up + 4 * k),
+				RightLowerArm = deg(30 * up, 0, 0),
+				LeftLowerArm = deg(16 * up, 0, 0),
 			},
 		}
 	end
@@ -508,81 +524,38 @@ type Attack = {
 }
 
 local ATTACKS: { [string]: Attack } = {
-	-- the shambler: the reaching arm draws back, the jaw opens, then a slow shove and a bite
+	--======================================================================
+	-- BARE HANDS. Only the hips, the chest and the head are here: where the two hands go is in HANDS below.
+	--======================================================================
+	-- both hands for your collar: the chest opens, the hands come up spread, then a step and the whole weight behind them;
+	-- the chin comes up last, to bite
 	shove = {
-		step = { foot = "Left", forward = 0.9 },
-		cock = {
-			UpperTorso = deg(10, 12, 0),
-			RightUpperArm = deg(-52, 0, -6),
-			RightLowerArm = deg(-34, 0, 0),
-			LeftUpperArm = deg(-10, 0, 6),
-			Head = deg(16, -8, 0),
-			LowerTorso = move(0, 0, 0.15),
-		},
-		hit = {
-			UpperTorso = deg(-26, -10, 0),
-			RightUpperArm = deg(34, 0, 0),
-			RightLowerArm = deg(18, 0, 0),
-			LeftUpperArm = deg(12, 0, 0),
-			Head = deg(-14, 6, 0),
-			LowerTorso = move(0, -0.1, -0.55, -6, 0, 0),
-		},
+		step = { foot = "Left", forward = 1.05 },
+		cock = { LowerTorso = move(0, -0.06, 0.26, 3, 0, 0), UpperTorso = deg(13, 9, -3), Head = deg(9, -9, 6) },
+		hit = { LowerTorso = move(0, -0.3, -1.3, -6, 0, 0), UpperTorso = deg(-9, -7, 3), Head = deg(16, 6, -9) },
 	},
-	-- the courier: down into a crouch, a hitch, and a spring
+	-- the courier: down into a crouch with the arms thrown back, a hitch, and a spring
 	lunge = {
-		step = { foot = "Right", forward = 1.7 },
-		cock = {
-			LowerTorso = move(0, -0.75, 0.2, -8, 0, 0),
-			UpperTorso = deg(-16, 0, 0),
-			Head = deg(18, 0, 0),
-			RightUpperLeg = deg(42, 0, 0),
-			RightLowerLeg = deg(-76, 0, 0),
-			LeftUpperLeg = deg(34, 0, 0),
-			LeftLowerLeg = deg(-70, 0, 0),
-			RightUpperArm = deg(-20, 0, -10),
-			LeftUpperArm = deg(-22, 0, 10),
-		},
-		hit = {
-			LowerTorso = move(0, 0.1, -1.1, -14, 0, 0),
-			UpperTorso = deg(-20, 0, 0),
-			Head = deg(16, 0, 0),
-			RightUpperLeg = deg(-34, 0, 0),
-			RightLowerLeg = deg(-8, 0, 0),
-			LeftUpperLeg = deg(30, 0, 0),
-			LeftLowerLeg = deg(-30, 0, 0),
-			RightUpperArm = deg(76, 0, -6),
-			LeftUpperArm = deg(68, 0, 6),
-			RightLowerArm = deg(18, 0, 0),
-			LeftLowerArm = deg(18, 0, 0),
-		},
-		settle = 0.4,
+		step = { foot = "Right", forward = 1.5 },
+		cock = { LowerTorso = move(0, -0.62, 0.3, -8, 0, 0), UpperTorso = deg(-12, 0, 0), Head = deg(20, 0, 4) },
+		hit = { LowerTorso = move(0, 0.06, -1.7, -14, 0, 0), UpperTorso = deg(4, 0, 0), Head = deg(20, 0, -6) },
+		settle = 0.6,
 	},
-	-- the gravedigger: both arms up and back, a long moment at the top, then the whole body drops with it
+	-- the gravedigger: both fists up and back over his head, a long moment at the top, then the whole of him drops with
+	-- them, and he stays bent over what he hit
 	overhead = {
 		step = { foot = "Left", forward = 1 },
-		cock = {
-			UpperTorso = deg(16, 0, 0),
-			Head = deg(14, 0, 0),
-			RightUpperArm = deg(52, 0, -6),
-			RightLowerArm = deg(16, 0, 0),
-			LeftUpperArm = deg(50, 0, 6),
-			LeftLowerArm = deg(10, 0, 0),
-			LowerTorso = move(0, 0.12, 0.25, 4, 0, 0),
-		},
-		hit = {
-			UpperTorso = deg(-38, 0, 0),
-			Head = deg(-14, 0, 0),
-			RightUpperArm = deg(-78, 0, 0),
-			RightLowerArm = deg(-44, 0, 0),
-			LeftUpperArm = deg(-76, 0, 0),
-			LeftLowerArm = deg(-40, 0, 0),
-			LowerTorso = move(0, -0.4, -0.7, -10, 0, 0),
-			RightUpperLeg = deg(16, 0, 0),
-			RightLowerLeg = deg(-14, 0, 0),
-			LeftUpperLeg = deg(10, 0, 0),
-			LeftLowerLeg = deg(-10, 0, 0),
-		},
-		stuck = 0.72,
+		cock = { LowerTorso = move(0, 0.08, 0.34, 7, 0, 0), UpperTorso = deg(20, 0, 0), Head = deg(-2, 0, 0) },
+		hit = { LowerTorso = move(0, -0.55, -1.2, -14, 0, 0), UpperTorso = deg(-34, 0, 0), Head = deg(20, 0, 0) },
+		stuck = 0.5,
+	},
+	-- the man at arms: one hand feels for you, the other is drawn back at the hip; then a long step and that arm goes out as
+	-- far as an arm goes, the shoulder turned in behind it, shuts on you and drags
+	haul = {
+		step = { foot = "Right", forward = 1.45 },
+		cock = { LowerTorso = move(0, -0.2, 0.32, 0, -20, 0), UpperTorso = deg(4, -30, -4), Head = deg(4, 42, 2) },
+		hit = { LowerTorso = move(0, -0.4, -1.65, -8, 26, 0), UpperTorso = deg(-14, 40, 4), Head = deg(14, -54, -4) },
+		settle = 0.95,
 	},
 	-- the pikeman: the pole draws back along the body, the feet plant, then it goes
 	thrust = {
@@ -680,78 +653,125 @@ local ATTACKS: { [string]: Attack } = {
 
 -- the shambler's other blows: a claw across from the right or from the left, and both arms up and down on you
 local function swipe(s: number): Attack -- s: 1 the right hand, -1 the left
-	local near, far = if s > 0 then "Right" else "Left", if s > 0 then "Left" else "Right"
 	return {
-		step = { foot = near, forward = 0.95 },
-		cock = {
-			LowerTorso = move(0, -0.14, 0.2, 0, -16 * s, 0),
-			UpperTorso = deg(9, -34 * s, -6 * s),
-			Head = deg(-2, 30 * s, 10 * s),
-			[near .. "UpperArm"] = deg(64, 0, 54 * s),
-			[near .. "LowerArm"] = deg(48, 0, 0),
-			[near .. "Hand"] = deg(-24, 0, 0),
-			[far .. "UpperArm"] = deg(18, 0, -10 * s),
-			[far .. "LowerArm"] = deg(24, 0, 0),
-		},
-		hit = {
-			LowerTorso = move(0, -0.3, -0.7, -6, 22 * s, 0),
-			UpperTorso = deg(-22, 44 * s, 8 * s),
-			Head = deg(8, -34 * s, -8 * s),
-			[near .. "UpperArm"] = deg(38, 34 * s, -34 * s),
-			[near .. "LowerArm"] = deg(12, 0, 0),
-			[near .. "Hand"] = deg(26, 0, 0),
-			[far .. "UpperArm"] = deg(-34, 0, -20 * s),
-			[far .. "LowerArm"] = deg(30, 0, 0),
-		},
+		step = { foot = if s > 0 then "Right" else "Left", forward = 1 },
+		cock = { LowerTorso = move(0, -0.14, 0.24, 0, -16 * s, 0), UpperTorso = deg(8, -32 * s, -6 * s), Head = deg(0, 40 * s, 8 * s) },
+		hit = { LowerTorso = move(0, -0.32, -1.1, -6, 22 * s, 0), UpperTorso = deg(-15, 40 * s, 7 * s), Head = deg(14, -50 * s, -6 * s) },
 		settle = 0.95,
 	}
 end
 ATTACKS.swipeRight = swipe(1)
 ATTACKS.swipeLeft = swipe(-1)
 ATTACKS.maul = {
-	step = { foot = "Right", forward = 0.85 },
-	cock = {
-		LowerTorso = move(0, 0.04, 0.24, 5, 0, 0),
-		UpperTorso = deg(18, 0, 0),
-		Head = deg(18, 0, 6),
-		RightUpperArm = deg(104, 0, 20),
-		RightLowerArm = deg(42, 0, 0),
-		LeftUpperArm = deg(112, 0, -20),
-		LeftLowerArm = deg(36, 0, 0),
-	},
-	hit = {
-		LowerTorso = move(0, -0.4, -0.8, -12, 0, 0),
-		UpperTorso = deg(-34, 0, 0),
-		Head = deg(22, 0, -8),
-		RightUpperArm = deg(52, 0, -10),
-		RightLowerArm = deg(20, 0, 0),
-		LeftUpperArm = deg(56, 0, 10),
-		LeftLowerArm = deg(20, 0, 0),
-	},
+	step = { foot = "Right", forward = 0.95 },
+	cock = { LowerTorso = move(0, 0.04, 0.3, 6, 0, 0), UpperTorso = deg(19, -5, 0), Head = deg(4, 5, 7) },
+	hit = { LowerTorso = move(0, -0.42, -1.15, -11, 0, 0), UpperTorso = deg(-24, 6, 0), Head = deg(24, -5, -8) },
 }
 -- the courier's other blow: it does not spring, it rakes, one hand after the other, coming in low
 ATTACKS.rake = {
-	step = { foot = "Left", forward = 1.3 },
-	cock = {
-		LowerTorso = move(0, -0.4, 0.2, -4, -22, 0),
-		UpperTorso = deg(-8, -36, -8),
-		Head = deg(12, 40, 8),
-		RightUpperArm = deg(50, 0, 62),
-		RightLowerArm = deg(60, 0, 0),
-		LeftUpperArm = deg(44, 0, -6),
-		LeftLowerArm = deg(60, 0, 0),
-	},
-	hit = {
-		LowerTorso = move(0, -0.3, -1.0, -10, 26, 0),
-		UpperTorso = deg(-22, 46, 10),
-		Head = deg(14, -40, -8),
-		RightUpperArm = deg(58, 30, -30),
-		RightLowerArm = deg(10, 0, 0),
-		LeftUpperArm = deg(-50, 0, -34),
-		LeftLowerArm = deg(34, 0, 0),
-	},
-	settle = 0.8,
+	step = { foot = "Left", forward = 1.2 },
+	cock = { LowerTorso = move(0, -0.4, 0.24, -4, -20, 0), UpperTorso = deg(-2, -32, -7), Head = deg(14, 46, 8) },
+	hit = { LowerTorso = move(0, -0.28, -1.4, -10, 20, 0), UpperTorso = deg(-6, 36, 8), Head = deg(18, -50, -8) },
+	settle = 0.85,
 }
+
+--[[
+	WHERE THE BARE HANDS GO (2026-12-26). In the body's own space, studs on a body whose shoulders are 4.6 up: x to its
+	right, y above the ground, z back (you are at -z). For each hand:
+	    p     where the hand is                        f   where its fingers point
+	    n     where its palm looks                     e   where the elbow points (down and out when it is not said)
+	    open  -1 the fingers spread, 0 as they hang, 1 a fist
+	`cock` is held at the end of the windup, `arc` is on the way, `hit` is the strike, `drag` where the hand goes with what it
+	has caught. `late` seconds after the other hand. At the strike the path bends to where you are (ZombieMotion.hands).
+	The left hand is the right one in a mirror, unless it is said.
+]]
+export type Reach = { p: Vector3, f: Vector3, n: Vector3, e: Vector3?, open: number? }
+export type HandPath = { cock: Reach, arc: Reach?, hit: Reach, drag: Reach?, late: number?, weight: number? }
+
+local V = Vector3.new
+
+local function mirror(h: HandPath, late: number?, by: Vector3?): HandPath
+	local function flip(r: Reach?): Reach?
+		if not r then
+			return nil
+		end
+		local function m(v: Vector3): Vector3
+			return V(-v.X, v.Y, v.Z)
+		end
+		return { p = m(r.p) + (by or Vector3.zero), f = m(r.f), n = m(r.n), e = r.e and m(r.e), open = r.open }
+	end
+	return { cock = flip(h.cock) :: Reach, arc = flip(h.arc), hit = flip(h.hit) :: Reach, drag = flip(h.drag), late = late, weight = h.weight }
+end
+
+local SEIZE: HandPath = {
+	cock = { p = V(0.72, 4.45, -1.15), f = V(0.12, 0.8, -0.6), n = V(-0.1, -0.5, -1), open = -0.9 },
+	hit = { p = V(0.4, 4.2, -3.75), f = V(-0.1, 0.28, -1), n = V(-0.5, -0.85, 0), open = -0.7 },
+	drag = { p = V(0.3, 3.65, -2.75), f = V(-0.2, 0.05, -1), n = V(-0.55, -0.85, 0), open = 0.7 },
+}
+local CLAW: HandPath = {
+	cock = { p = V(1.5, 4.95, 0.05), f = V(0.2, 0.85, -0.3), n = V(-0.45, 0.1, -1), e = V(1, -0.5, 0.5), open = -0.8 },
+	arc = { p = V(1.05, 4.75, -2.5), f = V(0.05, 0.35, -1), n = V(-0.95, -0.2, -0.1), e = V(1, -0.5, 0), open = -0.5 },
+	hit = { p = V(0.05, 4.25, -3.35), f = V(-0.65, 0, -0.8), n = V(-0.75, -0.4, 0.5), e = V(1, -0.5, 0), open = -0.15 },
+	drag = { p = V(-1.0, 3.2, -2.35), f = V(-0.85, -0.45, -0.35), n = V(-0.3, -0.5, 0.85), e = V(0.9, -0.6, 0), open = 0.35 },
+}
+-- what the hand that does not strike does meanwhile: held out in front, then flung back for balance
+local BALANCE: HandPath = {
+	cock = { p = V(0.7, 3.95, -1.5), f = V(-0.15, 0.35, -0.9), n = V(-0.5, -0.85, 0), open = -0.2 },
+	hit = { p = V(1.15, 3.3, -0.15), f = V(0.2, -0.75, -0.35), n = V(-0.9, 0, 0.4), open = 0 },
+	weight = 0.85,
+}
+local HEAVE: HandPath = {
+	cock = { p = V(0.75, 6.0, -0.35), f = V(-0.1, 0.9, 0.2), n = V(-0.2, 0.2, -1), e = V(1, 0.1, -0.5), open = -0.8 },
+	arc = { p = V(0.6, 5.75, -2.3), f = V(-0.05, 0.5, -0.9), n = V(-0.2, -0.6, -0.9), e = V(1, -0.2, -0.3), open = -0.6 },
+	hit = { p = V(0.4, 4.35, -3.4), f = V(-0.1, -0.2, -1), n = V(-0.25, -1, 0), e = V(1, -0.4, 0), open = -0.3 },
+	drag = { p = V(0.4, 2.95, -2.5), f = V(-0.1, -0.7, -0.75), n = V(-0.35, -0.65, 0.6), open = 0.55 },
+}
+ZombieAnims.HANDS = {
+	shove = { Right = SEIZE, Left = mirror(SEIZE, 0.05, V(0, -0.12, 0.1)) },
+	swipeRight = { Right = CLAW, Left = mirror(BALANCE) },
+	swipeLeft = { Right = BALANCE, Left = mirror(CLAW) },
+	maul = { Right = HEAVE, Left = mirror(HEAVE, 0.06, V(0, -0.15, 0.15)) },
+	lunge = {
+		Right = {
+			cock = { p = V(1.05, 3.5, 0.75), f = V(0.15, -0.7, 0.6), n = V(-0.7, 0.2, 0.6), e = V(0.7, 0.2, 1), open = -0.4 },
+			arc = { p = V(0.85, 3.8, -2.2), f = V(0, 0.2, -1), n = V(-0.6, -0.8, 0), open = -0.9 },
+			hit = { p = V(0.4, 3.95, -4.3), f = V(-0.1, 0.3, -1), n = V(-0.5, -0.85, 0), open = -0.9 },
+			drag = { p = V(0.32, 3.5, -3.3), f = V(-0.2, 0, -1), n = V(-0.6, -0.8, 0), open = 0.8 },
+		},
+	},
+	rake = { Right = CLAW, Left = mirror(CLAW, 0.17) },
+	overhead = {
+		Right = {
+			cock = { p = V(0.3, 6.15, -0.1), f = V(-0.25, 0.7, 0.6), n = V(-1, -0.1, 0), e = V(1, 0.2, -0.4), open = 1 },
+			arc = { p = V(0.28, 6.0, -2.0), f = V(-0.2, 0.55, -0.85), n = V(-1, -0.1, 0), e = V(1, 0, -0.2), open = 1 },
+			hit = { p = V(0.24, 4.1, -3.4), f = V(-0.2, -0.25, -1), n = V(-1, -0.2, 0), e = V(1, -0.3, 0), open = 1 },
+			drag = { p = V(0.26, 2.35, -2.7), f = V(-0.2, -0.6, -0.85), n = V(-1, -0.2, 0), e = V(1, -0.3, 0), open = 1 },
+		},
+	},
+	haul = {
+		Right = {
+			cock = { p = V(1.05, 3.55, 0.45), f = V(0, -0.15, -1), n = V(-0.95, -0.2, 0), e = V(0.6, -0.2, 1), open = -0.3 },
+			hit = { p = V(0.12, 4.45, -4.6), f = V(-0.05, 0.2, -1), n = V(-0.5, -0.85, 0), open = -0.8 },
+			drag = { p = V(0.3, 3.6, -2.9), f = V(-0.15, 0, -1), n = V(-0.6, -0.8, 0), open = 0.95 },
+		},
+		Left = {
+			cock = { p = V(-0.45, 4.35, -2.35), f = V(0.1, 0.25, -1), n = V(0.3, -0.95, 0), open = -0.7 },
+			hit = { p = V(-1.15, 3.35, 0.1), f = V(-0.2, -0.75, -0.3), n = V(0.9, 0, 0.4), open = 0 },
+			weight = 0.9,
+		},
+	},
+} :: { [string]: { Right: HandPath?, Left: HandPath? } }
+-- the crawler has the left one only, and comes from the floor (its shoulder is two studs up, not four and a half)
+ZombieAnims.HANDS.grab = {
+	Left = {
+		cock = { p = V(-1.05, 2.75, -1.0), f = V(-0.15, 0.85, -0.4), n = V(0.2, -0.3, -1), e = V(-1, -0.3, 0.4), open = -0.9 },
+		arc = { p = V(-0.75, 2.7, -2.6), f = V(0, 0.4, -1), n = V(0.2, -0.8, -0.6), e = V(-1, -0.2, 0.2), open = -0.8 },
+		hit = { p = V(-0.2, 2.0, -3.7), f = V(0.15, 0.05, -1), n = V(0.35, -0.95, 0), e = V(-1, -0.2, 0.2), open = -0.6 },
+		drag = { p = V(-0.35, 0.75, -2.9), f = V(0.2, -0.45, -0.9), n = V(0.35, -0.9, 0.3), e = V(-1, 0.1, 0.2), open = 0.7 },
+	},
+}
+ZombieAnims.HANDS.lunge.Left = mirror(ZombieAnims.HANDS.lunge.Right :: HandPath, 0.03, V(0, -0.1, 0.15))
+ZombieAnims.HANDS.overhead.Left = mirror(ZombieAnims.HANDS.overhead.Right :: HandPath, 0, V(0, 0.16, 0.05))
 
 -- the second crawler (CrawlerVersion 2): it rears up on its one arm and claws at your legs
 ATTACKS.grab = {
@@ -846,17 +866,26 @@ local KIND: { [string]: string } = {
 	undead_crawler = "grab", -- rearing up on its one arm (the first, legless crawler shoved like the shambler)
 	undead_runner = "lunge",
 	undead_brute_heavy = "overhead",
-	undead_spearman = "spearThrust",
+	undead_spearman = "haul",
 	undead_archer = "draw",
 	undead_sentinel = "bash",
-	undead_knight = "knightCleave",
+	undead_knight = "overhead", -- two iron fists: his sword went with the spears (2026-12-26)
 	the_king = "kingCut",
-	the_huntsman = "spearThrust", -- the boar spear
+	the_huntsman = "haul", -- nothing in his hands any more (it was a boar spear until 2026-12-26): a long arm out of the dark
+	plague_doctor = "maul",
+	-- the people who were cured and fight beside the players
+	cured_villager = "overhead",
+	cured_villager_bow = "draw",
 }
 ZombieAnims.VARIANTS = {
 	undead_shambler = { "shove", "swipeRight", "maul", "swipeLeft" },
 	undead_runner = { "lunge", "rake" },
-	undead_knight = { "knightCleave", "knightSweep" },
+	undead_spearman = { "haul", "shove" },
+	undead_brute_heavy = { "overhead", "overhead", "swipeRight" },
+	undead_knight = { "overhead", "haul", "swipeRight" },
+	the_huntsman = { "haul", "lunge" },
+	plague_doctor = { "maul", "overhead", "swipeRight" },
+	cured_villager = { "overhead", "swipeRight", "shove" },
 } :: { [string]: { string } }
 
 local function attackFrames(a: Attack, W: number, S: number, R: number): { Frame }
@@ -1003,6 +1032,77 @@ function ZombieAnims.gripTrack(kind: string, t: Timing): { [string]: { GripKey }
 	return out
 end
 
+--==========================================================================
+-- HAND TRACKS: the bare hands' paths for an attack, keyed like attackFrames
+--==========================================================================
+export type HandKey = { time: number, ease: Ease, w: number, p: Vector3, f: Vector3, n: Vector3, e: Vector3, open: number, aim: number }
+
+-- The keys of both hands of attack `kind` at the server's timings (nil: not a blow with bare hands). `w` is how much of the
+-- path there is over the hanging arm: nothing at the start, nothing at the end.
+function ZombieAnims.handTrack(kind: string, t: Timing): { [string]: { HandKey } }?
+	local spec = ZombieAnims.HANDS[kind]
+	if not spec then
+		return nil
+	end
+	local W, S, R = t.windup, t.strike, t.recover
+	local out: { [string]: { HandKey } } = {}
+	local paths: { [string]: HandPath } = spec :: any
+	for side, h in paths do
+		local most, late = h.weight or 1, h.late or 0
+		local out1 = if side == "Right" then 0.7 else -0.7
+		local keys: { HandKey } = {}
+		local function add(time: number, ease: Ease, r: Reach, w: number, aim: number, toward: Reach?, k: number?)
+			local p, f, n, open = r.p, r.f.Unit, r.n.Unit, r.open or 0
+			if toward then
+				local by = k or 0
+				p, f, n, open = p:Lerp(toward.p, by), f:Lerp(toward.f.Unit, by), n:Lerp(toward.n.Unit, by), open + ((toward.open or 0) - open) * by
+			end
+			table.insert(keys, { time = time, ease = ease, w = w * most, p = p, f = f, n = n, e = (r.e or V(out1, -1, 0.35)).Unit, open = math.clamp(open, -1, 1), aim = aim })
+		end
+		local drag = h.drag or h.hit
+		add(W * 0.1, "smooth", h.cock, 0, 0)
+		add(W * 0.7 + late, "smooth", h.cock, 1, 0.15)
+		add(W + late * 0.6, "smooth", h.cock, 1, 0.2, h.hit, -0.05) -- the hold creeps on, a little further back
+		if h.arc then
+			add(W + S * 0.5 + late, "in", h.arc, 1, 0.6)
+			add(W + S * 0.95 + late, "flat", h.hit, 1, 1)
+		else
+			add(W + S * 0.95 + late, "in", h.hit, 1, 1)
+		end
+		add(W + S * 1.1 + 0.04 + late, "out", h.hit, 1, 1, drag, 0.1)
+		add(W + S + R * 0.36 + late, "smooth", drag, 0.9, 0.5)
+		add(W + S + R * 0.9, "smooth", drag, 0, 0)
+		out[side] = keys
+	end
+	return out
+end
+
+--[[
+	THE CRAWLER'S ARM (2026-12-26). While the hand is down it STAYS on its spot of the floor: the root goes on at an even
+	pace, so in the root's space the hand goes straight back at that pace, and the body is seen to be dragged over it. Then
+	it is lifted out to the side, brought round low, and thrown forward again. The fingers turn outward as the shoulder
+	passes the hand, as a wrist must. In step with the clip `crawl2`; used with ZombieMotion.hands.
+]]
+local function crawlHand(): { [string]: { HandKey } }
+	local T = ZombieAnims.CRAWL2_SECONDS
+	local D = ZombieAnims.CRAWL2_PACE * T
+	local z = -1.5 -- where it comes down
+	local keys: { HandKey } = {}
+	local function key(p: number, ease: Ease, at: Vector3, f: Vector3, n: Vector3, e: Vector3, open: number)
+		table.insert(keys, { time = p * T, ease = ease, w = 1, p = at, f = f.Unit, n = n.Unit, e = e.Unit, open = open, aim = 1 })
+	end
+	local over = { V(-1.15, 1.5, -1.35), V(-0.1, 0.1, -1), V(0.5, -0.85, 0), V(-1, 0.3, 0.3) }
+	key(0, "flat", over[1], over[2], over[3], over[4], 0.1)
+	key(0.24, "smooth", V(-0.85, 2.15, -2.15), V(0, 0.45, -1), V(0.1, -0.9, -0.45), V(-1, 0, 0.3), -0.7)
+	key(CRAWL_PLANT, "in", V(-0.7, 0.13, z), V(0.1, -0.06, -1), V(0, -1, 0.06), V(-1, 0.5, 0.3), -0.5)
+	key(0.65, "flat", V(-0.7, 0.13, z + D * (0.65 - CRAWL_PLANT)), V(-0.45, -0.1, -0.9), V(0, -1, 0.1), V(-1, 0.6, 0.2), 0.1)
+	key(CRAWL_LIFT, "flat", V(-0.7, 0.13, z + D * (CRAWL_LIFT - CRAWL_PLANT)), V(-1, -0.2, -0.15), V(-0.2, -1, 0.1), V(-0.9, 0.7, 0.1), 0.3)
+	key(0.91, "out", V(-1.1, 0.65, -0.75), V(-0.75, -0.3, -0.6), V(0.2, -0.95, 0.2), V(-0.8, 0.7, 0.2), 0.35)
+	key(1, "flat", over[1], over[2], over[3], over[4], 0.1)
+	return { Left = keys }
+end
+ZombieAnims.CRAWL_HAND = crawlHand()
+
 -- The grip at `t` seconds along a track (holding the last key after its end).
 function ZombieAnims.sampleGrip(ClipPlayer: any, keys: { GripKey }, t: number): (Vector3, number, number, number)
 	local n = #keys
@@ -1064,13 +1164,9 @@ end
 --   twoHands the other hand is put on the weapon every frame (ZombieAnimController): the weapon's second grip is an
 --            Attachment called "Grip2"
 ZombieAnims.STYLE = {
-	undead_spearman = { hold = "spear", twoHands = "Left" },
-	the_huntsman = { hold = "spear", twoHands = "Left" },
-	undead_knight = { hold = "sword2h", twoHands = "Left" },
 	the_king = { hold = "sword" },
-	undead_sentinel = { hold = "sword" },
 	undead_archer = { hold = "bow" },
-	undead_brute_heavy = { hold = "tool" },
+	cured_villager_bow = { hold = "bow" },
 } :: { [string]: { hold: string, twoHands: string? } }
 
 --==========================================================================
@@ -1089,9 +1185,11 @@ export type Set = {
 	death: { any },
 	attack: { [string]: any }, -- by kind
 	grips: { [string]: { [string]: { GripKey } }? }, -- by kind: the weapon's path, per hand
+	hands: { [string]: { [string]: { HandKey } }? }, -- by kind: the bare hands' paths
 	hold: { [string]: any }, -- by style
 	kindOf: { [string]: string }, -- by enemy type
 	length: { [string]: number }, -- seconds, by kind
+	windup: { [string]: number }, -- of which these before the strike
 	steps: { [string]: { Step } }, -- by kind: when a foot goes out, and when it comes back
 }
 
@@ -1112,7 +1210,9 @@ local ARMS = { "RightUpperArm", "LeftUpperArm", "RightLowerArm", "LeftLowerArm",
 
 --[[
 	Builds the whole set as ClipPlayer clips. `timings` is by ATTACK KIND: { windup, strike, recover }, so an attack clip
-	lasts exactly as long as the server's attack does. `ClipPlayer` is handed in (Shared/Anim/ClipPlayer).
+	lasts exactly as long as the server's attack does. Two units may share a kind and not its pace (the gravedigger's claw is
+	slower than the shambler's): the timing called "kind@unit" is that unit's own, and so is the clip (`ZombieAnims.of`).
+	`ClipPlayer` is handed in (Shared/Anim/ClipPlayer).
 ]]
 function ZombieAnims.build(ClipPlayer: any, timings: { [string]: Timing }): Set
 	local function clip(name: string, frames: { Frame }, looped: boolean)
@@ -1129,9 +1229,11 @@ function ZombieAnims.build(ClipPlayer: any, timings: { [string]: Timing }): Set
 		death = {},
 		attack = {},
 		grips = {},
+		hands = {},
 		hold = {},
 		kindOf = KIND,
 		length = {},
+		windup = {},
 		steps = {},
 	}
 	for i, frames in aggroClips() do
@@ -1143,10 +1245,22 @@ function ZombieAnims.build(ClipPlayer: any, timings: { [string]: Timing }): Set
 	for i, frames in deathClips() do
 		set.death[i] = clip("ZombieDeath" .. i, overlap(ClipPlayer, frames, 1.3), false)
 	end
-	for kind, a in ATTACKS do
+	local all: { [string]: string } = {}
+	for kind in ATTACKS do
+		all[kind] = kind
+	end
+	for name in timings do
+		local kind = string.match(name, "^(.-)@")
+		if kind and ATTACKS[kind] then
+			all[name] = kind
+		end
+	end
+	for kind, base in all do
+		local a = ATTACKS[base]
 		local t = timings[kind] or { windup = 0.8, strike = 0.15, recover = 0.6 }
 		local frames = attackFrames(a, t.windup, t.strike, t.recover)
 		set.length[kind] = frames[#frames].time
+		set.windup[kind] = t.windup
 		set.attack[kind] = clip("ZombieAttack_" .. kind, overlap(ClipPlayer, frames), false)
 		if a.step then
 			local W, S, R = t.windup, t.strike, t.recover
@@ -1156,7 +1270,8 @@ function ZombieAnims.build(ClipPlayer: any, timings: { [string]: Timing }): Set
 				{ at = W + S + R * (if a.stuck then a.stuck else 0.42), foot = a.step.foot, forward = 0, dur = math.min(0.42, R * 0.5) },
 			}
 		end
-		set.grips[kind] = ZombieAnims.gripTrack(kind, t)
+		set.grips[kind] = ZombieAnims.gripTrack(base, t)
+		set.hands[kind] = ZombieAnims.handTrack(base, t)
 	end
 	-- the block: into the guard and held there
 	set.attack.block = clip("ZombieBlock", {
@@ -1168,6 +1283,30 @@ function ZombieAnims.build(ClipPlayer: any, timings: { [string]: Timing }): Set
 		set.hold[style] = clip("ZombieHold_" .. style, holdFrames(style), true)
 	end
 	return set
+end
+
+-- The name under which `unit`'s own `kind` of blow is in a set.
+function ZombieAnims.of(set: Set, kind: string, unit: string): string
+	local own = kind .. "@" .. unit
+	return if set.attack[own] then own else kind
+end
+
+-- Every timing the set needs: each unit's blows at the pace of its own AI block (configs/Enemies). The leaders that are walked by
+-- their own trial and have no such block (the Doctor, the Huntsman) say their pace in `leaders` (unit -> { Windup, Strike, Recover }).
+function ZombieAnims.timings(enemies: { [string]: any }, leaders: { [string]: any }?): { [string]: Timing }
+	local timings: { [string]: Timing } = {}
+	for unit, kind in KIND do
+		local def = enemies[unit]
+		local ai = (def and def.AI) or (leaders and leaders[unit])
+		if ai then
+			local t = { windup = ai.Windup or 0.8, strike = ai.Strike or 0.15, recover = ai.Recover or 0.6 }
+			for _, k in { kind, table.unpack(ZombieAnims.VARIANTS[unit] or {}) } do
+				timings[k .. "@" .. unit] = t
+				timings[k] = timings[k] or t
+			end
+		end
+	end
+	return timings
 end
 
 -- Only the falls (deathClips 1..7), for a body that is not one of the dead: a player goes down the same ways

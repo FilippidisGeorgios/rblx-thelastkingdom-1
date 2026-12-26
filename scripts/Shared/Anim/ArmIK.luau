@@ -47,8 +47,10 @@ end
 	becomes `handChest`. `pole`: a direction (chest space) the elbow should point to. Returns how far the wrist is from
 	where it had to be (0 when it was in reach).
 ]]
-function ArmIK.solve(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, side: string, handChest: CFrame, pole: Vector3): number
-	return ArmIK.chain(rig, pose, side .. "UpperArm", side .. "LowerArm", side .. "Hand", handChest, pole)
+-- `share` (0..1): how much of the hand's turn about the forearm the forearm takes over. A living forearm turns with its
+-- hand (half of it at the elbow's end): on a body of one skin a wrist that did all the turning alone would wring the skin.
+function ArmIK.solve(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, side: string, handChest: CFrame, pole: Vector3, share: number?): number
+	return ArmIK.chain(rig, pose, side .. "UpperArm", side .. "LowerArm", side .. "Hand", handChest, pole, share)
 end
 
 -- The same for a LEG (2026-12-24): the foot's frame in the HIPS' space (LowerTorso), `pole` the way the knee points.
@@ -57,7 +59,7 @@ function ArmIK.leg(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, side: string
 end
 
 -- Any two bones and what hangs at their end, in the space of the part the first one hangs from.
-function ArmIK.chain(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, upper: string, lower: string, hand: string, handChest: CFrame, pole: Vector3): number
+function ArmIK.chain(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, upper: string, lower: string, hand: string, handChest: CFrame, pole: Vector3, share: number?): number
 	local s0, s1 = rig.a0[upper], rig.a1[upper]
 	local e0, e1 = rig.a0[lower], rig.a1[lower]
 	local w0, w1 = rig.a0[hand], rig.a1[hand]
@@ -93,6 +95,15 @@ function ArmIK.chain(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, upper: str
 	local Treal = S + dir * d
 	local q2 = between(W1 - E2, Treal - E2)
 	local ff2 = about(q2, E2, ff1)
+	if share and share > 0 then
+		-- how far the hand is turned about the forearm's own line, away from how it sits there at rest
+		local at, line = e1.Position, (w0.Position - e1.Position).Unit
+		local turned = (ff2:Inverse() * handChest).Rotation * (w0 * w1:Inverse()).Rotation:Inverse()
+		local axis, angle = turned:ToAxisAngle()
+		local twist = 2 * math.atan2((axis * math.sin(angle / 2)):Dot(line), math.cos(angle / 2))
+		twist = (twist + math.pi) % (2 * math.pi) - math.pi
+		ff2 = ff2 * CFrame.new(at) * CFrame.fromAxisAngle(line, twist * share) * CFrame.new(-at)
+	end
 	-- back into the joints' Transforms
 	pose[upper] = (s0:Inverse() * fu2 * s1).Rotation
 	pose[lower] = (e0:Inverse() * fu2:Inverse() * ff2 * e1).Rotation

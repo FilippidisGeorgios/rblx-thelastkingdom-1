@@ -12,6 +12,9 @@
 	  * THE MARKS of the curse (the glow in the eyes, the cords of the neck, the blotches) are hidden.
 	  * No two alike: three tones of skin, five colours of hair.
 
+	A PERSON OF ONE SKIN (2026-12-26, tools/zombie/Cast: living_man and the others) is a living person already, drawn as one:
+	the face, the hair, the hands. Only the tone of the skin and of the wool changes from one to the next.
+
 	Location: ServerScriptService.Server.Domain (no state, no loop). Used by World/EnemyService when `Cured` is set.
 ]]
 
@@ -83,7 +86,30 @@ local function changeFace(model: Model, kind: string): Model?
 	return made
 end
 
+-- how the pictures of a person of one skin are turned: the skin, the clothes
+local ONE_SKIN = {
+	{ Color3.fromRGB(205, 190, 180), Color3.fromRGB(206, 200, 192) },
+	{ Color3.fromRGB(184, 162, 146), Color3.fromRGB(168, 172, 178) },
+	{ Color3.fromRGB(214, 202, 194), Color3.fromRGB(186, 178, 160) },
+	{ Color3.fromRGB(196, 176, 162), Color3.fromRGB(150, 150, 146) },
+}
+
+local function onePerson(model: Model)
+	local tone = ONE_SKIN[math.random(#ONE_SKIN)]
+	for _, p in model:GetChildren() do
+		local picture = p:FindFirstChildOfClass("SurfaceAppearance")
+		if picture then
+			local bare = p.Name == "Head" or string.find(p.Name, "Hand$") ~= nil or p:GetAttribute("Bare") == true
+			picture.Color = tone[if bare then 1 else 2]
+		end
+	end
+end
+
 function LivingBody.make(model: Model, face: string?)
+	if model:GetAttribute("OneBody") then
+		onePerson(model)
+		return
+	end
 	local tone = TONES[math.random(#TONES)]
 	local head = changeFace(model, face or "man")
 	for _, d in model:GetDescendants() do

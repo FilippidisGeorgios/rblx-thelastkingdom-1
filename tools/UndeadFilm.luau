@@ -14,6 +14,7 @@
 	    kind     the unit it is                              (the body's name)
 	    variant  1..6                                        (1)
 	    move     studs a second it walks forward             (0: it stands)
+	    start    true: it stands, and sets off as the first picture is taken (as fast as the server lets it: Domain/Pace)
 	    warm     seconds run before the first picture        (1.5)
 	    every    seconds between pictures                    (0.09)
 	    count    pictures                                    (9)
@@ -25,7 +26,9 @@
 	    view     "side", "front" or "three"                  ("side")
 	    gap      studs between two bodies                    (5)
 	    fps      how many pictures a second the computer draws (60): a slow one must look the same
+	    crawl    true: made a crawler first (Server/Domain/CrawlerBody); with `move` it crawls, one pull in 0.62 seconds
 	    empty    true: nothing in its hands, the arms hang (a prisoner)
+	    you      { x, y, far } where the one it strikes at is: to its right, over the ground, ahead of it
 	    clear    true: take it away, give the camera back
 	    rows     { {...}, {...} }: several films, one above the other (each table as above; count and gap are shared)
 	Returns how far a planted foot slid (studs a second) and how far any sole was in or off the ground.
@@ -76,22 +79,19 @@ function film(args: any, parent: Instance?, rowIndex: number, rowCount: number):
 	local ClipPlayer = require(shared.ClipPlayer)
 	local ZombieAnims = require(shared.ZombieAnims)
 	local ZombieMotion = require(shared.ZombieMotion)
+	local BowMotion = require(shared.BowMotion)
 	local Enemies = require(ReplicatedStorage.Config.Enemies)
 
 	local name = args.body or "undead_shambler"
 	local kind = args.kind or name
 	local master = ServerStorage.Assets.Undead:FindFirstChild(name)
 	assert(master, "no body called " .. name)
-	local timings = {}
-	for id, k in ZombieAnims.KIND do
-		local ai = Enemies[id] and Enemies[id].AI
-		for _, one in ZombieAnims.VARIANTS[id] or { k } do
-			if ai then
-				timings[one] = { windup = ai.Windup or 0.8, strike = ai.Strike or 0.15, recover = ai.Recover or 0.6 }
-			end
-		end
+	if args.crawl then
+		master = master:Clone()
+		require(game:GetService("ServerScriptService").Server.Domain.CrawlerBody:Clone()).make(master)
 	end
-	local set = ZombieAnims.build(ClipPlayer, timings)
+	local set = ZombieAnims.build(ClipPlayer, ZombieAnims.timings(Enemies))
+	local attack = args.attack and ZombieAnims.of(set, args.attack, kind)
 
 	local folder = Instance.new("Folder")
 	folder.Name = "TLK_UndeadFilm"
@@ -124,6 +124,8 @@ function film(args: any, parent: Instance?, rowIndex: number, rowCount: number):
 	local style = ZombieAnims.STYLE[kind]
 	local held = style ~= nil
 	local hold = style and (set.hold[style.hold] or set.hold.tool)
+	local bow = BowMotion.new(model, rig)
+	local bends: { [string]: number } = {}
 	-- what it holds (as ZombieAnimController.findRig reads it)
 	local inHand = {}
 	for _, side in { "Right", "Left" } do
@@ -159,25 +161,34 @@ function film(args: any, parent: Instance?, rowIndex: number, rowCount: number):
 	while shots < count do
 		local pose = {}
 		if args.fall and t >= warm then
-			clip = clip or set.death[args.fall]
+			clip = clip or (if args.crawl then set.crawlDeath2 else set.death[args.fall])
 		elseif t >= warm and (args.attack or args.aggro) and not clip then
-			clip = if args.attack then set.attack[args.attack] else (if held then set.aggroArmed else set.aggro)[args.aggro]
-			steps = args.attack and set.steps[args.attack]
+			clip = if args.attack then set.attack[attack] else (if held then set.aggroArmed else set.aggro)[args.aggro]
+			steps = attack and set.steps[attack]
 		end
 		local moving = if args.move and not (args.attack and t >= warm) and not (args.fall and t >= warm) then args.move else 0
 		if args.stop and t > warm then
 			moving = 0
 		end
+		if args.start then
+			moving *= if t < warm then 0 else math.min(1, 0.2 + (t - warm) / 0.5) -- Domain/Pace: FROM, SECONDS
+		end
 		at = at * CFrame.Angles(0, math.rad((args.turn or 0) * dt), 0) * CFrame.new(0, 0, -moving * dt)
 		if args.hit and t >= warm and t - dt < warm then
 			ZombieMotion.hit(motion, at, at:VectorToWorldSpace(Vector3.new(args.hit[1], 0, args.hit[2])), args.hit[3] or 1)
 		end
-		ZombieMotion.body(motion, pose, dt, at, held, nil)
-		if args.empty then
+		if args.crawl then
+			ClipPlayer.sample(if args.move then set.crawl2 else set.crawl2Idle, t, pose, 1)
+		else
+			ZombieMotion.body(motion, pose, dt, at, held, nil)
+		end
+		if args.crawl then
+			local _ = nil
+		elseif args.empty or motion.hangs then
 			ZombieMotion.hang(motion, rig, pose)
 		end
 		local dying = args.fall and t >= warm
-		if dying then
+		if dying and not args.crawl then
 			ZombieMotion.legs(motion, rig, pose, dt, at)
 		end
 		if hold then
@@ -191,22 +202,60 @@ function film(args: any, parent: Instance?, rowIndex: number, rowCount: number):
 				w = math.clamp(1 - (actionT - clip.length) / 0.18, 0, 1)
 			end
 			ClipPlayer.sample(clip, actionT, pose, w)
+			local room = 1
+			if args.you and attack and set.hands[attack] and motion.hangs and not args.crawl then
+				room = ZombieMotion.room(motion, pose, at, at * Vector3.new(args.you[1], args.you[2] - motion.ground, -args.you[3]))
+			end
 			for _, st in steps or {} do
 				if actionT >= st.at then
-					motion.lunge = if st.forward > 0 then { side = st.foot, forward = st.forward * motion.scale, dur = st.dur } else nil
+					motion.lunge = if st.forward > 0 then { side = st.foot, forward = st.forward * motion.scale * room, dur = st.dur } else nil
 				end
 			end
 		end
 		ZombieMotion.react(motion, pose, dt, held)
 		ZombieMotion.look(motion, rig, pose, dt, at, nil, 0)
-		if dying then
+		if args.crawl then
+			motion.drop = 0
+		elseif dying then
 			ZombieMotion.lie(motion, rig, pose, w, dt, inHand)
 		else
 			ZombieMotion.legs(motion, rig, pose, dt, at)
 		end
+		local open = nil
+		if args.crawl and args.move and not dying then
+			open = ZombieMotion.hands(motion, rig, pose, at, ZombieAnims.CRAWL_HAND, t % ZombieAnims.CRAWL2_SECONDS, 1, nil)
+			-- the hand that is down: how far it slips, and how far off its path the arm had to leave it
+			local p = (t % ZombieAnims.CRAWL2_SECONDS) / ZombieAnims.CRAWL2_SECONDS
+			local palm = (at * ClipPlayer.chest(rig, pose) * ClipPlayer.link(rig, pose, "LeftUpperArm") * ClipPlayer.link(rig, pose, "LeftLowerArm") * ClipPlayer.link(rig, pose, "LeftHand")).Position
+			if p > 0.48 and p < 0.82 and t > warm then
+				if before.palm then
+					slide += (palm - before.palm).Magnitude
+					planted += dt
+				end
+				before.palm = palm
+				float = math.max(float, palm.Y - 0.13)
+			else
+				before.palm = nil
+			end
+		end
+		if clip and not dying and motion.hangs and attack and set.hands[attack] then
+			local you = args.you and at * Vector3.new(args.you[1], args.you[2] - motion.ground, -args.you[3])
+			open = ZombieMotion.hands(motion, rig, pose, at, set.hands[attack], actionT, w, you)
+		end
+		if bow and not dying then
+			if clip and not bow.t and actionT < 0.1 then
+				BowMotion.draw(bow, set.windup[attack])
+			end
+			open = BowMotion.compose(bow, motion, rig, pose, dt, at, if args.you then at * Vector3.new(args.you[1], args.you[2] - motion.ground, -args.you[3]) else nil)
+			for _, side in { "Right", "Left" } do
+				local _, angle = (pose[side .. "Hand"] or CFrame.new()):ToAxisAngle()
+				bends[side] = math.max(bends[side] or 0, math.deg(angle))
+			end
+		end
+		local wants = open or {}
 
 		-- the numbers: where the soles really are
-		if t > warm * 0.6 and not dying then
+		if t > warm * 0.6 and not dying and not args.crawl then
 			low = math.max(low, motion.drop / motion.leg)
 			ran += 1
 			if #motion.feet == 2 and motion.feet[1].swing and motion.feet[2].swing then
@@ -245,8 +294,23 @@ function film(args: any, parent: Instance?, rowIndex: number, rowCount: number):
 			local spot = AT + Vector3.new(gap * shots, 0, 0)
 			copy.Parent = folder
 			r.CFrame = CFrame.new(spot) * CFrame.Angles(0, face, 0) * (CFrame.new(at.X, 0, at.Z) * at.Rotation):Inverse() * at
-			for bone, joint in ClipPlayer.rig(copy).joints do
+			local copyRig = ClipPlayer.rig(copy)
+			if bow and not dying then
+				local other = BowMotion.new(copy, copyRig)
+				other.t, other.windup = bow.t, bow.windup
+				BowMotion.thread(other, copyRig, pose)
+				other.joint.C0 = other.joint.C0 * other.joint.Transform
+				for _, p in other.arrow do
+					p.Transparency = if other.shown then p.Transparency else 1
+				end
+			end
+			for bone, joint in copyRig.joints do
 				joint.C0 = joint.C0 * (pose[bone] or CFrame.new())
+			end
+			-- its fingers, all the way to where they were going
+			local still = ZombieMotion.new(copyRig, r, kind, args.variant or 1, args.seed or 3)
+			for _ = 1, 8 do
+				ZombieMotion.fingers(still, copyRig, 0.2, wants)
 			end
 			shots += 1
 		end
@@ -261,7 +325,7 @@ function film(args: any, parent: Instance?, rowIndex: number, rowCount: number):
 	local dist = math.max((gap * count / 2 + 2) / aspect, ROW * rowCount / 2 + 0.6) / math.tan(math.rad(8))
 	local eye = Vector3.new(middle.X, AT.Y + ROW * rowIndex - ROW * (rowCount - 1) / 2 + 3.6, 0)
 	camera.CFrame = CFrame.lookAt(eye + Vector3.new(0, 2, dist), eye)
-	return ("%s/%s: a planted foot slides %.2f studs/s; soles %.2f into the ground at most, %.2f off it; hips down %.0f%% of a leg; %.0f%% in the air"):format(name, tostring(args.attack or args.variant or 1), slide / math.max(planted, dt), sink, float, low * 100, 100 * air / math.max(1, ran))
+	return ("%s/%s: a planted foot slides %.2f studs/s; soles %.2f into the ground at most, %.2f off it; hips down %.0f%% of a leg; %.0f%% in the air%s"):format(name, tostring(args.attack or args.variant or 1), slide / math.max(planted, dt), sink, float, low * 100, 100 * air / math.max(1, ran), if bow then ("; wrists bent %.0f and %.0f"):format(bends.Right or 0, bends.Left or 0) else "")
 end
 
 return run

@@ -398,7 +398,8 @@ local function film(cfg: any, clean: { () -> () }): boolean
 			for _ = 1, 5 do
 				RunService.RenderStepped:Wait()
 			end
-			task.wait(0.12)
+			-- (the skins of the dead are fetched only when they are drawn: they are looked at a little longer)
+			task.wait(if table.find(shot.who or {}, "dead") then 1.2 else 0.12)
 		end
 	end
 	stage.seek(cfg.Shots[1].at)

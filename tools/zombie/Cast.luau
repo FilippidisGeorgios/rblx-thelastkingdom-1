@@ -24,6 +24,8 @@ local Cast = {}
 local c = Color3.fromRGB
 -- bare skin of the dead: the hands a little darker than the face (earth under the nails, frost)
 local DEAD = { skin = c(150, 152, 146), RightHand = c(130, 130, 122), LeftHand = c(130, 130, 122), cloth = c(196, 192, 186) }
+-- the living are drawn as a light room shows them; our halls are lit by fires, and anything lighter than this is white in them
+local LIVING = { skin = c(205, 190, 180), cloth = c(206, 200, 192) }
 
 -- where the shoulder is, in the world
 local function shoulder(m: Model, side: string): Vector3
@@ -66,6 +68,67 @@ local function hang(model: Instance, to: BasePart)
 			d.Anchored = false
 		end
 	end
+end
+
+-- where a bone is now, by the CFrames (its own world frame is a step late in Edit mode)
+local function boneAt(b: Instance): CFrame
+	if b:IsA("BasePart") then
+		return b.CFrame
+	end
+	return boneAt(b.Parent :: Instance) * (b :: Bone).CFrame
+end
+
+--[[
+	The quill between the thumb's end and the ends of two fingers, leaning back over the root of the thumb, and the key across
+	the open left palm (unseen until it is held out): both lent by the older scribe (tools/BuildScribe made them). The hand has
+	real fingers, so where they meet is asked of the fingers. Leaves the attachment QuillTip (Shared/Anim/ScribeMotion).
+]]
+function Cast.quill(m: Model, from: Model): string
+	local function wear(name: string, on: BasePart, at: CFrame)
+		local p = ((from :: any)[name] :: MeshPart):Clone()
+		for _, d in p:GetChildren() do
+			if d:IsA("Weld") or d:IsA("WeldConstraint") then
+				d:Destroy()
+			end
+		end
+		p.Anchored, p.Massless, p.CanCollide = false, true, false
+		p.CFrame = on.CFrame * at
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1, w.C0 = on, p, at
+		w.Parent = p
+		p.Parent = m
+	end
+	local function said(hand: BasePart): CFrame -- the hand as it is spoken of: fingers -Y, palm +Z
+		return hand.CFrame * (hand:GetAttribute("BulkFrame") :: CFrame).Rotation
+	end
+	local right, left = (m :: any).RightHand :: BasePart, (m :: any).LeftHand :: BasePart
+	local frame = said(right)
+	local function tipOf(finger: string): Vector3
+		local a = boneAt(right:FindFirstChild("RightHand" .. finger .. "2", true) :: Instance).Position
+		local b = boneAt(right:FindFirstChild("RightHand" .. finger .. "3", true) :: Instance).Position
+		return frame:PointToObjectSpace(b + (b - a) * 0.6)
+	end
+	local thumb, index, middle = tipOf("Thumb"), tipOf("Index"), tipOf("Middle")
+	local pinch = thumb:Lerp((index + middle) / 2, 0.5)
+	-- it runs from the pinch back over the root of the thumb
+	local web = frame:PointToObjectSpace(boneAt(right:FindFirstChild("RightHandIndex1", true) :: Instance).Position) + Vector3.new(-0.06, 0.06, -0.02)
+	local feather = (web - pinch).Unit
+	local x = Vector3.xAxis
+	x = (x - feather * x:Dot(feather)).Unit
+	local at = right.CFrame:ToObjectSpace(frame * CFrame.fromMatrix(pinch - feather * 0.36, x, feather))
+	local oldHand = (from :: any).RightHand :: BasePart
+	wear("Quill", right, at * (oldHand :: any).QuillTip.CFrame:Inverse() * oldHand.CFrame:ToObjectSpace((from :: any).Quill.CFrame))
+	local tip = Instance.new("Attachment")
+	tip.Name = "QuillTip"
+	tip.CFrame = at
+	tip.Parent = right
+	-- the key: on the palm, across it
+	local palm = said(left)
+	local knuckle = palm:PointToObjectSpace(boneAt(left:FindFirstChild("LeftHandMiddle1", true) :: Instance).Position)
+	local oldLeft = (from :: any).LeftHand :: BasePart
+	local keyWas = oldLeft.CFrame:ToObjectSpace((from :: any).Key.CFrame)
+	wear("Key", left, left.CFrame:ToObjectSpace(palm * CFrame.new(knuckle + Vector3.new(0, 0.08, 0.1)) * keyWas.Rotation))
+	return ("pinch: thumb %s, fingers %s"):format(tostring(thumb), tostring((index + middle) / 2))
 end
 
 --[[
@@ -199,10 +262,12 @@ end
 --[[
 	from       the drawn character                   type     the unit it was made for (its Type attribute)
 	carriage   the old body whose stance it takes    grip     hands closed round a haft (OneBody.grip)
+	double     the pieces whose inside is seen (a hood)
 	bake       options of Skin.bake                  wear     options of Skin.wear
 	bare       pieces that are bare skin besides the head and the hands (Domain/DeadLook reads the attribute)
 	tone       true: skin shows on the pieces of its clothes too (a neck, bare legs), so DeadLook turns the whole body by
 	           one colour, never the skin and the clothes apart
+	living     true: a living person: stands straight, keeps the eyes and the colours they were painted with
 	arm        (model) -> string: gives it its weapon
 ]]
 Cast.RECIPE = {
@@ -294,12 +359,12 @@ Cast.RECIPE = {
 		wear = { tint = { skin = c(120, 119, 110), cloth = c(134, 131, 121) }, strength = 3.4 },
 		tone = true,
 	},
-	-- the man at arms: a kettle hat, torn mail over a gambeson, both hands on a spear
+	-- the man at arms: a kettle hat, torn mail over a gambeson. He had a spear for a day; the developer wants nothing long in
+	-- the hands of the dead (2026-12-26)
 	dead_spearman = {
 		from = "dead_guard_v1",
 		type = "undead_spearman",
 		carriage = "undead_spearman",
-		grip = { Right = 0.086, Left = 0.082 },
 		bake = {
 			glow = 0.0155,
 			metal = true,
@@ -308,9 +373,140 @@ Cast.RECIPE = {
 			mouth = { -0.2, 0.01 },
 		},
 		wear = { tint = DEAD, strength = 3.4 },
+	},
+	-- the one from the fire: soot in every crease, a scorched tunic, bare arms
+	dead_burned = {
+		from = "dead_burned_v1",
+		type = "undead_shambler",
+		carriage = "undead_shambler",
+		bake = { glow = 0.0155 },
+		wear = { tint = DEAD, strength = 3.4 },
+		bare = { "RightUpperArm", "LeftUpperArm", "RightLowerArm", "LeftLowerArm" },
+	},
+	-- one of the household guard: a bare skull over a rolled neckcloth, a grey surcoat, a padded coat gone to rags
+	dead_guard = {
+		from = "dead_sentinel_v1",
+		type = "undead_shambler",
+		carriage = "undead_shambler",
+		bake = { glow = 0.0155, keep = 0.5 },
+		wear = { tint = { skin = c(158, 154, 142), RightHand = c(150, 147, 136), LeftHand = c(150, 147, 136), cloth = c(170, 167, 160) }, strength = 3.4 },
+	},
+	-- the gravedigger: a very big man, sleeves rolled, a leather apron to the shins, a rope for a belt. No spade: his fists
+	dead_gravedigger = {
+		from = "dead_gravedigger_v2",
+		type = "undead_brute_heavy",
+		carriage = "undead_brute_heavy",
+		scale = 1.2,
+		curl = { 30, 42, 32 },
+		bake = { glow = 0.0155, keep = 0.42 },
+		wear = { tint = { skin = c(150, 148, 138), RightHand = c(138, 136, 126), LeftHand = c(138, 136, 126), cloth = c(158, 153, 144) }, strength = 3.4 },
+		bare = { "RightLowerArm", "LeftLowerArm" },
+	},
+	-- the hollow knight: plain old plate from the throat to the toes, an open sallet with a skull in it. No sword: his fists
+	-- are iron
+	dead_knight = {
+		from = "dead_knight_v1",
+		type = "undead_knight",
+		carriage = "undead_knight",
+		scale = 1.08,
+		curl = { 30, 42, 32 },
+		bake = { glow = 0.0155, metal = "all", keep = 0.6 },
+		wear = { tint = { skin = c(150, 150, 146), cloth = c(150, 150, 148) }, strength = 3.4 },
+	},
+	--======================================================================
+	-- THE LEADERS (2026-12-26). Nothing in their hands, nothing sticking out of them. The King is a CANDIDATE: the developer has
+	-- not chosen him yet (configs/Enemies still names the old body, which his fight takes apart piece by piece)
+	--======================================================================
+	-- the Doctor: a big man in a grey smock and a butcher's apron, a bare skull. He is blind: no light in his eyes
+	dead_doctor = {
+		from = "dead_doctor_v2",
+		type = "plague_doctor",
+		carriage = "undead_shambler",
+		scale = 1.15,
+		bake = { blind = true, eyes = { Vector3.new(0.151, 0.116, -0.24), Vector3.new(-0.152, 0.13, -0.24) }, socket = 0.13, keep = 0.55 },
+		wear = { tint = { skin = c(150, 146, 138), cloth = c(134, 134, 132) } },
+	},
+	dead_king = {
+		from = "dead_king_v3",
+		type = "the_king",
+		carriage = "undead_shambler",
+		scale = 1.15,
+		bake = { glow = 0.0155, eyes = { Vector3.new(0.137, 0.112, -0.3), Vector3.new(-0.17, 0.126, -0.307) }, socket = 0.1, keep = 0.55, metal = "all" },
+		wear = { tint = { skin = c(150, 148, 144), cloth = c(132, 126, 126), RightUpperLeg = c(172, 132, 128), LeftUpperLeg = c(172, 132, 128), LowerTorso = c(160, 132, 128) }, strength = 3.4 },
+	},
+	-- the Huntsman: tall and thin, a torn leather hood and cape over a wool coat, a skull inside it, long bare hands. The
+	-- antlers, the spear and the horn of the older body are gone (the developer: nothing that sticks out of them)
+	dead_huntsman = {
+		from = "dead_huntsman_v3",
+		type = "the_huntsman",
+		carriage = "undead_shambler",
+		scale = 1.32, -- nearly eight studs: he is seen over the bushes
+		double = { "Head", "UpperTorso" }, -- the inside of his hood
+		bake = { glow = 0.019, eyes = { Vector3.new(0.122, 0.04, -0.37), Vector3.new(-0.16, 0.044, -0.337) }, socket = 0.1, keep = 0.5, keepAll = true },
+		wear = { tint = { skin = c(138, 134, 124), cloth = c(134, 132, 126) }, strength = 3.4 },
+	},
+	--======================================================================
+	-- THE LIVING: people of the castle who were cured, or never died. (Domain/LivingBody gives each a tone of skin.)
+	--======================================================================
+	-- a man of about thirty-five, tired: a brown beard, a brown tunic over a linen shirt
+	living_man = {
+		from = "living_villager_v1",
+		type = "undead_shambler",
+		carriage = "undead_shambler",
+		living = true,
+		bake = { living = true, keep = 0.86 },
+		wear = { tint = LIVING },
+	},
+	-- a woman of about thirty-five: a linen coif, a grey-brown wool tunic over leggings, ankle boots
+	living_woman = {
+		from = "living_woman_v1",
+		type = "undead_shambler",
+		carriage = "undead_shambler",
+		living = true,
+		bake = { living = true, keep = 0.86 },
+		wear = { tint = LIVING },
+	},
+	-- one of the wall's archers who came back: young, a quilted coat, a bow and a quiver
+	living_archer = {
+		from = "living_archer_v1",
+		type = "undead_archer",
+		carriage = "undead_archer",
+		living = true,
+		grip = { Left = 0.085, Right = 0.035 },
+		bake = {
+			living = true,
+			keep = 0.86,
+			-- a spot of gold was painted on the back of his coat: the coat's own colour over it
+			cloth = function(r: number, g: number, b: number): (number, number, number)
+				local w = math.clamp((g - b - 38) / 20, 0, 1)
+				return r + (60 - r) * w, g + (56 - g) * w, b + (58 - b) * w
+			end,
+		},
+		wear = { tint = LIVING },
 		arm = function(m: Model)
-			local a, b = Cast.twoHands(m, "Spear", Vector3.new(0.78, 0.86, -0.12), Vector3.new(-0.3, 0.13, -1), 0.98)
+			local a, b = Cast.bow(m, (ServerStorage :: any).Assets.Undead.undead_archer, {
+				left = Vector3.new(0.35, 1.62, -1.72),
+				right = Vector3.new(0.6, 1.72, -0.68),
+				up = Vector3.new(0.2, 1, 0),
+				rest = 0.2,
+				poles = { Left = Vector3.new(-0.9, -0.7, 0.2), Right = Vector3.new(1, -0.15, 0.6) },
+				quiver = CFrame.new(0, 0, -0.12),
+				quiverScale = 0.82,
+			})
 			return ("fists off by %.3f and %.3f"):format(a, b)
+		end,
+	},
+	-- the scribe: an old man, a white beard, a black wool cap, a long dark gown
+	living_scribe = {
+		from = "living_scribe_v1",
+		type = "undead_scribe",
+		carriage = "undead_scribe",
+		living = true,
+		curl = { Right = { 40, 44, 26 }, Left = { 16, 22, 16 } }, -- the right one holds a quill
+		bake = { living = true, keep = 0.86 },
+		wear = { tint = LIVING },
+		arm = function(m: Model)
+			return Cast.quill(m, (ServerStorage :: any).Assets.Undead.undead_scribe)
 		end,
 	},
 	-- the wall's archer: a skull with its jaw open, a sleeveless quilted coat, bracers, one bare foot
@@ -326,7 +522,8 @@ Cast.RECIPE = {
 			socket = 0.07,
 			mouth = { -0.2, 0.06 },
 		},
-		wear = { tint = { skin = c(150, 149, 140), RightHand = c(140, 139, 130), LeftHand = c(140, 139, 130), cloth = c(150, 146, 136) }, strength = 3.4 },
+		-- (the quilted coat came out the colour of straw: as dirty as the clothes of the others now)
+		wear = { tint = { skin = c(132, 130, 122), RightHand = c(140, 139, 130), LeftHand = c(140, 139, 130), cloth = c(150, 146, 136), UpperTorso = c(84, 81, 78), LowerTorso = c(84, 81, 78), RightUpperLeg = c(98, 95, 90), LeftUpperLeg = c(98, 95, 90) }, strength = 3.4 },
 		bare = { "RightUpperArm", "LeftUpperArm" },
 		arm = function(m: Model)
 			local a, b = Cast.bow(m, (ServerStorage :: any).Assets.Undead.undead_archer, {
@@ -357,6 +554,8 @@ local function make(name: string): (Model, string)
 		scale = r.scale or 1,
 		curl = r.curl,
 		grip = r.grip,
+		hang = r.grip == nil, -- nothing in its hands: they hang
+		upright = r.living,
 	})
 	local old = assets.Undead:FindFirstChild(name)
 	if old then
@@ -367,6 +566,9 @@ local function make(name: string): (Model, string)
 	end
 	for _, part in r.bare or {} do
 		(m :: any)[part]:SetAttribute("Bare", true)
+	end
+	for _, part in r.double or {} do
+		(m :: any)[part].DoubleSided = true
 	end
 	m.Parent = assets.Undead
 	return m, if r.arm then r.arm(m) else ""

@@ -9,6 +9,7 @@
 	    times    one table a body: warm (seconds run first), strain (seconds into a try at the ropes), rise (seconds after the last
 	             rope), near (where somebody stands, before the chair is -Z), set (attributes), seed
 	    kit      a folder of modelled parts to stand in for the plain chair;  measure = true: how wide the body is at each height
+	    body     whose body (living_man)
 	    clear    true: take it away
 	NOTE: a tool, not game code. Not synced by Rojo.
 ]]
@@ -30,7 +31,7 @@ return function(args)
 	local SEAT = args.seat or 1.34
 	local clock = 0
 	Captive.now = function() return clock end
-	local master = SS.Assets.Undead.undead_shambler_scullion
+	local master = SS.Assets.Undead[args.body or "living_man"]
 	local out = {}
 	for k, spec in args.times do
 		local spot = CFrame.new(AT + Vector3.new(gap * (k - 1), 0, 0)) * CFrame.Angles(0, math.rad(args.face or 0), 0)

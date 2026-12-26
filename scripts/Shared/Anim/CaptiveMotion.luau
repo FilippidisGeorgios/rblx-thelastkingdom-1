@@ -316,7 +316,7 @@ function CaptiveMotion.compose(m: Captive, rig: ClipPlayer.Rig, pose: Pose, dt: 
 			h.stiff = 7
 		end
 		carry(h, seat * want, dt)
-		ArmIK.solve(rig, pose, side, inverse * h.cf, chest:VectorToObjectSpace(seat:VectorToWorldSpace(elbow)))
+		ArmIK.solve(rig, pose, side, inverse * h.cf * ClipPlayer.palm(rig, side), chest:VectorToObjectSpace(seat:VectorToWorldSpace(elbow)), if model:GetAttribute("OneBody") then 0.5 else nil)
 	end
 
 	--======================================================================

@@ -1,3 +1,25 @@
+## Version 0.59.0 — All of the dead as people, empty hands, and a walk that begins well
+
+What the developer asked for (2026-12-26): the rest of the zombies in the same way, precise, like one family and realistic; great care for how
+they move, "nearly perfect, though nothing out of this world"; and **not many things that stand out of them: no sticks, sceptres, spears.**
+
+- **Ten more bodies of one skin:** the burned, the guard, the gravedigger, the Hollow Knight, the Doctor, the Huntsman, and the living ones: the
+  cured (a man, a woman, an archer), the prisoner, the scribe. The crawlers are made of the new bodies too. Only the King still has his old one:
+  a new one is made and waits for the developer's word (`docs/media/zombies/11_king_old_and_new.jpg`).
+- **Empty hands.** No spears, spades, swords, staffs, antlers or beak. The spearman became the **Man-at-Arms**: reach 14 -> 6.5, health 90 -> 120,
+  speed 7 -> 8.5. Every blow of bare hands is new and lands where the hand is (`Leeway`). The archer alone keeps his bow.
+- **The walk** (`docs/systems/Animation.md` 8b): setting off from standing they did the splits (59% of a leg): a short first step, and half a second to
+  reach full speed (`Server/Domain/Pace`, one rule for the three systems that move the dead). At the first sight of you they no longer open their
+  arms like scarecrows. Arms hang, hands are half closed and never alike, steps are as long as the legs allow.
+- **Real archery** (`Shared/Anim/BowMotion`), for the dead archer and the cured one, who used to shoot from a bow nobody had drawn.
+- **Found and mended:** some of the dead still came out white the first time (the ends of their row were outside the loading screen's picture).
+- The opening film plays with the new bodies (`tools/PackOpeningDead`).
+- 379 of 379 tests pass in both places, 16 of them new; both builds are clean; FL saved v382, Hub saved v361 (**not published**).
+- **Seen in play:** the walk, the archers and all the looks in area 1; the Huntsman in his wood (round, first sight, hunt, blow, back to the
+  round); the Doctor in the Catacombs (round, a run to a sound, a stop). **Seen only on a stage in Studio:** the prisoner in his chair, the scribe at
+  his desk. **Not tried:** a whole fight from area 5 on with the new Man-at-Arms, the frame rate with all the new bodies together, a phone, a weak
+  PC, several real players.
+
 ## Version 0.58.0 — The dead as people: one skin, real hands
 
 What the developer asked for (2026-12-26): the dead are "ok", but the hands do not look real and some things on them are not realistic. Shown

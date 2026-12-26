@@ -36,6 +36,8 @@
 				-- through the arch instead of turning round in the doorway.
 				DetectionRadius  = number,
 				AttackRange      = number,  -- the FURTHEST it can attack from
+				Leeway           = number?, -- OPTIONAL: how far past AttackRange a strike still lands (2.5). Bare hands
+				                            -- say little: they hurt you when they reach you, not a stride away
 				MeleeRange       = number?, -- OPTIONAL: inside this it uses the melee
 				                            -- attack instead of the ranged one. Only
 				                            -- meaningful with a Ranged block.
@@ -92,8 +94,8 @@ local Enemies = {
 	--
 	-- The roster is deliberately built around one axis: HOW FAR AWAY can this
 	-- thing hurt me. Shambler and runner have to touch you, the brute has to
-	-- touch you but ends you when it does, the spearman reaches past your
-	-- sword, and the archer does not have to approach at all. That is a
+	-- touch you but ends you when it does, the man at arms takes one long step
+	-- more than you thought, and the archer does not have to approach at all. That is a
 	-- clearer escalation than "more health each area", and the player can read
 	-- it at a glance from the silhouette.
 	--======================================================================
@@ -115,10 +117,11 @@ local Enemies = {
 		Abilities = {},
 		-- The bodies it may wear (ServerStorage.Assets.Undead); one is picked per spawn. Since 2026-12-26 a body of ONE skin
 		-- with real hands (tools/zombie/OneBody), turned a little different at every spawn (Domain/DeadLook).
-		Body = { "dead_soldier", "dead_buried", "dead_villager", "dead_scullion" },
+		Body = { "dead_soldier", "dead_buried", "dead_villager", "dead_scullion", "dead_burned" },
 		AI = {
 			DetectionRadius = 110,
-			AttackRange = 6,
+			AttackRange = 5, -- a step and an arm (ZombieAnims.HANDS): it was 6, and hurt you from where no hand came
+			Leeway = 1.2,
 			LeashRadius = 230,
 			ArrivalRadius = 3,
 			MoveSpeed = 7,
@@ -132,10 +135,9 @@ local Enemies = {
 	},
 
 	--[[
-		The crawler: a body with no legs, dragging itself along the stones on its arms, its ribs and spine showing.
-		It is made at spawn from a shambler's body (`Crawler = true`: Domain/CrawlerBody takes the legs away and lays the
-		torso down), so there is no new model; it is low to the ground, hard to see in a crowd and quick for what it is,
-		and it breaks easily. It notices you later than a shambler does (it is looking along the floor), and it fights
+		The crawler: one that lies on its front, one arm gone at the elbow, and drags itself along the stones with the other.
+		It is made at spawn from a shambler's body (`Crawler = true`: Domain/CrawlerBody lays it down and takes the forearm),
+		so there is no new model; it is low to the ground, hard to see in a crowd, and it breaks easily. It notices you later than a shambler does (it is looking along the floor), and it fights
 		with the shambler's reach (they share the clip, so the timings are the shambler's).
 
 		NOT PLACED IN ANY CHAMBER YET: no wave names it and no area unlocks it (configs/Difficulty `Areas`). It is built
@@ -152,13 +154,14 @@ local Enemies = {
 		Tier = "Standard",
 		Abilities = {},
 		Crawler = true,
-		Body = { "undead_shambler", "undead_shambler_scullion" },
+		Body = { "dead_buried", "dead_villager" },
 		AI = {
 			DetectionRadius = 70,
 			AttackRange = 5,
+			Leeway = 1,
 			LeashRadius = 200,
 			ArrivalRadius = 2.5,
-			MoveSpeed = 6, -- one pull at a time (ZombieAnims.CRAWL2_PACE): well under a walking player (16)
+			MoveSpeed = 4.8, -- one pull at a time (ZombieAnims.CRAWL2_PACE), as far as an arm pulls: well under a walking player (16)
 			AttackCooldown = 1.4,
 			Windup = 0.8, -- the shambler's own: the same clip plays, so the picture and the damage line up
 			Strike = 0.15,
@@ -188,6 +191,7 @@ local Enemies = {
 		AI = {
 			DetectionRadius = 130,
 			AttackRange = 5.5,
+			Leeway = 1.2,
 			LeashRadius = 260,
 			ArrivalRadius = 3,
 			MoveSpeed = 15,
@@ -201,7 +205,7 @@ local Enemies = {
 	},
 
 	--[[
-		The heavy weapon. Slow enough to walk away from, and lethal enough that
+		The heavy hand (no spade since 2026-12-26: the dead carry nothing). Slow enough to walk away from, and lethal enough that
 		you must. First seen in the graveyard, which is where the run turns.
 
 		Its cooldown is long on purpose: the fight against a brute is about
@@ -218,10 +222,11 @@ local Enemies = {
 		Tier = "Elite",
 		Abilities = {},
 		-- The bodies it may wear (ServerStorage.Assets.Undead); one is picked per spawn.
-		Body = { "undead_brute_heavy" },
+		Body = { "dead_gravedigger" },
 		AI = {
 			DetectionRadius = 100,
-			AttackRange = 8,
+			AttackRange = 6.5, -- he is a head taller than you, and comes down with all of it
+			Leeway = 1.4,
 			LeashRadius = 210,
 			ArrivalRadius = 3,
 			MoveSpeed = 6,
@@ -235,32 +240,31 @@ local Enemies = {
 	},
 
 	--[[
-		Reach. It hits from outside sword range, so it cannot simply be walked
-		up to — you close the distance during its cooldown or you do not close
-		it at all. First seen at the smithy.
-
-		It does NOT throw the spear. A thrown spear and a bow are the same
-		threat wearing two hats, and the range balance falls apart.
+		The man at arms. He was the spearman until 2026-12-26, when the developer took the spears, the sticks and the
+		sceptres from the dead. He still reaches further than the rest: one long step, the arm out behind the shoulder, a
+		hand that shuts on you and pulls. What the spear gave him in distance he has in the mail on his back (more health)
+		and in his step. First seen at the smithy. (The id stays: waves, loot and old records name it.)
 	]]
 	undead_spearman = {
-		DisplayName = "Spearman",
+		DisplayName = "Man-at-Arms",
 		Faction = "Enemies",
 		Archetype = "Undead",
-		MaxHealth = 90,
+		MaxHealth = 120,
 		Stats = {},
 		DamageType = "Physical",
 		Resistances = {},
 		Tier = "Standard",
 		Abilities = {},
 		-- The bodies it may wear (ServerStorage.Assets.Undead); one is picked per spawn.
-		Body = { "dead_spearman" },
+		Body = { "dead_spearman", "dead_guard" },
 		AI = {
 			DetectionRadius = 120,
-			AttackRange = 14,
+			AttackRange = 6.5,
+			Leeway = 1.2,
 			LeashRadius = 240,
 			ArrivalRadius = 3,
-			MoveSpeed = 7,
-			AttackCooldown = 2.4,
+			MoveSpeed = 8.5,
+			AttackCooldown = 2,
 			Windup = 0.8, -- the telegraph; damage lands at the strike, on whoever is still in front of it
 			Strike = 0.14,
 			Recover = 0.7, -- open to a counter
@@ -315,16 +319,15 @@ local Enemies = {
 	},
 
 	--[[
-		The Hollow Knight (docs/systems/Bestiary.md §5.2). Full plate and a
-		two-handed sword, slow, and the only common unit that wants a different
+		The Hollow Knight (docs/systems/Bestiary.md §5.2). Full plate and two
+		iron fists (no sword since 2026-12-26: the dead carry nothing), slow, and the only common unit that wants a different
 		answer: `Armour` turns 40% of an ordinary blow aside (Server/World/
 		ArmourService), and the forge's WEIGHT temper from chamber 5 turns most of
 		that back. First seen in the Inner Ward, where it is the line's own guard.
 
-		One sweep, a long loud windup (a full second, the whole body winds with
-		it), and a long recovery: the fight is the gap after it, like the
-		gravedigger's, but wider, and the sword reaches further than the shambler's
-		arm by half again.
+		A long loud windup (a full second, the whole body winds with it), and a
+		long recovery: the fight is the gap after it, like the gravedigger's, but
+		he walks in iron and does not fall over.
 	]]
 	undead_knight = {
 		DisplayName = "Hollow Knight",
@@ -338,10 +341,11 @@ local Enemies = {
 		Tier = "Elite",
 		Abilities = {},
 		-- The bodies it may wear (ServerStorage.Assets.Undead); one is picked per spawn.
-		Body = { "undead_knight" },
+		Body = { "dead_knight" },
 		AI = {
 			DetectionRadius = 130,
-			AttackRange = 9,
+			AttackRange = 6.5,
+			Leeway = 1.4,
 			LeashRadius = 260,
 			ArrivalRadius = 3,
 			MoveSpeed = 6,
@@ -427,7 +431,7 @@ local Enemies = {
 		Resistances = {},
 		Tier = "Boss",
 		Abilities = {},
-		Body = { "plague_doctor" },
+		Body = { "dead_doctor" }, -- (2026-12-26: a bare skull with dark sockets, a grey smock, an apron; no beak, no staff)
 	},
 
 	--[[
@@ -446,7 +450,7 @@ local Enemies = {
 		Resistances = {},
 		Tier = "Boss",
 		Abilities = {},
-		Body = { "the_huntsman" },
+		Body = { "dead_huntsman" }, -- (2026-12-26: a hood and a cape over a wool coat, bare hands; no antlers, no spear)
 	},
 
 	--======================================================================
@@ -466,8 +470,9 @@ local Enemies = {
 		DisplayName = "Villager",
 		Faction = "Players",
 		Archetype = "Npc",
-		Body = { "undead_shambler", "undead_shambler_scullion" },
-		Cured = true, -- the same body with the curse put out (EnemyService.livingTint)
+		-- living people since 2026-12-26: the cured were the dead of the same room with another face put on
+		Body = { "living_man", "living_woman" },
+		Cured = true,
 		MaxHealth = 120,
 		Stats = {},
 		DamageType = "Physical",
@@ -501,9 +506,8 @@ local Enemies = {
 		DisplayName = "Prisoner",
 		Faction = "Players",
 		Archetype = "Npc",
-		Body = { "undead_shambler_scullion" },
+		Body = { "living_man" }, -- he was tied to a chair: nothing in his hands
 		Cured = true,
-		Unarmed = { "Ladle", "Cleaver" }, -- he was tied to a chair: nothing in his hands (EnemyService.buildBody)
 		MaxHealth = 90,
 		Stats = {},
 		DamageType = "Physical",
@@ -531,7 +535,7 @@ local Enemies = {
 		DisplayName = "Scribe",
 		Faction = "Neutral",
 		Archetype = "Npc",
-		Body = { "undead_scribe" },
+		Body = { "living_scribe" },
 		Cured = true,
 		MaxHealth = 1,
 		Stats = {},
@@ -545,7 +549,7 @@ local Enemies = {
 		DisplayName = "Villager (bow)",
 		Faction = "Players",
 		Archetype = "Npc",
-		Body = { "undead_archer" },
+		Body = { "living_archer" },
 		Cured = true,
 		MaxHealth = 90,
 		Stats = {},
@@ -562,6 +566,10 @@ local Enemies = {
 			Follow = true,
 			MoveSpeed = 12,
 			AttackCooldown = 2.6,
+			-- he draws before he shoots (until 2026-12-26 the arrow left a bow nobody had drawn); as many arrows a minute as before
+			Windup = 0.9,
+			Strike = 0.1,
+			Recover = 0.5,
 			AttackDamage = 10,
 			AttackDamageType = "Physical",
 		},
