@@ -22,6 +22,7 @@ local Server = script.Parent.Parent
 local CombatService = require(script.Parent.CombatService)
 local EnemyAIService = require(script.Parent.EnemyAIService)
 local CrawlerBody = require(Server.Domain.CrawlerBody)
+local DeadLook = require(Server.Domain.DeadLook)
 local LivingBody = require(Server.Domain.LivingBody)
 local HumanoidAdapter = require(Server.Domain.Combat.HumanoidAdapter)
 local Enums = require(ReplicatedStorage.Shared.Combat.Enums)
@@ -123,6 +124,8 @@ local function buildBody(def: any, enemyId: string?): (Model?, Humanoid?)
 	end
 	if def.Cured then
 		LivingBody.make(model, def.Face) -- a living face, a living skin (Domain/LivingBody)
+	else
+		DeadLook.vary(model) -- how long it has lain, what its clothes went through (Domain/DeadLook)
 	end
 	if typeof(def.Unarmed) == "table" then
 		-- the things the dead of this body carry, taken from its hands (their parts' names begin so)
@@ -359,7 +362,34 @@ function EnemyService.despawn(id: string)
 	CombatService.unregisterEntity(id)
 end
 
-function EnemyService.Init() end
+--[[
+	The bodies of one skin wear pictures (some two dozen each), and a picture is fetched when it is first seen: the first of
+	the dead a player met stood there white for ten seconds. So one of each body used by the units is laid where every
+	client gets it, and the loading screen (ReplicatedFirst/Loading), which fetches all that is in ReplicatedStorage,
+	has their pictures ready before the gate opens.
+]]
+local function layOutBodies()
+	local assets = ServerStorage:FindFirstChild("Assets")
+	local store = assets and assets:FindFirstChild("Undead")
+	if not store or ReplicatedStorage:FindFirstChild("TLK_Bodies") then
+		return
+	end
+	local shelf = Instance.new("Folder")
+	shelf.Name = "TLK_Bodies"
+	for _, def in Config.get("Enemies") do
+		for _, name in if typeof(def) == "table" and typeof(def.Body) == "table" then def.Body else {} do
+			local master = store:FindFirstChild(name)
+			if master and master:GetAttribute("OneBody") and not shelf:FindFirstChild(name) then
+				master:Clone().Parent = shelf
+			end
+		end
+	end
+	shelf.Parent = ReplicatedStorage
+end
+
+function EnemyService.Init()
+	layOutBodies()
+end
 
 function EnemyService.Start()
 	log:info("ready")

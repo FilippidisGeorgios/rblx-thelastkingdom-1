@@ -12,6 +12,7 @@ many, and a small arrow that opens a box saying what the item is **for** and giv
 | "what is it for" / "tip" / flavour | `configs/Items.luau` (`Use`, `Tip`, `Flavour`) |
 | the picture (a `ViewportFrame`, mesh fetched once and cloned) | `Client/UI/ItemArt` |
 | the card (name, picture, count, arrow, box) | `Client/UI/ItemCard` |
+| what lies on the ground (0.58.0) | `Server/World/LootService` lays one of each in `ReplicatedStorage.TLK_Drops`; `Size` in `configs/ItemArt` is its length in studs |
 | where cards are shown | the pack in a run (`BackpackHud`, key B) and the Chapel's Stash tab in the Hub |
 
 An item with no entry in `ItemArt` is drawn from its `Look` (a block, a ball, a disc, a bar), so a new item never

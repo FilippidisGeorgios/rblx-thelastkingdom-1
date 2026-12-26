@@ -25,6 +25,8 @@ These are the **per-system design documents**. Responsibilities are split three 
 | `Sound.md` | What is heard, how loud, and our own sounds | §1.2 Pillar 1 | **Built (0.52 to 0.55)**; no person has listened to all of it |
 | `Dressing.md` | Which model stands where, which tool puts it there, in what order | §1.2 Pillar 1 | **Built (0.55.0)** |
 | `Lobby.md` | The Kingdom Hub: what stands where, what works, the order of its tools, its light and its cost | §1.2 Pillars 1, 5 | **Built (0.56.0)** |
+| `Opening.md` | The film of the first join: what it tells, who does what, how its stage is made | §1.2 Pillar 1 | **Built (0.57.0)**; not tried on a real first join |
+| `ZombieLooks.md` | The dead as people of one skin: which body is whose, how one is made, what is left | §1.2 Pillar 1 | **Seven bodies built (0.58.0)**; the rest and the bosses still to come |
 | `Trials.md` | What each chamber asks: tasks, pressure, deeds, the camp | §1.2 Pillars 3, 5 | **Design (2026-10-21)** — engine + chamber 4 built |
 | `Spoils.md` | What the dead leave: ranks, items, the backpack, co-op loot | §2 · §5 | **Design (2026-10-21)** — roll, pack and pickups built |
 | `ItemArt.md` | The picture of every item: AI meshes, the card, the prompts | §2 | **Built (0.35.0)** |

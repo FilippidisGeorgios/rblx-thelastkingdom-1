@@ -2261,6 +2261,3157 @@
       "usedBy": [
         "tools/LoadLobbyKit.luau"
       ]
+    },
+    {
+      "name": "hud_sword_v1",
+      "class": "icon",
+      "id": "rbxassetid://120479483939592",
+      "source": {
+        "tool": "own drawing (node, Blender)",
+        "author": "own work, tools/ui"
+      },
+      "licence": "own",
+      "file": "assets/Icons/hud/hud_sword.png",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Client/UI/Icons.luau"
+      ]
+    },
+    {
+      "name": "hud_spear_v1",
+      "class": "icon",
+      "id": "rbxassetid://87321820092177",
+      "source": {
+        "tool": "own drawing (node, Blender)",
+        "author": "own work, tools/ui"
+      },
+      "licence": "own",
+      "file": "assets/Icons/hud/hud_spear.png",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Client/UI/Icons.luau"
+      ]
+    },
+    {
+      "name": "hud_bow_v1",
+      "class": "icon",
+      "id": "rbxassetid://134376039182190",
+      "source": {
+        "tool": "own drawing (node, Blender)",
+        "author": "own work, tools/ui"
+      },
+      "licence": "own",
+      "file": "assets/Icons/hud/hud_bow.png",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Client/UI/Icons.luau"
+      ]
+    },
+    {
+      "name": "hud_pack_v1",
+      "class": "icon",
+      "id": "rbxassetid://121278606045280",
+      "source": {
+        "tool": "own drawing (node, Blender)",
+        "author": "own work, tools/ui"
+      },
+      "licence": "own",
+      "file": "assets/Icons/hud/hud_pack.png",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Client/UI/Icons.luau"
+      ]
+    },
+    {
+      "name": "hud_person_v1",
+      "class": "icon",
+      "id": "rbxassetid://112430656665908",
+      "source": {
+        "tool": "own drawing (node, Blender)",
+        "author": "own work, tools/ui"
+      },
+      "licence": "own",
+      "file": "assets/Icons/hud/hud_person.png",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Client/UI/Icons.luau"
+      ]
+    },
+    {
+      "name": "hud_gear_v1",
+      "class": "icon",
+      "id": "rbxassetid://75649919463509",
+      "source": {
+        "tool": "own drawing (node, Blender)",
+        "author": "own work, tools/ui"
+      },
+      "licence": "own",
+      "file": "assets/Icons/hud/hud_gear.png",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Client/UI/Icons.luau"
+      ]
+    },
+    {
+      "name": "opening_models_v1",
+      "class": "model",
+      "id": "rbxassetid://74436534669251",
+      "source": {
+        "tool": "Blender (headless)",
+        "author": "own work, tools/blender/make_opening.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/opening/opening.glb",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/PackOpening.luau"
+      ]
+    },
+    {
+      "name": "opening_pack_v1",
+      "class": "model",
+      "id": "rbxassetid://102518642989192",
+      "source": {
+        "tool": "Roblox Studio (AssetService)",
+        "author": "own work, tools/PackOpening.luau"
+      },
+      "licence": "own",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadOpening.luau"
+      ]
+    },
+    {
+      "name": "opening_shaft_v1",
+      "class": "image",
+      "id": "rbxassetid://139207286004991",
+      "source": {
+        "tool": "node",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/Images/World/opening_shaft.png",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Opening.luau"
+      ]
+    },
+    {
+      "name": "opening_flag_v1",
+      "class": "image",
+      "id": "rbxassetid://78107241005911",
+      "source": {
+        "tool": "node",
+        "author": "own work, tools/ui/make_flag.js"
+      },
+      "licence": "own",
+      "file": "assets/Images/World/opening_flag.png",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Opening.luau"
+      ]
+    },
+    {
+      "name": "opening_voice_1",
+      "class": "audio",
+      "id": "rbxassetid://93677904070977",
+      "source": {
+        "tool": "ElevenLabs (text to speech)",
+        "url": "docs/systems/Opening.md"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Opening/opening_1.mp3",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Opening.luau"
+      ]
+    },
+    {
+      "name": "opening_voice_2",
+      "class": "audio",
+      "id": "rbxassetid://88284096974495",
+      "source": {
+        "tool": "ElevenLabs (text to speech)",
+        "url": "docs/systems/Opening.md"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Opening/opening_2.mp3",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Opening.luau"
+      ]
+    },
+    {
+      "name": "opening_voice_3",
+      "class": "audio",
+      "id": "rbxassetid://76320112563339",
+      "source": {
+        "tool": "ElevenLabs (text to speech)",
+        "url": "docs/systems/Opening.md"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Opening/opening_3.mp3",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Opening.luau"
+      ]
+    },
+    {
+      "name": "opening_voice_4",
+      "class": "audio",
+      "id": "rbxassetid://89171395738294",
+      "source": {
+        "tool": "ElevenLabs (text to speech)",
+        "url": "docs/systems/Opening.md"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Opening/opening_4.mp3",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Opening.luau"
+      ]
+    },
+    {
+      "name": "opening_voice_5",
+      "class": "audio",
+      "id": "rbxassetid://123372347246458",
+      "source": {
+        "tool": "ElevenLabs (text to speech)",
+        "url": "docs/systems/Opening.md"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Opening/opening_5.mp3",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Opening.luau"
+      ]
+    },
+    {
+      "name": "opening_voice_6",
+      "class": "audio",
+      "id": "rbxassetid://92292127683997",
+      "source": {
+        "tool": "ElevenLabs (text to speech)",
+        "url": "docs/systems/Opening.md"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Opening/opening_6.mp3",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Opening.luau"
+      ]
+    },
+    {
+      "name": "opening_voice_7",
+      "class": "audio",
+      "id": "rbxassetid://137361855994421",
+      "source": {
+        "tool": "ElevenLabs (text to speech)",
+        "url": "docs/systems/Opening.md"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Opening/opening_7.mp3",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Opening.luau"
+      ]
+    },
+    {
+      "name": "tlk_rough_cloth",
+      "class": "image",
+      "id": "rbxassetid://83238618161621",
+      "source": {
+        "tool": "Roblox Studio EditableImage",
+        "author": "own work, tools/zombie/Skin.luau"
+      },
+      "licence": "own",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Skin.luau"
+      ]
+    },
+    {
+      "name": "dead_eyes_test",
+      "class": "image",
+      "id": "rbxassetid://125130601856482",
+      "source": {
+        "tool": "Roblox Studio EditableImage",
+        "author": "own work"
+      },
+      "licence": "own",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [],
+      "note": "a test of uploading from Studio (2026-12-26); used by nothing, may be deleted on the Creator Dashboard"
+    },
+    {
+      "name": "dead_buried_Head_color",
+      "class": "image",
+      "id": "rbxassetid://85590700102723",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_Head_rough",
+      "class": "image",
+      "id": "rbxassetid://137883195254667",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_Head_glow",
+      "class": "image",
+      "id": "rbxassetid://137170948404604",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_UpperTorso_color",
+      "class": "image",
+      "id": "rbxassetid://139905496523607",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_UpperTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://114413535604046",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_LowerTorso_color",
+      "class": "image",
+      "id": "rbxassetid://114466054720358",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_LowerTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://74672393554704",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_RightUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://112285923642817",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_RightLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://78045674417941",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_RightHand_color",
+      "class": "image",
+      "id": "rbxassetid://91607223374185",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_RightHand_rough",
+      "class": "image",
+      "id": "rbxassetid://117804797163505",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_LeftUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://91876241594003",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_LeftLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://96324546188750",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_LeftHand_color",
+      "class": "image",
+      "id": "rbxassetid://77434881637104",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_LeftHand_rough",
+      "class": "image",
+      "id": "rbxassetid://125154164155922",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_RightUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://110552463747129",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_RightLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://132978045320743",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_RightFoot_color",
+      "class": "image",
+      "id": "rbxassetid://116881613391301",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_RightFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://72840957112216",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_LeftUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://84368528225269",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_LeftLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://130217077222794",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_LeftFoot_color",
+      "class": "image",
+      "id": "rbxassetid://121843919432898",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_buried_LeftFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://71200363072113",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_Head_color",
+      "class": "image",
+      "id": "rbxassetid://90457245631962",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_Head_rough",
+      "class": "image",
+      "id": "rbxassetid://117487173284188",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_Head_glow",
+      "class": "image",
+      "id": "rbxassetid://83694363568469",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_UpperTorso_color",
+      "class": "image",
+      "id": "rbxassetid://81421733642601",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_UpperTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://137690958290281",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_LowerTorso_color",
+      "class": "image",
+      "id": "rbxassetid://90690310994397",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_LowerTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://82479761293046",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_RightUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://107530221478553",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_RightLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://87681934290347",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_RightHand_color",
+      "class": "image",
+      "id": "rbxassetid://136552269444956",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_RightHand_rough",
+      "class": "image",
+      "id": "rbxassetid://77493305620856",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_LeftUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://102239762826329",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_LeftLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://97946638625440",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_LeftHand_color",
+      "class": "image",
+      "id": "rbxassetid://72754276913775",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_LeftHand_rough",
+      "class": "image",
+      "id": "rbxassetid://112618995833563",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_RightUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://107495322643751",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_RightLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://114342034776340",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_RightFoot_color",
+      "class": "image",
+      "id": "rbxassetid://82250459815731",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_RightFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://89345926611426",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_LeftUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://120203903205852",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_LeftLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://123022537411422",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_LeftFoot_color",
+      "class": "image",
+      "id": "rbxassetid://127803572178134",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_runner_LeftFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://86045368409998",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_Head_color",
+      "class": "image",
+      "id": "rbxassetid://96130081621171",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_Head_rough",
+      "class": "image",
+      "id": "rbxassetid://104061843439813",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_Head_glow",
+      "class": "image",
+      "id": "rbxassetid://123664883324043",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_UpperTorso_color",
+      "class": "image",
+      "id": "rbxassetid://81799684038194",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_UpperTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://124815823372668",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_LowerTorso_color",
+      "class": "image",
+      "id": "rbxassetid://128036842632699",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_LowerTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://137348098139487",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_RightUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://126824856977274",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_RightLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://85446866163871",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_RightHand_color",
+      "class": "image",
+      "id": "rbxassetid://116684906743170",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_RightHand_rough",
+      "class": "image",
+      "id": "rbxassetid://98233770147925",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_LeftUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://127950735347469",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_LeftLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://139653804027974",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_LeftHand_color",
+      "class": "image",
+      "id": "rbxassetid://103022739866374",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_LeftHand_rough",
+      "class": "image",
+      "id": "rbxassetid://82409515913431",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_RightUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://93659818036232",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_RightLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://74083598623606",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_RightFoot_color",
+      "class": "image",
+      "id": "rbxassetid://73213629748136",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_RightFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://104961405241246",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_LeftUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://120473267941442",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_LeftLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://75280316762122",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_LeftFoot_color",
+      "class": "image",
+      "id": "rbxassetid://79720609105634",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_soldier_LeftFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://115835007928464",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_Head_color",
+      "class": "image",
+      "id": "rbxassetid://122471951596874",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_Head_rough",
+      "class": "image",
+      "id": "rbxassetid://139657867156798",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_Head_metal",
+      "class": "image",
+      "id": "rbxassetid://102666102297694",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_Head_glow",
+      "class": "image",
+      "id": "rbxassetid://140575935717180",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_UpperTorso_color",
+      "class": "image",
+      "id": "rbxassetid://104730120934787",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_UpperTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://117232382866537",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_UpperTorso_metal",
+      "class": "image",
+      "id": "rbxassetid://83786672873089",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_LowerTorso_color",
+      "class": "image",
+      "id": "rbxassetid://134708045646806",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_LowerTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://117929718589526",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_LowerTorso_metal",
+      "class": "image",
+      "id": "rbxassetid://116573416873432",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_RightUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://79922749386468",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_RightUpperArm_metal",
+      "class": "image",
+      "id": "rbxassetid://73042194948307",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_RightLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://73461906482090",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_RightHand_color",
+      "class": "image",
+      "id": "rbxassetid://90127449912228",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_RightHand_rough",
+      "class": "image",
+      "id": "rbxassetid://119026644149708",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_LeftUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://84232949457950",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_LeftUpperArm_metal",
+      "class": "image",
+      "id": "rbxassetid://112627728440316",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_LeftLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://99200148337494",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_LeftHand_color",
+      "class": "image",
+      "id": "rbxassetid://119624472311009",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_LeftHand_rough",
+      "class": "image",
+      "id": "rbxassetid://86771738154299",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_RightUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://93813703300460",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_RightLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://85986117508741",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_RightFoot_color",
+      "class": "image",
+      "id": "rbxassetid://85723292613000",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_RightFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://100661091236333",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_LeftUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://130052648230342",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_LeftLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://135151745868577",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_LeftFoot_color",
+      "class": "image",
+      "id": "rbxassetid://139061377509447",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_spearman_LeftFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://96710959082949",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "hud_steel_v1",
+      "class": "ui",
+      "id": "rbxassetid://101678516878685",
+      "source": {
+        "tool": "own drawing (node)",
+        "author": "own work, tools/ui"
+      },
+      "licence": "own",
+      "file": "assets/Icons/hud/hud_steel.png",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Client/UI/Theme.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_Head_color",
+      "class": "image",
+      "id": "rbxassetid://116937063427051",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_Head_rough",
+      "class": "image",
+      "id": "rbxassetid://132212823099280",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_Head_glow",
+      "class": "image",
+      "id": "rbxassetid://123554657937325",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_UpperTorso_color",
+      "class": "image",
+      "id": "rbxassetid://93838790934950",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_UpperTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://79123437987641",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_LowerTorso_color",
+      "class": "image",
+      "id": "rbxassetid://101448747291761",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_LowerTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://139361034698576",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_RightUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://113022562247088",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_RightLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://138064963745980",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_RightHand_color",
+      "class": "image",
+      "id": "rbxassetid://133253262603227",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_RightHand_rough",
+      "class": "image",
+      "id": "rbxassetid://140496749734007",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_LeftUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://79798437943797",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_LeftLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://116990372793245",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_LeftHand_color",
+      "class": "image",
+      "id": "rbxassetid://122125564651211",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_LeftHand_rough",
+      "class": "image",
+      "id": "rbxassetid://75868194433159",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_RightUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://109960052658674",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_RightLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://96278155907248",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_RightFoot_color",
+      "class": "image",
+      "id": "rbxassetid://119406645014561",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_RightFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://77601921162931",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_LeftUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://119043628577835",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_LeftLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://105886229103666",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_LeftFoot_color",
+      "class": "image",
+      "id": "rbxassetid://75932171581415",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_archer_LeftFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://105219958563312",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_Head_color",
+      "class": "image",
+      "id": "rbxassetid://99475299636190",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_Head_rough",
+      "class": "image",
+      "id": "rbxassetid://112351543081042",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_Head_glow",
+      "class": "image",
+      "id": "rbxassetid://113794679998095",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_UpperTorso_color",
+      "class": "image",
+      "id": "rbxassetid://117078625899182",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_UpperTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://74358538262717",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_LowerTorso_color",
+      "class": "image",
+      "id": "rbxassetid://89914195520783",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_LowerTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://108582835397172",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_RightUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://115274609430748",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_RightLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://133670033744988",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_RightHand_color",
+      "class": "image",
+      "id": "rbxassetid://123397042285598",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_RightHand_rough",
+      "class": "image",
+      "id": "rbxassetid://129826092186574",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_LeftUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://89610683660868",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_LeftLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://88480280315962",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_LeftHand_color",
+      "class": "image",
+      "id": "rbxassetid://110038968290148",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_LeftHand_rough",
+      "class": "image",
+      "id": "rbxassetid://80010539328433",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_RightUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://73129659895237",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_RightLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://74757147754520",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_RightFoot_color",
+      "class": "image",
+      "id": "rbxassetid://84861251697216",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_RightFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://104477671947383",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_LeftUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://79156627250737",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_LeftLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://134180180545693",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_LeftFoot_color",
+      "class": "image",
+      "id": "rbxassetid://139859235678377",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_scullion_LeftFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://131836299462098",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_Head_color",
+      "class": "image",
+      "id": "rbxassetid://105331776343128",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_Head_rough",
+      "class": "image",
+      "id": "rbxassetid://130915059660061",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_Head_glow",
+      "class": "image",
+      "id": "rbxassetid://136112228232189",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_UpperTorso_color",
+      "class": "image",
+      "id": "rbxassetid://131750289726941",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_UpperTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://110873788817108",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_LowerTorso_color",
+      "class": "image",
+      "id": "rbxassetid://74166216781653",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_LowerTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://94641443671000",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_RightUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://82188581305330",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_RightLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://94165375870048",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_RightHand_color",
+      "class": "image",
+      "id": "rbxassetid://75632669869628",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_RightHand_rough",
+      "class": "image",
+      "id": "rbxassetid://83568702789957",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_LeftUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://75051434993241",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_LeftLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://96969544188818",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_LeftHand_color",
+      "class": "image",
+      "id": "rbxassetid://114068602098263",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_LeftHand_rough",
+      "class": "image",
+      "id": "rbxassetid://72635778836363",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_RightUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://83102676550164",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_RightLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://127103071881813",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_RightFoot_color",
+      "class": "image",
+      "id": "rbxassetid://70459748995001",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_RightFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://108733522062018",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_LeftUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://100655442843631",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_LeftLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://105613664038086",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_LeftFoot_color",
+      "class": "image",
+      "id": "rbxassetid://97946616486215",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_starved_LeftFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://94247433183757",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_Head_color",
+      "class": "image",
+      "id": "rbxassetid://110517382798030",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_Head_rough",
+      "class": "image",
+      "id": "rbxassetid://122717358157394",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_Head_glow",
+      "class": "image",
+      "id": "rbxassetid://87942074382648",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_UpperTorso_color",
+      "class": "image",
+      "id": "rbxassetid://128992736588461",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_UpperTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://90953306820888",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_LowerTorso_color",
+      "class": "image",
+      "id": "rbxassetid://86314640964678",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_LowerTorso_rough",
+      "class": "image",
+      "id": "rbxassetid://126731881923508",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_RightUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://139475520364000",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_RightLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://110545182561574",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_RightHand_color",
+      "class": "image",
+      "id": "rbxassetid://115748362565977",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_RightHand_rough",
+      "class": "image",
+      "id": "rbxassetid://92168521951065",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_LeftUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://132933015561957",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_LeftLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://124321124431533",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_LeftHand_color",
+      "class": "image",
+      "id": "rbxassetid://107134205822270",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_LeftHand_rough",
+      "class": "image",
+      "id": "rbxassetid://136079655760932",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_RightUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://113260876407249",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_RightLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://128062312174743",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_RightFoot_color",
+      "class": "image",
+      "id": "rbxassetid://116400710292978",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_RightFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://80511781277356",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_LeftUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://95464317204898",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_LeftLowerLeg_color",
+      "class": "image",
+      "id": "rbxassetid://98112789741671",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_LeftFoot_color",
+      "class": "image",
+      "id": "rbxassetid://123829925958974",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
+    },
+    {
+      "name": "dead_villager_LeftFoot_rough",
+      "class": "image",
+      "id": "rbxassetid://110491680357350",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau",
+        "url": "docs/systems/ZombieLooks.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/zombie/Pictures.luau"
+      ]
     }
   ]
 }

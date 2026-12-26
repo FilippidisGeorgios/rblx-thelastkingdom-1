@@ -145,6 +145,7 @@ type Agent = {
 	gripHand: BasePart?,
 	held: { ZombieMotion.Held }, -- what is in its hands, for when it falls
 	-- the weapon's path during an attack or a block (per hand), and each fist's rest frame in the chest's space
+	arrow: { joint: Motor6D, nock: Attachment, rest: Attachment }?, -- an archer's: on the string, over the bow hand
 	actionGrips: { [string]: any }?,
 	blockGrips: boolean,
 	restFist: { [string]: CFrame },
@@ -205,6 +206,18 @@ end
 local function seqOf(model: Model): number
 	local n = model:GetAttribute("Seq")
 	return if typeof(n) == "number" then n else 0
+end
+
+-- The arrow on an archer's string (tools/zombie/Cast names it): gone from the shot until the next one is taken.
+local function nocked(agent: Agent, there: boolean)
+	local arrow = agent.model:FindFirstChild("Nocked")
+	if arrow then
+		for _, d in arrow:GetChildren() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = if there then 0 else 1
+			end
+		end
+	end
 end
 
 --[[
@@ -272,6 +285,11 @@ local function apply(agent: Agent)
 		if agent.base then
 			agent.base.speed = 0
 		end
+	end
+	if state == "Strike" then
+		nocked(agent, false)
+	elseif state ~= "Recover" and state ~= "Death" then
+		nocked(agent, true)
 	end
 	-- Strike and Recover belong to the attack clip already running. A state the action does not belong to fades it.
 	if agent.action and state ~= "Windup" and state ~= "Strike" and state ~= "Recover" and state ~= "Aggro" and state ~= "Death" then
@@ -639,6 +657,16 @@ local function compose(agent: Agent, dt: number)
 		end
 	end
 	ClipPlayer.write(rig, pose)
+	local arrow = agent.arrow
+	if arrow and not dying then
+		-- from the string to its place over the bow hand, wherever the two hands are by now
+		local right = ClipPlayer.hand(rig, pose, "Right")
+		local from, to = right * arrow.nock.Position, ClipPlayer.hand(rig, pose, "Left") * arrow.rest.Position
+		if (to - from).Magnitude > 0.1 then
+			local aim = CFrame.lookAt(from, to)
+			arrow.joint.Transform = (right * arrow.joint.C0):Inverse() * CFrame.fromMatrix(from, aim.LookVector, aim.UpVector)
+		end
+	end
 	if #agent.cloth > 0 then
 		sway(agent, dt)
 	end
@@ -769,6 +797,14 @@ local function findRig(agent: Agent): ClipPlayer.Rig?
 			end
 		end
 	end
+	-- the arrow on an archer's string (tools/zombie/Cast)
+	local string, bow = agent.model:FindFirstChild("RightHand"), agent.model:FindFirstChild("LeftHand")
+	local joint = string and string:FindFirstChild("ArrowNock")
+	local nock = string and string:FindFirstChild("Nock")
+	local rest = bow and bow:FindFirstChild("ArrowRest")
+	agent.arrow = if joint and joint:IsA("Motor6D") and nock and nock:IsA("Attachment") and rest and rest:IsA("Attachment")
+		then { joint = joint, nock = nock, rest = rest }
+		else nil
 	-- the weapon's second grip, if it holds one in two hands
 	local style = agent.style
 	if agent.rig and style and style.twoHands then
@@ -859,6 +895,7 @@ local function setup(instance: Instance)
 		grip2 = nil,
 		gripHand = nil,
 		held = {},
+		arrow = nil,
 		actionGrips = nil,
 		blockGrips = false,
 		restFist = {},

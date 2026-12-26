@@ -152,6 +152,8 @@ type Foot = {
 	l2: number,
 }
 
+type Bulk = { size: Vector3, frame: CFrame }
+
 export type Motion = {
 	style: Style,
 	seed: number,
@@ -173,6 +175,7 @@ export type Motion = {
 	lunge: { side: string, forward: number, dur: number }?,
 	landed: number, -- footfalls so far (a caller can play a sound on each)
 	down: number, -- seconds its hips have been on the ground (a fall)
+	bulk: { [string]: Bulk }, -- how big each limb really is (a body laid on the ground is laid by these)
 }
 
 local SPRINGS = {
@@ -211,6 +214,17 @@ local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
 end
 
+-- How big a limb really is, and where that box sits in its part. A body built of separate pieces says nothing: its parts
+-- are its limbs. A body of one skin (tools/zombie/OneBody) says it in two attributes, because the box of each of its
+-- parts also covers the skin that hangs over onto the next one.
+local function bulkOf(part: BasePart): Bulk
+	local size, frame = part:GetAttribute("Bulk"), part:GetAttribute("BulkFrame")
+	if typeof(size) == "Vector3" and typeof(frame) == "CFrame" then
+		return { size = size, frame = frame }
+	end
+	return { size = part.Size, frame = IDENTITY }
+end
+
 --[[
 	A body's motion. `rig` is ClipPlayer's; nil when the body has no whole pair of legs (a crawler keeps its clips, and
 	uses only `react` and `look`).
@@ -242,7 +256,14 @@ function ZombieMotion.new(rig: ClipPlayer.Rig, root: BasePart, kind: string, var
 		lunge = nil,
 		landed = 0,
 		down = 0,
+		bulk = {},
 	}
+	for bone in ClipPlayer.JOINTS do
+		local part = rig.character:FindFirstChild(bone)
+		if part and part:IsA("BasePart") then
+			m.bulk[bone] = bulkOf(part)
+		end
+	end
 	local hips = ClipPlayer.link(rig, {}, "LowerTorso")
 	for _, side in { "Right", "Left" } do
 		local upper, lower, foot = side .. "UpperLeg", side .. "LowerLeg", side .. "Foot"
@@ -811,16 +832,12 @@ function ZombieMotion.lie(m: Motion, rig: ClipPlayer.Rig, pose: Pose, weight: nu
 		cf[bone] = c
 		return c
 	end
-	local function size(bone: string): Vector3?
-		local part = rig.character:FindFirstChild(bone)
-		return if part and part:IsA("BasePart") then part.Size else nil
-	end
 	local function lowest(bone: string): number
-		local v = if rig.joints[bone] then size(bone) else nil
-		if not v then
+		local b = if rig.joints[bone] then m.bulk[bone] else nil
+		if not b then
 			return math.huge
 		end
-		local c = at(bone)
+		local c, v = at(bone) * b.frame, b.size
 		return c.Y - (math.abs(c.XVector.Y) * v.X + math.abs(c.YVector.Y) * v.Y + math.abs(c.ZVector.Y) * v.Z) / 2
 	end
 	local low = math.huge
@@ -869,9 +886,9 @@ function ZombieMotion.lie(m: Motion, rig: ClipPlayer.Rig, pose: Pose, weight: nu
 		end
 	end
 	for _, l in LIMP do
-		local v, a0 = size(l.bone), rig.a0[l.bone]
-		if v and a0 and rig.joints[l.bone] then
-			local here = at(l.bone)
+		local b, a0 = m.bulk[l.bone], rig.a0[l.bone]
+		if b and a0 and rig.joints[l.bone] then
+			local here, v = at(l.bone), b.size
 			local up = PARENT[l.bone]
 			local joint = (if up then at(up) else CFrame.identity) * a0
 			local origin = here * rig.a1[l.bone].Position
@@ -881,10 +898,10 @@ function ZombieMotion.lie(m: Motion, rig: ClipPlayer.Rig, pose: Pose, weight: nu
 			if l.tip and rig.a0[l.tip] then
 				tip = here * rig.a0[l.tip].Position
 			elseif l.bone == "Head" then
-				tip = here * Vector3.new(0, v.Y / 2, 0)
+				tip = here * b.frame * Vector3.new(0, v.Y / 2, 0)
 				thin = math.min(v.X, v.Z) * 0.45
 			else
-				local c = here.Position
+				local c = (here * b.frame).Position
 				tip = c + (c - origin) * 0.9
 			end
 			if l.bone == "UpperTorso" then

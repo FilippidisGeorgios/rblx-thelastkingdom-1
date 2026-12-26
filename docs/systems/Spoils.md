@@ -150,7 +150,9 @@ owner was down or far).
 
 ## 9. What the player sees
 
-- **On the ground:** a small glowing object per rank (the commons barely glow; a Sound item has a verdigris
+- **On the ground (0.58.0):** the thing itself, the model of `ItemArt`, laid flat; gold is a spill of 2 to 12 thin coins. It is laid on the
+  ground, never on one of the dead or on top of a rack (`LootService`).
+- **By rank:** a small glowing object per rank (the commons barely glow; a Sound item has a verdigris
   mote; a Hallowed one an ember column; a Relic a gold light). Coins clink; sound is a later pass.
 - **On pickup:** a parchment line bottom-right, "+2 Bone Dust", "+14 gold", stacked and fading; a chime that
   steps up with rank. A **Sound or better** drop also gets a short line of flavour ("a mourner's silver,

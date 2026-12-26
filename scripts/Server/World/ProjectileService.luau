@@ -34,6 +34,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local CombatService = require(script.Parent.CombatService)
+local GearModels = require(script.Parent.Parent.Domain.GearModels)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
 
 local ProjectileService = {}
@@ -65,9 +66,14 @@ local BODY_NEAR = 7
 	The look of each kind. Deliberately the castle's own palette — dark timber
 	and corroded iron — so a shot in flight reads as part of this world and not
 	as a game object.
+
+	`kit`: the sculpted piece that is drawn (Domain/GearModels.flying), how many times its size (a real arrow of three
+	studs is not seen at 120 studs a second), and how far its point is before the place that is traced. The plain shaft,
+	head and fletching are for a place that has no kit.
 ]]
 local KINDS = {
 	arrow = {
+		kit = { Piece = "arrow", Scale = 1.4, Ahead = 1.1 } :: any,
 		length = 5.5,
 		radius = 0.14,
 		shaft = Color3.fromRGB(92, 72, 50),
@@ -75,6 +81,7 @@ local KINDS = {
 		fletch = Color3.fromRGB(78, 68, 44),
 	},
 	javelin = {
+		kit = nil :: any,
 		length = 9,
 		radius = 0.26,
 		shaft = Color3.fromRGB(66, 49, 34),
@@ -151,6 +158,11 @@ end
 --==========================================================================
 local function buildProjectile(kind: string): Model
 	local look = KINDS[kind] or KINDS.arrow
+	local sculpted = if look.kit then GearModels.flying(look.kit.Piece, look.kit.Scale, look.kit.Ahead) else nil
+	if sculpted then
+		sculpted.Name = "Projectile"
+		return sculpted -- (put in the world once it lies along its flight: `fire`)
+	end
 	local m = Instance.new("Model")
 	m.Name = "Projectile"
 
@@ -191,8 +203,6 @@ local function buildProjectile(kind: string): Model
 	fletch.CanTouch = false
 	fletch.CastShadow = false
 	fletch.Parent = m
-
-	m.Parent = container()
 	return m
 end
 
@@ -358,6 +368,7 @@ function ProjectileService.fire(opts: FireOptions): boolean
 		params = params,
 	}
 	orient(shot)
+	model.Parent = container()
 	table.insert(live, shot)
 	return true
 end

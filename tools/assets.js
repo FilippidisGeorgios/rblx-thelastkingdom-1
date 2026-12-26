@@ -14,6 +14,7 @@
 	       --url https://polyhaven.com/a/castle_wall_varriation --licence CC0 --author "Rob Tuytel" \
 	       --file assets/Materials/castle_wall_varriation/color_1k.jpg --used-by configs/Materials.luau
 	  node tools/assets.js import-itemart            adds the 20 item meshes and textures of configs/ItemArt.luau (once)
+	  node tools/assets.js import-dead               adds the pictures of the bodies of one skin (tools/zombie/Pictures.luau); again after each new body
 	  node tools/assets.js find <text>               searches names, ids and notes
 */
 const fs = require("fs");
@@ -85,6 +86,39 @@ if (cmd === "list") {
 		process.exit(1);
 	}
 	console.log(`OK: ${m.assets.length} asset(s), every one has a source and a licence`);
+} else if (cmd === "import-dead") {
+	const text = fs.readFileSync(path.join(ROOT, "tools", "zombie", "Pictures.luau"), "utf8");
+	const have = new Set(m.assets.map((a) => a.id));
+	let body = null;
+	let added = 0;
+	for (const line of text.split(/\r?\n/)) {
+		const start = line.match(/^\t(\w+) = \{$/);
+		if (start) body = start[1];
+		const part = line.match(/^\t\t(\w+) = \{ (.+) \},$/);
+		if (!part) continue;
+		for (const [, kind, id] of part[2].matchAll(/(\w+) = "(rbxassetid:\/\/\d+)"/g)) {
+			if (have.has(id)) continue;
+			have.add(id);
+			m.assets.push({
+				name: `${body}_${part[1]}_${kind}`,
+				class: "image",
+				id,
+				source: { tool: "Roblox Studio generate_avatar, repainted by tools/zombie/Skin.luau", url: "docs/systems/ZombieLooks.md" },
+				licence: "generated",
+				uploadedAt: new Date().toISOString().slice(0, 10),
+				owner: "group:32361153",
+				usedBy: ["tools/zombie/Pictures.luau"],
+			});
+			added++;
+		}
+	}
+	const bad = problems(m);
+	if (bad.length) {
+		console.error(bad.join("\n"));
+		process.exit(1);
+	}
+	save(m);
+	console.log(`added ${added} picture(s) of the dead`);
 } else if (cmd === "find") {
 	const q = String(args._[0] || "").toLowerCase();
 	for (const a of m.assets) if (JSON.stringify(a).toLowerCase().includes(q)) console.log(JSON.stringify(a));

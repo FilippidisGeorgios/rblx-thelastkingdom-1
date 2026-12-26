@@ -203,7 +203,7 @@ distance LOD already built.
 | **Dirt flick** | Gravedigger | soil off the spade at the wind-up and a crater at the slam |
 | **Toll ring** | the Sexton | an expanding ring on the ground when the bell rings |
 | **Ember trail** | Cinder | embers dropping behind; a pool on death |
-| **Arrow** | archers, player | a thin dark streak; a "thunk" and a splinter where it lands |
+| **Arrow** | archers, player | the kit's own arrow (0.58.0, `GearModels.flying`); a "thunk" and a splinter where it lands |
 | **Frost rings** | the King, phase 3 | pale circles spreading across the forecourt that slow the player |
 | **Torch/Brazier** | world | already built; the dead **hold off** from fresh flame (Bestiary §7) |
 | **Cold light** | the King, phase 3 | cold white seeping through the cracks in his armour |

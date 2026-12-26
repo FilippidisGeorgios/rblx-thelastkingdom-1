@@ -114,6 +114,34 @@ local function absorb(from: Model, into: Instance, anchor: BasePart)
 	from:Destroy()
 end
 
+--[[
+	An arrow in flight (World/ProjectileService): the kit's own arrow, `scale` times its size, hung from one small unseen
+	anchored part ("Shaft", the model's PrimaryPart) whose +X is the way it flies; the point is `ahead` studs before it.
+	Nil in a place without the kit.
+]]
+function GearModels.flying(name: string, scale: number, ahead: number): Model?
+	local made = piece(GearModels.kit(), name, scale, CFrame.new())
+	if not made then
+		return nil
+	end
+	local far = 0
+	for _, d in made:GetDescendants() do
+		if d:IsA("BasePart") then
+			far = math.max(far, d.Position.X + d.Size.X / 2)
+			d.CastShadow = false
+		end
+	end
+	made:PivotTo(CFrame.new(ahead - far, 0, 0))
+	local model = Instance.new("Model")
+	local shaft = block("Shaft", Vector3.new(0.2, 0.2, 0.2), WOOD, Enum.Material.Wood, model)
+	shaft.Transparency = 1
+	shaft.CastShadow = false
+	absorb(made, model, shaft)
+	shaft.Anchored = true
+	model.PrimaryPart = shaft
+	return model
+end
+
 local function attachment(parent: BasePart, name: string, position: Vector3): Attachment
 	local a = Instance.new("Attachment")
 	a.Name = name

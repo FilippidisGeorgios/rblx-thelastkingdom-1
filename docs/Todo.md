@@ -9,6 +9,12 @@
 - [x] Architecture + dual-place structure implemented (`docs/Architecture.md`)
 - [x] Phase 2 core systems implemented (see `docs/Changelog.md` 0.2.0)
 
+## The dead as people (0.58.0, `docs/systems/ZombieLooks.md`)
+- [x] Soldier, buried, villager, scullion, starved (runner), spearman, archer
+- [ ] Sentinel, gravedigger, scribe, burned, cured, crawlers
+- [ ] One by one, with the developer: the Hollow Knight, the Doctor, the Huntsman, the King
+- [ ] Look at them on a phone and on a weak PC
+
 ## Phase 2 wrap-up
 - [x] Expand `docs/Story.md` — story canon locked (Asterfall, the 40-year return, the Fallen King, TLK2 seed).
 - [x] Add a test harness for the pure domain modules (Match state machine, Party rules,

@@ -53,17 +53,18 @@ local function hideIfForeign(instance: Instance)
 		return
 	end
 	instance.LocalTransparencyModifier = 1
-	for _, child in instance:GetDescendants() do
+	local function hide(child: Instance)
 		if child:IsA("ParticleEmitter") then
 			child.Enabled = false
+		elseif child:IsA("BasePart") then
+			child.LocalTransparencyModifier = 1 -- the other coins of a spill
 		end
 	end
-	-- Streamed in with its emitter after the part: catch the late one too.
-	instance.DescendantAdded:Connect(function(child)
-		if child:IsA("ParticleEmitter") then
-			child.Enabled = false
-		end
-	end)
+	for _, child in instance:GetDescendants() do
+		hide(child)
+	end
+	-- Streamed in after the part: catch the late ones too.
+	instance.DescendantAdded:Connect(hide)
 end
 
 function LootController.Init() end

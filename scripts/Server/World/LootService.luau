@@ -88,32 +88,43 @@ local backpackEvent: RemoteEvent? = nil
 -- Looks
 --==========================================================================
 
+-- Gold is a spill of thin struck coins: the size of the spill tells the size of the find.
+local COIN = Vector3.new(0.05, 0.4, 0.4) -- (a cylinder: its axis is X)
+local COIN_COLOUR = Color3.fromRGB(196, 150, 62)
+
 local function coinLook(amount: number)
-	-- A few coins, a purse, a bar: the size of the pile tells the size of the find.
-	if amount >= 25 then
-		return {
-			Shape = "Bar",
-			Size = Vector3.new(0.9, 0.34, 0.45),
-			Colour = Color3.fromRGB(226, 182, 74),
-			Material = Enum.Material.Metal,
-			Glow = true,
-		}
-	elseif amount >= 8 then
-		return {
-			Shape = "Ball",
-			Size = Vector3.new(0.75, 0.7, 0.75),
-			Colour = Color3.fromRGB(150, 112, 56),
-			Material = Enum.Material.Fabric,
-			Glow = false,
-		}
-	end
 	return {
 		Shape = "Disc",
-		Size = Vector3.new(0.14, 0.62, 0.62),
-		Colour = Color3.fromRGB(226, 182, 74),
+		Size = COIN,
+		Colour = COIN_COLOUR,
 		Material = Enum.Material.Metal,
-		Glow = false,
+		Glow = amount >= 25,
 	}
+end
+
+-- The other coins, round and over the first one (`part`), which carries them.
+local function spill(part: BasePart, amount: number)
+	local coins = if amount >= 25 then 12 elseif amount >= 8 then 7 else math.clamp(amount, 2, 4)
+	for i = 2, coins do
+		local coin = Instance.new("Part")
+		coin.Name = "Coin"
+		coin.Shape = Enum.PartType.Cylinder
+		coin.Size = COIN
+		coin.Color = COIN_COLOUR:Lerp(Color3.fromRGB(150, 112, 52), rng:NextNumber(0, 0.7))
+		coin.Material = Enum.Material.Metal
+		coin.Anchored = false
+		coin.Massless = true
+		coin.CanCollide, coin.CanQuery, coin.CanTouch, coin.CastShadow = false, false, false, false
+		local over = i > 5 and i % 2 == 0 -- every second one of a bigger spill lies on the others, tilted
+		local angle = i * 2.4 + rng:NextNumber(-0.3, 0.3)
+		local out = if over then rng:NextNumber(0.12, 0.26) else 0.26 + 0.045 * i
+		local weld = Instance.new("Weld")
+		weld.Part0, weld.Part1 = part, coin
+		weld.C0 = CFrame.new(if over then 0.07 else 0, math.cos(angle) * out, math.sin(angle) * out)
+			* CFrame.Angles(0, if over then rng:NextNumber(-0.25, 0.25) else 0, if over then rng:NextNumber(-0.25, 0.25) else 0)
+		weld.Parent = coin
+		coin.Parent = part
+	end
 end
 
 local function sparkle(parent: BasePart, colour: Color3, rate: number, size: number)
@@ -135,6 +146,33 @@ local function sparkle(parent: BasePart, colour: Color3, rate: number, size: num
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	emitter.Parent = parent
+end
+
+--[[
+	What lies on the ground is the thing itself: the same model its card shows (configs/ItemArt), as long as DROP_LONGEST.
+	A tall thin one (a key, a medal, a bundle of arrows) is laid on its side. An item with no model is drawn from its Look.
+]]
+local DROP_LONGEST = 0.85
+local function modelOf(itemId: string): { Mesh: string, Texture: string, Size: Vector3 }?
+	local key = if string.sub(itemId, 1, 5) == "page_" then "page" else itemId
+	local art = Config.get("ItemArt").Art[key]
+	return if art and art.Size then art else nil
+end
+
+local function wear(part: BasePart, art: { Mesh: string, Texture: string, Size: Vector3 })
+	local by = DROP_LONGEST / math.max(art.Size.X, art.Size.Y, art.Size.Z)
+	part.Size = art.Size * by
+	part.Color = Color3.new(1, 1, 1)
+	part.Material = Enum.Material.SmoothPlastic
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.FileMesh
+	mesh.MeshId = art.Mesh
+	mesh.TextureId = art.Texture
+	mesh.Scale = Vector3.one * by
+	mesh.Parent = part
+	if art.Size.Y > 1.6 * art.Size.Z then
+		part:SetAttribute("Lies", true)
+	end
 end
 
 local function buildPart(itemId: string?, amount: number, rank: string): BasePart
@@ -167,10 +205,16 @@ local function buildPart(itemId: string?, amount: number, rank: string): BasePar
 	part.Material = look.Material
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
-	if look.Shape == "Ball" then
+	local art = if itemId then modelOf(itemId) else nil
+	if art then
+		wear(part, art)
+	elseif look.Shape == "Ball" then
 		part.Shape = Enum.PartType.Ball
 	elseif look.Shape == "Disc" then
 		part.Shape = Enum.PartType.Cylinder
+	end
+	if itemId == nil then
+		spill(part, amount)
 	end
 
 	local ranks = Config.get("Loot").Ranks
@@ -192,9 +236,20 @@ local function floorUnder(at: Vector3, ignore: { Instance }): number
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignore
 	params.IgnoreWater = true
-	local hit = Workspace:Raycast(at + Vector3.new(0, 3, 0), Vector3.new(0, -24, 0), params)
-	if hit then
-		return hit.Position.Y
+	for _ = 1, 8 do
+		local hit = Workspace:Raycast(at + Vector3.new(0, 3, 0), Vector3.new(0, -24, 0), params)
+		if not hit then
+			break
+		end
+		-- a body is no floor: what fell among several of the dead used to rest on somebody's head, and stay there
+		local body = hit.Instance:FindFirstAncestorOfClass("Model")
+		while body and not body:FindFirstChildOfClass("Humanoid") do
+			body = body:FindFirstAncestorOfClass("Model")
+		end
+		if not body then
+			return hit.Position.Y
+		end
+		params:AddToFilter(body)
 	end
 	return at.Y - 2.5
 end
@@ -236,11 +291,31 @@ local function spawnPickup(player: Player, itemId: string?, count: number, rank:
 	local reach = rng:NextNumber(1.8, 4.6)
 	local flat = from + Vector3.new(math.cos(angle) * reach, 0, math.sin(angle) * reach)
 	local floorY = floorUnder(flat, ignore)
-	local rest = Vector3.new(flat.X, floorY + part.Size.Y / 2 + 0.25, flat.Z)
+	for _, share in { 0.5, 0 } do
+		-- what fell on top of a rack or a wall is out of reach: nearer the body, or where it stood
+		if floorY <= from.Y + 0.6 then
+			break
+		end
+		flat = from:Lerp(flat, share)
+		floorY = floorUnder(flat, ignore)
+	end
+	local lies = part:GetAttribute("Lies") == true
+	local tall = if lies then part.Size.Z else part.Size.Y
+	-- (a model lies on the floor; a plain shape hangs a little over it, as it always did)
+	local over = if part:FindFirstChildOfClass("SpecialMesh") then 0.03 else 0.25
+	if itemId == nil then
+		tall, over = part.Size.X, 0.01 -- coins lie flat
+	end
+	local rest = Vector3.new(flat.X, floorY + tall / 2 + over, flat.Z)
 	local spin = CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 
 	-- A cylinder's axis is its local X: stand a coin on its edge by laying it flat.
-	local lay = if part.Shape == Enum.PartType.Cylinder then CFrame.Angles(0, 0, math.rad(90)) else CFrame.identity
+	local lay = CFrame.identity
+	if lies then
+		lay = CFrame.Angles(math.rad(-90), 0, 0)
+	elseif part:IsA("Part") and part.Shape == Enum.PartType.Cylinder then
+		lay = CFrame.Angles(0, 0, math.rad(90))
+	end
 
 	part.CFrame = CFrame.new(from + Vector3.new(0, 1.5, 0)) * spin * lay
 	part.Parent = root
@@ -447,7 +522,29 @@ local function step()
 end
 
 --==========================================================================
-function LootService.Init() end
+-- One of each model where every client gets it: the loading screen fetches what is in ReplicatedStorage, so the first find
+-- of a run is there whole when it falls, not a white shape for a second.
+local function layOutDrops()
+	if ReplicatedStorage:FindFirstChild("TLK_Drops") then
+		return
+	end
+	local shelf = Instance.new("Folder")
+	shelf.Name = "TLK_Drops"
+	for key, art in Config.get("ItemArt").Art do
+		if art.Size then
+			local part = Instance.new("Part")
+			part.Name = key
+			part.Anchored = true
+			wear(part, art)
+			part.Parent = shelf
+		end
+	end
+	shelf.Parent = ReplicatedStorage
+end
+
+function LootService.Init()
+	layOutDrops() -- (in Init, before the first player can ask for it)
+end
 
 function LootService.Start()
 	if GameService.getPlaceRole() ~= Constants.PlaceRole.World then

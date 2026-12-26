@@ -113,8 +113,9 @@ local Enemies = {
 		Resistances = {},
 		Tier = "Standard",
 		Abilities = {},
-		-- The bodies it may wear (ServerStorage.Assets.Undead); one is picked per spawn.
-		Body = { "undead_shambler", "undead_shambler_scullion" },
+		-- The bodies it may wear (ServerStorage.Assets.Undead); one is picked per spawn. Since 2026-12-26 a body of ONE skin
+		-- with real hands (tools/zombie/OneBody), turned a little different at every spawn (Domain/DeadLook).
+		Body = { "dead_soldier", "dead_buried", "dead_villager", "dead_scullion" },
 		AI = {
 			DetectionRadius = 110,
 			AttackRange = 6,
@@ -183,7 +184,7 @@ local Enemies = {
 		Tier = "Standard",
 		Abilities = {},
 		-- The bodies it may wear (ServerStorage.Assets.Undead); one is picked per spawn.
-		Body = { "undead_runner" },
+		Body = { "dead_starved" },
 		AI = {
 			DetectionRadius = 130,
 			AttackRange = 5.5,
@@ -252,7 +253,7 @@ local Enemies = {
 		Tier = "Standard",
 		Abilities = {},
 		-- The bodies it may wear (ServerStorage.Assets.Undead); one is picked per spawn.
-		Body = { "undead_spearman" },
+		Body = { "dead_spearman" },
 		AI = {
 			DetectionRadius = 120,
 			AttackRange = 14,
@@ -287,7 +288,7 @@ local Enemies = {
 		Tier = "Standard",
 		Abilities = {},
 		-- The bodies it may wear (ServerStorage.Assets.Undead); one is picked per spawn.
-		Body = { "undead_archer" },
+		Body = { "dead_archer" },
 		AI = {
 			DetectionRadius = 145,
 			AttackRange = 70, -- it opens fire from here

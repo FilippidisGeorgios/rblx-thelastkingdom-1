@@ -1,3 +1,38 @@
+## Version 0.58.0 — The dead as people: one skin, real hands
+
+What the developer asked for (2026-12-26): the dead are "ok", but the hands do not look real and some things on them are not realistic. Shown
+the old ones beside a test of a new way, they chose the new way: "the best possible work". The whole of it: `docs/systems/ZombieLooks.md`.
+
+- **Seven new bodies** in the game: soldier, the one from the grave, villager, scullion (the walking dead), the starved one (the runner), the
+  spearman, the archer. Each is one person of one skin that bends at the joints, with a painted face, folded clothes and jointed fingers, in
+  place of forty to a hundred stiff pieces. They are drawn by Roblox Studio's own avatar maker (`generate_avatar`); no plugin, nothing bought.
+- **All our own motion still works on them** (walk, blows, falls, lying down) with no change to a clip: `tools/zombie/OneBody` hangs the new
+  body on our joints, `Skin` makes its pictures ours, `Cast` holds the recipe of each.
+- **The archer has a real bow:** a string that is drawn and let go, an arrow that lies from the string hand to the bow hand, is gone at the
+  shot and is taken again; a quiver. **An arrow in flight** is the same arrow, not a stick with a red cube (`GearModels.flying`).
+- **What the dead leave** are models of the things themselves (`TLK_Drops`), lying flat; **gold is a spill of thin coins**, more of them for more gold.
+- **No two alike:** `Server/Domain/DeadLook` turns the colour of skin and cloth a little at every spawn.
+- **Found and mended:** the first of the dead stood white for ten seconds (their pictures are drawn once behind the loading screen now); what fell
+  among several of the dead came to rest in the air at the height of a head; coins hung on a weapon rack.
+- 363 of 363 tests pass in both places; both builds are clean; FL saved v356, Hub saved v355 (**not published**). Ten new bodies in view on the
+  developer's PC: 72 pictures a second, the worst one 17 ms.
+- **Not done:** the crawlers, the sentinel, the gravedigger, the scribe, the burned, the cured, and one by one the King, the knight, the Doctor
+  and the Huntsman still have the older bodies. **Not tried:** a phone, a weak PC, several real players.
+
+## Version 0.57.0 — A simpler HUD, and the film of the first join
+
+What the developer asked for (2026-12-25): easy, plain pictures on the screen, their own mix out of three looks; and a film of 20 to 40 seconds,
+not to be skipped, for every player who joins for the first time.
+
+- **The HUD** (both places): the person and the cog in steel with a hair-thin black edge; the backpack bare and about a third lighter, beside
+  the sword; white blades for sword and spear, a browner bow; the thin health bar. The Settings page keeps its older orange, black and
+  golden brown. The three looks they chose from: `docs/media/ui-choices`.
+- **The film** (`docs/systems/Opening.md`): 39.4 seconds, seven spoken lines, our own castle at its best, the company with the player's own body
+  in it, the King and the well, the night the dead rose, the camp. It starts two seconds after everything has loaded, behind one loading
+  screen, and the profile remembers it (`ProfileSchema` version 7).
+- In Studio it plays only while the Hub's Workspace attribute `PlayOpening` is ticked. It is ticked now.
+- **Not tried:** a real first join in the published game, a phone, a slow connection.
+
 ## Version 0.56.0 — The lobby: the last warm camp at the end of the rails
 
 What the developer asked for (2026-12-25): the lobby's design richer and stronger, medieval above all, without changing what they put
