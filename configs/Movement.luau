@@ -12,6 +12,7 @@
 	  ROLL     Q: a forward tumble (the head goes under) toward the keys held (W, A, S, D, as the camera sees them;
 	           none held = straight ahead). About half a second, and it covers about twice the ground that walking does
 	           in the same time.
+	  JUMP     Space: a low hop (`Jump.Height`), the same for everybody.
 	  THE VIEW  is first person and the mouse is always held (configs/View): the old mouse lock switch is gone.
 
 	Read via: Config.get("Movement")
@@ -44,6 +45,12 @@ local Movement = {
 		Distance = 20, -- studs covered: 2.15 times what walking covers in the same time (9.3), more than running (13.9)
 		Gap = 0.12, -- seconds after a roll ends before the next one may start
 		Ease = 0.55, -- how the speed falls off: 0 = even, 1 = all at the start (a push that dies away)
+	},
+
+	-- How high a jump goes, in studs. (2026-12-27, the developer: "40% lower". It was Roblox's own: 7.2 in the lobby, and
+	-- 6.37 in the castle, whose place counts a jump by its push. Both are 0.6 of what they were.)
+	Jump = {
+		Height = { Hub = 4.32, World = 3.82 },
 	},
 
 	-- The stamina bar: right under the health bar (configs/Hud.HealthBar), as wide, thinner, blue.

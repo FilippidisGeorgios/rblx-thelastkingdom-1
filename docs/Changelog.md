@@ -1,3 +1,10 @@
+## Version 0.63.1 — A lower jump
+
+- **The jump is 40% lower** in both places, as the developer asked (2026-12-27; `docs/systems/Movement.md`).
+- **Found and mended:** the way into the driver's house of the new train was narrower than a body, so nobody could walk in (0.63.0 said one could:
+  it had been tried only by setting the body down inside). Now one goes in and out by the steps.
+- 403 of 403 tests pass; both builds are clean. **Not published.**
+
 ## Version 0.63.0 — No arrow, no body, a train out of the Middle Ages
 
 What the developer asked for (2026-12-26): with the mouse held, only the dot and never the arrow; L brings the arrow and everything can be pressed; the light of

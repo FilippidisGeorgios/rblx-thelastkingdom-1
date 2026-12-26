@@ -18,6 +18,11 @@
   are bent and the chest forward (the body is also still made shorter: that is what fits the low passages).
 - The clips of the hands (sword, spear, bow, armour, lantern) are in `Gear.md`.
 
+## The jump (0.63.1, 2026-12-27)
+
+The developer: "40% lower". 7.2 -> **4.32** studs in the lobby, 6.37 -> **3.82** in the castle (`configs/Movement -> Jump.Height`; the server writes it on
+every new body, so StarterPlayer's own numbers no longer count). Stairs and ramps are the ways up; the graves are 1.2 deep.
+
 ## What the developer asked for (2026-11-05)
 
 - Everybody walks the **same** way, like the Roblox game **Command An Army** (Fight, Fight, Fight!).

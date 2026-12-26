@@ -225,13 +225,13 @@ do -- the engine
 	solid(m, "Solid", f, V(3, 6, 3), V(12.8, 14.4, 0)) -- the tower
 	solid(m, "Solid", f, V(1.3, 1.9, 10.4), V(16, 4.1, 0)) -- the beam before it
 	solid(m, "Solid", f, V(5, 3.6, 8), V(18.6, 2, 0)) -- the wedge
-	solid(m, "Solid", f, V(7.2, 6.2, 9.2), V(-18.1, 7.2, 0)) -- the wood
-	solid(m, "Solid", f, V(9.2, 0.5, 9.4), V(-9.8, 4.6, 0)) -- the footplate: one may climb up by the steps and stand in his house
+	solid(m, "Solid", f, V(6.3, 6.2, 9.2), V(-18.55, 7.2, 0)) -- the wood (it ends short of its drawn end: the way in is wider than it looks, a body is 2 wide)
+	solid(m, "Solid", f, V(10.2, 0.5, 9.4), V(-10.3, 4.6, 0)) -- the footplate: one may climb up by the steps and stand in his house
 	for _, s in { -1, 1 } do
-		solid(m, "Solid", f, V(7.6, 3.6, 0.4), V(-9.6, 6.6, 4.45 * s))
+		solid(m, "Solid", f, V(6.9, 3.6, 0.4), V(-9.25, 6.6, 4.45 * s))
 		solid(m, "Solid", f, V(9.6, 0.4, 7.3), V(-9.6, 14.5, 2.75 * s), CFrame.Angles(math.atan2(5.05, 5.55) * s, 0, 0))
-		solid(m, "Solid", f, V(1.24, 0.3, 0.9), V(-14.1, 1.55, 4.75 * s))
-		solid(m, "Solid", f, V(1.24, 0.3, 0.9), V(-14.1, 3.05, 4.65 * s))
+		solid(m, "Solid", f, V(2.6, 0.3, 2), V(-14.05, 1.55, 5.35 * s)) -- the steps, deeper than drawn: climbed with the low jump of 0.63.1
+		solid(m, "Solid", f, V(2.6, 0.3, 1.2), V(-14.05, 3.05, 4.85 * s))
 	end
 	solid(m, "Solid", f, V(0.4, 7.2, 9), V(-5.7, 8.5, 0))
 

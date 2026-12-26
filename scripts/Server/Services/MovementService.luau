@@ -18,6 +18,8 @@
 	Published: on the Player `Stamina` (seconds left, to the hundredth) and `StaminaMax`; on the Humanoid `Running` (the
 	body is running now: every client draws the run) and `RollSeq` / `RollYaw`.
 
+	JUMP. Every new body is told how high it may jump (`Jump.Height`, by place), whatever Studio's own StarterPlayer says.
+
 	Also: Roblox's own Shift lock is switched off for every player (`DevEnableMouseLock`): Shift runs. The game is first
 	person and the mouse is always held (configs/View, Client/Controllers/ViewController).
 
@@ -36,6 +38,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Constants = require(ReplicatedStorage.Shared.Constants)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Stamina = require(ReplicatedStorage.Shared.Stamina)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
@@ -242,6 +245,9 @@ local function onCharacter(player: Player, character: Model)
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	if humanoid and humanoid:IsA("Humanoid") then
 		state.humanoid = humanoid
+		local jump = cfg().Jump.Height
+		humanoid.UseJumpPower = false
+		humanoid.JumpHeight = if game.PlaceId == Constants.PlaceIds.KingdomHub then jump.Hub else jump.World
 		humanoid:SetAttribute("RollSeq", state.rollSeq)
 	end
 	publish(player, state, os.clock(), true)
