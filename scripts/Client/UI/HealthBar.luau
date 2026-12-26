@@ -6,7 +6,7 @@
 	`configs/Hud.HealthBar`.
 
 	2026-11-15 ("a much better, realistic UI: it looks fake now"): the same colours and the same number, but the bar
-	is set in a riveted iron rim (Theme.ironPlate) and runs in a dark groove; the fill is shaded like a liquid in a
+	is set in a rim (since 2026-12-25 a thin, hardly there one, Theme.glassRim) and runs in a dark groove; the fill is shaded like a liquid in a
 	glass (light at the top, dark at the foot) with marks at each quarter; a pale trail stays where the health was
 	for a moment after a blow and then sinks to it, so a hit is SEEN; under a quarter of health the bar beats slowly.
 
@@ -30,7 +30,7 @@ export type Handle = {
 	destroy: () -> (),
 }
 
-local RIM = 3 -- the iron rim's width round the groove, in pixels
+local RIM = 3 -- the rim's width round the groove, in pixels
 local TRAIL_WAIT = 0.35 -- how long the pale trail holds before it sinks
 local LOW = 0.25 -- below this share of health the bar beats
 
@@ -49,18 +49,13 @@ function HealthBar.create(gui: ScreenGui): Handle
 	root.ZIndex = 2
 	root.Parent = gui
 
-	-- the iron rim round it: a sibling behind, a little larger, so the groove sits sunk in the plate
-	local rim = Theme.ironPlate(gui, 6)
+	-- the rim round it: a sibling behind, a little larger
+	local rim = Theme.glassRim(gui)
 	rim.Name = "HealthRim"
 	rim.AnchorPoint = Vector2.new(0, 1)
 	rim.Position = root.Position + UDim2.fromOffset(-RIM, RIM)
 	rim.Size = UDim2.fromOffset(cfg.Width + RIM * 2, cfg.Height + RIM * 2)
 	rim.ZIndex = 1
-	local rimEdge = Instance.new("UIStroke")
-	rimEdge.Color = Color3.new(0, 0, 0)
-	rimEdge.Thickness = 1
-	rimEdge.Transparency = 0.3
-	rimEdge.Parent = rim
 
 	-- the groove's inner shadow: dark along its top edge, as if the rim overhangs it
 	local inner = Instance.new("UIStroke")

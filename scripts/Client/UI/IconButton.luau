@@ -3,10 +3,9 @@
 	IconButton
 	The small square buttons that sit on the edge of the screen (Settings, Profile, Inventory): a picture from `Icons`
 	and NOTHING ELSE. No word, ever: the developer's rule for these buttons is that the picture says what it is.
-	A black plate with a dark-grey edge; it lifts a little when the cursor is on it (the edge turns lighter) and
-	sinks when pressed. Since 2026-11-15 the plate is RENDERED blackened iron with a rivet in each corner
-	(Theme.ironPlate), and the pictures are rendered too (Icons.PICTURES): "it looks fake" was the word for the old
-	flat ones.
+	A plate of plain dark-grey steel (Theme.steelPlate, 2026-12-25: the riveted iron was "hard on the eye"); it lifts a
+	little when the cursor is on it (the edge turns lighter) and sinks when pressed. `Bare` leaves the plate out: the
+	picture stands alone on the screen (the backpack).
 
 	Presentation only: it reports a click and nothing else. A button that stands for something switched on (crouching)
 	can be lit with `setActive(true)`: its edge turns gold.
@@ -21,10 +20,11 @@ local Icons = require(script.Parent.Icons)
 
 local IconButton = {}
 
--- The plate's edge: dark grey (the picture inside keeps its own colours; the plate is Theme.ironPlate).
-local EDGE = Theme.Iron.Edge
-local EDGE_LIT = Theme.Iron.EdgeLit
-local ACTIVE = Color3.fromRGB(198, 158, 66) -- the gold edge of a button that is switched on
+local EDGE = Theme.Steel.Edge
+local EDGE_LIT = Theme.Steel.EdgeLit
+local ACTIVE = Theme.Steel.Gold -- the gold edge of a button that is switched on
+local THIN = 1 -- the edge at rest, in pixels
+local THICK = 2
 
 export type Props = {
 	Name: string?,
@@ -35,6 +35,7 @@ export type Props = {
 	Position: UDim2?,
 	AnchorPoint: Vector2?,
 	IconSize: number?,
+	Bare: boolean?, -- no plate and no edge: the picture alone
 	OnClick: (() -> ())?,
 }
 
@@ -48,19 +49,21 @@ function IconButton.create(props: Props): Handle
 	button.AnchorPoint = props.AnchorPoint or Vector2.zero
 	button.Position = props.Position or UDim2.new()
 	button.Size = props.Size or UDim2.fromOffset(50, 50)
-	button.BackgroundColor3 = Theme.Iron.Black
-	button.BackgroundTransparency = 0.1
+	button.BackgroundTransparency = 1
 	button.BorderSizePixel = 0
 	button.ZIndex = 2
 	button.Parent = props.Parent
-	Theme.corner(button, UDim.new(0, 3))
-	Theme.ironPlate(button, 10)
 
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = EDGE
-	stroke.Thickness = 1.2
+	stroke.Thickness = THIN
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Enabled = not props.Bare
 	stroke.Parent = button
+	if not props.Bare then
+		Theme.corner(button, UDim.new(0, 7))
+		Theme.steelPlate(button)
+	end
 
 	local scale = Instance.new("UIScale")
 	scale.Parent = button
@@ -106,16 +109,16 @@ function IconButton.create(props: Props): Handle
 		return if active then ACTIVE else EDGE_LIT
 	end
 	button.MouseEnter:Connect(function()
-		pose(1.07, 2.2, lit())
+		pose(1.07, THICK, lit())
 	end)
 	button.MouseLeave:Connect(function()
-		pose(1, if active then 2.2 else 1.2, if active then ACTIVE else EDGE)
+		pose(1, if active then THICK else THIN, if active then ACTIVE else EDGE)
 	end)
 	button.MouseButton1Down:Connect(function()
-		pose(0.93, 2.2, lit())
+		pose(0.93, THICK, lit())
 	end)
 	button.MouseButton1Up:Connect(function()
-		pose(1.07, 2.2, lit())
+		pose(1.07, THICK, lit())
 	end)
 	if props.OnClick then
 		button.Activated:Connect(props.OnClick)
@@ -131,7 +134,7 @@ function IconButton.create(props: Props): Handle
 			active = on
 			TweenService:Create(stroke, Theme.Motion.Fast, {
 				Color = if on then ACTIVE else EDGE,
-				Thickness = if on then 2.2 else 1.2,
+				Thickness = if on then THICK else THIN,
 			}):Play()
 		end,
 	}

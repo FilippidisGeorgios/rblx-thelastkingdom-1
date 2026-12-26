@@ -5,7 +5,7 @@
 	words. It empties while Shift runs and drops a quarter at each roll; when it holds less than one roll it turns a
 	darker blue, so the player sees that Q will not answer.
 
-	2026-11-15: set in the same riveted iron rim as the health bar and shaded the same way (Theme.barShade), with a
+	2026-11-15: set in the same rim as the health bar (Theme.glassRim) and shaded the same way (Theme.barShade), with a
 	mark where one roll's worth ends, so the blue reads as a gauge and not as a flat stripe.
 
 	Presentation only: Controllers/MovementController tells it the numbers.
@@ -46,17 +46,12 @@ function StaminaBar.create(gui: ScreenGui): Handle
 	root.ZIndex = 2
 	root.Parent = gui
 
-	local rim = Theme.ironPlate(gui, 5)
+	local rim = Theme.glassRim(gui)
 	rim.Name = "StaminaRim"
 	rim.AnchorPoint = Vector2.new(0, 1)
 	rim.Position = root.Position + UDim2.fromOffset(-RIM, RIM)
 	rim.Size = UDim2.fromOffset(hud.Width + RIM * 2, cfg.Height + RIM * 2)
 	rim.ZIndex = 1
-	local rimEdge = Instance.new("UIStroke")
-	rimEdge.Color = Color3.new(0, 0, 0)
-	rimEdge.Thickness = 1
-	rimEdge.Transparency = 0.3
-	rimEdge.Parent = rim
 
 	local inner = Instance.new("UIStroke")
 	inner.Color = Color3.new(0, 0, 0)

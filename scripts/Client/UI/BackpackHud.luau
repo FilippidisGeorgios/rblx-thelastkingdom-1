@@ -10,14 +10,16 @@
 	            Relic is gold before the words are read. A Sound-or-better find
 	            also gets its line of flavour, once.
 
-	  THE PACK  A page of dark oiled leather with iron corners (key B, or the
-	            pack button on the left edge, which is also the touch way in):
+	  THE PACK  A page of dark-grey steel (key B, or the backpack at the bottom
+	            of the screen, which is also the touch way in):
 	            the stacks you carry, the gold, the charm, and what each thing
 	            is FOR. This is the only place the economy is explained, so
 	            every row says its use. Under the purse, a socket for each place
-	            in the pack, filled as the pack fills (2026-11-15: "a better
-	            pack, darker, realistic": the page, the pack and the coin are
-	            rendered pictures, tools/blender/make_hud.py).
+	            in the pack, filled as the pack fills.
+
+	  THE BACKPACK ITSELF (2026-12-25, the developer) stands at the foot of the
+	            screen at the left of the sword, alone, with no box round it;
+	            where there are no weapons (the Hub) it stands in the middle.
 
 	  IN THE HUB the same panel is the INVENTORY: the stash the runs brought home,
 	            the purse, the charm, and the PRIZES OF THE ROAD waiting to be
@@ -45,6 +47,9 @@ local LOG_MARGIN = 28
 local LOG_LINES = 6
 local LINE_SECONDS = 3.6
 local GOLD_SECONDS = 4
+local PACK_SIZE = 66 -- the backpack on the screen, a little taller than a weapon's plate (62)
+local PACK_GAP = 12 -- between it and the first weapon
+local PACK_FOOT = 14 -- above the screen's edge
 
 export type Handle = {
 	gui: ScreenGui,
@@ -84,18 +89,37 @@ function BackpackHud.create(): Handle
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	--------------------------------------------------------------------------
-	-- The tab. Small, on the left edge, always there: a backpack and no word. It is also the touch way in.
+	-- The backpack. Always there, at the foot of the screen: no box and no word. It is also the touch way in.
 	--------------------------------------------------------------------------
 	local tab = IconButton.create({
 		Name = "InventoryTab",
 		Parent = gui,
 		Icon = "backpack",
-		IconSize = 48,
-		Size = UDim2.fromOffset(58, 58),
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 12, 0.5, 0),
+		IconSize = PACK_SIZE,
+		Bare = true,
+		Size = UDim2.fromOffset(PACK_SIZE, PACK_SIZE),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -PACK_FOOT),
 	})
 	local button = tab.button
+
+	-- at the left of the first weapon, wherever the bar begins (UI/WeaponBar says how wide it is)
+	local playerGui = player:WaitForChild("PlayerGui")
+	local function stand(slowly: boolean)
+		local bar = playerGui:GetAttribute("WeaponBarWidth")
+		local width = if typeof(bar) == "number" then bar else 0
+		local x = if width > 0 then -(width / 2 + PACK_GAP + PACK_SIZE / 2) else 0
+		local at = UDim2.new(0.5, x, 1, -PACK_FOOT)
+		if slowly then
+			TweenService:Create(button, Theme.Motion.Normal, { Position = at }):Play()
+		else
+			button.Position = at
+		end
+	end
+	stand(false)
+	local standing = playerGui:GetAttributeChangedSignal("WeaponBarWidth"):Connect(function()
+		stand(true)
+	end)
 
 	--------------------------------------------------------------------------
 	-- The log: lines stack upward from just above the button.
@@ -137,9 +161,9 @@ function BackpackHud.create(): Handle
 	--------------------------------------------------------------------------
 	local panel = Instance.new("Frame")
 	panel.Name = "Pack"
-	-- Opens beside the tab it comes from, on the left (see PANEL_SHOWN / PANEL_HIDDEN below).
+	-- Opens on the left, clear of the middle of the screen (see PANEL_SHOWN / PANEL_HIDDEN below).
 	panel.AnchorPoint = Vector2.new(0, 0.5)
-	panel.Position = UDim2.new(0, 86, 0.5, 0)
+	panel.Position = UDim2.new(0, 28, 0.44, 0)
 	-- as tall as the screen allows (the list scrolls), never taller than 600
 	panel.Size = UDim2.new(0, 430, 0.78, 0)
 	local limit = Instance.new("UISizeConstraint")
@@ -149,15 +173,9 @@ function BackpackHud.create(): Handle
 	panel.BackgroundTransparency = 1
 	panel.Visible = false
 	panel.Parent = gui
-	-- the page: dark oiled leather, stitched round, an iron bracket at each corner (it reaches past the padding)
+	-- the page: the HUD's steel, darker (it reaches past the padding)
 	local PAD = 18
-	local page = Theme.leatherPage(panel, 44, PAD)
-	page.ImageColor3 = Color3.fromRGB(168, 156, 144) -- a shade darker than the picture: the page reads as old, oiled leather
-	local panelEdge = Instance.new("UIStroke")
-	panelEdge.Color = Color3.new(0, 0, 0)
-	panelEdge.Thickness = 2
-	panelEdge.Transparency = 0.2
-	panelEdge.Parent = panel
+	Theme.steelPage(panel, PAD)
 	Theme.padding(panel, PAD)
 
 	local title = Instance.new("TextLabel")
@@ -429,7 +447,7 @@ function BackpackHud.create(): Handle
 		h.BackgroundTransparency = 1
 		h.TextXAlignment = Enum.TextXAlignment.Left
 		h.TextSize = 13
-		h.TextColor3 = Theme.Color.GoldDim
+		h.TextColor3 = Theme.Steel.Gold
 		h.Text = string.upper(text)
 		h.LayoutOrder = order
 		h.Parent = rows
@@ -682,8 +700,8 @@ function BackpackHud.create(): Handle
 	--==========================================================================
 	-- Opening and closing: the page slides out from the tab and settles, and slides back
 	--==========================================================================
-	local PANEL_SHOWN = UDim2.new(0, 86, 0.5, 0)
-	local PANEL_HIDDEN = UDim2.new(0, 50, 0.5, 0)
+	local PANEL_SHOWN = UDim2.new(0, 28, 0.44, 0)
+	local PANEL_HIDDEN = UDim2.new(0, -8, 0.44, 0)
 	local panelScale = Instance.new("UIScale")
 	panelScale.Scale = 0.94
 	panelScale.Parent = panel
@@ -787,6 +805,7 @@ function BackpackHud.create(): Handle
 		end,
 
 		destroy = function()
+			standing:Disconnect()
 			gui:Destroy()
 		end,
 	}

@@ -249,7 +249,7 @@ function AudioController.Start()
 	task.spawn(function()
 		local first = game:GetService("ReplicatedFirst")
 		local waited = 0
-		while first:GetAttribute("TLKScreenGone") ~= true and waited < 80 do
+		while first:GetAttribute("TLKScreenGone") ~= true and waited < 400 do -- (a first join sees the opening film before that)
 			waited += task.wait(0.5)
 		end
 		startAmbient(cfg)

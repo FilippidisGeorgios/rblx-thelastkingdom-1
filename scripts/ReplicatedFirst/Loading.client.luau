@@ -12,11 +12,13 @@
 	  0 - 10 %   the game itself has loaded (the place, its lighting, its scripts)
 	  10 - 80 %  every picture, mesh, sound and animation the world uses (found by looking through it, listed once
 	             each, and fetched in batches several at a time, so progress is the true count of what is done)
-	  80 - 95 %  the player's body exists and the ground round it has streamed in
+	  80 - 95 %  the player's body exists, the ground round it has streamed in, and what came with them is fetched too
 	  95 - 100 % the picture has drawn a couple of frames with the lighting on it
-	Nothing waits for ever: the assets get 25 seconds, the body and the ground a few, and the whole screen 45, after
-	which the player goes in with whatever is ready (a slow connection must never be a locked one). The screen also
-	stays at least 3.5 seconds, so the name can be read.
+	WHO WAITS, AND FOR HOW LONG (2026-12-26, the developer: "until the player and all the assets have loaded well"). The
+	screen stays as long as things keep arriving: only when NOTHING has come for 20 seconds is the rest not waited for,
+	and never longer than three minutes in all (a slow connection must never be a locked one). At the gate of the
+	Forgotten Lands the gate's own limits rule, because a whole party waits there. The screen also stays at least 3.5
+	seconds, so the name can be read.
 
 	When it is done it sets the attribute `TLKLoaded` on ReplicatedFirst, which `Client/Controllers/LoadingController`
 	turns into a message to the server ("this player is ready"): the arrival scene waits for it.
@@ -27,6 +29,11 @@
 	down), says "ready" as soon as THIS player has loaded, and stays up until the gate opens, so the whole party walks
 	into the same first second of the scene. Assets still being fetched when it opens go on loading behind the scene.
 	In the lobby there is no gate: the screen goes when this player is ready.
+
+	THE OPENING (2026-12-26, docs/systems/Opening.md). In the lobby the server says whether this player is new (player
+	attribute TLK_Opening). If so, the film is made ready behind this screen too (Client/Controllers/OpeningController,
+	attribute TLKOpening here); then the screen gives way to the film's black (TLKOpeningGo), and `TLKScreenGone`, after
+	which the eyes open and the lobby is heard, is set only when the film is over.
 
 	Location: ReplicatedFirst.Loading (a LocalScript, runs before anything else)
 ]]
@@ -46,13 +53,20 @@ local TitleScreen = require(script.Parent.TitleScreen)
 -- Tuning
 --==========================================================================
 local MIN_SECONDS = 3.5 -- the name must be readable even when everything is already cached
-local ASSET_SECONDS = 25 -- the longest the assets may take
+local STALL_SECONDS = 20 -- nothing has arrived for this long: what is left is not waited for
 local BODY_SECONDS = 12 -- the longest to wait for the player's body to appear
 local STREAM_SECONDS = 8 -- the longest to wait for the ground round it
-local TOTAL_SECONDS = 75 -- the longest the whole screen may stay (a gate holds it 30 + 7 at most)
-local GATE_LOOK_SECONDS = 4 -- how long to look for a gate before deciding there is none (the lobby)
+local TOTAL_SECONDS = 180 -- the longest the whole screen may stay
+local GATE_TOTAL_SECONDS = 75 -- the same where a party waits at a gate (it holds them 30 + 7 at most)
+local GATE_LOOK_SECONDS = 4 -- how long to look for a gate before deciding there is none
+local ASK_SECONDS = 25 -- how long to wait for the server to say whether the opening plays (it reads the profile first)
+local FILM_SECONDS = 120 -- how long the opening may take to be made ready, and
+local FILM_SILENT_SECONDS = 30 -- how long to wait for the first sign of it
+local FILM_LENGTH_SECONDS = 90 -- longer than the film can last
 local BATCH = 24 -- assets per request
 local WORKERS = 6 -- requests in flight at once
+local BODY_STEP, BODY_AWAY = 3, 9 -- the dead held behind this screen: how far apart, how far from the eye (studs)
+local BODY_LOOK_SECONDS = 20 -- how long to look for them (the lobby has none)
 local MAX_ASSETS = 3000 -- a world with more than this is loaded for this long and no longer
 
 ReplicatedFirst:RemoveDefaultLoadingScreen()
@@ -72,32 +86,33 @@ local WHERE: { [string]: { string } } = {
 	Decal = { "Texture" },
 	Texture = { "Texture" },
 	ParticleEmitter = { "Texture" },
+	Beam = { "Texture" },
+	Trail = { "Texture" },
 	ImageLabel = { "Image" },
 	ImageButton = { "Image" },
 	Animation = { "AnimationId" },
+	Sound = { "SoundId" },
 	Sky = { "SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp", "SunTextureId", "MoonTextureId" },
-	SurfaceAppearance = { "ColorMap", "NormalMap", "MetalnessMap", "RoughnessMap" },
+	Shirt = { "ShirtTemplate" },
+	Pants = { "PantsTemplate" },
 }
 
--- What is fetched: a file named by a string, or a Sound itself (a sound's id handed over as a string is fetched as a
--- picture and refused, "Asset type does not match requested type": found in the log, 2026-11-03).
-type Want = string | Instance
+-- What is fetched is always the THING that uses a file, never the file's id: an id handed over as a string is fetched as
+-- a picture, and a sound (found in the log 2026-11-03) or a mesh (2026-12-26: every mesh of the world, until then) is
+-- refused, "Asset type does not match requested type".
+type Want = Instance
 
-local function collect(): { Want }
-	local seen: { [string]: boolean } = {}
+local seen: { [string]: boolean } = {} -- (each file once, over all the times it is looked)
+
+local function collect(roots: { Instance }): { Want }
 	local list: { Want } = {}
 	local looked = 0
 
 	local function scan(root: Instance)
 		for _, instance in root:GetDescendants() do
 			local properties = WHERE[instance.ClassName]
-			if instance.ClassName == "Sound" then
-				local id = (instance :: Sound).SoundId
-				if id ~= "" and string.sub(id, 1, 11) ~= "rbxasset://" and not seen[id] then
-					seen[id] = true
-					table.insert(list, instance)
-				end
-			elseif properties then
+			if properties then
+				local new = false
 				for _, property in properties do
 					local ok, value = pcall(function()
 						return (instance :: any)[property]
@@ -105,8 +120,19 @@ local function collect(): { Want }
 					-- local files ("rbxasset://...") are already on the machine; empty is nothing
 					if ok and type(value) == "string" and value ~= "" and string.sub(value, 1, 11) ~= "rbxasset://" and not seen[value] then
 						seen[value] = true
-						table.insert(list, value)
+						new = true
 					end
+				end
+				if new then
+					table.insert(list, instance)
+				end
+			elseif instance.ClassName == "SurfaceAppearance" then
+				-- (a game script may not read which pictures these are: once for each mesh and name)
+				local on = instance.Parent
+				local key = if on and on:IsA("MeshPart") then on.MeshId .. "|" .. on.Name .. "|" .. instance.Name else instance.Name
+				if not seen[key] then
+					seen[key] = true
+					table.insert(list, instance)
 				end
 			end
 			looked += 1
@@ -119,7 +145,7 @@ local function collect(): { Want }
 		end
 	end
 
-	for _, root in { Workspace :: Instance, Lighting, SoundService, ReplicatedStorage } do
+	for _, root in roots do
 		scan(root)
 		if #list >= MAX_ASSETS then
 			break
@@ -131,6 +157,99 @@ end
 --==========================================================================
 -- The work
 --==========================================================================
+local function gateState(): any
+	return ReplicatedStorage:GetAttribute("TLK_GateState")
+end
+
+-- Fetches what `roots` use, moving the bar from `from` to `to`.
+local function fetch(roots: { Instance }, from: number, to: number)
+	local assets = collect(roots)
+	local batches: { { Want } } = {}
+	for first = 1, #assets, BATCH do
+		table.insert(batches, table.move(assets, first, math.min(first + BATCH - 1, #assets), 1, {}))
+	end
+	-- the workers go on until everything is fetched, even after the screen has gone; the screen waits for them as long
+	-- as something keeps arriving (a gate: until it opens)
+	local nextBatch, done, running = 1, 0, 0
+	local cameAt = os.clock()
+	local function worker()
+		running += 1
+		while nextBatch <= #batches do
+			local mine = nextBatch
+			nextBatch += 1
+			pcall(function()
+				ContentProvider:PreloadAsync(batches[mine])
+			end)
+			done += 1
+			cameAt = os.clock()
+			screen.setProgress(from + (to - from) * done / #batches)
+		end
+		running -= 1
+	end
+	for _ = 1, math.min(WORKERS, #batches) do
+		task.spawn(worker)
+	end
+	while running > 0 do
+		local state = gateState()
+		if state == "starting" or state == "open" then
+			break -- the gate has opened: the rest loads behind the scene
+		end
+		if state == nil and os.clock() - cameAt > STALL_SECONDS then
+			break
+		end
+		task.wait(0.1)
+	end
+	screen.setProgress(to)
+end
+
+--[[
+	The dead, stood behind the curtain. PreloadAsync does not fetch the pictures of a SurfaceAppearance (tried 2026-12-26:
+	given one, it says nothing was asked for), they come only when the thing is DRAWN; so the first of the dead a player
+	met stood there white for some seconds. One of each body (ReplicatedStorage.TLK_Bodies, laid out by the server's
+	EnemyService) is therefore held in front of the camera while this screen covers everything, and is gone before the
+	screen is. Answers with what takes them away again.
+]]
+local function standBodies(): () -> ()
+	local held: { Model } = {}
+	local alive = true
+	local moving = RunService.RenderStepped:Connect(function()
+		local camera = Workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		for i, body in held do
+			body.Parent = camera
+			local across = (i - (#held + 1) / 2) * BODY_STEP
+			body:PivotTo(camera.CFrame * CFrame.new(across, 0, -BODY_AWAY) * CFrame.Angles(0, math.pi, 0))
+		end
+	end)
+	task.spawn(function()
+		local shelf = ReplicatedStorage:WaitForChild("TLK_Bodies", BODY_LOOK_SECONDS)
+		for _, master in if shelf and alive then shelf:GetChildren() else {} do
+			if master:IsA("Model") then
+				local body = master:Clone()
+				for _, part in body:GetDescendants() do
+					if part:IsA("BasePart") then
+						part.Anchored = true
+						part.CanCollide = false
+						part.CanQuery = false
+						part.CanTouch = false
+					end
+				end
+				table.insert(held, body)
+			end
+		end
+	end)
+	return function()
+		alive = false
+		moving:Disconnect()
+		for _, body in held do
+			body:Destroy()
+		end
+		table.clear(held)
+	end
+end
+
 local function loadWorld()
 	screen.setStatus("Opening the gates...")
 	screen.setProgress(0.03)
@@ -141,48 +260,14 @@ local function loadWorld()
 
 	-- the assets
 	screen.setStatus("Raising the walls...")
-	local assets = collect()
-	local batches: { { Want } } = {}
-	for first = 1, #assets, BATCH do
-		table.insert(batches, table.move(assets, first, math.min(first + BATCH - 1, #assets), 1, {}))
+	-- (the bodies of the dead before all else: a gate may open before the whole world has come, and a wall that gets its
+	-- picture late is not noticed, but one of the dead standing there white is)
+	local roots: { Instance } = { Workspace, Lighting, SoundService, ReplicatedStorage }
+	local bodies = ReplicatedStorage:FindFirstChild("TLK_Bodies")
+	if bodies then
+		table.insert(roots, 1, bodies)
 	end
-
-	-- the workers go on until everything is fetched, even after the screen has gone; the screen only waits for them
-	-- while nothing else says go (the lobby: ASSET_SECONDS; a gate: until it opens)
-	local deadline = math.huge
-	local holdUntil = os.clock() + ASSET_SECONDS
-	local nextBatch = 1
-	local done = 0
-	local running = 0
-	local function worker()
-		running += 1
-		while nextBatch <= #batches and os.clock() < deadline do
-			local mine = nextBatch
-			nextBatch += 1
-			pcall(function()
-				ContentProvider:PreloadAsync(batches[mine])
-			end)
-			done += 1
-			screen.setProgress(done / #batches)
-		end
-		running -= 1
-	end
-	for _ = 1, math.min(WORKERS, #batches) do
-		task.spawn(worker)
-	end
-	while running > 0 do
-		local state = ReplicatedStorage:GetAttribute("TLK_GateState")
-		if state == "starting" or state == "open" then
-			break -- the gate has opened: the rest loads behind the scene
-		end
-		if state == nil and os.clock() > holdUntil then
-			break
-		end
-		task.wait(0.1)
-	end
-	if #batches == 0 then
-		screen.setProgress(1)
-	end
+	fetch(roots, 0.1, 0.8)
 
 	-- the player's body and the ground it stands on
 	screen.setStatus("Lighting the torches...")
@@ -203,14 +288,44 @@ local function loadWorld()
 			player:RequestStreamAroundAsync(root.Position, STREAM_SECONDS)
 		end)
 	end
+	screen.setProgress(0.85)
+	-- what came with the body and the ground, and what the play screen has drawn since
+	local gui = player:FindFirstChildOfClass("PlayerGui")
+	fetch(if gui then { Workspace :: Instance, gui } else { Workspace }, 0.85, 0.95)
 	-- a couple of frames drawn with the light on them
 	RunService.RenderStepped:Wait()
 	RunService.RenderStepped:Wait()
-	screen.setStatus("Ready")
+end
+
+-- The lobby: is this player new, and is the film ready for them? (Returns when it is, or when there is none.)
+local function filmReady(): boolean
+	local player = Players.LocalPlayer
+	local till = os.clock() + ASK_SECONDS
+	while player:GetAttribute("TLK_Opening") == nil and os.clock() < till do
+		task.wait(0.1)
+	end
+	if player:GetAttribute("TLK_Opening") ~= "play" then
+		return false
+	end
+	screen.setStatus("Remembering the old days...")
+	local began = os.clock()
+	while true do
+		local state = ReplicatedFirst:GetAttribute("TLKOpening")
+		if state == "ready" then
+			return true
+		end
+		local waited = os.clock() - began
+		if state == "over" or waited > FILM_SECONDS or (state == nil and waited > FILM_SILENT_SECONDS) then
+			ReplicatedFirst:SetAttribute("TLKOpeningGo", false) -- (too late: it is not to begin any more)
+			return false
+		end
+		task.wait(0.1)
+	end
 end
 
 --==========================================================================
 task.spawn(function()
+	local takeAway = standBodies()
 	local finished = false
 	task.spawn(function()
 		local ok, err = pcall(loadWorld)
@@ -220,17 +335,21 @@ task.spawn(function()
 		finished = true
 	end)
 	-- never longer than the whole-screen limit, whatever is still loading
-	while not finished and os.clock() - startedAt < TOTAL_SECONDS do
+	while not finished and os.clock() - startedAt < (if gateState() ~= nil then GATE_TOTAL_SECONDS else TOTAL_SECONDS) do
 		task.wait(0.1)
 	end
+	local lobby = ReplicatedStorage:GetAttribute("TLK_HasOpening") == true
+	local film = lobby and filmReady()
+	screen.setProgress(1)
+	screen.setStatus("Ready")
 
 	-- this player is ready: the server counts it at the gate
 	ReplicatedFirst:SetAttribute("TLKLoaded", true)
 
 	-- the gate: stay up until it opens (the lobby has none: a few seconds of looking, then go)
 	local lookUntil = os.clock() + GATE_LOOK_SECONDS
-	while os.clock() - startedAt < TOTAL_SECONDS do
-		local state = ReplicatedStorage:GetAttribute("TLK_GateState")
+	while not lobby and os.clock() - startedAt < GATE_TOTAL_SECONDS do
+		local state = gateState()
 		if state == nil and os.clock() > lookUntil then
 			break
 		end
@@ -244,6 +363,16 @@ task.spawn(function()
 	local remaining = MIN_SECONDS - (os.clock() - startedAt)
 	if remaining > 0 then
 		task.wait(remaining)
+	end
+	takeAway()
+	if film then
+		-- into the film's black; the lobby begins when it is over
+		screen.dismiss()
+		ReplicatedFirst:SetAttribute("TLKOpeningGo", true)
+		local till = os.clock() + FILM_LENGTH_SECONDS
+		while ReplicatedFirst:GetAttribute("TLKOpening") ~= "over" and os.clock() < till do
+			task.wait(0.1)
+		end
 	end
 	ReplicatedFirst:SetAttribute("TLKScreenGone", true) -- (the eyes open and the night is heard after this)
 	screen.dismiss()

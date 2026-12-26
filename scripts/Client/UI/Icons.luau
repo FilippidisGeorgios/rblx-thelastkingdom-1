@@ -528,19 +528,22 @@ end
 	shown as that picture; until a picture is uploaded, the drawn icon below stands in. Fill the ids here.
 ]]
 Icons.PICTURES = {
-	sword = "rbxassetid://72295026761848",
-	spear = "rbxassetid://74205604807301",
-	bow = "rbxassetid://113928900844748",
-	-- (2026-11-15, tools/blender/make_hud.py: "a much better, realistic UI")
-	backpack = "rbxassetid://110086793387902", -- a soldier's pack, a bedroll on top
-	person = "rbxassetid://80502165829518", -- a great helm, a cold light behind the slits (the Muster Roll)
-	gear = "rbxassetid://106758502337136", -- an iron cog (Settings)
+	-- (2026-12-25, tools/ui/make_hud_pictures.js: the developer's own mix. The same weapons, the blades white instead of
+	-- black, the bow browner and turned so its numbers fit; a plain person and a plain cog in steel grey; the pack four
+	-- tenths lighter. Each has a hairline of black round it, about a pixel on the screen.)
+	sword = "rbxassetid://120479483939592",
+	spear = "rbxassetid://87321820092177",
+	bow = "rbxassetid://134376039182190",
+	backpack = "rbxassetid://121278606045280", -- a soldier's pack, a bedroll on top
+	person = "rbxassetid://112430656665908", -- a head and shoulders (the Muster Roll)
+	gear = "rbxassetid://75649919463509", -- a cog (Settings)
+	-- (2026-11-15, tools/blender/make_hud.py)
 	coin = "rbxassetid://82142576237455", -- a worn gold penny
 } :: { [string]: string }
 
--- The weapons are drawn on a diagonal with room round them, so they are shown a quarter larger than their place;
+-- The weapons are drawn on a diagonal with room round them, so they are shown a fifth larger than their place;
 -- the others are framed close.
-local PICTURE_SCALE: { [string]: number } = { sword = 1.25, spear = 1.25, bow = 1.25 }
+local PICTURE_SCALE: { [string]: number } = { sword = 1.2, spear = 1.2, bow = 1.2 }
 
 local function picture(kind: string, id: string, props: Props): Frame
 	local holder = Instance.new("Frame")

@@ -2,11 +2,13 @@
 --[[
 	WeaponBar
 	The weapons a player carries, along the bottom of the screen (the developer, 2026-11-10: "not Roblox's own plain bar,
-	a nice one; the mouse wheel chooses"). One small plate of blackened iron for each weapon (Theme.ironPlate, rivets
-	in its corners) with its rendered picture and its number key; the one in hand is lifted, larger, edged like iron
-	hot from the forge with a glow rising from its foot (2026-11-15: "darker, not for little children"), and its name
-	is written above the bar for a moment when it is taken. The bow's plate counts its arrows (a dash when the quiver
-	is not on the back).
+	a nice one; the mouse wheel chooses"). One small plate of dark-grey steel for each weapon (Theme.steelPlate) with its
+	picture and its number key; the one in hand is lifted a little, larger, with a line of gold round it (2026-12-25:
+	"simple, so that the weapon can be seen"), and its name is written above the bar for a moment when it is taken. The
+	bow's plate counts its arrows (a dash when the quiver is not on the back).
+
+	THE BACKPACK stands at the left of the first weapon (UI/BackpackHud). The bar tells it how wide it is through the
+	attribute `WeaponBarWidth` of the PlayerGui (0 when there is no bar), so neither needs the other.
 
 	Presentation only. It draws what it is given (`set`, `setArrows`) and reports a plate that was pressed (`onPick`):
 	the controller (Controllers/CombatController) turns the wheel and the number keys into the same thing, and the
@@ -36,10 +38,10 @@ local PLATE = 62
 local GAP = 8
 local MARGIN = 16
 local PICTURE = 48
-local EDGE = Theme.Iron.Edge
-local HOT = Theme.Iron.Ember
+local EDGE = Theme.Steel.Edge
+local GOLD = Theme.Steel.Gold
 
-type Slot = { button: TextButton, plate: Frame, stroke: UIStroke, scale: UIScale, heat: Frame, count: TextLabel?, kind: string }
+type Slot = { button: TextButton, plate: Frame, stroke: UIStroke, scale: UIScale, count: TextLabel?, kind: string }
 
 function WeaponBar.create(gui: ScreenGui): Handle
 	local root = Instance.new("Frame")
@@ -92,8 +94,17 @@ function WeaponBar.create(gui: ScreenGui): Handle
 			local label = slot.count
 			if label then
 				label.Text = if not quiver then "–" elseif arrows then tostring(arrows) else ""
-				label.TextColor3 = if quiver and (arrows or 0) > 0 then Theme.Color.GoldBright else Theme.Color.BordeauxSoft
+				label.TextColor3 = if quiver and (arrows or 0) > 0 then Theme.Steel.Count else Theme.Color.BordeauxSoft
 			end
+		end
+	end
+
+	-- how wide the bar is now, for whatever stands beside it (the backpack)
+	local function tellWidth()
+		local screen = gui.Parent
+		if screen then
+			local count = if root.Visible then #slots else 0
+			screen:SetAttribute("WeaponBarWidth", if count > 0 then count * PLATE + (count - 1) * GAP else 0)
 		end
 	end
 
@@ -117,38 +128,18 @@ function WeaponBar.create(gui: ScreenGui): Handle
 			plate.AnchorPoint = Vector2.new(0.5, 1)
 			plate.Position = UDim2.new(0.5, 0, 1, 0)
 			plate.Size = UDim2.fromOffset(PLATE, PLATE)
-			plate.BackgroundColor3 = Theme.Iron.Black
-			plate.BackgroundTransparency = 0.1
+			plate.BackgroundTransparency = 1
 			plate.BorderSizePixel = 0
 			plate.Parent = button
-			Theme.corner(plate, UDim.new(0, 3))
-			Theme.ironPlate(plate, 10)
+			Theme.corner(plate, UDim.new(0, 7))
+			Theme.steelPlate(plate)
 			local stroke = Instance.new("UIStroke")
 			stroke.Color = EDGE
-			stroke.Thickness = 1.2
+			stroke.Thickness = 1
 			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 			stroke.Parent = plate
 			local scale = Instance.new("UIScale")
 			scale.Parent = plate
-
-			-- the forge's glow, rising from the foot of the plate of the weapon in hand (off until then)
-			local heat = Instance.new("Frame")
-			heat.Name = "Heat"
-			heat.AnchorPoint = Vector2.new(0, 1)
-			heat.Position = UDim2.fromScale(0, 1)
-			heat.Size = UDim2.fromScale(1, 0.75)
-			heat.BackgroundColor3 = HOT
-			heat.BackgroundTransparency = 1
-			heat.BorderSizePixel = 0
-			heat.ZIndex = 2
-			heat.Parent = plate
-			local heatFade = Instance.new("UIGradient")
-			heatFade.Rotation = 90
-			heatFade.Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 1),
-				NumberSequenceKeypoint.new(1, 0.62),
-			})
-			heatFade.Parent = heat
 
 			local icon = Icons.create(weapon.kind, { Size = PICTURE, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Parent = plate })
 				or Icons.create("sword", { Size = PICTURE, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Parent = plate })
@@ -159,11 +150,10 @@ function WeaponBar.create(gui: ScreenGui): Handle
 			local key = Instance.new("TextLabel")
 			key.Name = "Key"
 			key.BackgroundTransparency = 1
-			key.Position = UDim2.fromOffset(5, 2)
+			key.Position = UDim2.fromOffset(5, 3)
 			key.Size = UDim2.fromOffset(14, 14)
-			key.TextSize = 12
-			key.TextColor3 = Theme.Iron.Bone
-			key.TextTransparency = 0.25
+			key.TextSize = 13
+			key.TextColor3 = Theme.Steel.Words
 			key.Text = tostring(index)
 			key.ZIndex = 4
 			key.Parent = plate
@@ -175,10 +165,10 @@ function WeaponBar.create(gui: ScreenGui): Handle
 				made.Name = "Arrows"
 				made.BackgroundTransparency = 1
 				made.AnchorPoint = Vector2.new(1, 1)
-				made.Position = UDim2.new(1, -5, 1, -2)
+				made.Position = UDim2.new(1, -6, 1, -3)
 				made.Size = UDim2.fromOffset(26, 14)
 				made.TextXAlignment = Enum.TextXAlignment.Right
-				made.TextSize = 13
+				made.TextSize = 14
 				made.ZIndex = 4
 				made.Parent = plate
 				Theme.applyFont(made, Theme.Role.Strong)
@@ -190,7 +180,7 @@ function WeaponBar.create(gui: ScreenGui): Handle
 					pick(index)
 				end
 			end)
-			slots[index] = { button = button, plate = plate, stroke = stroke, scale = scale, heat = heat, count = count, kind = weapon.kind }
+			slots[index] = { button = button, plate = plate, stroke = stroke, scale = scale, count = count, kind = weapon.kind }
 		end
 		drawCount()
 	end
@@ -208,6 +198,7 @@ function WeaponBar.create(gui: ScreenGui): Handle
 			build(weapons)
 		end
 		root.Visible = #weapons > 0
+		tellWidth()
 		local inHand = if drawn then selected else 0
 		if inHand == shownSelected then
 			return
@@ -215,10 +206,9 @@ function WeaponBar.create(gui: ScreenGui): Handle
 		shownSelected = inHand
 		for index, slot in slots do
 			local on = index == inHand
-			TweenService:Create(slot.scale, Theme.Motion.Normal, { Scale = if on then 1.12 else 1 }):Play()
-			TweenService:Create(slot.plate, Theme.Motion.Normal, { Position = UDim2.new(0.5, 0, 1, if on then -8 else 0) }):Play()
-			TweenService:Create(slot.stroke, Theme.Motion.Normal, { Color = if on then HOT else EDGE, Thickness = if on then 2 else 1.2 }):Play()
-			TweenService:Create(slot.heat, Theme.Motion.Normal, { BackgroundTransparency = if on then 0 else 1 }):Play()
+			TweenService:Create(slot.scale, Theme.Motion.Normal, { Scale = if on then 1.1 else 1 }):Play()
+			TweenService:Create(slot.plate, Theme.Motion.Normal, { Position = UDim2.new(0.5, 0, 1, if on then -5 else 0) }):Play()
+			TweenService:Create(slot.stroke, Theme.Motion.Normal, { Color = if on then GOLD else EDGE, Thickness = if on then 2 else 1 }):Play()
 		end
 		-- its name, for a moment
 		local weapon = weapons[inHand]
@@ -252,9 +242,12 @@ function WeaponBar.create(gui: ScreenGui): Handle
 
 	function handle.setVisible(on: boolean)
 		root.Visible = on and #slots > 0
+		tellWidth()
 	end
 
 	function handle.destroy()
+		root.Visible = false
+		tellWidth()
 		root:Destroy()
 		name:Destroy()
 	end

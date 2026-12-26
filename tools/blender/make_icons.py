@@ -10,6 +10,12 @@ So each weapon is MODELLED (not drawn from flat shapes) and rendered alone on a 
 side and from behind so its edges catch a cold light and its body stays dark: a long war sword with a wicked point and a
 notched edge, a war spear with a long barbed head, a war bow with horn tips and a dark grip. 512 x 512 PNGs with alpha,
 diagonal, ready to be uploaded as images (configs/ItemArt / Client/UI/Icons use them by asset id).
+
+2026-12-25, the developer: "take the ones we have now, only the sword must not be black, let it be white; the spear's
+blade white too; the bow a little browner, turned a little so the numbers fit". So: the same models, pale steel that
+does not mirror the dark (a metal in an empty night is black), a grey guard, brown wood, no blood, and the bow on the
+same diagonal as the others, its belly to the upper left: the key's number (top left) and the arrows' (bottom right)
+stay free. tools/ui/make_hud_pictures.js then lays the hairline of black round each.
 """
 import bpy, bmesh, sys, os, math
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
@@ -24,14 +30,13 @@ os.makedirs(OUT, exist_ok=True)
 def setup():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     return {
-        "steel": material("steel", srgb(120, 124, 132), 1, 0.22),
-        "dark": material("dark", srgb(36, 36, 40), 1, 0.35),
-        "edge": material("edge", srgb(210, 214, 222), 1, 0.12),
-        "leather": material("leather", srgb(44, 28, 20), 0, 0.7),
-        "wood": material("wood", srgb(52, 36, 26), 0, 0.6),
-        "horn": material("horn", srgb(150, 140, 120), 0, 0.4),
-        "string": material("string", srgb(170, 160, 140), 0, 0.8),
-        "blood": material("blood", srgb(60, 8, 10), 0, 0.3),
+        "steel": material("steel", srgb(222, 225, 230), 0.12, 0.34),
+        "dark": material("dark", srgb(112, 115, 122), 0.25, 0.4),
+        "edge": material("edge", srgb(255, 255, 255), 0, 0.3),
+        "leather": material("leather", srgb(104, 66, 40), 0, 0.7),
+        "wood": material("wood", srgb(138, 92, 52), 0, 0.6),
+        "horn": material("horn", srgb(214, 202, 176), 0, 0.4),
+        "string": material("string", srgb(226, 218, 200), 0, 0.8),
     }
 
 
@@ -40,7 +45,7 @@ def sword(M):
 
     def w(u):
         # a long blade, a little waisted, a sharp swelling point; notches near the tip
-        base = 0.2 * (1 - 0.35 * u)
+        base = 0.25 * (1 - 0.3 * u)
         if u > 0.78:
             base *= max(0.0, 1 - ((u - 0.78) / 0.22) ** 1.3)
         notch = 0.02 if (0.55 < u < 0.57 or 0.66 < u < 0.675) else 0.0
@@ -56,13 +61,11 @@ def sword(M):
     for i in range(15):
         s = -0.75 + 1.5 * i / 14
         pts.append(Vector((guard + 0.22 * (abs(s) / 0.75) ** 2.2, s, 0)))
-        rad.append(0.05 * (1 - 0.7 * (abs(s) / 0.75) ** 3))
+        rad.append(0.085 * (1 - 0.6 * (abs(s) / 0.75) ** 3))
     new_obj("guard", tube(pts, rad, 8), M["dark"])
-    new_obj("grip", lathe_x_solid([(grip0, 0.07), (-0.5, 0.085), (guard - 0.02, 0.07)]), M["leather"])
+    new_obj("grip", lathe_x_solid([(grip0, 0.095), (-0.5, 0.11), (guard - 0.02, 0.095)]), M["leather"])
     # a spiked pommel
     new_obj("pommel", merge([ball((grip0 - 0.12, 0, 0), 0.14, 12, (1.2, 1, 0.8)), tube([Vector((grip0 - 0.2, 0, 0)), Vector((grip0 - 0.42, 0, 0))], [0.06, 0.0], 8)]), M["dark"])
-    # a little dried blood on the blade
-    new_obj("blood", box((2.1, 0.06, 0.042), (0.6, 0.12, 0.006)), M["blood"])
 
 
 def lathe_x_solid(profile, seg=14):
@@ -79,19 +82,19 @@ def lathe_x_solid(profile, seg=14):
 
 def spear(M):
     butt, socket0, head0, tip = -3.0, 2.2, 2.6, 4.4
-    new_obj("shaft", lathe_x_solid([(butt, 0.075), (socket0, 0.07)]), M["wood"])
-    new_obj("socket", lathe_x_solid([(socket0 - 0.05, 0.09), (head0, 0.05)]), M["dark"])
+    new_obj("shaft", lathe_x_solid([(butt, 0.105), (socket0, 0.1)]), M["wood"])
+    new_obj("socket", lathe_x_solid([(socket0 - 0.05, 0.135), (head0, 0.075)]), M["dark"])
 
     def w(u):
         if u < 0.25:
-            return 0.06 + 0.2 * math.sin(u / 0.25 * math.pi / 2)
-        return 0.26 * (1 - ((u - 0.25) / 0.75) ** 1.1)
+            return 0.08 + 0.27 * math.sin(u / 0.25 * math.pi / 2)
+        return 0.35 * (1 - ((u - 0.25) / 0.75) ** 1.1)
 
     new_obj("head", blade(head0 - 0.02, tip, w, lambda u: 0.045 * (1 - 0.7 * u), None, 36), M["steel"])
     # barbs swept back from the base of the head
     barbs = [tube([Vector((head0 + 0.1, s * 0.12, 0)), Vector((head0 - 0.15, s * 0.32, 0)), Vector((head0 - 0.32, s * 0.36, 0))], [0.035, 0.025, 0.0], 6) for s in (-1, 1)]
     new_obj("barbs", merge(barbs), M["steel"])
-    new_obj("wrap", merge([lathe_x_solid([(x, 0.083), (x + 0.06, 0.083)]) for x in [i * 0.08 - 0.4 for i in range(10)]]), M["leather"])
+    new_obj("wrap", merge([lathe_x_solid([(x, 0.115), (x + 0.06, 0.115)]) for x in [i * 0.08 - 0.4 for i in range(10)]]), M["leather"])
 
 
 def bow(M):
@@ -100,16 +103,16 @@ def bow(M):
     for i in range(41):
         t = -1 + 2 * i / 40
         y = 2.4 * t
-        x = -0.55 * (1 - t * t) + 0.18 * (abs(t) ** 6)
+        x = -0.85 * (1 - t * t) + 0.2 * (abs(t) ** 6)
         pts.append(Vector((x, y, 0)))
-        rad.append(0.075 * (1 - 0.55 * abs(t)) + 0.012)
+        rad.append(0.125 * (1 - 0.5 * abs(t)) + 0.012)
     new_obj("limbs", tube(pts, rad, 8), M["wood"])
-    new_obj("grip", lathe_x_solid([(-0.5, 0.11), (0.5, 0.11)]), M["leather"])
+    new_obj("grip", lathe_x_solid([(-0.42, 0.165), (0.42, 0.165)]), M["leather"])
     bpy.data.objects["grip"].rotation_euler = (0, math.radians(90), 0)
-    bpy.data.objects["grip"].location = B((-0.55, 0, 0))
-    tips = [tube([pts[k], pts[k] + Vector((0.14, s * 0.18, 0))], [0.05, 0.0], 6) for k, s in ((0, -1), (40, 1))]
+    bpy.data.objects["grip"].location = B((-0.85, 0, 0))
+    tips = [tube([pts[k], pts[k] + Vector((0.14, s * 0.18, 0))], [0.075, 0.0], 6) for k, s in ((0, -1), (40, 1))]
     new_obj("horns", merge(tips), M["horn"])
-    new_obj("string", tube([pts[1], Vector((0.04, 0, 0)), pts[39]], [0.012, 0.012, 0.012], 4), M["string"])
+    new_obj("string", tube([pts[1], Vector((0.04, 0, 0)), pts[39]], [0.024, 0.024, 0.024], 4), M["string"])
 
 
 def render(name, frame_obj_names, rot):
@@ -123,8 +126,8 @@ def render(name, frame_obj_names, rot):
     scene.world = world
     world.use_nodes = True
     bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
-    bg.inputs["Color"].default_value = (0.02, 0.02, 0.025, 1)
-    bg.inputs["Strength"].default_value = 0.6
+    bg.inputs["Color"].default_value = (0.022, 0.022, 0.022, 1)
+    bg.inputs["Strength"].default_value = 19  # an even, dim room: nothing goes black
     # the weapon turned to a diagonal
     root = bpy.data.objects.new("root", None)
     scene.collection.objects.link(root)
@@ -151,9 +154,9 @@ def render(name, frame_obj_names, rot):
     cam.rotation_euler = (math.radians(90), 0, 0)
     scene.camera = cam
     # light: a cold key from above left, a hard rim from behind, a faint warm fill (fire) from below
-    for lname, loc, energy, color, size_ in (("Key", (-6, -8, 7), 1600, (0.85, 0.9, 1.0), 3),
-                                              ("Rim", (6, 10, 4), 2600, (0.75, 0.82, 1.0), 2),
-                                              ("Fire", (2, -6, -6), 400, (1.0, 0.55, 0.25), 4)):
+    for lname, loc, energy, color, size_ in (("Key", (-6, -8, 7), 1250, (1.0, 0.99, 0.97), 3),
+                                              ("Rim", (6, 10, 4), 2200, (0.9, 0.94, 1.0), 2),
+                                              ("Fire", (2, -6, -6), 160, (1.0, 0.55, 0.25), 4)):
         ld = bpy.data.lights.new(lname, "AREA")
         ld.energy = energy
         ld.color = color
@@ -167,7 +170,7 @@ def render(name, frame_obj_names, rot):
     bpy.ops.render.render(write_still=True)
 
 
-for name, build, rot in (("sword", sword, (0, math.radians(-45), 0)), ("spear", spear, (0, math.radians(-45), 0)), ("bow", bow, (0, math.radians(-30), 0))):
+for name, build, rot in (("sword", sword, (0, math.radians(-45), 0)), ("spear", spear, (0, math.radians(-45), 0)), ("bow", bow, (0, math.radians(45), 0))):
     M = setup()
     build(M)
     render(name, None, rot)

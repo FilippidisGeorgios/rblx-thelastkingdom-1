@@ -69,7 +69,7 @@ return function(t: any)
 		old.currency = 12
 		old.account = { id = "TLK-0000-0001-X" }
 		local migrated = ProfileSchema.migrate(old)
-		assert(migrated.version == 6 and ProfileSchema.VERSION == 6, "the schema is at 6")
+		assert(migrated.version == ProfileSchema.VERSION and ProfileSchema.VERSION >= 6, "the schema is up to date")
 		assert(type(migrated.settings) == "table" and next(migrated.settings) == nil, "no choices yet")
 		assert(next(migrated.prizes.claimed) == nil and next(migrated.prizes.titles) == nil, "no prizes taken")
 		assert(migrated.currency == 12 and migrated.account.id == "TLK-0000-0001-X", "nothing else touched")
@@ -78,6 +78,18 @@ return function(t: any)
 		half.prizes = { claimed = { ["5"] = 100 } }
 		local mended = ProfileSchema.migrate(half)
 		assert(mended.prizes.claimed["5"] == 100 and mended.prizes.titles ~= nil, "claimed kept, titles added")
+	end)
+
+	t.test("a v6 profile migrates to v7 as one who is not new; a fresh one has not seen the opening", function()
+		local old: any = ProfileSchema.default()
+		old.version = 6
+		old.opening = nil
+		old.currency = 9
+		local migrated = ProfileSchema.migrate(old)
+		assert(migrated.version == 7 and ProfileSchema.VERSION == 7, "the schema is at 7")
+		assert(migrated.opening.seen > 0 and migrated.opening.tries == 0, "counts as seen")
+		assert(migrated.currency == 9, "nothing else touched")
+		assert(ProfileSchema.default().opening.seen == 0, "a new player has not seen it")
 	end)
 
 	t.test("stamp gives the Company number once, never changes it, and follows the names", function()

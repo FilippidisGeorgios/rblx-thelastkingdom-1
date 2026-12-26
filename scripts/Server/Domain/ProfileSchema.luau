@@ -18,9 +18,13 @@
 	v6 adds `settings` (the quality of the picture and the shadows switch, Domain/PlayerSettings) and `prizes`
 	(which prizes of the road to level 100 were claimed, and the titles they gave, Domain/Prizes).
 
+	v7 adds `opening`: whether this player has seen the film of the first join (Domain/Opening). Whoever has a profile from
+	before it is not new, and counts as having seen it.
+
 	Location: ServerScriptService.Server.Domain.ProfileSchema
 ]]
 
+local Opening = require(script.Parent.Opening)
 local PlayerId = require(script.Parent.PlayerId)
 
 export type Loadout = { kit: { [string]: number }, charm: string?, blessing: string? }
@@ -50,11 +54,12 @@ export type Profile = {
 	achievements: { [string]: boolean },
 	settings: { graphics: string?, shadows: boolean?, fov: number?, headBob: boolean?, crouchHold: boolean?, volume: number? },
 	prizes: { claimed: { [string]: number }, titles: { [string]: boolean } },
+	opening: Opening.Record,
 }
 
 local ProfileSchema = {}
 
-ProfileSchema.VERSION = 6
+ProfileSchema.VERSION = 7
 
 -- Returns a fresh default profile for a brand-new player.
 function ProfileSchema.default(): Profile
@@ -74,6 +79,7 @@ function ProfileSchema.default(): Profile
 		achievements = {},
 		settings = {},
 		prizes = { claimed = {}, titles = {} },
+		opening = Opening.new(),
 	}
 end
 
@@ -101,6 +107,7 @@ function ProfileSchema.migrate(profile: Profile): Profile
 	profile.prizes = profile.prizes or { claimed = {}, titles = {} }
 	profile.prizes.claimed = profile.prizes.claimed or {}
 	profile.prizes.titles = profile.prizes.titles or {}
+	profile.opening = profile.opening or (if (profile.version or 0) < 7 then Opening.veteran() else Opening.new())
 	profile.version = ProfileSchema.VERSION
 	return profile
 end

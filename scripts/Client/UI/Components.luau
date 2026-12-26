@@ -27,6 +27,7 @@ export type PanelProps = {
 	ZIndex: number?,
 	Card: boolean?, -- a sunk place on a page (a row of a list), not a page of its own
 	Corner: number?, -- how wide the page's iron corners are drawn
+	Walnut: boolean?, -- the older page: near-black brown in a line of gold (the Settings keep it)
 }
 
 export type LabelProps = {
@@ -94,6 +95,17 @@ function Components.panel(props: PanelProps): Frame
 	if props.Card then
 		frame = Instance.new("Frame")
 		Theme.sunk(frame)
+	elseif props.Walnut then
+		-- (2026-12-25, the developer of the Settings: "keep the old one, orange, black, golden brown: it was very beautiful")
+		frame = Instance.new("Frame")
+		frame.BackgroundColor3 = Theme.Color.Navy
+		frame.Active = true
+		Theme.surface(frame, Theme.Color.NavyLight, Theme.Color.Void)
+		Theme.corner(frame)
+		local shine = Theme.goldStroke(frame, Theme.Size.StrokeHeavy):FindFirstChildOfClass("UIGradient")
+		if shine then
+			Theme.shimmer(shine)
+		end
 	else
 		frame = Instance.new("ImageLabel")
 		frame.BackgroundTransparency = 1
@@ -294,6 +306,17 @@ local VARIANTS = {
 	ghost = {
 		top = Color3.fromRGB(76, 58, 40),
 		bottom = Color3.fromRGB(34, 25, 17),
+		text = Theme.onDark(Theme.Color.SteelLight, 0.85),
+	},
+	-- The older golden brown and walnut, brighter: the buttons of the walnut page (the Settings).
+	brass = {
+		top = Color3.fromRGB(204, 150, 60),
+		bottom = Theme.Color.BronzeDark,
+		text = Theme.onDark(Theme.Color.GoldBright, 0.88),
+	},
+	walnut = {
+		top = Color3.fromRGB(124, 90, 56),
+		bottom = Color3.fromRGB(60, 42, 28),
 		text = Theme.onDark(Theme.Color.SteelLight, 0.85),
 	},
 	-- Pure white, no tint at all: the stepper's +/- are the control the player

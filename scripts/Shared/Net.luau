@@ -70,6 +70,7 @@ local EVENT_NAMES: { string } = {
 	"RequestBow", -- client -> server: { kind = "draw" | "loose" | "cancel", aim = Vector3? } (World/RangedCombatService decides)
 	"RequestPractice", -- client -> server: the Hub's practice yard: ("use", look) with what you took off the rack, or ("back")
 	"PracticeEvent", -- server -> client: { kind = "hit", by, man, at, way, weight } or { kind = "bolt", by, from, to, way, stuck, man? }
+	"OpeningOver", -- client -> server: the opening film is over (true: seen to its end), the stage can be taken away (Hub/OpeningService)
 	"RequestLanternBelt", -- client -> server: a boolean, hang the lantern on the belt (true) or take it in the hand (false)
 }
 

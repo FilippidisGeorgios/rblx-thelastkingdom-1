@@ -12,7 +12,8 @@
 	  KEYS         what every key does (a computer only: a phone has buttons).
 
 	It opens from the gear beside the chat. The panel rises and settles like a page being laid on a table, and
-	sinks away when it is closed (the burgundy X, the dark behind it, or the gear again).
+	sinks away when it is closed (the burgundy X, the dark behind it, or the gear again). It keeps the first look it had,
+	black and golden brown in a line of gold (`Walnut`): on 2026-12-25 the developer asked for it back.
 
 	Presentation only. It draws the state it is given (`setState` for the picture; the player's own attributes
 	`ViewFov`, `ViewBob`, `CrouchHold`, `GfxLocked`, `GfxCeiling` for the rest, which the server sets) and reports what
@@ -183,7 +184,7 @@ local function sign(parent: Instance, text: string, x: number): TextButton
 	local button = Components.button({
 		Name = text,
 		Text = text,
-		Variant = "ghost",
+		Variant = "walnut",
 		TextSize = 22,
 		Size = UDim2.fromOffset(34, 34),
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -203,7 +204,7 @@ local function drawTiers()
 	local top = ceiling()
 	for id, button in tierButtons do
 		local crossed = lock and not PlayerSettings.allowed(cfg, id, top)
-		Components.setVariant(button, if id == current.graphics then "gold" else "ghost")
+		Components.setVariant(button, if id == current.graphics then "brass" else "walnut")
 		local cross = tierCross[id]
 		if cross then
 			cross.Visible = crossed
@@ -259,7 +260,7 @@ local function showPage(name: string)
 		frame.Visible = id == name
 	end
 	for id, button in tabButtons do
-		Components.setVariant(button, if id == name then "gold" else "ghost")
+		Components.setVariant(button, if id == name then "brass" else "walnut")
 	end
 end
 
@@ -348,7 +349,7 @@ local function buildPerformance(parent: Frame)
 		local button = Components.button({
 			Name = id,
 			Text = cfg.Tiers[id].Label,
-			Variant = "ghost",
+			Variant = "walnut",
 			TextSize = 19,
 			Size = UDim2.new(1 / #cfg.Order, -5, 1, 0),
 			LayoutOrder = index,
@@ -486,6 +487,7 @@ local function buildConfirm(screen: ScreenGui)
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		ZIndex = 21,
+		Walnut = true,
 		Parent = sheet,
 	})
 	box.AutomaticSize = Enum.AutomaticSize.Y
@@ -586,6 +588,7 @@ local function build()
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		ZIndex = 3,
+		Walnut = true,
 		Parent = screen,
 	})
 	root.AutomaticSize = Enum.AutomaticSize.Y
@@ -593,8 +596,8 @@ local function build()
 	limit.MinSize = Vector2.new(330, 0)
 	limit.MaxSize = Vector2.new(WIDTH, math.huge)
 	limit.Parent = root
-	Theme.padding(root, 22)
-	Components.list(root, 11)
+	Theme.padding(root, 24)
+	Components.list(root, 12)
 	panel = root
 
 	local s = Instance.new("UIScale")
@@ -602,8 +605,17 @@ local function build()
 	s.Parent = root
 	scale = s
 
-	-- the title, with the way out at its end
-	Components.header(root, 1, "SETTINGS", function()
+	-- the title, with the way out hanging from its corner
+	local title = Components.label({
+		Name = "Title",
+		Text = Components.spaced("SETTINGS"),
+		Role = Theme.Role.Heading,
+		TextSize = Theme.TextSize.Heading,
+		TextColor = Theme.Color.GoldBright,
+		LayoutOrder = 1,
+		Parent = root,
+	})
+	Components.closeButton(title, function()
 		SettingsUI.close()
 	end)
 
@@ -622,7 +634,7 @@ local function build()
 		local button = Components.button({
 			Name = name,
 			Text = name,
-			Variant = "ghost",
+			Variant = "walnut",
 			TextSize = 17,
 			Size = UDim2.new(1 / #names, -4, 1, 0),
 			LayoutOrder = index,

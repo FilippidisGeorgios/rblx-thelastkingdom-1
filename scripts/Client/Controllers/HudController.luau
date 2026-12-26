@@ -52,8 +52,8 @@ function HudController.Start()
 	local profile = IconButton.create({
 		Name = "ProfileButton",
 		Parent = gui,
-		Icon = "person", -- the great helm (Icons.PICTURES)
-		IconSize = 38,
+		Icon = "person", -- a head and shoulders (Icons.PICTURES)
+		IconSize = 31,
 		Size = UDim2.fromOffset(BUTTON_W, BUTTON_H),
 		OnClick = function()
 			ProfileController.toggle()
@@ -63,8 +63,8 @@ function HudController.Start()
 	local gear = IconButton.create({
 		Name = "SettingsButton",
 		Parent = gui,
-		Icon = "gear", -- an iron cog, grey of its own (Icons.PICTURES)
-		IconSize = 38,
+		Icon = "gear", -- a steel cog (Icons.PICTURES)
+		IconSize = 32,
 		Size = UDim2.fromOffset(BUTTON_W, BUTTON_H),
 		OnClick = function()
 			SettingsUI.toggle()

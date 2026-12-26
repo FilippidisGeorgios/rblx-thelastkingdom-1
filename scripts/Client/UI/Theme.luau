@@ -82,6 +82,7 @@ Theme.Color = {
 	any size and their riveted corners never stretch.
 ]]
 Theme.Art = {
+	Steel = "rbxassetid://101678516878685", -- 128 px, its corners 18 px: the HUD's plate since 2026-12-25 (Theme.steelPlate)
 	Plate = "rbxassetid://102806322016688", -- 128 px, its corners 24 px
 	Page = "rbxassetid://103628929372549", -- 512 px, its corners 96 px
 	Boss = "rbxassetid://76284544684449", -- 256 px, round: the key of a prompt, a groove at 0.75..0.885 of its radius
@@ -110,6 +111,70 @@ function Theme.ironPlate(parent: Instance, corner: number?): ImageLabel
 	plate.ZIndex = if parent:IsA("GuiObject") then parent.ZIndex else 1
 	plate.Parent = parent
 	return plate
+end
+
+--[[
+	STEEL (2026-12-25). The developer: the iron, the rivets and the helm were "hard on the eye; we want something easy: a
+	nice, realistic dark grey". Of three looks they chose this one for the boxes of the HUD: a plain plate of grained grey
+	steel, lit from above, with a dark edge; the weapon in hand has a line of gold round it. Its picture is even, and the
+	light is laid on it here (a sliced picture would stretch a light of its own).
+]]
+Theme.Steel = {
+	Edge = Color3.fromRGB(20, 20, 22),
+	EdgeLit = Color3.fromRGB(150, 152, 158),
+	Gold = Color3.fromRGB(214, 170, 84), -- the edge of the weapon in hand, of a button that is switched on
+	Words = Color3.fromRGB(226, 222, 212), -- small numbers on steel
+	Count = Color3.fromRGB(244, 218, 154), -- how many arrows
+}
+
+local function steel(parent: Instance, name: string, scale: number, top: Color3, foot: Color3): ImageLabel
+	local plate = Instance.new("ImageLabel")
+	plate.Name = name
+	plate.BackgroundTransparency = 1
+	plate.Size = UDim2.fromScale(1, 1)
+	plate.Image = Theme.Art.Steel
+	plate.ScaleType = Enum.ScaleType.Slice
+	plate.SliceCenter = Rect.new(18, 18, 110, 110)
+	plate.SliceScale = scale
+	plate.ZIndex = if parent:IsA("GuiObject") then parent.ZIndex else 1
+	local light = Instance.new("UIGradient")
+	light.Color = ColorSequence.new(top, foot)
+	light.Rotation = 90
+	light.Parent = plate
+	plate.Parent = parent
+	return plate
+end
+
+-- The steel under a button or a weapon's place. (Its corners are round of themselves: no UICorner on it.)
+function Theme.steelPlate(parent: Instance): ImageLabel
+	return steel(parent, "Steel", 0.55, Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 152))
+end
+
+-- The same steel, darker, as the page of a panel; `inset` is the panel's own padding.
+function Theme.steelPage(parent: Instance, inset: number?): ImageLabel
+	local page = steel(parent, "Page", 0.7, Color3.fromRGB(210, 210, 212), Color3.fromRGB(128, 128, 130))
+	local pad = inset or 0
+	page.Position = UDim2.fromOffset(-pad, -pad)
+	page.Size = UDim2.new(1, pad * 2, 1, pad * 2)
+	return page
+end
+
+-- The rim round the bars of health and breath: hardly there, a dark glass with a thin light edge (the third look).
+function Theme.glassRim(parent: Instance): Frame
+	local rim = Instance.new("Frame")
+	rim.BackgroundColor3 = Color3.fromRGB(30, 31, 34)
+	rim.BackgroundTransparency = 0.38
+	rim.BorderSizePixel = 0
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 4)
+	corner.Parent = rim
+	local edge = Instance.new("UIStroke")
+	edge.Color = Color3.new(1, 1, 1)
+	edge.Thickness = 1
+	edge.Transparency = 0.84
+	edge.Parent = rim
+	rim.Parent = parent
+	return rim
 end
 
 -- The leather page under a panel, with its iron corners `corner` pixels wide. `inset` is the panel's own padding:
