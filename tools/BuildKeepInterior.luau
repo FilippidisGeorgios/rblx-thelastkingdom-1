@@ -208,6 +208,17 @@ rail("RailEndcap", -13.2, -12.7, Z0, Z0 + 5.4)
 -- the way shut until Trial/Unseal lifts the bar and swings the leaves inward)
 --==========================================================================
 local kd = folder("KeepDoor")
+-- BuildWards hangs a pair of shut leaves of its own in every doorway of a stone wall, and they never move: behind these
+-- two they were a wall, and nobody on foot could go in to the scribe and out of the castle (found 2026-12-27).
+for _, wall in keep:GetChildren() do
+	if wall.Name == "StoneWall" then
+		for _, d in wall:GetChildren() do
+			if d:IsA("Model") and d.Name == "Door" then
+				d:Destroy()
+			end
+		end
+	end
+end
 local DOOR_Z = -2162
 local seal = keep:FindFirstChild("KeepDoor")
 if seal and seal:IsA("BasePart") then

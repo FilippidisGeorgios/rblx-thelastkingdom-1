@@ -70,7 +70,7 @@ local Forest = {
 	-- Where pitch may lie (marks Pitch1 .. Pitch9); this many of them hold a pot each run.
 	PitchSpots = {
 		Vector3.new(82, 2, -1446), -- the charcoal burners' hut
-		Vector3.new(110, 2, -1452), -- by the earth mounds
+		Vector3.new(110, 2, -1444), -- at the foot of the earth mounds (it lay on TOP of one, 17 up, until 2026-12-27)
 		Vector3.new(70, 2, -1418), -- the woodpile
 		Vector3.new(-120, 2, -1252), -- the orchard shed
 		Vector3.new(-262, -6, -1250), -- the sunk cart in the Hollow

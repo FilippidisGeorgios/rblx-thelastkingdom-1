@@ -9563,6 +9563,193 @@
       "usedBy": [
         "tools/BuildLobbyTrain.luau"
       ]
+    },
+    {
+      "name": "dead_moan_1",
+      "class": "audio",
+      "id": "rbxassetid://139712233475107",
+      "source": {
+        "tool": "ElevenLabs (sound effects), then tools/sounds/dead_voices.sh",
+        "author": "ElevenLabs"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Dead/dead_moan_1.ogg",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "a tired old voice; made on a free ElevenLabs plan: check its terms before the game earns money"
+    },
+    {
+      "name": "dead_moan_2",
+      "class": "audio",
+      "id": "rbxassetid://108413622318266",
+      "source": {
+        "tool": "ElevenLabs (sound effects), then tools/sounds/dead_voices.sh",
+        "author": "ElevenLabs"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Dead/dead_moan_2.ogg",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "a tired old voice; made on a free ElevenLabs plan: check its terms before the game earns money"
+    },
+    {
+      "name": "dead_moan_3",
+      "class": "audio",
+      "id": "rbxassetid://110637740667346",
+      "source": {
+        "tool": "ElevenLabs (sound effects), then tools/sounds/dead_voices.sh",
+        "author": "ElevenLabs"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Dead/dead_moan_3.ogg",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "a tired old voice; made on a free ElevenLabs plan: check its terms before the game earns money"
+    },
+    {
+      "name": "dead_hurt_1",
+      "class": "audio",
+      "id": "rbxassetid://123186167156013",
+      "source": {
+        "tool": "ElevenLabs (sound effects), then tools/sounds/dead_voices.sh",
+        "author": "ElevenLabs"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Dead/dead_hurt_1.ogg",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "a breath knocked out; made on a free ElevenLabs plan: check its terms before the game earns money"
+    },
+    {
+      "name": "dead_hurt_2",
+      "class": "audio",
+      "id": "rbxassetid://99998386357842",
+      "source": {
+        "tool": "ElevenLabs (sound effects), then tools/sounds/dead_voices.sh",
+        "author": "ElevenLabs"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Dead/dead_hurt_2.ogg",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "a breath knocked out; made on a free ElevenLabs plan: check its terms before the game earns money"
+    },
+    {
+      "name": "dead_hurt_3",
+      "class": "audio",
+      "id": "rbxassetid://91445743936521",
+      "source": {
+        "tool": "ElevenLabs (sound effects), then tools/sounds/dead_voices.sh",
+        "author": "ElevenLabs"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Dead/dead_hurt_3.ogg",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "a breath knocked out; made on a free ElevenLabs plan: check its terms before the game earns money"
+    },
+    {
+      "name": "dead_last_1",
+      "class": "audio",
+      "id": "rbxassetid://99607547033254",
+      "source": {
+        "tool": "ElevenLabs (sound effects), then tools/sounds/dead_voices.sh",
+        "author": "ElevenLabs"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Dead/dead_last_1.ogg",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "a last breath; made on a free ElevenLabs plan: check its terms before the game earns money"
+    },
+    {
+      "name": "dead_last_2",
+      "class": "audio",
+      "id": "rbxassetid://100255483573786",
+      "source": {
+        "tool": "ElevenLabs (sound effects), then tools/sounds/dead_voices.sh",
+        "author": "ElevenLabs"
+      },
+      "licence": "generated",
+      "file": "assets/Audio/Dead/dead_last_2.ogg",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "a last breath; made on a free ElevenLabs plan: check its terms before the game earns money"
+    },
+    {
+      "name": "dead_wet_1",
+      "class": "audio",
+      "id": "rbxassetid://81836070762863",
+      "source": {
+        "tool": "node",
+        "author": "own work, tools/sounds/splat.js"
+      },
+      "licence": "own",
+      "file": "assets/Audio/Dead/dead_wet_1.ogg",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "a small wet sound, made from nothing"
+    },
+    {
+      "name": "dead_wet_2",
+      "class": "audio",
+      "id": "rbxassetid://117873739951034",
+      "source": {
+        "tool": "node",
+        "author": "own work, tools/sounds/splat.js"
+      },
+      "licence": "own",
+      "file": "assets/Audio/Dead/dead_wet_2.ogg",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "a small wet sound, made from nothing"
+    },
+    {
+      "name": "dead_wet_3",
+      "class": "audio",
+      "id": "rbxassetid://110638905662421",
+      "source": {
+        "tool": "node",
+        "author": "own work, tools/sounds/splat.js"
+      },
+      "licence": "own",
+      "file": "assets/Audio/Dead/dead_wet_3.ogg",
+      "uploadedAt": "2026-12-26",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "a small wet sound, made from nothing"
     }
   ]
 }

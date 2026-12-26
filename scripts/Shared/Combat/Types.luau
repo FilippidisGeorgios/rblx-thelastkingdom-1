@@ -30,6 +30,7 @@ export type DamageFlags = {
 	unblockable: boolean?,
 	ignoreFaction: boolean?, -- allow same-faction damage for this hit
 	ignoreInvulnerability: boolean?, -- pierce i-frames for this hit
+	slay: boolean?, -- ends whatever it goes into, past armour, shields and phases (the tester's bow, configs/Testing)
 }
 
 -- What a system asks CombatService to apply. Intent + data; the server decides.

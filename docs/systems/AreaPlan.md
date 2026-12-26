@@ -71,6 +71,8 @@ where they are.
 
 **The mechanic.** The passage is barricaded from the inside. Three lash points,
 hold-to-cut, and the progress on each one is **kept** when you break off.
+**Every rope must be in reach from the ground** (13 studs): the third hung higher and was reached by hopping up the boards, until the jump was
+made 40% lower and nobody could leave the area (mended in 0.64.0). After any change to the jump or the reach, walk the areas again.
 
 **Enemy load.** Not two or three. A real number from the start — enough to
 matter, tuned so one player still clears it.

@@ -90,6 +90,14 @@ local function onCharacterAdded(player: Player, character: Model)
 	})
 
 	bindings[player] = HumanoidAdapter.bind(entity.health, humanoid)
+
+	-- Roblox puts a script of its own in every body that mends it a little each second. It mended only the bar on the
+	-- screen, never the health the blows are taken from: one could fall with a full bar. Nothing mends by itself here
+	-- (docs/systems/Arsenal.md), so the bar tells the truth.
+	local mender = character:WaitForChild("Health", 5)
+	if mender and mender:IsA("Script") then
+		mender:Destroy()
+	end
 end
 
 -- DEV: grant some starter gold (deferred until the profile has loaded) so self-revive

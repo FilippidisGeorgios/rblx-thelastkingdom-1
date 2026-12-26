@@ -34,6 +34,7 @@ local CombatService = require(script.Parent.CombatService)
 local GearService = require(script.Parent.GearService)
 local ProjectileService = require(script.Parent.ProjectileService)
 local RunModService = require(script.Parent.RunModService)
+local TestModeService = require(script.Parent.TestModeService)
 local WeaponVisualService = require(script.Parent.WeaponVisualService)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -171,6 +172,9 @@ local function onLoose(player: Player, aim: any)
 		tell(player, GearService.noArrowsReason(player) or "The quiver is empty.")
 		return
 	end
+	if TestModeService.has(player, "ArrowsNeverRunOut") then
+		GearService.addArrows(player, 1)
+	end
 
 	local power = math.clamp(held / def.DrawSeconds, 0, 1)
 	local share = def.WeakDraw + (1 - def.WeakDraw) * power
@@ -186,6 +190,7 @@ local function onLoose(player: Player, aim: any)
 		spread = 0,
 		leadFactor = 0,
 		maxRange = def.Range,
+		slay = TestModeService.has(player, "BowEndsAnything"),
 	} :: any)
 	state.lastLoose = now
 	show(player, state, "loose")

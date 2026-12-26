@@ -1,3 +1,25 @@
+## Version 0.64.0 — Test mode, the voices of the dead, a way to the end that can be walked
+
+What the developer asked for (2026-12-27): a bow that kills anything, the great ones at once too, and no trouble when they die, so that they can
+see every area to the very end; more real sounds for the dead, and a weak wet sound with the blows.
+
+- **Test mode** (`configs/Testing`, `Server/World/TestModeService`; `docs/systems/DeathSystem.md` 9): one arrow ends anything, arrows never run out, and who
+  falls gets up on the same spot after 2 seconds, whole, for nothing. Only in Studio and for the owner of the experience. The King's end is still the
+  kneeling. **It must be turned off before the game is published: `On = false`.**
+- **The dead are heard** (`docs/systems/Sound.md` 3b): low moans now and then, a voice when hurt, a last breath, and a faint wet sound under a blow that does
+  not land on plate. Eleven clips. Nothing is seen (no blood).
+- **Found and mended, by WALKING the castle instead of setting the body down in each area:**
+  - **Area 1 could not be left.** The third rope hung 17 studs over the player's head and the hand reaches 13; it was reached by hopping up the
+    boards, and since the jump was made 40% lower (0.63.1) nobody could. It is now on the second board, in reach from the ground.
+  - **The castle could not be finished.** Two old fixed doors stood behind the keep's opening doors and shut the way into the hall.
+  - The health bar crept up by itself (Roblox's own mending script), while the real health did not. The script is taken out of the body.
+  - One of the nine pots of pitch in the wood lay on top of an earth mound, out of reach.
+- 403 of 403 tests pass in both places; both builds are clean; FL saved v408, Hub saved v387 (**not published**). Played in Studio: one arrow each for
+  eight kinds of the dead, the Doctor, the Huntsman and the King; nine deaths; area 1 with its ropes cut and area 5's door oiled, lit and burned; the bellows, the
+  three blows and the choice of the edge, and on foot into area 6; both deep stairs of the Catacombs, down and up; the King released, the scribe's key, the keep's stair on foot, "Leave", the ending. Every "press E"
+  of areas 2 to 9 stands within reach without a jump.
+- **Not tried:** nobody has LISTENED to the new sounds (only their loudness was measured); a whole run by a person from start to end without any help.
+
 ## Version 0.63.1 — A lower jump
 
 - **The jump is 40% lower** in both places, as the developer asked (2026-12-27; `docs/systems/Movement.md`).

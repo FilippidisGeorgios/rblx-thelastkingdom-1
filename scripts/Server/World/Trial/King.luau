@@ -232,6 +232,7 @@ function King.create(ctx: any, def: any)
 	local baseSpeed: { [Player]: number } = {}
 	local lastSidestep = 0
 	local guardCalled = false
+	local slainOnce = false
 	local ticker: RBXScriptConnection? = nil
 	local prompt: ProximityPrompt? = nil
 	local holds: { [Player]: number } = {}
@@ -877,6 +878,22 @@ function King.create(ctx: any, def: any)
 		end))
 	end
 
+	-- One arrow of the tester's bow (configs/Testing): he comes to his end at once, whichever face he wears. His end is
+	-- still the kneeling and the "Release him": that is what there is to be seen.
+	local function slain()
+		if slainOnce or finished then
+			return
+		end
+		slainOnce = true
+		while transitioning do
+			task.wait()
+		end
+		kneel()
+		if entity and entity.health.current > 1 then
+			entity.health:damage(entity.health.current - 1)
+		end
+	end
+
 	--======================================================================
 	-- The fight, by the numbers
 	--======================================================================
@@ -908,10 +925,13 @@ function King.create(ctx: any, def: any)
 		-- he lifts his head; and then the fight
 		ctx.note("He lifts his head. There is a crown on it.", 4)
 		task.wait(1.6)
-		if finished or not model then
+		if finished or slainOnce or not model then
 			return
 		end
 		cry(1.3)
+		if slainOnce then
+			return
+		end
 		enterCrowned()
 	end
 
@@ -941,6 +961,7 @@ function King.create(ctx: any, def: any)
 			end
 			local m = model :: Model
 			maxHealth = entity.health.max
+			entity.onSlay = slain
 			m:SetAttribute("KingFloor", maxHealth + 1)
 			m:SetAttribute("KingGuard", false)
 			showFace(m, "crowned")

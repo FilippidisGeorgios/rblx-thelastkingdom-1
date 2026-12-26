@@ -35,6 +35,7 @@ export type CombatEntity = typeof(setmetatable(
 		invulnerableUntil: number,
 		struckBy: any?, -- the CombatEntity whose blow it took last (which way a body is pushed and falls)
 		struckFlying: boolean?, -- by something that flew (an arrow), not by a hand
+		onSlay: (() -> ())?, -- one whose end is not a death (the King kneels) comes to that end by itself when slain
 	},
 	CombatEntity
 ))

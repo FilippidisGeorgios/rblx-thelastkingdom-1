@@ -9,7 +9,14 @@
 - [x] Architecture + dual-place structure implemented (`docs/Architecture.md`)
 - [x] Phase 2 core systems implemented (see `docs/Changelog.md` 0.2.0)
 
+## Before the game is published
+- [ ] **Turn the test mode off:** `configs/Testing -> On = false` (0.64.0)
+- [ ] The voices made with ElevenLabs (the Storyteller's, the film's, the dead's) came from its free plan, which normally does not allow use in a game that earns
+      money: a paid plan, or voices from elsewhere, before anything is sold
+
 ## Next, on the developer's word only
+- [x] A bow that ends anything, a death that costs nothing (test mode), and voices for the dead (0.64.0)
+- [ ] The developer listens to the dead and says: louder, softer, more or fewer (`configs/Audio -> DeadMoan, DeadHurt, DeadLast, DeadWet`)
 - [x] The profile in four pages, the battle pass, the skins, eight level prizes (0.62.0, `docs/systems/ProfilePass.md`)
 - [x] The shield (0.62.0, `docs/systems/Gear.md`); **no axe and no mace for now**
 - [x] Fire bowls and wider lights in the lobby (0.62.0, `docs/systems/Lobby.md` 3)

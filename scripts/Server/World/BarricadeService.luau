@@ -93,7 +93,13 @@ local PALETTE = {
 	moves — the first version had exactly that, with a lashing sitting a stud
 	and a half above the plank it was supposed to be holding, wrapping thin air.
 
-	Boards 1, 3 and 5 on purpose: staggered across the width and the height, so
+	Every one must be in reach of a player who stands on the GROUND (REACH, from
+	the body's middle, five studs up): boards 4 and 5 are not. The third binding
+	was on board 5 until 2026-12-27, reached by hopping up the boards; when the
+	jump was made 40% lower (0.63.1) nobody could cut it any more, and the first
+	area could not be left.
+
+	Boards 1, 2 and 3 on purpose: staggered across the width and the height, so
 	they read as three separate bindings on three separate beams rather than as
 	one object with three handles. That is what makes the barricade come apart
 	rather than vanish.
@@ -101,7 +107,7 @@ local PALETTE = {
 local LASHINGS = {
 	{ x = -14.5, beam = 1 },
 	{ x = 13.0, beam = 3 },
-	{ x = -6.0, beam = 5 },
+	{ x = -1.0, beam = 2 },
 }
 
 --==========================================================================

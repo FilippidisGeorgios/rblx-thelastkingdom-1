@@ -90,6 +90,13 @@ Implemented (Changelog 0.10.0), party-aware:
 Not yet (follow-ups): Robux revive (`MarketplaceService`), diegetic death parchment + spectate
 camera (Tier 3), real Hub teleport on Lobby, and cross-place party re-formation.
 
+## 9. Test mode (0.64.0)
+
+`configs/Testing` (`On`), read by `Server/World/TestModeService`. A tester is whoever plays in Studio, and in the real game only the owner of the experience.
+For a tester: one arrow ends anything (`DamageFlags.slay`; one whose end is not a death comes to that end through `CombatEntity.onSlay`: the King
+kneels, the Huntsman falls as he does), arrows never run out, and a fall costs nothing: up on the same spot after 2 seconds, whole, 4 seconds safe, no gold, no choice, no run
+lost. The sword is as it always is. **Turn it off (`On = false`) before publishing.**
+
 ## 8. Related
 
 `Economy.md` (revive monetization) · `Multiplayer.md` (party re-formation, teleports) · `Presentation.md` (death UI look) · `../Architecture.md` (§9)

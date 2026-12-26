@@ -142,6 +142,14 @@ function CombatService.applyDamage(request: Types.DamageRequest): Types.DamageRe
 	end
 
 	local finalAmount, blocked = DamagePipeline.resolve(request, source, target, modifiers)
+	if flags and flags.slay then
+		-- whatever armour, a shield or a phase made of the blow, it is the end (configs/Testing)
+		if target.onSlay then
+			task.spawn(target.onSlay)
+			return blockedResult()
+		end
+		finalAmount, blocked = target.health.current, false
+	end
 	if blocked then
 		return blockedResult()
 	end

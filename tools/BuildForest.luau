@@ -1053,7 +1053,7 @@ local function buildPlaces()
 			end
 		end
 		mark("Pitch1", ground(82, -1446) + Vector3.new(0, 0.8, 0))
-		mark("Pitch2", ground(110, -1452) + Vector3.new(0, 0.8, 0))
+		mark("Pitch2", ground(110, -1444) + Vector3.new(0, 0.8, 0))
 		mark("Pitch3", ground(70, -1418) + Vector3.new(0, 0.8, 2.6))
 		mark("Page6", ground(86, -1450) + Vector3.new(0, 1.2, 0))
 	end

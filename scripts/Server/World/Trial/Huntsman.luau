@@ -349,6 +349,12 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 			if result.targetId ~= id or result.blocked then
 				return
 			end
+			if result.killed then
+				-- (only the tester's bow can do this: configs/Testing)
+				running = false
+				ctx.note("The Huntsman falls. The wood is only a wood.", 5)
+				return
+			end
 			taken += result.amount
 			local e = CombatService.getEntity(id :: string)
 			if e then

@@ -102,6 +102,7 @@ type Shot = {
 	damageType: string,
 	sourceId: string,
 	sourceFaction: string,
+	slay: boolean?,
 	travelled: number,
 	maxRange: number,
 	age: number,
@@ -312,6 +313,7 @@ export type FireOptions = {
 	spread: number?, -- cone half-angle, radians
 	leadFactor: number?, -- 0..1 of target velocity compensated for
 	maxRange: number?,
+	slay: boolean?, -- ends whatever it goes into (the tester's bow, configs/Testing)
 }
 
 --[[
@@ -362,6 +364,7 @@ function ProjectileService.fire(opts: FireOptions): boolean
 		damageType = opts.damageType,
 		sourceId = opts.sourceId,
 		sourceFaction = source.faction,
+		slay = opts.slay,
 		travelled = 0,
 		maxRange = opts.maxRange or 200,
 		age = 0,
@@ -421,6 +424,7 @@ local function step(shot: Shot, dt: number): boolean
 				targetId = entity.id,
 				amount = shot.damage,
 				damageType = shot.damageType,
+				flags = if shot.slay then { slay = true, ignoreInvulnerability = true } else nil,
 				flying = true,
 			})
 			retire(shot, nil) -- it went into a body; nothing to stick into

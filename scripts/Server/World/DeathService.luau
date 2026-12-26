@@ -35,6 +35,7 @@ local GameService = require(Server.Services.GameService)
 local AvatarService = require(Server.Services.AvatarService)
 local CombatService = require(script.Parent.CombatService)
 local DataService = require(Server.Services.DataService)
+local TestModeService = require(script.Parent.TestModeService)
 local DeathGroup = require(Server.Domain.DeathGroup)
 local CombatEnums = require(ReplicatedStorage.Shared.Combat.Enums)
 local DeathEnums = require(ReplicatedStorage.Shared.Death.Enums)
@@ -278,6 +279,7 @@ local function layDown(player: Player, entity: any)
 	local height = humanoid.HipHeight + root.Size.Y / 2
 	local y = if hit then hit.Position.Y + height else root.Position.Y
 	character:SetAttribute("FallGround", height) -- studs from the root down to the floor it lies on
+	character:SetAttribute("FallOnGround", hit ~= nil)
 	character:SetAttribute("Fall", fall)
 	local at = Vector3.new(root.Position.X, y, root.Position.Z)
 	root.Anchored = true
@@ -308,6 +310,29 @@ local function onPlayerDown(player: Player, entity: any)
 		return -- already downed / waiting / left: one death flow at a time
 	end
 	layDown(player, entity)
+	if TestModeService.has(player, "GetUp") then
+		-- one who is testing gets up where they fell, whole, for nothing (configs/Testing). They are never "down", so
+		-- no run is lost by it. Under the world (no floor below them) they come back at the last camp instead.
+		local testing = Config.get("Testing")
+		local fallen = player.Character
+		local ground = fallen and fallen:GetAttribute("FallOnGround") == true
+		task.delay(testing.GetUpAfter, function()
+			if not (player.Parent and status[player] == Status.Alive and player.Character == fallen) then
+				return
+			end
+			revive(player, 1, if ground then fallenAt[player] else nil)
+			local waited = 0
+			while waited < 5 do
+				local standing = CombatService.getEntity(entityIdFor(player))
+				if standing and standing:isAlive() and standing.model == player.Character then
+					standing:grantInvulnerability(testing.SafeSeconds)
+					break
+				end
+				waited += task.wait()
+			end
+		end)
+		return
+	end
 	if not runActive then
 		-- no run to lose (before it begins, or after it was won): up again in a moment
 		task.delay(3, function()

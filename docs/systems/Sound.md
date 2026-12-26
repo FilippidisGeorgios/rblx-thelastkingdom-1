@@ -16,7 +16,7 @@ steps 0.06, a swing 0.3, a blow 0.4, the letters 0.45, the title and the lightni
 
 - `Start` skips a clip's silent lead, so the sound lands with its moment. `Cut` lets it die away after so many seconds.
 - In a `Cue`: `From` and `To` play only those seconds of the clip.
-- **What the developer decided** (2026-11-15): the letters medium to high and even; no sound of the dead; boot steps very quiet; no
+- **What the developer decided** (2026-11-15): the letters medium to high and even; ~~no sound of the dead~~ (changed 2026-12-27: 3b); boot steps very quiet; no
   blade at the start; the crack of the lightning with the white flash.
 
 ## 2. The things a hand moves (0.55)
@@ -38,6 +38,21 @@ One who comes in the middle of a movement does not hear its beginning.
 
 Both need ffmpeg on the PATH. The rest are Pro Sound Effects clips from Roblox's licensed library (free in any experience).
 Every id is in `assets/manifest.json` when it is ours.
+
+## 3b. The dead (0.64.0)
+
+The developer asked for it on 2026-12-27: "more real, and a splat, as if one heard blood, but weak". Only heard, never seen.
+
+| In `configs/Audio` | When | Loudness measured |
+|---|---|---|
+| `DeadMoan` | now and then, one of the dead within 44 studs of the ears | 0.21 to 0.24 |
+| `DeadHurt` | a blow or an arrow goes in (6 times in 10) | 0.23 to 0.28 |
+| `DeadLast` | one falls | 0.19 to 0.20 |
+| `DeadWet` | under the blow, not on plate | 0.14 to 0.15 (the blow itself 0.41) |
+
+The voices were made with ElevenLabs and cut by `tools/sounds/dead_voices.sh`; the wet sounds are our own, made by `tools/sounds/splat.js`. Files in
+`assets/Audio/Dead`. **ElevenLabs' free plan normally does not allow use in a game that earns money** (the Storyteller's voices too): settle it before
+anything is sold. Nobody has listened to them yet.
 
 ## 4. Not done
 

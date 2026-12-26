@@ -9,6 +9,9 @@
 	  HIT      one of the dead takes a wound (its HitCount goes up: EnemyService/MeleeCombatService write it): a muffled
 	           thud AT THAT BODY, a 3D sound heard by whoever is near, quietly, WHEN THE EDGE GETS THERE
 	           (BodyAnimController.blowDelay). Two hits on one body inside Hit.Gap are one sound. On plate, iron rings.
+	  THE DEAD the voices of the dead (Audio.DeadVoices says who has one): a tired one near you now and then, one that has
+	           just seen you, the breath knocked out of one that is struck, the last breath of one that falls; and a
+	           small wet sound under a blow that is not on plate.
 	  HURT, FALL   a blow you take, a body coming down on the ground: asked for by name (`AudioController.at`) by
 	           HitFeelController, which knows when.
 	  DRAW     a player's sword comes out (the character's "WeaponDrawn" goes true while "Weapon" is a sword:
@@ -115,10 +118,83 @@ function AudioController.at(name: string, part: BasePart, share: number?)
 	oneShot(def.Ids[math.random(1, #def.Ids)], part, def.Volume * (share or 1), def.PitchMin + math.random() * (def.PitchMax - def.PitchMin), def.RollOffMax or 45, nil, def.Start, def.Cut)
 end
 
+-- The dead that have a voice, and how high each one's is (its own for good).
+local voices: { [Model]: number } = {}
+local lastSeen = 0
+
+local function unitOf(model: Instance): string?
+	local unit = model:GetAttribute("Unit") or model:GetAttribute("Type")
+	return if typeof(unit) == "string" then unit else nil
+end
+
+local function mouth(model: Model): BasePart?
+	local at = model:FindFirstChild("Head") or model:FindFirstChild("UpperTorso") or model.PrimaryPart
+	return if at and at:IsA("BasePart") then at else nil
+end
+
+local function speak(model: Model, def: any)
+	local at = mouth(model)
+	local pitch = voices[model]
+	if at and pitch and def and #def.Ids > 0 then
+		oneShot(def.Ids[math.random(1, #def.Ids)], at, def.Volume, pitch * (def.PitchMin + math.random() * (def.PitchMax - def.PitchMin)), def.RollOffMax, 5)
+	end
+end
+
+local function watchVoice(model: Model, cfg: any)
+	local unit = unitOf(model)
+	local base = unit and cfg.DeadVoices and cfg.DeadVoices[unit]
+	if not base then
+		return
+	end
+	voices[model] = base * (0.93 + math.random() * 0.14)
+	model.Destroying:Once(function()
+		voices[model] = nil
+	end)
+	model:GetAttributeChangedSignal("State"):Connect(function()
+		local state = model:GetAttribute("State")
+		if state == "Aggro" then
+			local def = cfg.DeadMoan
+			local now = os.clock()
+			if now - lastSeen >= def.SeenGap and math.random() < def.SeenChance then
+				lastSeen = now
+				speak(model, def)
+			end
+		elseif state == "Death" then
+			-- (with the blow that did it, not when the server hears of it)
+			local wait = BodyAnimController.blowDelay(model)
+			if wait > 0 then
+				task.wait(wait)
+			end
+			speak(model, cfg.DeadLast)
+		end
+	end)
+end
+
+-- Now and then one of those near you is heard.
+local function murmur(cfg: any)
+	local def = cfg.DeadMoan
+	while true do
+		task.wait(def.EveryMin + math.random() * (def.EveryMax - def.EveryMin))
+		local camera = workspace.CurrentCamera
+		local ears = camera and camera.CFrame.Position
+		local near: { Model } = {}
+		for model in voices do
+			local at = mouth(model)
+			if ears and at and model.Parent and model:GetAttribute("State") ~= "Death" and (at.Position - ears).Magnitude <= def.Near then
+				table.insert(near, model)
+			end
+		end
+		if #near > 0 then
+			speak(near[math.random(1, #near)], def)
+		end
+	end
+end
+
 local function watchUndead(model: Instance, cfg: any)
 	if not model:IsA("Model") then
 		return
 	end
+	watchVoice(model, cfg)
 	local hit = cfg.Hit
 	if not hit or #hit.Ids == 0 then
 		return
@@ -143,9 +219,15 @@ local function watchUndead(model: Instance, cfg: any)
 		end
 		local at = model:FindFirstChild("UpperTorso") or model.PrimaryPart
 		if at and at:IsA("BasePart") then
-			local unit = model:GetAttribute("Unit") or model:GetAttribute("Type")
-			if typeof(unit) == "string" and Config.get("HitFeel").Burst.Iron[unit] then
+			local unit = unitOf(model)
+			if unit and Config.get("HitFeel").Burst.Iron[unit] then
 				AudioController.at("Iron", at)
+			elseif voices[model] then
+				AudioController.at("DeadWet", at)
+			end
+			task.wait() -- (whether it was the last blow is known a moment after the blow)
+			if voices[model] and model:GetAttribute("State") ~= "Death" and math.random() < cfg.DeadHurt.Chance then
+				speak(model, cfg.DeadHurt)
 			end
 			local id = hit.Ids[math.random(1, #hit.Ids)]
 			local speed = hit.PitchMin + math.random() * (hit.PitchMax - hit.PitchMin)
@@ -300,6 +382,7 @@ function AudioController.Start()
 	for _, m in CollectionService:GetTagged(UNDEAD_TAG) do
 		watchUndead(m, cfg)
 	end
+	task.spawn(murmur, cfg)
 	CollectionService:GetInstanceAddedSignal(UNDEAD_TAG):Connect(function(m)
 		watchUndead(m, cfg)
 	end)

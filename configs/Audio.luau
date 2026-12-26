@@ -70,6 +70,63 @@ local Audio = {
 		PitchMax = 0.86,
 		RollOffMax = 30,
 	},
+	--[[
+		THE DEAD ARE HEARD AGAIN (2026-12-27, the developer: "a sound for the zombies, more realistic, and if it can be a
+		splat, as if blood is heard, but not strongly: weak"). Our own clips now (assets/Audio/Dead), each brought to the same
+		peak, 0.7, so a volume here is the loudness wanted divided by 0.7. Aimed at: a voice near you 0.17, one struck 0.21,
+		the last breath 0.19, the wet sound 0.13 (the thud of the blow it lies under is 0.41).
+	]]
+	-- who has a voice, and how deep it is (each body is a little higher or lower than the next, for good)
+	DeadVoices = {
+		undead_shambler = 0.92,
+		undead_crawler = 0.88,
+		undead_runner = 1.06,
+		undead_spearman = 0.9,
+		undead_archer = 0.95,
+		undead_brute = 0.8,
+		undead_brute_heavy = 0.76,
+		undead_knight = 0.8,
+		plague_doctor = 0.68,
+		the_huntsman = 0.7,
+	},
+	-- one of them near you, now and then; and one that has just seen you
+	DeadMoan = {
+		Ids = { "rbxassetid://139712233475107", "rbxassetid://108413622318266", "rbxassetid://110637740667346" },
+		Volume = 0.24,
+		PitchMin = 0.94,
+		PitchMax = 1.05,
+		RollOffMax = 48,
+		Near = 44, -- studs from your ears: only these are chosen from
+		EveryMin = 4, -- seconds from one to the next
+		EveryMax = 9,
+		SeenChance = 0.6, -- of one that sees you
+		SeenGap = 1.4, -- seconds between two of those, whoever they are: a crowd is not a choir
+	},
+	-- the breath knocked out of one that is struck and does not fall
+	DeadHurt = {
+		Ids = { "rbxassetid://123186167156013", "rbxassetid://99998386357842", "rbxassetid://91445743936521" },
+		Volume = 0.3,
+		PitchMin = 0.94,
+		PitchMax = 1.06,
+		RollOffMax = 45,
+		Chance = 0.6,
+	},
+	-- the last breath
+	DeadLast = {
+		Ids = { "rbxassetid://99607547033254", "rbxassetid://100255483573786" },
+		Volume = 0.27,
+		PitchMin = 0.92,
+		PitchMax = 1.04,
+		RollOffMax = 45,
+	},
+	-- wet, small and dull, under the thud (not on plate: that rings). Heard, never seen
+	DeadWet = {
+		Ids = { "rbxassetid://81836070762863", "rbxassetid://117873739951034", "rbxassetid://110638905662421" },
+		Volume = 0.19,
+		PitchMin = 0.84,
+		PitchMax = 1.04,
+		RollOffMax = 38,
+	},
 	-- a body coming down on the ground
 	Fall = {
 		Ids = { "rbxassetid://9113484814" }, -- PSE: a body hit, slowed: a weight on the ground (peak 0.63, at 0.04 s)
