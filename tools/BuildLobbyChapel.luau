@@ -42,6 +42,10 @@ local O = CFrame.new(3, 2, 98)
 local FLOOR = 0.6 -- the floor above the ground
 local DAIS1, DAIS2 = 1.0, 1.4 -- the two steps to the altar, from z 5.4 and 6.8 to the back
 
+-- (2026-12-26) the lobby is changed by hand now: this makes its folder afresh and would put back what the developer took out
+if lobby:GetAttribute("ByHand") then
+	error("BuildLobbyChapel: the lobby is the developer's own (attribute ByHand on workspace.Lobby). What was taken out is in ServerStorage.Assets.LobbyCopy; ask before clearing the attribute")
+end
 local recording = ChangeHistoryService:TryBeginRecording("BuildLobbyChapel")
 local old = lobby:FindFirstChild("Chapel")
 if old then

@@ -114,11 +114,11 @@ return function(t: any)
 		local one = PlayerCard.build(p, ctx)
 		assert(one.might.rating == 6 and one.might.bestId == "starter_sword", "the +6 sword rates 6")
 		p.upgrades.woodsman_axe = 1
-		p.upgrades.footman_spear = 2
+		p.upgrades.flanged_mace = 2
 		local more = PlayerCard.build(p, ctx)
-		assert(more.might.rating == 6, "an axe at +1 and a spear at +2 do not lower it")
+		assert(more.might.rating == 6, "an axe at +1 and a mace at +2 do not lower it")
 		p.level = 9
-		p.upgrades.footman_spear = 9
+		p.upgrades.flanged_mace = 9
 		assert(PlayerCard.build(p, ctx).might.rating == 9, "a better weapon raises it")
 	end)
 
@@ -126,7 +126,8 @@ return function(t: any)
 		local p = fresh()
 		p.upgrades.starter_sword = 99
 		p.upgrades.woodsman_axe = -4
-		p.upgrades.footman_spear = "x"
+		p.upgrades.flanged_mace = "x"
+		p.upgrades.footman_spear = 7 -- a save from before the spear was taken out: it is simply not counted
 		local card = PlayerCard.build(p, ctx)
 		assert(card.might.rating == card.might.maxRating, "clamped to the top of the curve")
 		for _, arm in card.arms do
@@ -164,7 +165,7 @@ return function(t: any)
 
 	t.test("the best arm is one the player can swing, the same every time", function()
 		local card = PlayerCard.build(fresh(), ctx)
-		assert(card.might.bestId == "starter_sword", "a new player's best arm is the sword they carry, not a locked spear")
+		assert(card.might.bestId == "starter_sword", "a new player's best arm is the sword they carry, not a locked mace")
 		assert(not card.arms[1].locked, "the arms they can swing are listed first")
 		for _ = 1, 5 do
 			assert(PlayerCard.build(fresh(), ctx).might.bestId == "starter_sword", "never depends on table order")

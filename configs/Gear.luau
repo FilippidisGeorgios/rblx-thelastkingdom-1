@@ -6,10 +6,11 @@
 
 	THE WEAPON BAR (the developer, 2026-11-10). A player's weapons are shown along the bottom of the screen (our own bar,
 	not Roblox's): the mouse wheel or the number keys take one in hand; the number of the one in hand puts it away.
-	Every weapon a player carries is ON the body all the time: the sword at the hip, the spear and the bow on the back;
+	Every weapon a player carries is ON the body all the time: the sword at the hip, the bow on the back;
 	the one in use is in the hand.
 
-	THE BACK carries the spear and the bow (above) and a small leather QUIVER: without it a bow has no arrows.
+	(2026-12-26: no player carries a spear any more; the developer: too long, ugly on the back. See `footman_spear` below.)
+	THE BACK carries the bow (above) and a small leather QUIVER: without it a bow has no arrows.
 
 	NO BODY ARMOUR (the developer, 2026-11-13): "when I said armour I meant a SHIELD held in the left hand". Plate worn
 	on the head, arms and legs is not wanted anywhere, so nothing of it is kept here. The shield will be added with its own
@@ -42,7 +43,7 @@ end
 local Gear = {
 	-- What every player has when a run begins, until the lobby's armoury decides it (docs/systems/Arsenal.md 7.2).
 	Starter = {
-		Weapons = { "starter_sword", "footman_spear", "hunting_bow" },
+		Weapons = { "starter_sword", "hunting_bow" },
 		Arrows = 16,
 	},
 
@@ -56,6 +57,8 @@ local Gear = {
 			Grip = six(0, -0.55, 0, -50, 90, 0),
 			Sheath = { Part = "RightUpperLeg", At = six(0.65, 0.15, -1.54, 79, -87, -13) },
 		},
+		-- NOT a player's weapon since 2026-12-26 (it is no item and has no numbers in configs/Weapons, so nobody can own it):
+		-- only the two-handed hold that the lobby's practice crossbow borrows (configs/Practice, `Pose`)
 		footman_spear = {
 			Kind = "spear",
 			Hand = "Right",

@@ -34,12 +34,12 @@
 	The Hand Cannon and the crossbow are still only designed (docs/systems/Arsenal.md).
 	The blacksmith lists melee weapons only (`Forge = false` keeps an entry off his bench).
 
-	The four below sit on one axis — SPEED against WEIGHT — so choosing between
+	The three below sit on one axis — SPEED against WEIGHT — so choosing between
 	them is a real decision rather than a strictly-better ladder:
 	  a sword swings fast and hits moderately;
 	  an axe trades speed for bite;
-	  a mace is slow and brutal, built to break armour;
-	  a spear is quick enough and reaches much further than any of them.
+	  a mace is slow and brutal, built to break armour.
+	(The Footman's Spear was taken from the players on 2026-12-26: too long on the back.)
 
 	Numbers are PROVISIONAL and get tuned against real waves.
 ]]
@@ -71,21 +71,6 @@ local Weapons = {
 		Knockback = 4,
 		ComboSteps = 1,
 		Requirements = { level = 3 },
-	},
-
-	-- Reach instead of weight: you hold the line rather than close with it.
-	footman_spear = {
-		DisplayName = "Footman's Spear",
-		Class = "Melee",
-		DamageType = "Physical",
-		Damage = 30,
-		Cooldown = 0.8,
-		Range = 14,
-		Arc = 45,
-		StaminaCost = 0,
-		Knockback = 6,
-		ComboSteps = 1,
-		Requirements = { level = 5 },
 	},
 
 	-- The flanged mace: a medieval club with metal ridges, made specifically to

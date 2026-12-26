@@ -9,6 +9,12 @@
 - [x] Architecture + dual-place structure implemented (`docs/Architecture.md`)
 - [x] Phase 2 core systems implemented (see `docs/Changelog.md` 0.2.0)
 
+## Next, on the developer's word only
+- [ ] **The profile in four pages, the battle pass, the skins** (`docs/systems/ProfilePass.md`). Written down on 2026-12-26. Do NOT start before they
+      say so; then do only this.
+- [x] The lobby can be changed by hand (0.61.0, `docs/systems/Lobby.md` 3b); what to take out is theirs to choose
+- [x] No spear on the player (0.61.0)
+
 ## The dead as people (0.58.0, 0.59.0, `docs/systems/ZombieLooks.md`)
 - [x] Soldier, buried, villager, scullion, starved (runner), spearman, archer
 - [x] Sentinel (now a man at arms), gravedigger, scribe, burned, cured, prisoner, crawlers
@@ -20,7 +26,7 @@
 
 ## The opening film (0.57.0, 0.60.0, `docs/systems/Opening.md`)
 - [x] The King at the well: one body, calmer words, a slightly lower voice (his and the Veteran's of the lobby)
-- [ ] A new recording of the seven lines in a calm voice, if the developer wants one (the voice service was busy on 2026-12-26; the old takes were slowed and softened)
+- [x] The words of the film: the developer is happy with them as they are (2026-12-26), no new recording
 - [ ] A real first join in the published game, a phone, a slow connection
 
 ## Phase 2 wrap-up

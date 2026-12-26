@@ -145,6 +145,8 @@ A player who leaves mid-run adds nothing. The ending card now says "Experience: 
   (`+34 of 100 harder`) and lets a small party choose Hard; the difficulty comes from the party's LEVELS, with a shield for new players,
   not from Might (`Danger.md`).
 
+(The page itself will become four: info, battle pass, equipment, statistics. The developer's description: `ProfilePass.md`. Not started.)
+
 ## 7. What is NOT built (see the ideas in the Changelog and the backlog)
 
 - Any use of Might in matchmaking or in `Scaling`: the developer chose levels instead (`Danger.md`); Might stays on the page.

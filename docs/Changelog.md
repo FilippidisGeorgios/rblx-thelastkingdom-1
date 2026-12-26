@@ -1,3 +1,17 @@
+## Version 0.61.0 — A lobby to change by hand, no spear
+
+What the developer asked for (2026-12-26): to be able to change the lobby themself, since there is a lot in it and some of it is not needed; the
+spear off the player's back; a profile with a battle pass and skins written down for later.
+
+- **The lobby** (`docs/systems/Lobby.md` 3b, `tools/GroupLobby`): 100-odd loose pieces became whole things with plain names, so one click and
+  Delete takes away a stall with everything on it. Nothing is locked, a full copy is kept, and the tools that would put things back refuse to run.
+  **Nothing was removed:** that is theirs to choose.
+- **The spear** is gone from the player: the back, the bar, the weapons list, the forge. 1 is the sword, 2 is the bow. A save that had forged one
+  still loads. The guards of the lobby and the rack by the smithy keep theirs.
+- **Written down, not started:** `docs/systems/ProfilePass.md`.
+- 380 of 380 tests pass in both places, one of them new; both builds are clean. The lobby was played once with everything added taken out and
+  once whole; the practice crossbow was taken in hand; in the castle the sword and the bow were seen on the bar and the body. **Not published.**
+
 ## Version 0.60.0 — The King of the film as one man, calmer words, an empty square
 
 What the developer asked for (2026-12-26): the King in the intro looks "put together out of pieces" and should act better at the magic; the

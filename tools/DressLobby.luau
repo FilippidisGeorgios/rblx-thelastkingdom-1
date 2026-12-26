@@ -36,6 +36,10 @@ local function yaw(d: number): CFrame
 	return CFrame.Angles(0, rad(d), 0)
 end
 
+-- (2026-12-26) the lobby is changed by hand now: this makes its folder afresh and would put back what the developer took out
+if lobby:GetAttribute("ByHand") then
+	error("DressLobby: the lobby is the developer's own (attribute ByHand on workspace.Lobby). What was taken out is in ServerStorage.Assets.LobbyCopy; ask before clearing the attribute")
+end
 local recording = ChangeHistoryService:TryBeginRecording("DressLobby")
 local old = lobby:FindFirstChild("Dressing")
 if old then

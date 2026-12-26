@@ -60,6 +60,13 @@ return function(t: any)
 		assert(Gear.Starter.Arrows > 0 and Gear.Starter.Arrows <= Gear.Back.Quiver.Capacity, "a quiver starts with arrows and never more than it holds")
 	end)
 
+	t.test("no player can own a spear (the developer, 2026-12-26: too long on the back); the practice crossbow keeps its hold", function()
+		assert(Weapons.footman_spear == nil and Items.footman_spear == nil, "no numbers and no item: it cannot be given, bought or forged")
+		assert(table.find(Gear.Starter.Weapons, "footman_spear") == nil, "and nobody starts with it")
+		assert(#Gear.Starter.Weapons == 2, "the sword and the bow")
+		assert(Gear.Weapons.footman_spear.Kind == "spear", "how the crossbow of the lobby is held")
+	end)
+
 	t.test("no body armour is left anywhere in the data (the developer, 2026-11-13: the shield is a thing of its own)", function()
 		assert(Gear.Back.Armour == nil and Gear.Back.Order == nil and Gear.Starter.Back == nil, "armour is not on the back any more")
 		assert(PlayerActionAnims.clip("armour_don") == nil and PlayerActionAnims.clip("armour_doff") == nil, "no clips for putting plate on")

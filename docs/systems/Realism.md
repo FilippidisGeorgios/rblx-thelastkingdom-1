@@ -71,6 +71,8 @@ heights unchanged to 0.04 studs; Changelog 0.42.0). **The work goes into the wea
 
 ## Skins and rarities (design, nothing built)
 
+(2026-12-26: the developer described this in full: five rarities, their colours, the squares. `ProfilePass.md` is the design now.)
+
 A weapon is: a **base** (`configs/Weapons`: the numbers and the hit shape) + a **skin** (`configs/WeaponSkins`: `MeshId`, `TextureId`, `Rarity`
 from Plain to Limited, an optional glow and sound, and for a Limited skin the dates it can be had). One base can have many skins. The player owns
 skins (a list in the profile), wears one per weapon, and sees it on the hand and on the card. New skins are new `generate_mesh` or artist

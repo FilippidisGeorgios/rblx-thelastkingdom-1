@@ -119,7 +119,7 @@ the new fields. Everything else is **[PROPOSED]**.
 
 | id | Name | Strike | Dmg | Speed | Reach | Stagger | Guard | Moveset |
 |---|---|---|---|---|---|---|---|---|
-| `footman_spear` | **Footman's Spear** | Pierce | 30 | 0.8 | **14** | low | 55% | thrust · heavy: **set** — plant the spear to brace; a charging Runner impales itself (counters the lunge) |
+| `footman_spear` | **Footman's Spear** *[taken out 2026-12-26 on the developer's word: too long on the back]* | Pierce | 30 | 0.8 | **14** | low | 55% | thrust · heavy: **set** — plant the spear to brace; a charging Runner impales itself (counters the lunge) |
 | `knight_longsword` | **Longsword** *[new]* | Slash/Pierce | 34 | 0.75 | 10 | med | 85% | wide cuts · heavy: **half-sword** — grip the blade, a short armour-piercing thrust |
 | `war_billhook` | **Billhook / Halberd** *[new]* | Slash/Pierce | 44 | 1.1 | 13 | med | 50% | sweeping cut, hook, thrust · heavy: **hook and pull** — drags a Pikeman or Archer off a firing step |
 

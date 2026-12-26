@@ -35,9 +35,9 @@ the bow's arrows. The one in hand is lifted, larger, gold-edged, and its name is
 | Left click | a blow (sword, spear). With the bow: HOLD to draw, let go to loose |
 
 The server decides (`World/WeaponVisualService`: `RequestSelectWeapon`; it answers the owner with `WeaponBar`). Every
-weapon carried is ON the body all the time: the sword at the right hip, the spear and the bow on the back; one joint
+weapon carried is ON the body all the time: the sword at the right hip, the bow on the back; one joint
 each, moved between its place and the hand. What a player carries is the weapon items in their inventory;
-`Gear.Starter.Weapons` (sword, spear, bow) is handed out at the gate until the lobby's armoury decides it.
+`Gear.Starter.Weapons` (sword, bow; the spear was taken out on 2026-12-26, too long on the back) is handed out at the gate until the lobby's armoury decides it.
 
 The models are put together when a body spawns (`Domain/GearModels`) from the sculpted pieces the dead already use
 (`ServerStorage.Assets.UndeadKitField`): no upload. The sword is the developer's own (`Assets.Weapons.starter_sword`).
@@ -47,7 +47,7 @@ The models are put together when a body spawns (`Domain/GearModels`) from the sc
 | Weapon | Hold | Attack |
 |---|---|---|
 | Sword (one hand) | the guard | cut A (upper right to lower left, 0.72 s) and cut B (0.76 s) in turn: an X. The developer's own cuts of August, kept number for number. |
-| Spear (two hands) | at the chest, the body turned a quarter away, the point ahead and a little up | thrust A (straight, 0.78 s) and thrust B (from by the ear, down over the guard, 0.86 s) in turn. The right hand drives; the shaft slides through the left. |
+| Spear (two hands; no player has it since 0.61.0, only its hold is borrowed by the lobby's practice crossbow) | at the chest, the body turned a quarter away, the point ahead and a little up | thrust A (straight, 0.78 s) and thrust B (from by the ear, down over the guard, 0.86 s) in turn. The right hand drives; the shaft slides through the left. |
 | Bow | carried low in the left hand | the draw (0.8 s: the bow comes up, the hand finds the string, the string comes back under the chin), held with a breath in it, the loose (the string gone in a twentieth of a second, the hand flying back, then over the shoulder to the quiver), or let down |
 
 Two ways of writing a move: **clips** (joint angles; the sword, the armour, the lantern) and **tracks** (where the WEAPON

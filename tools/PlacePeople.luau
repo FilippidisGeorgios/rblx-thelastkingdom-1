@@ -25,6 +25,10 @@ assert(lobby, "PlacePeople: no workspace.Lobby - is this the lobby place?")
 local assets = (ServerStorage :: any).Assets
 local recording = ChangeHistoryService:TryBeginRecording("PlacePeople")
 
+-- (2026-12-26) the lobby is changed by hand now: this makes its folder afresh and would put back what the developer took out
+if lobby:GetAttribute("ByHand") then
+	error("PlacePeople: the lobby is the developer's own (attribute ByHand on workspace.Lobby). What was taken out is in ServerStorage.Assets.LobbyCopy; ask before clearing the attribute")
+end
 -- (Edit mode remembers a module once it is required: read copies)
 local shelf = Instance.new("Folder")
 local fresh = (ReplicatedStorage :: any).Shared.Anim:Clone()

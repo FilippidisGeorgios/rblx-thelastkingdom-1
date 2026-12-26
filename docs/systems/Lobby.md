@@ -36,7 +36,26 @@ A practice blow touches straw men only: that file knows no health, gold or exper
 Studio are not what is seen in the game**: change `configs/Hub -> Lights`. New groups: `Chapel` (first of all, so that its torches are
 not the lane's) and `Indoors` (`Dressing.Houses`).
 
+## 3b. Changing it by hand (2026-12-26)
+
+**The lobby is the developer's to change.** What belongs together is ONE model now (`tools/GroupLobby`): the stall with its bread and its candle,
+the tent with its blankets, the well with its bucket. In Studio, in Edit:
+
+- a click on it takes the whole thing; `Delete` removes it, `Ctrl+Z` brings it back; Alt+click takes only one piece of it;
+- in the Explorer: `Workspace > Lobby > Dressing` (by neighbourhood), `Chapel`, `People`; a whole folder can go too;
+- a full copy as it stood on 2026-12-26 is in `ServerStorage.Assets.LobbyCopy`: copy a thing there, paste it into its old folder, it lands in its old place.
+
+Nothing breaks when something is gone: the game was played with `Dressing`, `Chapel` and `People` all taken out and no script failed. What goes
+WITH a thing: the five tables of the chapel are its menus (Stash, Tithe, Reliquary, Altar, Journal); `Dressing.Board` is the three lists on the
+board; a straw man can no longer be struck; `Chapel Bell` rings no more. `TrainStation`, `Interactables`, `Invisible` and `Spawn` must stay.
+
+`Lobby` carries the attribute `ByHand`: `DressLobby`, `BuildLobbyChapel` and `PlacePeople` refuse to run while it is there, because they would
+put everything back. **Do not clear it without the developer's word.**
+
 ## 4. The order of the tools
+
+(History since 2026-12-26: see 3b.)
+
 
 `PackLobbyFolk` (in the gameplay place, once) -> `LoadLobbyKit` -> `TidyLobby` -> `BuildLobbyChapel` -> `DressLobby` -> `PlacePeople` ->
 `LightenLobby` (last: it lets go of pictures and shadows nobody can see). All can be run again. Models: `tools/blender/make_chapel.py`,
