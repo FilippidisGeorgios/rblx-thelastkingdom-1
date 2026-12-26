@@ -6,11 +6,12 @@
 
 	  FIRST PERSON   `Player.CameraMode = LockFirstPerson`: Roblox's own camera does the looking and turns the body with
 	                 it (smooth: it is the engine turning it, not a script setting the body's place every frame, which is
-	                 what made the old mouse lock stutter). This controller adds: the eyes' place, your OWN BODY made
-	                 visible below the neck (Roblox hides all of it in first person), the step of the picture with the
-	                 feet, the dip of a landing and of a dash, the field of view you chose.
+	                 what made the old mouse lock stutter). This controller adds: the eyes' place, what you HOLD (and
+	                 nothing of the body that holds it but a hand: configs/View.Body), the step of the picture with the
+	                 feet, the dip of a landing and of a dash, the field of view.
 
-	  THE MOUSE      Held in the middle under a very small dot. L lets it go and takes it back (`View.UnlockKey`). It is
+	  THE MOUSE      Held in the middle under a very small dot, and its arrow is NOT SEEN while it is held (2026-12-26):
+	                 the dot is all there is. L lets it go and takes it back (`View.UnlockKey`). It is
 	                 also let go, by itself, whenever a panel is open (the Settings, the pack, the forge, a page, the
 	                 arrival scene's SKIP...) and taken back when the panel closes. Other controllers ask with
 	                 `ViewController.isFree()` before they treat a click as a blow.
@@ -102,11 +103,12 @@ local joltAt = os.clock()
 local joltShown: CFrame? = nil
 local joltClean = CFrame.identity
 
--- the body's parts that are shown to their own eyes
-local shownParts: { BasePart } = {}
-local shownOnBack: { [BasePart]: string } = {} -- of those, what hangs on the back: a weapon's id, or "" for the quiver
-local shownFor: Model? = nil
-local shownDirty = true
+-- what of your own body and gear your own eyes may see (see WHAT YOU SEE OF YOURSELF)
+type Worn = { part: BasePart, thing: string }
+local worn: { Worn } = {}
+local wornBy: Model? = nil
+local wornDirty = true
+local handsShown = false
 
 --==========================================================================
 -- Small helpers
@@ -123,6 +125,10 @@ end
 -- One field of view for everyone (2026-11-14: the developer took the choice out of Settings and locked it to a standard).
 local function fovChosen(): number
 	return cfg.Fov.Default
+end
+
+local function inWorld(): boolean
+	return game.PlaceId == Constants.PlaceIds.ForgottenLands or game.PlaceId == 0
 end
 
 local function bobOn(): boolean
@@ -171,12 +177,28 @@ local function panelOpen(): boolean
 	return open ~= nil and open:IsA("GuiObject") and open.Visible
 end
 
+--[[
+	THE ARROW (2026-12-26, the developer: "never show the mouse, only the dot; the mouse is there when somebody pressed
+	L"). It is seen only while there is something to do with it: L let it go, or a screen with buttons is open (and
+	Roblox's own menu). Asked for every frame, so that nothing that changes it leaves it standing under the dot.
+]]
+local function drawArrow()
+	local seen = not cfg.FirstPerson
+		or GuiService.MenuIsOpen
+		or reasons.panel == true
+		or (reasons.key == true and not sceneOn)
+	if UserInputService.MouseIconEnabled ~= seen then
+		UserInputService.MouseIconEnabled = seen
+	end
+end
+
 local function applyMouse()
 	local free = anyReason()
 	if modal then
 		-- a visible Modal button is how Roblox lets the mouse go in first person
 		modal.Visible = free
 	end
+	drawArrow()
 	if dot then
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -311,73 +333,113 @@ local function drawHint()
 end
 
 --==========================================================================
--- Your own body, seen by your own eyes
+-- WHAT YOU SEE OF YOURSELF
 --==========================================================================
-local SHIELD = "(shield)" -- on the arm it is seen, on the back it is not (configs/Shield)
+--[[
+	NOTHING (2026-12-26, the developer: "when a player turns the camera down I do not want the body seen at all, as if it
+	were not there; only a very small part of the hand and the weapon it holds, and that only in the castle").
 
-local function gatherParts(character: Model)
-	table.clear(shownParts)
-	table.clear(shownOnBack)
-	local weapons = Config.get("Gear").Weapons
-	local head = character:FindFirstChild("Head")
-	for _, d in character:GetDescendants() do
-		if d:IsA("BasePart") and d ~= head and d.Name ~= "HumanoidRootPart" and not d:FindFirstAncestorWhichIsA("Accessory") then
-			table.insert(shownParts, d)
-			local model = d:FindFirstAncestorWhichIsA("Model")
-			while model and model ~= character and model.Parent ~= character do
-				model = model:FindFirstAncestorWhichIsA("Model")
-			end
-			if model and model ~= character then
-				local id = string.match(model.Name, "^Weapon_(.+)$")
-				if model.Name == "Quiver" then
-					shownOnBack[d] = ""
-				elseif model.Name == "Shield" then
-					shownOnBack[d] = SHIELD
-				elseif id and weapons[id] and weapons[id].Sheath.Part == "UpperTorso" then
-					shownOnBack[d] = id
-				end
-			end
-		end
-	end
-	shownFor = character
-	shownDirty = false
+	So: the chest, the legs, the arms are never drawn on your own screen, in either place. What is IN A HAND is (the
+	weapon, the shield on the arm, the lantern, a torch, the pick), and with it the hand that holds it, where
+	configs/View.Body.Hands says so (the castle; in the lobby not even that). What hangs on the body (the bow on the back,
+	the sword at the hip, the quiver, the lantern on the belt) is not: it would hang in the air.
+	Your friends see all of you, and so do the scenes that look at you from outside.
+]]
+local LIMBS: { [string]: boolean } = {}
+for _, name in {
+	"UpperTorso", "LowerTorso", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg",
+	"LeftUpperArm", "LeftLowerArm", "RightUpperArm", "RightLowerArm",
+	"LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot",
+} do
+	LIMBS[name] = true
 end
 
-local drawingFade = 0 -- how far the drawing arm has faded out of your own picture
-local guardFade = 0 -- how far the arm behind a raised shield has faded out of it: the shield is seen, not the sleeve
-local DRAWING_ARM = { RightHand = true, RightLowerArm = true, RightUpperArm = true }
+local function gatherWorn(character: Model)
+	table.clear(worn)
+	for _, d in character:GetDescendants() do
+		-- (the head and what is worn on it are Roblox's to hide)
+		if d:IsA("BasePart") and d.Name ~= "Head" and d.Name ~= "HumanoidRootPart" and not d:FindFirstAncestorWhichIsA("Accessory") then
+			local top: Instance = d
+			while top.Parent and top.Parent ~= character do
+				top = top.Parent
+			end
+			table.insert(worn, { part = d, thing = if top == d and LIMBS[d.Name] then "(body)" else top.Name })
+		end
+	end
+	wornBy = character
+	wornDirty = false
+end
 
-local function showBody(hidden: boolean, dt: number)
+-- Which hand has this thing in it just now: "Left", "Right", "None" (in a hand that is not drawn), or nil (it hangs
+-- somewhere on the body, or is the body).
+local function handOf(thing: string, character: Model): string?
+	if thing == "(body)" or thing == "Quiver" or thing == "BeltHook" then
+		return nil
+	end
+	local weaponId = string.match(thing, "^Weapon_(.+)$")
+	if weaponId then
+		if character:GetAttribute("WeaponDrawn") ~= true or character:GetAttribute("Weapon") ~= weaponId then
+			return nil
+		end
+		local def = Config.get("Gear").Weapons[weaponId]
+		return if def and cfg.Body.Bare[def.Kind] then "None" elseif def then def.Hand else "Right"
+	elseif thing == "Shield" then
+		return if character:GetAttribute("Shield") == "arm" then "Left" else nil
+	elseif thing == "HeldLantern" then
+		local lantern = character:FindFirstChild(thing)
+		return if lantern and lantern:GetAttribute("OnBelt") ~= true then "Left" else nil
+	end
+	return "Right" -- a torch, the pick: whatever else is put on a body is put in the right hand
+end
+
+-- How much of a hand is drawn (0..1): only an edge of it may show, at the bottom of the picture (configs/View.Body.Edge).
+local function handShare(hand: BasePart): number
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return 0
+	end
+	local at = camera.CFrame:PointToObjectSpace(hand.Position)
+	if at.Z > -0.05 then
+		return 1 -- beside or behind the eyes: not in the picture anyway
+	end
+	local height = 0.5 + 0.5 * (at.Y / at.Z) / math.tan(math.rad(camera.FieldOfView) / 2)
+	local edge = cfg.Body.Edge
+	return math.clamp((height - edge[2]) / (edge[1] - edge[2]), 0, 1)
+end
+
+local function showBody(hidden: boolean)
 	local character = player.Character
 	if not character then
 		return
 	end
-	if shownFor ~= character or shownDirty then
-		gatherParts(character)
+	if wornBy ~= character or wornDirty then
+		gatherWorn(character)
 	end
-	local value = if hidden then 1 else 0
-	-- The arm that draws a bow comes back to the chin, right under the eyes, where it stood as a grey wall over half the
-	-- picture (2026-12-24). As it goes to the string that arm fades out, on your own screen only; the hand on the stave,
-	-- the string and the arrow stay.
-	drawingFade = math.clamp(drawingFade + (if BodyAnimController.localDrawing() then dt / 0.1 else -dt / 0.25), 0, 1)
-	local arm = math.max(value, drawingFade)
-	guardFade = math.clamp(guardFade + (if character:GetAttribute("Guarding") == true then dt / 0.1 else -dt / 0.2), 0, 1)
-	-- What hangs on your back is never in front of your eyes: the end of the bow swept through the picture whenever a
-	-- thrust turned the chest.
-	local held = if character:GetAttribute("WeaponDrawn") == true then character:GetAttribute("Weapon") else nil
-	local shieldOnArm = character:GetAttribute("Shield") == "arm"
-	for _, part in shownParts do
-		local want = value
-		local back = shownOnBack[part]
-		if back then
-			want = if back == held or (back == SHIELD and shieldOnArm) then value else 1
-		elseif DRAWING_ARM[part.Name] and part.Parent == character then
-			want = arm
-		elseif part.Name == "LeftUpperArm" and part.Parent == character then
-			want = math.max(value, guardFade)
+	local seen: { [string]: string } = {}
+	local busy: { [string]: boolean } = {}
+	if not hidden then
+		for _, w in worn do
+			if w.thing ~= "LeftHand" and w.thing ~= "RightHand" and seen[w.thing] == nil then
+				local hand = handOf(w.thing, character)
+				seen[w.thing] = hand or ""
+				if hand then
+					busy[hand] = true
+				end
+			end
 		end
-		if part.LocalTransparencyModifier ~= want then
-			part.LocalTransparencyModifier = want
+		if handsShown then
+			seen.LeftHand = if busy.Left then "Left" else ""
+			seen.RightHand = if busy.Right then "Right" else ""
+		end
+	end
+	for _, w in worn do
+		local hand = seen[w.thing]
+		local want = if hand ~= nil and hand ~= "" then 0 else 1
+		if want == 0 and (w.thing == "LeftHand" or w.thing == "RightHand") then
+			want = 1 - handShare(w.part)
+		end
+		if w.part.LocalTransparencyModifier ~= want then
+			w.part.LocalTransparencyModifier = want
 		end
 	end
 end
@@ -517,7 +579,7 @@ local function fallenView(dt: number, character: Model, camera: Camera)
 		* CFrame.Angles(math.rad(look.pitch * k + nod + breath * 0.5), 0, 0)
 		* CFrame.Angles(0, 0, math.rad(look.roll * k + breath * 0.7))
 	camera.FieldOfView = fovChosen() - 6 * k
-	showBody(true, dt)
+	showBody(true)
 end
 
 -- While you lie there: look over this friend's shoulder (nil: back to your own eyes).
@@ -572,6 +634,7 @@ local function stepBefore(dt: number)
 	end
 	joltShown = nil
 	keepHeld()
+	drawArrow()
 	pinBody(humanoid, camera)
 	if not (humanoid and root and root:IsA("BasePart") and camera) then
 		return
@@ -646,7 +709,7 @@ local function stepBefore(dt: number)
 	end
 end
 
--- after Roblox's camera: the lean of the picture, and your own body shown
+-- after Roblox's camera: the lean of the picture, and what you hold shown
 local function stepAfter()
 	if not firstPerson() then
 		return
@@ -655,7 +718,6 @@ local function stepAfter()
 	local now = os.clock()
 	local dt = math.min(0.1, now - joltAt)
 	joltAt = now
-	local frame = dt
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if character and humanoid and humanoid.Health <= 0 and camera then
@@ -679,12 +741,12 @@ local function stepAfter()
 		joltShown = camera.CFrame
 	end
 	local a = (os.clock() - dashAt) / dashFor
-	showBody(a >= 0 and a < 1.08, frame)
+	showBody(a >= 0 and a < 1.08)
 end
 
 --[[
 	A dash began (Controllers/MovementController): `side` is how much of it goes to the right (-1 left .. 1 right, the
-	picture leans away from it), `seconds` how long it lasts. The eyes dip and come up; your own body is not drawn until
+	picture leans away from it), `seconds` how long it lasts. The eyes dip and come up; what you hold is not drawn until
 	it is over (you are inside it, and it is busy).
 ]]
 function ViewController.dash(side: number, seconds: number)
@@ -941,6 +1003,7 @@ function ViewController.Start()
 	-- your own cuts lean the picture (BodyAnimController tells of them: it cannot require this module)
 	BodyAnimController.onLocalSwing = onSwing
 	cfg = Config.get("View")
+	handsShown = if inWorld() then cfg.Body.Hands.World else cfg.Body.Hands.Hub
 	build()
 
 	if cfg.FirstPerson then
@@ -1001,14 +1064,14 @@ function ViewController.Start()
 
 	local function onCharacter(character: Model)
 		spawnedAt = os.clock()
-		shownDirty = true
+		wornDirty = true
 		eyeOffset = Vector3.zero
 		landGoal = 0
 		character.DescendantAdded:Connect(function()
-			shownDirty = true
+			wornDirty = true
 		end)
 		character.DescendantRemoving:Connect(function()
-			shownDirty = true
+			wornDirty = true
 		end)
 	end
 	player.CharacterAdded:Connect(onCharacter)
@@ -1017,9 +1080,8 @@ function ViewController.Start()
 	end
 
 	-- the eyes open once the loading screen (and, in the castle, the arrival scene) is over
-	local inWorld = game.PlaceId == Constants.PlaceIds.ForgottenLands or game.PlaceId == 0
 	local function loaded()
-		task.delay(if inWorld then 3 else 0.4, function()
+		task.delay(if inWorld() then 3 else 0.4, function()
 			if not sceneOn and not woke then
 				ViewController.wake()
 			end

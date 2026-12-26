@@ -14,14 +14,15 @@ right and left you see their head do it; and an opening that puts the player in 
 | Thing | How | Where |
 |---|---|---|
 | The camera | `Player.CameraMode = LockFirstPerson`, zoom held at the eyes. Roblox's own camera looks and turns the body (the engine turns it: nothing sets the body's place by script, which is what stuttered in 0.45.0). | `ViewController`, `CameraController`, `AvatarService` (server side too) |
-| The eyes' place | 0.2 up and 0.34 forward of the head's middle: looking down shows chest and legs, never the inside of the neck. It must stay INSIDE the head, or the camera would see through walls. | `View.Eye` |
-| Your own body | Roblox hides all of it in first person; every part but the head and what is worn on it is shown again each frame. Hidden for the length of a dash. | `ViewController` (`showBody`) |
+| The eyes' place | 0.2 up and 0.34 forward of the head's middle: it must stay INSIDE the head, or the camera would see through walls. | `View.Eye` |
+| Your own body | **Never drawn on your own screen** (2026-12-26, see below). What is held in a hand is; in the castle also a small edge of the hand that holds it. Friends see all of you. | `View.Body`, `ViewController` (`showBody`, `handShare`) |
 | The step | the eyes move with each footfall (from the walk's own step, so feet and picture agree), dip on a landing, lean a little into a sidestep. HEAD BOB in Settings turns the stepping off. | `View.Bob` |
 | A dash | the eyes go down 0.85 and come up, the view is 8 degrees wider for a moment, the picture leans away from a dash to the side. | `View.Dash`, `ViewController.dash` |
 | Field of view | 80 to start; 60 to 100 in Settings. Running adds 4. | `View.Fov` |
 | The dot | 4 pixels, cream with a dark edge, in the true middle. Hidden while the mouse is free, in a scene, and when dead. | `View.Dot` |
 
-**The mouse.** Held in the middle. **L** frees it and takes it back. It is also freed, by itself, whenever a screen of
+**The mouse.** Held in the middle, and **its arrow is not drawn while it is held**: the dot is all there is (2026-12-26, asked for by the
+developer; `ViewController.drawArrow`, every frame). **L** frees it, the arrow comes, everything can be pressed; **L** again takes it back. It is also freed, by itself, whenever a screen of
 order 15 or above is showing a BUTTON (the Settings, the Muster Roll, the forge, the chapel, the train's board, the
 arrival scene's SKIP), and when the pack is open; taken back when they close. Other controllers ask
 `ViewController.isFree()` before treating a click as a blow. (It is done with a 2-pixel unseen `Modal` button in the
@@ -45,6 +46,21 @@ view when a scene begins and ends), in the lobby after the title. The player can
 
 **Scenes.** Anything that sets the camera to Scriptable (the arrival, a death, the train) is left alone: the view code
 only works while the camera is Roblox's own.
+
+## The body you do not see (0.63.0, 2026-12-26)
+
+The developer: "when a player turns the camera down I do not want their body seen at all, as if it were not there. Only a very small part of the
+hand and the weapon it holds, and that only in the game", not in the lobby.
+
+- Chest, legs and arms are never drawn on your own screen, in either place, at any angle. Nor is what hangs on the body (the bow on the back, the
+  sword at the hip, the quiver, the lantern on the belt): it would hang in the air.
+- What is IN a hand is drawn: sword, bow, shield on the arm, lantern, torch, pick.
+- The hand itself: in the castle only, never on a bow (it stands in the middle of the picture), and only while its middle is under the bottom edge of the
+  picture (`View.Body.Edge`). So a cut or a raised shield never carries a hand without an arm across the picture.
+- Looking down used to sink the weapon out of the picture: Roblox's camera stands half a stud behind the point it turns about, and the arms were
+  turned about the camera. They turn about `camera.Focus` now, crouched too (`BodyAnimController`).
+- Checked in Studio: 30, 50, 60 and 80 degrees down, 60 up, standing and crouched, sword, bow, shield, lantern, a cut, a roll, a death; in the lobby with
+  bare hands and with a sword from the rack.
 
 ## Learned while building (2026-11-11)
 

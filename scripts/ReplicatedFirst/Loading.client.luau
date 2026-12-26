@@ -45,6 +45,7 @@ local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local TitleScreen = require(script.Parent.TitleScreen)
@@ -73,6 +74,8 @@ ReplicatedFirst:RemoveDefaultLoadingScreen()
 
 local startedAt = os.clock()
 local screen = TitleScreen.show()
+-- nothing here can be pressed: no arrow over the picture (Client/Controllers/ViewController decides about it afterwards)
+UserInputService.MouseIconEnabled = false
 
 --==========================================================================
 -- Looking for what the world uses

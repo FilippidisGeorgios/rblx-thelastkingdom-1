@@ -2,18 +2,18 @@
 
 **The mood in one sentence:** dusk, the last warm camp where the rails end, and beyond them the dark kingdom you are about to ride into.
 
-The place, its ground, its paint, its houses, its train and its fence are the developer's own work. Everything here was done around
+The place, its ground, its paint, its houses and its fence are the developer's own work; so was the train until 0.63.0 (section 2b). Everything here was done around
 them: what was there stays where it was put, and what was added stands in folders of its own, so any of it can be moved or taken out by hand.
 
 ## 1. What stands where
 
 | Folder in `workspace.Lobby` | Whose | What it is |
 |---|---|---|
-| `Buildings`, `Decorations`, `TrainStation`, `NPCs` | the developer | houses, towers, windmill, lantern posts, racks, wagons, the smith, the Storyteller |
+| `Buildings`, `Decorations`, `TrainStation`, `NPCs` | the developer | houses, towers, windmill, lantern posts, racks, the platform, the smith, the Storyteller. The engine and the four wagons are `tools/BuildLobbyTrain` (2b) |
 | `Chapel` | `tools/BuildLobbyChapel` | a stone chapel south of the square with the five tables of `Spoils.md` 6.2 inside, a bell, a small graveyard |
 | `Dressing` | `tools/DressLobby` | `Train`, `Square`, `Market`, `Smithy`, `Board`, `Inn`, `Mess`, `Stable`, `Houses` (inside the two houses), `Far` (the castle on the skyline) |
 | `People` | `tools/PlacePeople` | the nine people of `configs/LobbyPeople`. Nobody stands idle in the middle: the Watchman of the Square was taken out on the developer's word (2026-12-26). His body (`watchman`) and his way of standing (`FolkMotion`, `watch`) are kept: he marches in the opening film |
-| `ServerStorage.Assets.LobbySpare` | the developer | what was taken out: doubles standing in each other, two leather sofas, a cast-iron range. Nothing is deleted; each remembers where it stood |
+| `ServerStorage.Assets.LobbySpare` | the developer | what was taken out: doubles standing in each other, two leather sofas, a cast-iron range, the old train (`Old Train`). Nothing is deleted; each remembers where it stood |
 
 ## 2. What works
 
@@ -30,11 +30,30 @@ them: what was there stays where it was put, and what was added stands in folder
 
 A practice blow touches straw men only: that file knows no health, gold or experience.
 
+## 2b. The train (0.63.0, 2026-12-26)
+
+Asked for by the developer: "much more beautiful, and medieval". One model of our own, made in Blender: `tools/blender/make_train.py` ->
+`assets/Models/train/train.glb`, put on the rails by `tools/BuildLobbyTrain`.
+
+- **The engine:** the boiler is a long oak cask in iron hoops; the chimney a castle tower with battlements and lit slits, smoking; before it a
+  portcullis and an iron-headed ram; a bronze bell and dome; cart wheels with bronze hubs; a crown on a shield on its face; a pennant; a lantern.
+- **The driver's house:** timber, a shingled roof, arched windows, a bordeaux hanging with the crown, coals burning behind a barred mouth. It can be
+  climbed into. Behind it a cart of logs.
+- **The four wagons:** oak, with a cover of linen on bent hoops, a bordeaux edge like a tournament tent, benches, hay, sacks.
+- **It stands where the old one stood:** same rails, platform, boarding zones, signs and names, so `TrainService` works as before. A boarding player is set
+  down on the wagon's own `Floor` (the top of its box is above the linen now).
+- **The old train is whole** in `ServerStorage.Assets.LobbySpare."Old Train"`, with the torch of its nose and three stains that lay on its cab.
+- 131,756 triangles in 23 meshes, none over 20,000.
+- Iron with a metal map is black in this night: the engine's iron is dark **Slate**, which catches the light.
+
 ## 3. The light
 
 `Server/Hub/LightService` gives every light its strength by the names of what it stands in, when the game starts. **A light's own numbers in
 Studio are not what is seen in the game**: change `configs/Hub -> Lights`. New groups: `Chapel` (first of all, so that its torches are
 not the lane's) and `Indoors` (`Dressing.Houses`).
+
+**0.63.0, 2026-12-26, the developer's own number:** all eight fire bowls that stand there now burn at **Brightness 3**, reach 30.
+It stands in `configs/Hub -> Lights`, because a number typed on the light itself is overwritten when the game starts. The other lamps are as they were.
 
 **0.62.0, 2026-12-26, asked for by the developer:**
 

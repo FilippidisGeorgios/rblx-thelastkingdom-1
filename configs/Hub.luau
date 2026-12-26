@@ -56,7 +56,10 @@ local Hub = {
 		RetrySeconds = 8,
 
 		-- Where a boarded player is placed: dropped in just above the wagon floor.
-		SeatDropHeight = 3,
+		-- The floor is the part of this name inside the wagon (tools/BuildLobbyTrain); without
+		-- one, the top of the wagon's box is taken.
+		FloorName = "Floor",
+		SeatDropHeight = 3.2,
 	},
 
 	-- Nobody is ever left standing on the rails. Stepping off a party, or letting
@@ -117,7 +120,7 @@ local Hub = {
 			{
 				Name = "FireBowls", -- the bronze bowls on tripods (tools/LightLobby): a place's own fire, wide and low
 				Match = { "Fire Bowl" },
-				Brightness = 1.1,
+				Brightness = 3, -- the developer's own number (2026-12-26): "make it 3 in all of them"
 				Range = 30,
 				Color = Color3.fromRGB(255, 160, 80),
 				Shadows = false,

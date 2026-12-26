@@ -1,3 +1,18 @@
+## Version 0.63.0 — No arrow, no body, a train out of the Middle Ages
+
+What the developer asked for (2026-12-26): with the mouse held, only the dot and never the arrow; L brings the arrow and everything can be pressed; the light of
+the fire bowls at 3; looking down, nothing of one's own body, only a very small part of the hand and the weapon, and that only in the game; a far more
+beautiful, medieval train.
+
+- **The mouse** (`docs/systems/FirstPerson.md`): the arrow is drawn only after L, in a panel with buttons, and in Roblox's own menu.
+- **The body** (same file): chest, legs and arms are never drawn on one's own screen, in the lobby or in the castle. In the castle an edge of the hand
+  that holds the weapon is. The weapon no longer sinks out of the picture when one looks down.
+- **The fire bowls** (`docs/systems/Lobby.md` 3): all eight at 3.
+- **The train** (`docs/systems/Lobby.md` 2b): a new model of our own. The old one is kept whole in `LobbySpare."Old Train"`.
+- 403 of 403 tests pass in both places; both builds are clean; Hub saved v382, FL saved v402 (**not published**). Played in Studio: L, a click on the profile,
+  L again; looking down at many angles with every weapon; a party called in wagon 1, set down on its floor, and left again; the driver's house entered.
+- **Not tried:** the train's departure with the new model (the whistle and the thick smoke use the same parts as before), several real players, a phone.
+
 ## Version 0.62.0 — Fire bowls, the shield, eight prizes, the profile in four pages with skins and a battle pass
 
 What the developer asked for (2026-12-26): light in the dark corners of the lobby from bowls of fire on tripods, and lamps that reach further

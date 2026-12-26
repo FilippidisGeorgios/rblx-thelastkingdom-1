@@ -13,6 +13,7 @@
 - [x] The profile in four pages, the battle pass, the skins, eight level prizes (0.62.0, `docs/systems/ProfilePass.md`)
 - [x] The shield (0.62.0, `docs/systems/Gear.md`); **no axe and no mace for now**
 - [x] Fire bowls and wider lights in the lobby (0.62.0, `docs/systems/Lobby.md` 3)
+- [x] The mouse arrow hidden while it is held, no body in first person, fire bowls at 3, a medieval train (0.63.0)
 - [ ] The other lights proposed (`Lobby.md` 3): which of them?
 - [ ] Another skin for the Storyteller (no medieval clothes for them or for the smith)
 - [ ] **AFTER the mechanics:** what falls from the dead (`configs/Loot -> Rules.FromTheDead`)
@@ -82,7 +83,7 @@
 ## Art Direction pass (alongside the gameplay phases)
 - [x] A/B look test; **Look A "Dark Realistic" locked** (`docs/systems/Presentation.md`, `configs/Look.luau`).
 - [x] Hub ground repainted: paving roads, mud, grass (`tools/PaintGround.luau`).
-- [x] The train wagons are the developer's own models now, dressed and lightened (Changelog 0.56.0).
+- [x] The train wagons are the developer's own models now, dressed and lightened (Changelog 0.56.0). (Since 0.63.0 a new train stands there: `Lobby.md` 2b.)
 - [x] Hub boundary: an invisible 50-stud wall along the fence and round the train, closed and
       verified (`tools/BuildBoundary.luau`). The chain-link stays; a palisade was tried and rejected.
 - [x] Chain-link collision: left as it is (decided 2026-10-17). The boundary stops the player on its

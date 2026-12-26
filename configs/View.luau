@@ -5,11 +5,11 @@
 	played through the character's own eyes ("full screen", as the Roblox game DOORS does), in the lobby and in the castle
 	alike. The mouse is always held in the middle and turns the head; ONE key lets it go.
 
-	  FIRST PERSON   The camera sits at the eyes and cannot be pulled back. You see your own arms, legs and chest (not your
-	                 head), so a sword, a bow or a lantern is in the picture because it is in your hands.
-	  THE MOUSE      Held in the middle under a very small dot. `UnlockKey` (L) lets it go so you can press a button on
-	                 the screen; L again takes it back. Any panel that opens (Settings, the pack, the forge...) lets it go
-	                 by itself and takes it back when it closes.
+	  FIRST PERSON   The camera sits at the eyes and cannot be pulled back. You do not see your own body, wherever you look
+	                 (`Body`); a sword, a bow or a lantern is in the picture because it is in your hand.
+	  THE MOUSE      Held in the middle under a very small dot; its arrow is not drawn. `UnlockKey` (L) lets it go so you
+	                 can press a button on the screen; L again takes it back. Any panel that opens (Settings, the pack, the
+	                 forge...) lets it go by itself and takes it back when it closes.
 	  THE HEAD       What your friends see: your head and chest follow where you look, up, down and into a turn.
 	  THE STEP       The picture moves a little with each footfall and dips when you land (the HEAD BOB switch in Settings
 	                 turns the stepping off for players it makes dizzy; the dip of a dash stays, small).
@@ -26,14 +26,16 @@ local View = {
 	UnlockKey = "L",
 
 	-- Where the eyes are, from the place Roblox puts a first-person camera (the middle of the head): a little up and a
-	-- little forward, so that looking down shows the chest and the legs and not the inside of the neck. It must stay
-	-- INSIDE the head (the head is what stops at a wall): further forward and the camera would look through walls.
+	-- little forward. It must stay INSIDE the head (the head is what stops at a wall): further forward and the camera would look through walls.
 	Eye = Vector3.new(0, 0.2, -0.34),
 
-	-- YOUR OWN CHEST, on your own screen only (2026-12-24: looking a little down, at a crawler or at a step, the chest
-	-- filled the lower third of the picture). It is drawn a little behind and below where it really is, more so the
-	-- further down you look; the arms stay where they are. Friends see the true body. Studs.
-	Chest = { Back = 0.3, Down = 0.1, BackLooking = 0.42, DownLooking = 0.2 },
+	-- YOUR OWN BODY, on your own screen only (2026-12-26, the developer: "as if it were not there"). Chest, legs and arms
+	-- are never drawn. What is held in a hand always is. `Hands`: is the hand that holds it drawn too? In the castle yes,
+	-- in the lobby no; and never on a bow (`Bare`, by the weapon's kind): that hand stands in the middle of the picture,
+	-- under the arrow, and a fist there is not "a very small part". `Edge`: a hand is drawn only while its middle is under
+	-- the bottom of the picture (1 = the bottom edge, 0 = the top): all there at the first number, gone at the second, so
+	-- a cut or a raised shield never carries a whole hand without an arm across the picture. Friends see the true body.
+	Body = { Hands = { World = true, Hub = false }, Bare = { bow = true }, Edge = { 1.1, 1.02 } },
 
 	-- The field of view (degrees, top to bottom). A player chooses between Min and Max in Settings.
 	Fov = { Default = 80, Min = 60, Max = 100, Step = 5 },

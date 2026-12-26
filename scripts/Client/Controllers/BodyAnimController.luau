@@ -197,12 +197,23 @@ end
 	between the shoulders, down and to the right (VIEW_OFFSET, by weapon kind). The hold between the two hands is kept (they
 	turn as one), the aim, the draw and every cut still play; only where they sit in your picture changes. Friends see the
 	true pose. Faded in and out over VIEW_FADE.
+
+	WHAT YOU HOLD STAYS WHERE IT IS IN THE PICTURE (2026-12-26, the developer: "when the player looks down, only a very
+	small part of the hand and the weapon"). The arms were posed on a chest that bends with the look, less than the eyes
+	do: looking down, the hands came up into the middle of the picture. Your own chest is not drawn any more
+	(configs/View.Body), so on your own screen it does not bend at all, and both arms are turned about YOUR EYES by the
+	whole of the look: up, down or straight ahead, the weapon and the edge of the hand sit in the same corner.
+	A shoulder of Roblox's upgraded body takes only the turn of its Transform and drops any shift in it (measured: until
+	today every shift written here was lost). So the shoulder itself is moved: the attachment it turns about, on this
+	screen only, and put back when the picture is not through your own eyes (`seatShoulder`).
 ]]
 -- `only`: a one-handed weapon swings only its own arm aside (the free arm, hanging, is out of the picture already;
 -- swung with the other it came up into the bottom-left corner as a grey block)
-local VIEW_OFFSET: { [string]: { yaw: number, pitch: number, only: string? } } = {
+-- `lift`: how much higher the shoulder is held than it is (studs), so that the hilt and the edge of the fist are in the
+-- picture and not only the blade (2026-12-26: "a very small part of the hand, and the weapon it holds")
+local VIEW_OFFSET: { [string]: { yaw: number, pitch: number, only: string?, lift: number? } } = {
 	bow = { yaw = -13, pitch = -7 },
-	sword = { yaw = -17, pitch = -25, only = "Right" }, -- (2026-11-15: lower and further right; it stood in the middle)
+	sword = { yaw = -17, pitch = -25, only = "Right", lift = 0.47 }, -- (2026-11-15: lower and further right; it stood in the middle)
 	spear = { yaw = -9, pitch = -11 },
 }
 -- the shield in your own picture: lower and further off than it really is, so that you see over it (studs; low, raised)
@@ -211,7 +222,29 @@ local VIEW_SHIELD_UP = Vector3.new(-0.04, -0.62, -0.38)
 local VIEW_FADE = 0.18
 local VIEW_PIVOT = Vector3.new(0, 0.55, 0) -- the chest's space: between the shoulders
 local viewWeight = 0
-local chestWeight = 0 -- how far your own chest is drawn back out of the picture (configs/View.Chest)
+local insideWeight = 0 -- 1 while the picture is through your own eyes
+local ownLook = 0 -- where they look, radians up
+
+-- Your own shoulder at `at` (in the chest's space); nil: back where it belongs.
+local function seatShoulder(rig: ClipPlayer.Rig, part: string, at: CFrame?)
+	local joint, home = rig.joints[part], rig.a0[part]
+	if not (joint and home) then
+		return
+	end
+	local want = at or home
+	if joint:IsA("Motor6D") then
+		joint.C0 = want
+	elseif joint.Attachment0 and joint.Attachment0.CFrame ~= want then
+		joint.Attachment0.CFrame = want
+	end
+end
+
+local function shouldersHome(body: any)
+	if body.mine then
+		seatShoulder(body.rig, "RightUpperArm")
+		seatShoulder(body.rig, "LeftUpperArm")
+	end
+end
 
 function viewOffset(body: any, pose: { [string]: CFrame }, dt: number): { [string]: CFrame }
 	if not body.mine then
@@ -229,36 +262,53 @@ function viewOffset(body: any, pose: { [string]: CFrame }, dt: number): { [strin
 	end
 	local o = kind and VIEW_OFFSET[kind]
 	viewWeight = math.clamp(viewWeight + (if o then 1 else -1) * dt / VIEW_FADE, 0, 1)
-	chestWeight = math.clamp(chestWeight + (if inside then 1 else -1) * dt / VIEW_FADE, 0, 1)
-	if viewWeight <= 0 and chestWeight <= 0 then
+	insideWeight = math.clamp(insideWeight + (if inside then 1 else -1) * dt / VIEW_FADE, 0, 1)
+	if viewWeight <= 0 and insideWeight <= 0 then
+		shouldersHome(body)
 		return pose
 	end
 	o = o or body.viewLast or VIEW_OFFSET.sword
 	body.viewLast = o
 	local w = viewWeight * viewWeight * (3 - 2 * viewWeight)
-	-- the chest: back and down as the body stands (not as the chest is turned), the arms and the head left where they are
-	local chest = Config.get("View").Chest
-	local looking = math.max(0, -math.sin(body.pitch))
-	local turned = (pose.LowerTorso or IDENTITY).Rotation * (pose.UpperTorso or IDENTITY).Rotation
-	local back = CFrame.new(turned:VectorToObjectSpace(Vector3.new(0, -chest.Down - chest.DownLooking * looking, chest.Back + chest.BackLooking * looking) * chestWeight))
-	local stay = back:Inverse()
 	local q = CFrame.new(VIEW_PIVOT)
 		* CFrame.fromAxisAngle(Vector3.yAxis, math.rad(o.yaw * w))
 		* CFrame.fromAxisAngle(Vector3.xAxis, math.rad(o.pitch * w))
 		* CFrame.new(-VIEW_PIVOT)
 	local shown = table.clone(pose)
-	shown.UpperTorso = (pose.UpperTorso or IDENTITY) * back
-	-- (an arm that holds nothing hangs from the chest and goes back with it: its shoulder stood up in the picture)
-	local leftBusy = body.lantern > 0 or body.shield > 0 or (body.weaponId ~= nil and body.drawn and body.kind ~= nil and PlayerActionAnims.KINDS[body.kind] ~= nil and PlayerActionAnims.KINDS[body.kind].tracks ~= nil)
-	for _, part in { "RightUpperArm", "LeftUpperArm", "Head" } do
+	-- the turn about the eyes, in the chest's space (Roblox's camera stands half a stud behind the point it turns about:
+	-- its Focus. Turned about the camera's own place, the hands sank out of the picture as you looked down)
+	local cam = camera :: Camera
+	local pivot = if (cam.Focus.Position - cam.CFrame.Position).Magnitude < 1 then cam.Focus.Position else cam.CFrame.Position
+	local eyes = CFrame.new(body.root.CFrame:PointToObjectSpace(pivot))
+	local standing: CFrame? = body.standing
+	local chest = ClipPlayer.chest(body.rig, pose)
+	-- crouched, the eyes go ahead over the knees and the hands stayed behind, under the picture: there the chest is taken
+	-- to be before the eyes as it is when you stand
+	local from = chest
+	if body.duck > 0.001 then
+		from = chest:Lerp((if standing then eyes * standing else chest), body.duck * insideWeight)
+	else
+		body.standing = eyes:Inverse() * chest
+	end
+	local follow = chest:Inverse() * eyes * CFrame.Angles(ownLook * insideWeight, 0, 0) * eyes:Inverse() * from
+	-- (the chest was drawn back out of the picture here from 2026-12-24; since 2026-12-26 it is not drawn at all:
+	-- configs/View.Body)
+	for _, part in { "RightUpperArm", "LeftUpperArm" } do
 		local a0 = body.rig.a0[part]
-		if a0 and (part ~= "LeftUpperArm" or leftBusy) then
-			local swung = part ~= "Head" and (o.only == nil or part == o.only .. "UpperArm")
-			local moved = if swung then stay * q else stay
+		if a0 then
+			local seat = a0
 			if part == "LeftUpperArm" and body.shield > 0 then
-				moved = CFrame.new(VIEW_SHIELD_LOW:Lerp(VIEW_SHIELD_UP, body.guard) * body.shield * chestWeight) * moved
+				seat = CFrame.new(VIEW_SHIELD_LOW:Lerp(VIEW_SHIELD_UP, body.guard) * body.shield * insideWeight) * a0
 			end
-			shown[part] = a0:Inverse() * moved * a0 * (pose[part] or IDENTITY)
+			-- (the arm swings about its own shoulder: only the turn of `q` is taken, as the joint always took it)
+			local swung = o.only == nil or part == o.only .. "UpperArm"
+			if swung and o.lift then
+				seat = CFrame.new(0, o.lift * w, 0) * seat
+			end
+			seatShoulder(body.rig, part, follow * seat)
+			if swung then
+				shown[part] = (a0:Inverse() * q * a0).Rotation * (pose[part] or IDENTITY)
+			end
 		end
 	end
 	return shown
@@ -791,11 +841,14 @@ local function stepLook(body: Body, dt: number, pose: { [string]: CFrame })
 	if body.mine then
 		local camera = Workspace.CurrentCamera
 		body.pitchWant = if camera and camera.CameraType == Enum.CameraType.Custom then math.asin(math.clamp(camera.CFrame.LookVector.Y, -1, 1)) else 0
+		-- (through your own eyes the arms are turned as they are drawn: viewOffset)
+		ownLook += (body.pitchWant - ownLook) * math.min(1, dt * 60)
+		body.pitchWant *= 1 - insideWeight
 	else
 		body.pitchWant = looks[body.owner.UserId] or 0
 	end
-	-- your own arms follow the eyes at once (a weapon that lags the eyes swims); a friend's look is eased between the
-	-- few it is sent a second
+	-- your own look is taken at once (a weapon that lags the eyes swims); a friend's is eased between the few it is sent a
+	-- second
 	local rate = if body.mine then 30 else look.Smooth
 	body.pitch += (body.pitchWant - body.pitch) * math.min(1, dt * rate)
 	local pitch = body.pitch
@@ -928,12 +981,14 @@ local function stepBody(body: Body, dt: number, now: number, clips: { [string]: 
 		return
 	end
 	if humanoid.Health <= 0 then
+		shouldersHome(body)
 		stepFall(body, dt, now)
 		return
 	end
 	body.fall = nil
 	-- a body at work is posed by WorkPoseController
 	if body.character:GetAttribute("WorkPose") ~= nil then
+		shouldersHome(body)
 		return
 	end
 	-- a body whose parts were changed (a new avatar description) has new joints; a body that was taken on before all of its
@@ -943,6 +998,7 @@ local function stepBody(body: Body, dt: number, now: number, clips: { [string]: 
 		body.checked = now
 		local alive = ClipPlayer.alive(body.rig)
 		if not alive or not body.rig.complete then
+			shouldersHome(body) -- (the seats are read off the body again)
 			local rig = ClipPlayer.rig(body.character)
 			if not rig then
 				if not alive then
@@ -1205,13 +1261,6 @@ function BodyAnimController.localDraw(): number
 	local def = body.weaponId and gearCfg.Weapons[body.weaponId]
 	local full = (def and def.String and def.String.Draw) or 1
 	return math.clamp(body.pull / full, 0, 1)
-end
-
--- Is your drawing hand on its way to the string, on it, or just off it?
-function BodyAnimController.localDrawing(): boolean
-	local body = myBody()
-	local action = body and body.action
-	return action ~= nil and body ~= nil and body.kind == "bow" and string.sub(action.name, 1, 4) == "bow_" and action.name ~= "bow_hold"
 end
 
 --[[

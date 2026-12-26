@@ -505,6 +505,12 @@ local function seat(player: Player, berth: Berth)
 	if not character then
 		return
 	end
+	-- On the wagon's own floor when it has one: the top of its box is above the linen of a covered wagon.
+	local floor = berth.wagon:FindFirstChild(cfg.FloorName, true)
+	if floor and floor:IsA("BasePart") then
+		character:PivotTo(CFrame.new(floor.Position + Vector3.new(0, floor.Size.Y / 2 + cfg.SeatDropHeight, 0)))
+		return
+	end
 	local boxCFrame, boxSize = berth.wagon:GetBoundingBox()
 	character:PivotTo(CFrame.new(boxCFrame.Position + Vector3.new(0, boxSize.Y / 2 + cfg.SeatDropHeight, 0)))
 end
