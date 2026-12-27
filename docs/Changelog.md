@@ -15,7 +15,7 @@ wall; nothing in the air and nothing inside something else; the axe quieter.
   lamps 38% weaker, so that walls beside them are stone again and not white.
 - **Found and mended on the way:** a gate raised by a winch fell at the last moment for one who held the key to the end; a tree showed its E from one side only; the scribe could not be spoken
   to from the corner of his desk; on Medium quality the whole wood stood white.
-- 425 of 425 tests pass in both places; both builds are clean; FL saved v448, Hub saved v409 (**not published**). Played in Studio by one body: every area from the first rope to the ending title,
+- 425 of 425 tests pass in both places; both builds are clean; FL saved v449, Hub saved v409 (**not published**). Played in Studio by one body: every area from the first rope to the ending title,
   without an error; the Huntsman held by a look at 8 studs for five seconds and then the kill; three papers of area 9; a picture found and kept; the whole story in the lobby to its end.
 - **Not tried:** a person walking it without help; several real players; a phone; nobody has listened to the new sounds (only their loudness was measured).
 
