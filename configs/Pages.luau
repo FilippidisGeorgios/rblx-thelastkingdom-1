@@ -6,13 +6,13 @@
 	stash as `page_<id>` (never lost, even on a wiped run) and is read in the Chapel.
 
 	They are the Story's papyrus language: short, in the voice of whoever wrote the
-	original, and they never explain the curse: they hand the player a fact and let
-	them put it with the others.
+	original, and they never explain the curse: three short points, a fact each (a line that begins with
+	"- " is a point on the papyrus, Client/UI/DocumentUi).
 
 	Read via: Config.get("Pages")
 
 	[id] = {
-		Order = number,        -- the castle's order (chamber), the Journal's order
+		Order = number,        -- the castle's order (area), the Journal's order
 		Place = string,        -- where it was found
 		Title = string,
 		Sign = string,         -- who wrote it
@@ -23,57 +23,57 @@
 local Pages = {
 	page_graveyard_bell = {
 		Order = 4,
-		Place = "The Graveyard",
-		Title = "The Sexton's Ledger",
-		Sign = "Aldous Pell, sexton",
+		Place = "the Catacombs",
+		Title = "The sexton's book",
+		Sign = "Aldous Pell",
 		Lines = {
-			"Burials, the fifth winter. Forty-one. I stopped writing the names in the second month: there was no one left to read them out.",
-			"I have dug the long row by the east wall for the Company, in case. Forty places. No one has been sent for them.",
-			"I ring the bell for each, as is proper. The ones I bury do not stay long enough to hear it.",
+			"- Buried this winter: 912.",
+			"- I ring the bell for each one.",
+			"- They do not stay to hear it.",
 		},
 	},
 	page_smithy_tally = {
 		Order = 5,
-		Place = "The Smithy",
-		Title = "A Smith's Tally",
-		Sign = "Gerrit Hale, smith",
+		Place = "the Smithy",
+		Title = "The smith's count",
+		Sign = "Gerrit Hale",
 		Lines = {
-			"Swords made for the Company, the last spring before they marched: two hundred and twelve. Cut and tempered, every one.",
-			"The king came himself to the forge to see them boxed. He did not speak. He put his hand on the cold iron and kept it there.",
-			"I made the last three after the bells stopped. I do not know who they were for.",
+			"- Swords for the Company: 61.",
+			"- After the bells I made three more.",
+			"- I do not know who they were for.",
 		},
 	},
 	page_rows_letters = {
 		Order = 7,
-		Place = "The Rows",
-		Title = "The Clerk's Muster",
-		Sign = "Hobb Tarrow, clerk of the Rows",
+		Place = "the Rows",
+		Title = "The clerk's list",
+		Sign = "Hobb Tarrow",
 		Lines = {
-			"Households answering the muster: nineteen of sixty-one. The heralds read the names of the absent every new moon.",
-			"The Company's names are in the third drawer, under the star. Whoever comes home should have them back.",
-			"He keeps asking the heralds if the dead can hear. They say it is not for them to say.",
+			"- The King asks if the dead can hear.",
+			"- I told him: no.",
+			"- He asked me to ring louder.",
 		},
 	},
 	page_ward_papers = {
 		Order = 8,
-		Place = "The Inner Ward",
-		Title = "The Marshal's Dispatch",
-		Sign = "Marshal Edric Vane",
+		Place = "the Inner Ward",
+		Title = "The marshal's report",
+		Sign = "A. Venn",
 		Lines = {
-			"The line held at the ward until the third night. Then the ones we had buried came up the road, and they knew the way in.",
-			"I have sent for the Company eleven times. I am told the road north is not a road any longer.",
-			"If the keep is shut against us, say that we kept the gate as long as there was a gate.",
+			"- We held the gate for three nights.",
+			"- Then our own dead came up the road.",
+			"- They knew the way in.",
 		},
 	},
 	page_keep_papers = {
 		Order = 9,
-		Place = "The Keep",
-		Title = "The Chancery's Last Page",
-		Sign = "The King's scribe",
+		Place = "the Keep",
+		Title = "The scribe's last page",
+		Sign = "Orrin Vale",
 		Lines = {
-			"The king went down beneath the keep on the night of the first frost, alone, with the key that was never to be turned.",
-			"What came up the stair was not he, and was. It knew my name. It asked whether the bells had been rung.",
-			"I am keeping the hall as I was bid. I have not been told what for.",
+			"- The King went down alone, on the first frost.",
+			"- What came back knew my name.",
+			"- It asked if the bells had been rung.",
 		},
 	},
 }

@@ -4,7 +4,7 @@
 	The breath after a gate (docs/systems/Trials.md §6, Spoils.md §6.1). When a chamber's
 	gate has gone up, a camp is lit in the mouth of its passage, on the side toward the
 	middle of the castle where the party is not going to walk through it: a fire to
-	stand by, a bench, a chest, a bedroll and some crates.
+	stand by, a bench and a chest, all of them modelled (Domain/PropModels).
 
 	THE FIRE heals whoever stands within a few strides of it, a little every second.
 	It is the only place in the castle where the dead's wounds close; and it lights the
@@ -37,6 +37,8 @@ local BackpackService = require(script.Parent.BackpackService)
 local CombatService = require(script.Parent.CombatService)
 local DeathService = require(script.Parent.DeathService)
 local LootService = require(script.Parent.LootService)
+local PropModels = require(Server.Domain.PropModels)
+local Fixture = require(script.Parent.Trial.Fixture)
 local Torch = require(script.Parent.Trial.Torch)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Constants = require(ReplicatedStorage.Shared.Constants)
@@ -63,12 +65,8 @@ local hintEvent: RemoteEvent? = nil
 local lastCraft: { [Player]: number } = {}
 
 local OAK = Color3.fromRGB(78, 58, 40)
-local OAK_PALE = Color3.fromRGB(104, 80, 54)
-local OAK_DARK = Color3.fromRGB(58, 44, 34)
 local IRON = Color3.fromRGB(52, 46, 42)
-local STONE = Color3.fromRGB(96, 92, 86)
 local CLOTH = Color3.fromRGB(112, 98, 74)
-local WOOL = Color3.fromRGB(96, 36, 44)
 
 --==========================================================================
 -- Building
@@ -113,12 +111,48 @@ local function prompt(parent: Instance, at: Vector3, name: string, action: strin
 end
 
 --[[
-	`at` is the middle of the camp on the ground; `side` is +1 or -1, the way along x to the passage's
-	WALL (the camp is built against the wall that is toward the middle of the castle, so the party's
-	way through the passage is left clear). The fire is in the middle, the bench and the chest are
-	against the wall, in world axes: the tunnel is only eleven studs deep.
+	The camp stands along the passage's WALL that is toward the middle of the castle (`side` is +1 or -1, the way to it along
+	x), so the party's way through is left clear: the chest nearest the gate, then the fire, then the bench. Where the wall
+	and the ground are is MEASURED (wallAt, groundAt): until 0.65 they were numbers, and every bench and chest stood inside
+	the stone, half under the earth, where nobody could reach them.
 ]]
-local function build(index: number, at: Vector3, side: number): Camp
+-- the first thing on the way that is built (what moves, a player or one of the dead, is not a wall)
+local function built(from: Vector3, way: Vector3): RaycastResult?
+	local params = RaycastParams.new()
+	params.RespectCanCollide = true
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local folder = Workspace:FindFirstChild("Camps")
+	params.FilterDescendantsInstances = if folder then { folder } else {}
+	for _ = 1, 12 do
+		local hit = Workspace:Raycast(from, way, params)
+		if not hit or hit.Instance.Anchored then
+			return hit
+		end
+		params:AddToFilter(hit.Instance)
+	end
+	return nil
+end
+
+local function groundAt(x: number, z: number, near: number): number
+	local hit = built(Vector3.new(x, near + 7, z), Vector3.new(0, -14, 0))
+	return if hit then hit.Position.Y else near
+end
+
+-- the wall's face beside z0..z1, seen from `from`: the nearest of it, so that a thing set against it stands in no stone
+local function wallAt(from: Vector3, side: number, z0: number, z1: number): number
+	local best = side * math.huge
+	for k = 0, 4 do
+		for _, up in { 0.8, 2.6 } do
+			local hit = built(Vector3.new(from.X, from.Y + up, z0 + (z1 - z0) * k / 4), Vector3.new(side * 40, 0, 0))
+			if hit and hit.Position.X * side < best * side then
+				best = hit.Position.X
+			end
+		end
+	end
+	return if math.abs(best) == math.huge then from.X + side * 18 else best
+end
+
+local function build(index: number, passage: Vector3, side: number): (Camp, Vector3)
 	local model = Instance.new("Model")
 	model.Name = ("Camp%d"):format(index)
 	local folder = Workspace:FindFirstChild("Camps")
@@ -129,21 +163,21 @@ local function build(index: number, at: Vector3, side: number): Camp
 	end
 	model.Parent = folder
 
-	-- x is toward the wall (positive), z along the tunnel (negative is the way on)
-	local function place(x: number, y: number, z: number): CFrame
-		return CFrame.new(at + Vector3.new(side * x, y, z))
+	local mid = Vector3.new(passage.X, groundAt(passage.X, passage.Z - 9, passage.Y + 2), passage.Z - 9)
+	-- a thing `deep` studs front to back and `wide` along the wall, its back a hand from the stone, looking into the passage
+	local function against(z: number, wide: number, deep: number): CFrame
+		local face = wallAt(mid, side, passage.Z + z - wide / 2, passage.Z + z + wide / 2)
+		local x = face - side * (deep / 2 + 0.35)
+		local at = Vector3.new(x, groundAt(x - side * deep / 2, passage.Z + z, mid.Y), passage.Z + z)
+		return CFrame.lookAlong(at, Vector3.new(-side, 0, 0))
 	end
 
-	-- THE FIRE: a ring of stones, five logs leaning in, a flame, a little smoke
-	local firePos = place(0, 0, 0)
-	for i = 0, 8 do
-		local a = i * math.pi * 2 / 9
-		part(model, "Stone", Vector3.new(1.5, 1.0, 1.3), firePos * CFrame.new(math.cos(a) * 2.1, 0.5, math.sin(a) * 2.1) * CFrame.Angles(0, -a, 0), STONE, Enum.Material.Slate)
-	end
-	for i = 0, 4 do
-		local a = i * math.pi * 2 / 5 + 0.3
-		cylinder(model, "Log", 3.2, 0.5, firePos * CFrame.new(math.cos(a) * 0.5, 0.9, math.sin(a) * 0.5) * CFrame.Angles(math.rad(34), a + math.pi / 2, math.rad(90)) , Color3.fromRGB(44, 32, 24), Enum.Material.Wood, false)
-	end
+	-- THE FIRE: a ring of stones, logs, a flame, a little smoke
+	local fireX = wallAt(mid, side, passage.Z - 10.5, passage.Z - 5.5) - side * 6.2
+	local at = Vector3.new(fireX, groundAt(fireX, passage.Z - 8, mid.Y), passage.Z - 8)
+	local firePos = CFrame.new(at)
+	PropModels.piece("WorksKit", "PitStones_Stone", firePos, model, 0.9)
+	PropModels.piece("WorksKit", "PitLogs_Wood", firePos * CFrame.Angles(0, index, 0), model, 0.9)
 	part(model, "Ash", Vector3.new(3.4, 0.1, 3.4), firePos * CFrame.new(0, 0.12, 0), Color3.fromRGB(34, 30, 28), Enum.Material.Slate, false)
 	local flame = part(model, "Fire", Vector3.new(1, 1, 1), firePos * CFrame.new(0, 1.8, 0), Color3.fromRGB(255, 150, 60), Enum.Material.Neon, false)
 	flame.Transparency = 1
@@ -156,7 +190,7 @@ local function build(index: number, at: Vector3, side: number): Camp
 	fire.Parent = flame
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 170, 90)
-	light.Brightness = 1.8
+	light.Brightness = 1.2
 	light.Range = 44
 	light.Shadows = false
 	light.Parent = flame
@@ -167,12 +201,14 @@ local function build(index: number, at: Vector3, side: number): Camp
 	smoke.RiseVelocity = 3
 	smoke.Color = Color3.fromRGB(120, 114, 106)
 	smoke.Parent = flame
-	-- a tripod and a pot over it, steaming
-	for i = 0, 2 do
-		local a = i * math.pi * 2 / 3
-		cylinder(model, "TripodLeg", 5, 0.25, firePos * CFrame.new(math.cos(a) * 0.8, 2.3, math.sin(a) * 0.8) * CFrame.Angles(0, -a, math.rad(90 - 18)), IRON, Enum.Material.CorrodedMetal, false)
-	end
-	local pot = cylinder(model, "Pot", 1.2, 1.7, firePos * CFrame.new(0, 3.2, 0) * CFrame.Angles(0, 0, math.rad(90)), IRON, Enum.Material.Metal, false)
+	-- a pot over it on its gallows, steaming (the post stands toward the wall)
+	local hung = 0.56
+	local gallows = firePos * CFrame.Angles(0, math.rad(90 * side), 0) * CFrame.new(0, 0, 2.6 * hung) -- its arm, -Z, is over the fire
+	PropModels.piece("WorksKit", "Gallows_Wood", gallows, model, hung)
+	PropModels.piece("WorksKit", "Gallows_Iron", gallows, model, hung)
+	PropModels.piece("WorksKit", "Cauldron_Iron", gallows * CFrame.new(0, 5.9 * hung, -2.6 * hung), model, hung)
+	local pot = part(model, "Broth", Vector3.new(1.4, 0.2, 1.4), firePos * CFrame.new(0, 3.1, 0), IRON, Enum.Material.Metal, false)
+	pot.Transparency = 1
 	local steam = Instance.new("ParticleEmitter")
 	steam.Texture = "rbxasset://textures/particles/smoke_main.dds"
 	steam.Color = ColorSequence.new(Color3.fromRGB(220, 220, 220))
@@ -183,53 +219,33 @@ local function build(index: number, at: Vector3, side: number): Camp
 	steam.Rate = 4
 	steam.Parent = pot
 
-	-- THE BENCH: a plank top on trestles, a vice, a hammer, a saw, a coil of thread, cloth and iron
-	local benchAt = place(8.7, 0, -3)
-	local benchBase = benchAt * CFrame.Angles(0, math.rad(90), 0)
-	part(model, "BenchTop", Vector3.new(7, 0.6, 3), benchBase * CFrame.new(0, 3.4, 0), OAK_PALE, Enum.Material.WoodPlanks)
-	for _, x in { -2.8, 2.8 } do
-		for _, z in { -1.1, 1.1 } do
-			part(model, "BenchLeg", Vector3.new(0.5, 3.2, 0.5), benchBase * CFrame.new(x, 1.6, z), OAK_DARK, Enum.Material.Wood)
-		end
-		part(model, "BenchStretcher", Vector3.new(0.35, 0.35, 2.4), benchBase * CFrame.new(x, 1.0, 0), OAK_DARK, Enum.Material.Wood, false)
-	end
-	part(model, "Vice", Vector3.new(0.9, 0.9, 0.6), benchBase * CFrame.new(-2.6, 4.1, 1.0), IRON, Enum.Material.CorrodedMetal, false)
+	-- THE BENCH: a table, a hammer, a saw, a coil of thread, cloth and iron
+	local benchBase = against(-13.9, 6.7, 3.3)
+	PropModels.place("Table", model, benchBase, 3.7, "TombKit")
 	part(model, "HammerHaft", Vector3.new(0.25, 0.25, 1.9), benchBase * CFrame.new(1.0, 3.85, 0.5) * CFrame.Angles(0, math.rad(30), 0), OAK, Enum.Material.Wood, false)
 	part(model, "HammerHead", Vector3.new(0.7, 0.45, 0.45), benchBase * CFrame.new(1.4, 3.95, 1.3) * CFrame.Angles(0, math.rad(30), 0), IRON, Enum.Material.CorrodedMetal, false)
-	part(model, "Saw", Vector3.new(2.4, 0.5, 0.12), benchBase * CFrame.new(-0.4, 3.72, -0.7) * CFrame.Angles(0, math.rad(-12), 0), Color3.fromRGB(110, 108, 106), Enum.Material.Metal, false)
+	PropModels.place("Saw", model, benchBase * CFrame.new(-0.6, 3.7, -0.7) * CFrame.Angles(0, math.rad(-12), 0), 0.12)
 	cylinder(model, "Thread", 0.5, 0.7, benchBase * CFrame.new(2.2, 3.9, -0.6), Color3.fromRGB(150, 138, 118), Enum.Material.Fabric, false)
 	part(model, "ClothPile", Vector3.new(1.7, 0.5, 1.3), benchBase * CFrame.new(2.1, 3.95, 0.7) * CFrame.Angles(0, math.rad(20), 0), CLOTH, Enum.Material.Fabric, false)
 	for i = 0, 2 do
 		part(model, "IronBar", Vector3.new(1.5, 0.22, 0.22), benchBase * CFrame.new(-1.2, 3.82 + i * 0.22, 0.2) * CFrame.Angles(0, math.rad(8 * i), 0), Color3.fromRGB(70, 62, 58), Enum.Material.CorrodedMetal, false)
 	end
-	-- a lantern hung on a short post at the bench's end
-	part(model, "Post", Vector3.new(0.4, 6.4, 0.4), benchBase * CFrame.new(3.7, 3.2, -1.2), OAK_DARK, Enum.Material.Wood)
-	part(model, "Arm", Vector3.new(1.3, 0.3, 0.3), benchBase * CFrame.new(3.1, 6.2, -1.2), OAK_DARK, Enum.Material.Wood, false)
-	part(model, "Lantern", Vector3.new(0.8, 1.1, 0.8), benchBase * CFrame.new(2.5, 5.6, -1.2), Color3.fromRGB(255, 190, 110), Enum.Material.Neon, false).Transparency = 0.25
+	-- a lantern stood at the bench's end
+	PropModels.place("Lantern", model, benchBase * CFrame.new(2.7, 3.7, -0.9), 1.7)
 	local benchWorld = benchBase.Position
 
-	-- THE CHEST: against the wall behind the fire, iron-banded, lid ajar
-	local chestAt = place(8.7, 0, 2.4)
-	local chestBase = chestAt * CFrame.Angles(0, math.rad(-90 * side), 0)
-	part(model, "ChestBody", Vector3.new(4.6, 2.6, 2.8), chestBase * CFrame.new(0, 1.3, 0), OAK, Enum.Material.WoodPlanks)
-	part(model, "ChestLid", Vector3.new(4.8, 0.7, 3.0), chestBase * CFrame.new(0, 2.85, -0.2) * CFrame.Angles(math.rad(-9), 0, 0), OAK_PALE, Enum.Material.Wood, false)
-	for _, x in { -1.6, 1.6 } do
-		part(model, "ChestBand", Vector3.new(0.4, 2.9, 3.0), chestBase * CFrame.new(x, 1.5, 0), IRON, Enum.Material.CorrodedMetal, false)
-	end
-	part(model, "ChestLock", Vector3.new(0.7, 0.9, 0.3), chestBase * CFrame.new(0, 2.1, 1.5), Color3.fromRGB(150, 120, 52), Enum.Material.Metal, false)
+	-- THE CHEST: against the wall behind the fire, iron-banded; its lid opens for the first who asks
+	local chestBase = against(-3.7, 4.1, 2.5)
+	local chestModel = PropModels.chest(model, chestBase, 2.3)
 	local chestWorld = chestBase.Position
 
-	-- A BEDROLL by the fire, a sack, two crates
-	local roll = place(-2.4, 0, 2.6)
-	part(model, "Bedroll", Vector3.new(2.2, 0.5, 5), roll * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, math.rad(14), 0), WOOL, Enum.Material.Fabric, false)
-	cylinder(model, "BedrollRoll", 2.2, 0.8, roll * CFrame.new(0.4, 0.5, -2.2) * CFrame.Angles(0, math.rad(14), math.rad(90)) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(120, 112, 96), Enum.Material.Fabric, false)
-	part(model, "Sack", Vector3.new(1.8, 1.8, 1.5), place(6.4, 0.9, -5.2) * CFrame.Angles(0, math.rad(25), math.rad(6)), CLOTH, Enum.Material.Fabric)
-	part(model, "Crate", Vector3.new(2.4, 2.2, 2.4), place(9.2, 1.1, -6.2) * CFrame.Angles(0, math.rad(8), 0), OAK, Enum.Material.WoodPlanks)
+	-- sacks between the chest and the bench, behind the fire
+	PropModels.place("Sacks", model, against(-8.2, 2.6, 2.4), 2)
 
 	-- it lights itself: the flame and the lamp come up over a couple of seconds
 	fire.Size = 2
 	light.Brightness = 0.2
-	TweenService:Create(light, TweenInfo.new(2.5), { Brightness = 1.8 }):Play()
+	TweenService:Create(light, TweenInfo.new(2.5), { Brightness = 1.2 }):Play()
 	task.spawn(function()
 		for s = 2, 8, 1 do
 			fire.Size = s
@@ -238,24 +254,27 @@ local function build(index: number, at: Vector3, side: number): Camp
 	end)
 
 	local camp: Camp = { index = index, fire = flame, bench = benchWorld + Vector3.new(0, 3, 0), chest = chestWorld, opened = {} }
+	-- where the fallen wake: beside the fire, on the open side of it, looking on through the passage
+	local wake = Vector3.new(at.X - side * 6, at.Y + 3.4, at.Z)
 
 	-- the bench
-	local benchPrompt = prompt(model, benchWorld + Vector3.new(0, 5.2, 0), "BenchPrompt", "Make", "Camp bench", 0.4, 8)
+	local benchPrompt = prompt(model, benchWorld + Vector3.new(0, 4.6, 0), "BenchPrompt", "Make", "Camp bench", 0.4, 8)
 	benchPrompt.Triggered:Connect(function(player: Player)
 		CampService.open(player, camp)
 	end)
 
 	-- the chest: once each
-	local chestPrompt = prompt(model, chestWorld + Vector3.new(0, 3.6, 0), "ChestPrompt", "Open", "Camp chest", 1.2, 7)
+	local chestPrompt = prompt(model, chestWorld + Vector3.new(0, 2.9, 0), "ChestPrompt", "Open", "Camp chest", 1.2, 7)
 	chestPrompt.Triggered:Connect(function(player: Player)
 		if camp.opened[player] then
 			return
 		end
 		camp.opened[player] = true
+		Fixture.turn(chestModel)
 		LootService.grant(player, "camp_chest", chestWorld + Vector3.new(0, 4, 0))
 	end)
 
-	return camp
+	return camp, wake
 end
 
 --==========================================================================
@@ -362,17 +381,16 @@ local function light(index: number)
 	local passage = AreaService.passageOf(index)
 	-- the wall toward the middle of the castle: the way through the passage's middle stays clear
 	local side = if passage.X > 0 then -1 else 1
-	local at = Vector3.new(passage.X + side * 12.3, passage.Y, passage.Z - 6.0)
-	local camp = build(index, at, side)
+	local camp, wake = build(index, passage, side)
 	table.insert(camps, camp)
-	DeathService.setRespawnPoint(CFrame.lookAt(at + Vector3.new(-side * 6, 3.4, 0), at + Vector3.new(-side * 6, 3.4, -20)))
+	DeathService.setRespawnPoint(CFrame.lookAlong(wake, Vector3.new(0, 0, -1)))
 	if hintEvent then
 		hintEvent:FireAllClients({ source = "trialnote", text = "A camp is lit in the passage: a fire, a bench, a chest. If you fall, you wake here." })
 		task.delay(7, function()
 			hintEvent:FireAllClients({ source = "trialnote", text = nil })
 		end)
 	end
-	log:info(("camp %d lit at %.0f, %.0f"):format(index, at.X, at.Z))
+	log:info(("camp %d lit at %.0f, %.0f"):format(index, wake.X, wake.Z))
 end
 
 function CampService.Init() end

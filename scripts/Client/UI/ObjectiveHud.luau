@@ -45,6 +45,7 @@ local Theme = require(script.Parent.Theme)
 
 local ObjectiveHud = {}
 
+local GROUND_SOURCE = "mission"
 local CHARS_PER_SECOND = 34
 local TOP_MARGIN = 54
 
@@ -82,6 +83,15 @@ function ObjectiveHud.create(): Handle
 	label.Text = ""
 	label.Parent = gui
 	Theme.applyFont(label, Theme.Role.Body)
+	-- a dark edge, so that it can be read before a pale wall as well as before the night
+	local edge = Instance.new("UIStroke")
+	edge.Color = Color3.fromRGB(14, 11, 9)
+	edge.Thickness = 1.4
+	edge.Transparency = 1
+	edge.Parent = label
+	label:GetPropertyChangedSignal("TextTransparency"):Connect(function()
+		edge.Transparency = 0.25 + 0.75 * label.TextTransparency
+	end)
 
 	--==========================================================================
 	-- Newest live source wins; clearing one falls back to the one under it.
@@ -92,13 +102,15 @@ function ObjectiveHud.create(): Handle
 	local shownText: string? = nil
 
 	local function topText(): string?
+		-- the mission's line is the ground the others stand on, whenever it came: it used to be shown over an area's own
+		-- instruction whenever it arrived second, which is what happens to everybody who sits through the opening
 		for i = #order, 1, -1 do
 			local source = order[i]
-			if texts[source] then
+			if source ~= GROUND_SOURCE and texts[source] then
 				return texts[source]
 			end
 		end
-		return nil
+		return texts[GROUND_SOURCE]
 	end
 
 	--[[
@@ -167,6 +179,10 @@ function ObjectiveHud.create(): Handle
 		set = function(source: string, text: string?)
 			if text == nil then
 				texts[source] = nil
+				local at = table.find(order, source)
+				if at then
+					table.remove(order, at)
+				end
 			else
 				if texts[source] == nil then
 					table.insert(order, source)

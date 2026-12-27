@@ -145,7 +145,7 @@ function PassPage.draw(parent: Frame, ctx: Kit.Context)
 	end
 	Kit.words(
 		parent,
-		"Every run takes you further, won or lost, by the same experience that raises your level. The road is free for everybody. What is on it is looks, titles and a little gold: nothing here makes you stronger.",
+		"Every run takes you further, won or lost. It is free, and nothing on it makes you stronger.",
 		T.Small,
 		{ Colour = C.Quiet, Order = 3, Wrap = true }
 	)

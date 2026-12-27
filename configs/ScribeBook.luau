@@ -38,8 +38,8 @@ local ScribeBook = {
 			"Garrick the carter.",
 			"Osbert, who could not",
 			"swim and said so.",
-			"Forty names. I say each",
-			"one as I write it.",
+			"Sixty-one names, and",
+			"one child without one.",
 		},
 		{
 			"This morning. Frost on",

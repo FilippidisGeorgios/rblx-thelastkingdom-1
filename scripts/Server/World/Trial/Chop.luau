@@ -27,7 +27,12 @@ local TweenService = game:GetService("TweenService")
 
 local BackpackService = require(script.Parent.Parent.BackpackService)
 local LootService = require(script.Parent.Parent.LootService)
+local Cue = require(script.Parent.Cue)
 local Util = require(script.Parent.Util)
+
+-- An axe in old wood. The developer, 2026-12-27: "the chop is far too loud": it was 1.0, it is 30% less.
+local STROKE = { Id = "rbxassetid://9120950231", Speed = 0.92, Volume = 0.7, Reach = 60 }
+local FELLED = { Id = "rbxassetid://9126260819", Speed = 0.72, Volume = 0.55, Reach = 80, From = 0.1 }
 
 local Chop = {}
 
@@ -95,6 +100,34 @@ function Chop.create(ctx: any, def: any)
 					if tree:IsA("Model") and tree:GetAttribute("Choppable") == true then
 						local base = treeCentre(tree)
 						local prompt = Util.prompt(ctx.folder, base + Vector3.new(0, 3.6, 0), "ChopTree", "Chop", "Dead tree", def.chopHold, 9)
+						-- the trunk round its own mark is not a wall before it (Client/Controllers/PromptController)
+						local thing = Instance.new("ObjectValue")
+						thing.Name = "Thing"
+						thing.Value = tree
+						thing.Parent = prompt
+						-- the axe is heard while it is held: a blow at a time
+						local holding = 0
+						table.insert(
+							connections,
+							prompt.PromptButtonHoldBegan:Connect(function(player: Player)
+								holding += 1
+								local mine = holding
+								if BackpackService.count(player, "axe") <= 0 then
+									return
+								end
+								task.wait(0.25)
+								while holding == mine and prompt.Parent do
+									Cue.play(base + Vector3.new(0, 3, 0), STROKE)
+									task.wait(0.85)
+								end
+							end)
+						)
+						table.insert(
+							connections,
+							prompt.PromptButtonHoldEnded:Connect(function()
+								holding += 1
+							end)
+						)
 						table.insert(
 							connections,
 							prompt.Triggered:Connect(function(player: Player)
@@ -113,7 +146,8 @@ function Chop.create(ctx: any, def: any)
 								away = Vector3.new(away.X, 0, away.Z)
 								local axis = if away.Magnitude > 0.1 then away.Unit:Cross(Vector3.yAxis) else Vector3.xAxis
 								local foot = CFrame.new(base)
-								local tilt = foot * CFrame.fromAxisAngle(axis, math.rad(-82)) * foot:Inverse() * pivot
+								-- it comes to lie ON the ground, not half in it: up by the trunk's own thickness
+								local tilt = CFrame.new(0, 1.5, 0) * foot * CFrame.fromAxisAngle(axis, math.rad(-84)) * foot:Inverse() * pivot
 								local value = Instance.new("CFrameValue")
 								value.Value = pivot
 								value.Changed:Connect(function(cf)
@@ -125,6 +159,7 @@ function Chop.create(ctx: any, def: any)
 								tween:Play()
 								tween.Completed:Connect(function()
 									value:Destroy()
+									Cue.play(base, FELLED)
 								end)
 								gain(player, def.perTree, base)
 							end)

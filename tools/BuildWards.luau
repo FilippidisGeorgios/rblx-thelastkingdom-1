@@ -3964,7 +3964,7 @@ local function forgeHearth(parent: Instance, cf: CFrame, lit: boolean): Model
 	part(m, "Fireback", Vector3.new(4.4, 3.2, 0.35), cf * CFrame.new(0, 4.7, 1.8), "ironDark")
 	-- the hood, plaster on oak, black with years of smoke
 	local sooty = shade(MAT.daub[3], 0.4)
-	part(m, "Hood", Vector3.new(5.6, 0.5, 3.4), cf * CFrame.new(0, 8.1, -0.4) * CFrame.Angles(math.rad(28), 0, 0), "daub", sooty)
+	part(m, "Hood", Vector3.new(5.6, 0.5, 3.4), cf * CFrame.new(0, 8.1, -0.4) * CFrame.Angles(math.rad(-28), 0, 0), "daub", sooty)
 	part(m, "HoodBack", Vector3.new(5.6, 5, 0.5), cf * CFrame.new(0, 9.5, 1.4), "daub", sooty)
 	beam(m, "HoodBeam", (cf * CFrame.new(-3, 7.2, -1.9)).Position, (cf * CFrame.new(3, 7.2, -1.9)).Position, 0.5, 0.6, "oakDark")
 	local bed = ball(m, "Coals", Vector3.new(3.4, 0.9, 2.8), cf * CFrame.new(0, 3.15, -0.2), "ember")
@@ -3987,23 +3987,6 @@ local function forgeHearth(parent: Instance, cf: CFrame, lit: boolean): Model
 		local tip = part(m, "HotTip", Vector3.new(0.47, 0.12, 1.4), blade.CFrame * CFrame.new(0, 0, 1.2), "ember", Color3.fromRGB(255, 120, 40))
 		tip.CastShadow = false
 	end
-	return m
-end
-
-local function grindstone(parent: Instance, cf: CFrame)
-	local m = model(parent, "Grindstone")
-	for _, s in { -1, 1 } do
-		for _, z in { -1.4, 1.4 } do
-			beam(m, "Leg", (cf * CFrame.new(s * 1.0, 0, z)).Position, (cf * CFrame.new(s * 0.9, 2.9, 0)).Position, 0.35, 0.35, "oakDark")
-		end
-	end
-	local wheel = part(m, "Wheel", Vector3.new(0.7, 3.4, 3.4), cf * CFrame.new(0, 3.3, 0), "stone", Color3.fromRGB(150, 140, 120))
-	;(wheel :: Part).Shape = Enum.PartType.Cylinder
-	pole(m, "Axle", (cf * CFrame.new(-1.4, 3.3, 0)).Position, (cf * CFrame.new(1.8, 3.3, 0)).Position, 0.15, "iron")
-	beam(m, "Crank", (cf * CFrame.new(1.8, 3.3, 0)).Position, (cf * CFrame.new(1.8, 2.4, 0.6)).Position, 0.18, 0.18, "iron")
-	part(m, "Trough", Vector3.new(1.3, 0.8, 2.8), cf * CFrame.new(0, 1.6, 0), "planks")
-	local water = part(m, "Water", Vector3.new(1.1, 0.1, 2.6), cf * CFrame.new(0, 1.95, 0), "water")
-	water.CastShadow = false
 	return m
 end
 
@@ -4361,7 +4344,7 @@ local function area5()
 	-- the yard in front: a grindstone, an anvil outdoors, a rack of finished
 	-- swords and the rack of torches nobody lit
 	local yard = model(f, "SmithYard")
-	grindstone(yard, at(-24, -1086, 10))
+	-- (the grindstone is a modelled one that works, since 0.65: World/Trial/Forge stands it by the rack)
 	local ob = at(-50, -1084, 0)
 	local blk = part(yard, "AnvilBlock", Vector3.new(1.4, 2.4, 2.4), ob * CFrame.new(0, 0.7, 0) * CFrame.Angles(0, 0, math.rad(90)), "oakDark")
 	;(blk :: Part).Shape = Enum.PartType.Cylinder

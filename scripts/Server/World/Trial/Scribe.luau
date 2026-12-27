@@ -311,7 +311,7 @@ function Scribe.create(ctx: any, def: any)
 				;(bubble :: BillboardGui).Enabled = false
 				tag = nameTag(head, def.name)
 			end
-			prompt = Util.prompt(ctx.folder, spot.Position + Vector3.new(0, 3.2, 3.0), "SpeakPrompt", "Speak with him", "The scribe", 0.5, 8)
+			prompt = Util.prompt(ctx.folder, spot.Position + Vector3.new(0, 3.2, 3.0), "SpeakPrompt", "Speak with him", "The scribe", 0.5, 12)
 			local p = prompt :: ProximityPrompt
 			p.Triggered:Connect(function(player: Player)
 				if spoken then

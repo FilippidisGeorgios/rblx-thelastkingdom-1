@@ -24,6 +24,7 @@ local Theme = require(script.Parent.Theme)
 local Components = require(script.Parent.Components)
 local ItemArt = require(script.Parent.ItemArt)
 local ItemCard = require(script.Parent.ItemCard)
+local DocumentUi = require(script.Parent.DocumentUi)
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local ChapelUI = {}
@@ -42,7 +43,7 @@ local tabButtons: { [string]: TextButton } = {}
 
 local activeTab = "Stash"
 local lastState: any = nil
-local reading: string? = nil -- the journal page that is open
+local paper: DocumentUi.Handle? = nil -- the papyrus a journal page is read on
 
 local RANK_COLOUR = {
 	Worn = Theme.Color.Parchment,
@@ -173,7 +174,7 @@ local function drawTithe(state: any)
 	text(
 		listFrame :: Instance,
 		2,
-		("Bring %s and take one thing from today's shelf. The shelf is the same for everyone, and it changes with the day."):format(needsLine(tithe.cost)),
+		("Bring %s and take one thing. The shelf changes every day."):format(needsLine(tithe.cost)),
 		Theme.TextSize.Micro,
 		Theme.Color.Parchment
 	)
@@ -282,8 +283,8 @@ local function drawAltar(state: any)
 		listFrame :: Instance,
 		2,
 		if altar.raised
-			then "Nine shards lie on the altar and the star stands over it. It will be on your tabard in every place you go."
-			else "Nine pieces of something that fell. Lay them here, one at a time, and what fell will stand again.",
+			then "All nine lie here, and the star stands over them. You will wear it everywhere."
+			else "Nine pieces of something that fell. Lay them here, one by one.",
 		Theme.TextSize.Micro,
 		Theme.Color.Parchment
 	)
@@ -306,8 +307,8 @@ local function drawStash(state: any)
 		listFrame :: Instance,
 		2,
 		if #list == 0
-			then "Nothing has come home yet. What a run carries out of the castle is kept here."
-			else "What your runs brought home. Press the small arrow on a card to see what a thing is for.",
+			then "Nothing has come home yet. What you bring from the castle is kept here."
+			else "What you brought home. The small arrow says what a thing is for.",
 		Theme.TextSize.Micro,
 		Theme.Color.Parchment
 	)
@@ -357,7 +358,7 @@ local function drawJournal(state: any)
 	text(
 		listFrame :: Instance,
 		2,
-		("%d of %d pages copied out. Each is a Deed done."):format(found, #state.journal),
+		("%d of %d pages found."):format(found, #state.journal),
 		Theme.TextSize.Micro,
 		Theme.Color.Parchment
 	)
@@ -366,14 +367,12 @@ local function drawJournal(state: any)
 		if entry.found then
 			text(details, 1, entry.title:upper(), Theme.TextSize.Small, Theme.Color.GoldBright, Theme.Role.Heading)
 			text(details, 2, ("%s  ·  %s"):format(entry.place, entry.sign), Theme.TextSize.Micro, Theme.Color.Muted)
-			if reading == entry.id then
-				for n, line in entry.lines do
-					text(details, 2 + n, line, Theme.TextSize.Micro, Theme.Color.Parchment)
-				end
-			end
-			button(action, if reading == entry.id then "CLOSE" else "READ", "gold", true, function()
-				reading = if reading == entry.id then nil else entry.id
-				ChapelUI.setState(lastState)
+			button(action, "READ", "gold", true, function()
+				-- on the same papyrus as every letter in the castle
+				local sheet = paper or DocumentUi.create()
+				paper = sheet
+				sheet.gui.DisplayOrder = 24 -- over the chapel (19)
+				sheet.open({ title = entry.title, sign = entry.sign, lines = entry.lines })
 			end)
 		else
 			text(details, 1, "A PAGE NOT YET FOUND", Theme.TextSize.Small, Theme.Color.Muted, Theme.Role.Heading)
@@ -514,7 +513,9 @@ function ChapelUI.open(tab: string?)
 	if tab and tabButtons[tab] then
 		selectTab(tab)
 	end
-	reading = nil
+	if paper then
+		paper.close()
+	end
 	if noticeLabel then
 		noticeLabel.Text = ""
 		noticeLabel.Visible = false
@@ -528,6 +529,9 @@ function ChapelUI.open(tab: string?)
 end
 
 function ChapelUI.close()
+	if paper then
+		paper.close()
+	end
 	if panel then
 		panel.Visible = false
 	end

@@ -69,7 +69,7 @@ local Album = {
 			{ area = 7, at = V(44, 7.83, -1679.4), turn = 40 },
 			{ area = 7, at = V(35.5, 6.5, -1652), turn = 0 },
 			{ area = 8, at = V(-55, 7.1, -1793.6), turn = 0 },
-			{ area = 8, at = V(-99, 4.6, -1852), turn = 0 },
+			{ area = 8, at = V(-99, 4.6, -1848.7), turn = 0 },
 		},
 	} :: { { { area: number, at: Vector3?, turn: number?, mark: string? } } },
 	-- the lute of the same song, very quiet, comes out of a picture for whoever is this near

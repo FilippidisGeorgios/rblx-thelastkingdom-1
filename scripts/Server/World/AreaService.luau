@@ -42,6 +42,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Server = script.Parent.Parent
@@ -326,7 +327,26 @@ local function buildGate(index: number, parent: Instance): Gate?
 	local first: BasePart? = nil
 	local barBody = GRILLE_H - SPIKE_H
 
-	for i = 0, BARS - 1 do
+	-- The modelled one (oak bars, iron straps and shoes; tools/blender/make_ruin.py, put in the place by tools/MendStone.luau).
+	-- Built of plain parts only where the kit is missing.
+	local assets = ServerStorage:FindFirstChild("Assets")
+	local kit = assets and assets:FindFirstChild("RuinKit")
+	local wood, iron = kit and kit:FindFirstChild("Grille_Wood"), kit and kit:FindFirstChild("Grille_Iron")
+	local modelled = wood ~= nil and iron ~= nil
+	if wood and iron then
+		for _, source in { wood :: BasePart, iron :: BasePart } do
+			local piece = source:Clone()
+			local own = source:GetAttribute("Own")
+			piece:SetAttribute("Own", nil)
+			piece.CFrame = CFrame.new(centre) * (if typeof(own) == "CFrame" then own else CFrame.new(0, GRILLE_H / 2, 0))
+			piece.Anchored = true
+			piece.CanCollide = false
+			piece.Parent = grille
+			first = first or piece
+		end
+	end
+
+	for i = 0, if modelled then -1 else BARS - 1 do
 		local x = -BAR_SPAN / 2 + BAR_SPAN * (i / (BARS - 1))
 
 		local bar = part(
@@ -371,7 +391,7 @@ local function buildGate(index: number, parent: Instance): Gate?
 
 	-- Horizontal ties. Rust-coloured, because on a real portcullis these are
 	-- the straps that hold it together and they are the first thing to go.
-	for _, frac in { 0.2, 0.54, 0.87 } do
+	for _, frac in if modelled then {} else { 0.2, 0.54, 0.87 } do
 		local tie = part(
 			grille,
 			"Tie",

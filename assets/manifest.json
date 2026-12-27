@@ -10018,7 +10018,8 @@
       "uploadedAt": "2026-12-27",
       "owner": "group:32361153",
       "usedBy": [
-        "tools/LoadAlbum.luau"
+        "tools/LoadAlbum.luau",
+        "tools/MendStone.luau"
       ],
       "note": "a country wagon and its hood, tools/blender/make_wagon.py"
     },
@@ -10344,6 +10345,60 @@
         "configs/Album.luau"
       ],
       "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+    },
+    {
+      "name": "ruin_kit",
+      "class": "model",
+      "id": "rbxassetid://109809811689997",
+      "source": {
+        "tool": "blender",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/Models/ruin/ruin.glb",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/MendStone.luau",
+        "scripts/Server/World/AreaService.luau"
+      ],
+      "note": "fallen tower, arches, portcullis, bundles of spears, tools/blender/make_ruin.py"
+    },
+    {
+      "name": "stables_winch",
+      "class": "model",
+      "id": "rbxassetid://73476266030293",
+      "source": {
+        "tool": "blender",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/Models/winch/winch.glb",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/MendStone.luau",
+        "scripts/Server/World/WinchService.luau"
+      ],
+      "note": "the winch of the Stables gate and its handle, tools/blender/make_winch.py"
+    },
+    {
+      "name": "smithy_temper",
+      "class": "model",
+      "id": "rbxassetid://105282792185970",
+      "source": {
+        "tool": "blender",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/Models/temper/temper.glb",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/MendStone.luau",
+        "scripts/Server/World/Trial/Forge.luau"
+      ],
+      "note": "grindstone, block with a file, block with a pommel, tools/blender/make_temper.py"
     }
   ]
 }

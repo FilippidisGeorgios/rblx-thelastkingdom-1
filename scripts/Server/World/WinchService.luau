@@ -67,6 +67,7 @@ local Server = script.Parent.Parent
 local GameService = require(Server.Services.GameService)
 local AreaService = require(script.Parent.AreaService)
 local PropModels = require(Server.Domain.PropModels)
+local Fixture = require(script.Parent.Trial.Fixture)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Constants = require(ReplicatedStorage.Shared.Constants)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -95,6 +96,7 @@ local Castle = Config.get("Castle")
 local _, AREA_FAR = Castle.chamberBounds(AREA)
 local AREA_GAP_X: number = Castle.gapX(AREA)
 local INWARD = -math.sign(AREA_GAP_X) -- from the passage toward the middle of the room
+local AXLE = 6.4 -- the drum's axle over the winch's foot (make_winch.py)
 local WINCH = Vector3.new(AREA_GAP_X + INWARD * 27, Castle.GroundY, AREA_FAR + 16)
 local GATE_TOP = Vector3.new(AREA_GAP_X, 48, AREA_FAR + 2) -- where the rope disappears into the arch
 
@@ -408,6 +410,11 @@ local function buildSacks(parent: Instance, at: CFrame): Model
 end
 
 local function buildChest(parent: Instance, at: CFrame): Model
+	local real = PropModels.chest(parent, at, 2.7)
+	if real then
+		real.Name = "Chest"
+		return real
+	end
 	local m = Instance.new("Model")
 	m.Name = "Chest"
 	m.Parent = parent
@@ -438,68 +445,35 @@ local function buildWinch(parent: Instance)
 	local floor = floorAt(WINCH.X, WINCH.Z, parent) or WINCH.Y
 	local base = CFrame.new(WINCH.X, floor, WINCH.Z)
 
-	-- A stone pad, so it does not read as dropped on the mud.
-	part(frame, "Pad", Vector3.new(14, 1, 10), base * CFrame.new(0, 0.4, 0), PALETTE.stonePale, Enum.Material.Slate)
-
-	-- Two uprights and the beam they carry.
-	for _, dx in { -5, 5 } do
-		part(frame, "Upright", Vector3.new(2.2, 9, 2.2), base * CFrame.new(dx, 5, 0), PALETTE.oak, Enum.Material.Wood)
-		part(frame, "Foot", Vector3.new(3.6, 1.2, 3.6), base * CFrame.new(dx, 1.2, 0), PALETTE.stone, Enum.Material.Rock)
-		-- The brace that stops it racking.
-		part(frame, "Brace", Vector3.new(1.2, 5.4, 1.2), base * CFrame.new(dx, 4, 2.2) * CFrame.Angles(math.rad(26), 0, 0), PALETTE.oak, Enum.Material.Wood)
-	end
-	part(frame, "Header", Vector3.new(14, 1.6, 2.4), base * CFrame.new(0, 10.2, 0), PALETTE.oak, Enum.Material.Wood)
-
-	--------------------------------------------------------------------------
-	-- The drum. Its own Model so the whole assembly turns as one.
-	--------------------------------------------------------------------------
-	local turningPart = Instance.new("Model")
-	turningPart.Name = "Drum"
-	turningPart.Parent = frame
-
 	--[[
-		NO ROTATION ON ANY OF THESE. A cylinder's axis is its local X, `axis`
-		has no rotation of its own, so the drum lies horizontal along world X —
-		which is what a winch is. The obvious-looking `* CFrame.Angles(0, 0,
-		rad(90))` swings that axis to world Y and stands the whole drum on end,
-		and then PivotTo spins it like a potter's wheel.
+		The modelled one (tools/blender/make_winch.py, kept in ServerStorage.Assets.RuinKit by tools/MendStone.luau). The drum,
+		its rope and its wheel turn as one about the axle; the handle goes on the square end of it when it is found.
 	]]
-	local axis = base * CFrame.new(0, 8.4, 0)
-
-	local body = rod(turningPart, "Barrel", 9, 5.4, axis, PALETTE.oakPale, Enum.Material.Wood)
-	body.CanCollide = false
-	for _, dx in { -4.2, 4.2 } do
-		rod(turningPart, "Cheek", 0.8, 6.6, axis * CFrame.new(dx, 0, 0), PALETTE.oak, Enum.Material.Wood)
+	if PropModels.piece("RuinKit", "WinchFrame_Wood", base, frame) then
+		PropModels.piece("RuinKit", "WinchFrame_Iron", base, frame)
+		for _, p in frame:GetChildren() do
+			if p.Name == "WinchFrame_Wood" and p:IsA("BasePart") then
+				p.CanCollide = true
+			end
+		end
+		local turns = Instance.new("Model")
+		turns.Name = "Drum"
+		turns.Parent = frame
+		local axle = base * CFrame.new(0, AXLE, 0)
+		for _, name in { "WinchDrum_Wood", "WinchDrum_Rope", "WinchDrum_Iron" } do
+			PropModels.piece("RuinKit", name, axle, turns)
+		end
+		turns.WorldPivot = axle
+		drum = turns
+		drumHome = axle
+	else
+		log:warn("no winch in ServerStorage.Assets.RuinKit: run tools/MendStone.luau \"kit\"")
 	end
-
-	-- Rope wound on it: seven turns, so the drum reads as something a rope is
-	-- stored on rather than a log.
-	for i = -3, 3 do
-		rod(turningPart, "Wound", 0.7, 5.9, axis * CFrame.new(i * 0.95, 0, 0), PALETTE.rope, Enum.Material.Fabric)
-	end
-
-	-- The ratchet wheel, and the two spokes you push.
-	rod(turningPart, "Ratchet", 0.7, 7.4, axis * CFrame.new(5, 0, 0), PALETTE.iron, Enum.Material.CorrodedMetal)
-	for i = 0, 11 do
-		local a = i * math.pi / 6
-		part(turningPart, "Tooth", Vector3.new(0.7, 1.2, 1.2), axis * CFrame.new(5, math.cos(a) * 3.7, math.sin(a) * 3.7) * CFrame.Angles(a, 0, 0), PALETTE.iron, Enum.Material.CorrodedMetal)
-	end
-	for _, dir in { 1, -1 } do
-		part(turningPart, "Spoke", Vector3.new(1.3, 7.4, 1.3), axis * CFrame.new(-3.4, 0, 0) * CFrame.Angles(math.rad(if dir == 1 then 0 else 90), 0, 0), PALETTE.oak, Enum.Material.Wood)
-	end
-
-	turningPart.PrimaryPart = body
-	drum = turningPart
-	drumHome = turningPart:GetPivot()
-
-	-- The pawl that drops into the ratchet: the reason it holds at all, and the
-	-- reason it does not hold well any more.
-	part(frame, "Pawl", Vector3.new(0.8, 0.9, 4.4), base * CFrame.new(5, 11.6, 2) * CFrame.Angles(math.rad(-32), 0, 0), PALETTE.iron, Enum.Material.CorrodedMetal)
 
 	--------------------------------------------------------------------------
 	-- The rope up to the gate. It is what says this handle moves that iron.
 	--------------------------------------------------------------------------
-	local from = base.Position + Vector3.new(0, 8.4, 0)
+	local from = base.Position + Vector3.new(-0.6, AXLE + 1.9, -0.6)
 	local delta = GATE_TOP - from
 	local rope = part(
 		frame,
@@ -509,6 +483,10 @@ local function buildWinch(parent: Instance)
 		PALETTE.rope,
 		Enum.Material.Fabric
 	)
+	rope.Shape = Enum.PartType.Cylinder
+	rope.Size = Vector3.new(delta.Magnitude, 0.42, 0.42)
+	rope.CFrame = CFrame.lookAt(from + delta / 2, GATE_TOP) * CFrame.Angles(0, math.rad(90), 0)
+	rope.MaterialVariant = "TLK_Burlap"
 	rope.CanCollide = false
 	rope.CastShadow = false
 
@@ -665,7 +643,9 @@ function WinchService.search(point: SearchPoint, player: Player)
 
 	-- Something visibly happens either way: the lid tips, the sacks slump.
 	local lid = point.model:FindFirstChild("Lid") or point.model:FindFirstChild("Bale")
-	if not lid then
+	if point.model:GetAttribute("Fixture") == "lid" then
+		Fixture.turn(point.model)
+	elseif not lid then
 		rummage(point.model)
 	elseif lid:IsA("BasePart") then
 		TweenService:Create(lid, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
@@ -688,11 +668,12 @@ function WinchService.search(point: SearchPoint, player: Player)
 	handle.Name = "WinchHandle"
 	handle.Parent = point.model.Parent
 
-	local bar = rod(handle, "Bar", 7, 1.1, at * CFrame.new(0, 5, 0) * CFrame.Angles(0, 0, math.rad(20)), PALETTE.iron, Enum.Material.CorrodedMetal)
-	bar.CanCollide = false
-	local grip = rod(handle, "Grip", 3, 1.6, bar.CFrame * CFrame.new(3, 0, 0), PALETTE.oak, Enum.Material.Wood)
-	grip.CanCollide = false
-	handle.PrimaryPart = bar
+	local lifted = at * CFrame.new(0, 3.4, 0)
+	local crank = PropModels.piece("RuinKit", "WinchCrank_Iron", lifted, handle)
+	if crank then
+		PropModels.piece("RuinKit", "WinchCrank_Wood", lifted, handle)
+		handle.WorldPivot = lifted
+	end
 	softGlow(handle)
 
 	task.spawn(function()
@@ -706,6 +687,13 @@ function WinchService.search(point: SearchPoint, player: Player)
 		end
 		handle:Destroy()
 	end)
+
+	-- it is on the axle by the time anybody has walked there
+	if crank and drum then
+		for _, name in { "WinchCrank_Wood", "WinchCrank_Iron" } do
+			PropModels.piece("RuinKit", name, drumHome * CFrame.new(-6.35, 0, 0), drum)
+		end
+	end
 
 	if winchPrompt then
 		winchPrompt.ObjectText = "Winch"
@@ -815,16 +803,21 @@ local function begin(player: Player)
 	placeSearchPoints(model)
 
 	--[[
-		Hold events, not Triggered. HOLD_SECONDS is long enough that the prompt
-		is never actually completed, so `Began` and `Ended` bracket exactly how
-		long the player kept E down — which is the whole mechanic. Triggered is
-		still wired for the case where somebody does hold it for a minute and a
-		half, so the winch does not silently stop responding.
+		Hold events: `Began` and `Ended` bracket exactly how long the player
+		kept E down, which is the whole mechanic. One unbroken hold is as long as
+		the whole lift, so its end (Triggered) comes a moment BEFORE the last
+		hand's breadth is wound: until 0.65 that let go of the winch at 99 % and
+		the whole gate came down again. A ring that has filled is a gate that is up.
 	]]
 	if winchPrompt then
 		winchPrompt.PromptButtonHoldBegan:Connect(grab)
 		winchPrompt.PromptButtonHoldEnded:Connect(release)
-		winchPrompt.Triggered:Connect(release)
+		winchPrompt.Triggered:Connect(function(player: Player)
+			if handleFound and progress > 0.85 then
+				progress = 1
+			end
+			release(player)
+		end)
 	end
 
 	Players.PlayerRemoving:Connect(release)
@@ -855,12 +848,13 @@ function WinchService.Start()
 			return
 		end
 
-		local rate = windRate()
-		if rate < 0 and progress <= 0 then
-			return -- already on the floor; nothing to lose
+		if progress < 1 then
+			local rate = windRate()
+			if rate < 0 and progress <= 0 then
+				return -- already on the floor; nothing to lose
+			end
+			progress = math.clamp(progress + rate * dt, 0, 1)
 		end
-
-		progress = math.clamp(progress + rate * dt, 0, 1)
 		applyProgress()
 
 		if progress >= 1 then

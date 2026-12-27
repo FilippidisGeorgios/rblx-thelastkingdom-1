@@ -7,6 +7,9 @@
 	Wood) this client draws ITS OWN hands and weapon darker, as an eye that is used to the dark would see them. Nobody
 	else sees it, nothing is lit less, and it is put back outside.
 
+	THE OTHER WAY ROUND (2026-12-27): in the yards and the houses, where there is other light, the same lantern made every pale wall a
+	white sheet, and the widow's house (area 7) had no night left in it. There a lantern gives `Lantern.Outside` of its light.
+
 	A blade is a SpecialMesh (VertexColor) or a mesh with a SurfaceAppearance (Color); a hand is drawn with the player's own
 	shirt and skin (Shirt.Color3, BodyColors).
 
@@ -22,6 +25,9 @@ local LanternShadeController = {}
 
 local SHADE = 0.42
 local TICK = 0.3
+local OWN_LIGHT = 0.33 -- how much of a weapon's own light its owner sees
+
+local EASE = 0.3 -- how much of the way a lantern goes at each look, toward the light it should give
 
 local player = Players.LocalPlayer
 local was: { [Instance]: { [string]: { from: any, to: any } } } = {}
@@ -57,8 +63,47 @@ local function back()
 	table.clear(was)
 end
 
+local function isDark(at: Vector3): boolean
+	return at.Y < (Config.get("Catacombs").DarkBelow or -20) or Config.get("Forest").contains(at)
+end
+
+-- the lanterns of the others (the player's own is DreadController's, which also makes it waver)
+local function lanterns()
+	local cfg = Config.get("Catacombs").Lantern
+	for _, other in Players:GetPlayers() do
+		local body = if other ~= player then other.Character else nil
+		local held = body and body:FindFirstChild("HeldLantern")
+		local light = held and held:FindFirstChild("LanternLight", true)
+		if body and light and light:IsA("PointLight") then
+			local want = cfg.Brightness * (if isDark(body:GetPivot().Position) then 1 else cfg.Outside)
+			if math.abs(light.Brightness - want) > 0.01 then
+				light.Brightness += (want - light.Brightness) * EASE
+			end
+		end
+	end
+end
+
+-- A blade that carries a light of its own stood in that light, and was white from end to end. The player's own eyes see
+-- a third of it (it is still there for the others, and the steel has its shape again).
+local function blades(character: Model)
+	for _, child in character:GetChildren() do
+		if child:IsA("Model") and string.sub(child.Name, 1, 7) == "Weapon_" then
+			for _, d in child:GetDescendants() do
+				if d:IsA("Light") and not d:GetAttribute("OwnEyes") then
+					d:SetAttribute("OwnEyes", true)
+					d.Brightness *= OWN_LIGHT
+				end
+			end
+		end
+	end
+end
+
 local function step()
+	lanterns()
 	local character = player.Character
+	if character then
+		blades(character)
+	end
 	local held = character and character:FindFirstChild("HeldLantern")
 	if not character or not held then
 		if next(was) then
@@ -66,9 +111,7 @@ local function step()
 		end
 		return
 	end
-	local at = character:GetPivot().Position
-	local inDark = at.Y < (Config.get("Catacombs").DarkBelow or -20) or Config.get("Forest").contains(at)
-	if not inDark then
+	if not isDark(character:GetPivot().Position) then
 		if next(was) then
 			back()
 		end

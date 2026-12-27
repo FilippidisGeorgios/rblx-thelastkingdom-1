@@ -157,9 +157,7 @@ local function cardFor(outcome: string, ledger: Settlement.Ledger, prisonerAlive
 			subtitle = "Book One: the Return",
 			lines = {
 				"The King kneels, and the bells are quiet.",
-				"The way up is open, and you went up it together.",
-				"Asterfall remembers.",
-				"Nobody has written down what sent the Company north.",
+				"You came back, after forty years.",
 			},
 			ledgerTitle = "You carry home",
 			ledger = ledgerLines(ledger, prisonerAlive),
@@ -171,7 +169,7 @@ local function cardFor(outcome: string, ledger: Settlement.Ledger, prisonerAlive
 			title = "You Turned Back",
 			subtitle = "The others go on",
 			lines = {
-				"The castle keeps three quarters of your gold. The star and every page you found come home with you.",
+				"The castle keeps three quarters of your gold. Stars, pages and pictures come home with you.",
 			},
 			ledgerTitle = "You carry home",
 			ledger = ledgerLines(ledger, prisonerAlive),
@@ -184,7 +182,7 @@ local function cardFor(outcome: string, ledger: Settlement.Ledger, prisonerAlive
 		subtitle = "The castle keeps what it keeps",
 		lines = {
 			"The party is down, and nobody is left to lift it.",
-			"The castle keeps three quarters of your gold. The star and every page you found come home with you.",
+			"The castle keeps three quarters of your gold. Stars, pages and pictures come home with you.",
 		},
 		ledgerTitle = "You carry home",
 		ledger = ledgerLines(ledger, prisonerAlive),

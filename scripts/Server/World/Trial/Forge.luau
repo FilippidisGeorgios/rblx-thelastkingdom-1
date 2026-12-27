@@ -13,7 +13,7 @@
 	  TEMPER  After the third blow three stations stand by the anvil, each a
 	          different answer, and each player takes ONE for their own weapon:
 
-	            whetstone      EDGE    +18% damage
+	            grindstone     EDGE    +18% damage
 	            pointing file  POINT   +3 studs of reach
 	            heavy pommel   WEIGHT  +40% damage, swings 35% slower
 
@@ -41,7 +41,9 @@
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
+local PropModels = require(script.Parent.Parent.Parent.Domain.PropModels)
 local RunModService = require(script.Parent.Parent.RunModService)
 local Fixture = require(script.Parent.Fixture)
 local Util = require(script.Parent.Util)
@@ -180,17 +182,32 @@ function Forge.create(ctx: any, def: any)
 		end
 
 		local options = {
-			{ key = "edge", label = "Whetstone", sub = "Edge", offset = Vector3.new(-5, 0, 9.5), size = Vector3.new(2.4, 0.9, 1.1), color = Color3.fromRGB(120, 116, 110), material = Enum.Material.Slate },
-			{ key = "point", label = "Pointing file", sub = "Point", offset = Vector3.new(0, 0, 9.5), size = Vector3.new(0.5, 0.4, 2.8), color = Color3.fromRGB(90, 94, 100), material = Enum.Material.Metal },
-			{ key = "weight", label = "Heavy pommel", sub = "Weight", offset = Vector3.new(5, 0, 9.5), size = Vector3.new(1.6, 1.6, 1.6), color = Color3.fromRGB(70, 68, 68), material = Enum.Material.Metal },
+			{ key = "edge", label = "Grindstone", model = "Grind", turn = 70, high = 2.9, offset = Vector3.new(15.4, 0, 10.4), size = Vector3.new(2, 3.8, 2.8), color = Color3.fromRGB(120, 116, 110), material = Enum.Material.Slate },
+			{ key = "point", label = "Pointing file", model = "FileBlock", turn = 8, high = 2.6, offset = Vector3.new(-0.6, 0, 10), size = Vector3.new(2, 2.4, 2), color = Color3.fromRGB(110, 92, 74), material = Enum.Material.Wood },
+			{ key = "weight", label = "Heavy pommel", model = "PommelBlock", turn = -14, high = 2.7, offset = Vector3.new(3, 0, 10.2), size = Vector3.new(2, 2.4, 2), color = Color3.fromRGB(110, 92, 74), material = Enum.Material.Wood },
 		}
 		for _, o in options do
 			local tdef = def.tempers[o.key]
+			-- (they stand in the yard, which is lower than the smithy's floor: until 0.65 they hung in the air over it)
 			local at = anvilPos + o.offset
-			local floorY = anvilPos.Y - 1.1
-			local prop = part(ctx.folder, "Temper_" .. o.key, o.size, CFrame.new(at.X, floorY + o.size.Y / 2 + 0.2, at.Z), o.color, o.material)
-			prop.CanCollide = true
-			local prompt = Util.prompt(ctx.folder, Vector3.new(at.X, floorY + 2.2, at.Z), "TemperPrompt_" .. o.key, o.label, tdef.name, def.hold or 0.9, 6)
+			local under = Workspace:Raycast(at + Vector3.new(0, 4, 0), Vector3.new(0, -14, 0))
+			at = Vector3.new(at.X, if under then under.Position.Y else at.Y - 3.5, at.Z)
+			local prop = Instance.new("Model")
+			prop.Name = "Temper_" .. o.key
+			local foot = CFrame.new(at) * CFrame.Angles(0, math.rad(o.turn), 0)
+			for _, kind in { "Wood", "Stone", "Iron" } do
+				PropModels.piece("RuinKit", o.model .. "_" .. kind, foot, prop)
+			end
+			-- what is walked against (and what stands there in a place without the models)
+			local body = part(prop, "Body", o.size, foot * CFrame.new(0, o.size.Y / 2, 0), o.color, o.material)
+			body.CanCollide = true
+			body.Transparency = if #prop:GetChildren() > 1 then 1 else 0
+			prop.Parent = ctx.folder
+			local prompt = Util.prompt(ctx.folder, at + Vector3.new(0, o.high, 0), "TemperPrompt_" .. o.key, o.label, tdef.name, def.hold or 0.9, 8)
+			local thing = Instance.new("ObjectValue")
+			thing.Name = "Thing"
+			thing.Value = prop
+			thing.Parent = prompt
 			table.insert(stationPrompts, prompt)
 			table.insert(
 				connections,
@@ -201,8 +218,8 @@ function Forge.create(ctx: any, def: any)
 					end
 					chosen[player] = true
 					RunModService.set(player, "temper", { damage = tdef.damage, reach = tdef.reach, cooldown = tdef.cooldown, pierce = tdef.pierce })
-					sparks(ctx.folder, at + Vector3.new(0, 2, 0), 30)
-					ctx.note(("%s takes the %s: %s."):format(player.Name, o.label:lower(), tdef.text), 5)
+					sparks(ctx.folder, at + Vector3.new(0, o.high, 0), 30)
+					ctx.note(("%s: %s."):format(player.DisplayName, tdef.text), 5)
 					if not finished then
 						finished = true
 						if def.rounds > 0 then

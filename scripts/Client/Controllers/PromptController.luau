@@ -164,9 +164,10 @@ function PromptController.Start()
 
 	--[[
 		Is the way from the mark to this point of the body free? Asked FROM the mark: a ray does not see the solid it starts
-		inside, so the chest round its own mark is never "in the way", while a wall between is. Bodies do not count.
+		inside, so the chest round its own mark is never "in the way", while a wall between is. Bodies do not count, and
+		neither does the thing the prompt says it belongs to (an ObjectValue `Thing` in it: a tree's trunk has hollows).
 	]]
-	local function free(from: Vector3, to: Vector3, character: Model): boolean
+	local function free(from: Vector3, to: Vector3, character: Model, own: Instance?): boolean
 		local ignore: { Instance } = { character }
 		for _ = 1, 5 do
 			params.FilterDescendantsInstances = ignore
@@ -179,6 +180,9 @@ function PromptController.Start()
 			local passes = false
 			if thing:IsA("Terrain") then
 				passes = false
+			elseif own and thing:IsDescendantOf(own) then
+				table.insert(ignore, own)
+				passes = true
 			elseif body and body:FindFirstChildOfClass("Humanoid") then
 				table.insert(ignore, body)
 				passes = true
@@ -216,7 +220,9 @@ function PromptController.Start()
 					if w and open == k then
 						w -= 0.6 -- the one that is open is not given up for a hair
 					end
-					if w and w < least and (free(home, eye, character) or free(home, body, character)) then
+					local thing = prompt:FindFirstChild("Thing")
+					local own = if thing and thing:IsA("ObjectValue") then thing.Value else nil
+					if w and w < least and (free(home, eye, character, own) or free(home, body, character, own)) then
 						best, least = k, w
 					end
 				end

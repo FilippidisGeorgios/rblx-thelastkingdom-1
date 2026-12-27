@@ -69,6 +69,7 @@ local Catacombs = {
 		Range = 23.6,
 		Brightness = 1.68,
 		Color = Color3.fromRGB(255, 224, 172),
+		Outside = 0.3, -- share of it that is left where there is other light (the yards, the houses), each player's own eyes: LanternShadeController
 		Shadows = true, -- the walls stop the light (without it the passages would glow through the earth)
 	},
 	-- What a candle or a lamp at a table gives: only near.

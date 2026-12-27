@@ -307,7 +307,7 @@ local Trials = {
 		phases = {
 			{
 				id = "king",
-				hint = "Break the King: face %d of %d",
+				hint = "Fight the King (%d of %d)",
 				tasks = {
 					{
 						id = "king",
@@ -352,17 +352,16 @@ local Trials = {
 						name = "Orrin Vale, keeper of the rolls",
 						key = "keep_key",
 						-- what his hands do with each line below (Shared/Anim/ScribeMotion)
-						gestures = { "write", "write", "down", "bells", "drawer", "hands", "heart", "west", "open" },
+						gestures = { "write", "down", "bells", "drawer", "hands", "heart", "west", "open" },
 						lines = {
-							"You came up the Steps. Nobody has come up the Steps in forty years, and I have written that down every morning, in case.",
-							"Do not mind the quill. It dries if I stop. I stopped once, the ninth night of the bells, and I have not stopped since.",
-							"He went down under the keep, the King. Not to hide: to fetch. Something fell on Asterfall the year the Company marched. It fell into the old well under this hall, and he went to bring it up.",
-							"He brought it up. The bells rang nine days. Everyone who heard them lay down in the morning, and was still lying down at noon. I heard them too. I was writing.",
-							"The Company\'s names are in the third drawer, under the star. I have copied them nine hundred and eleven times. I do not know why I know how many.",
-							"You let him go. I heard it: the bells stopped, and the quiet is so large that I do not know where to put my hands.",
-							"He was not wicked. He was sad, as the child drew him. If it is true that a king can carry a kingdom, it is also true that a kingdom can sit down on him.",
-							"The way out is up. The marshal\'s stair, behind the little door in the west of the hall. I keep the key, because I keep everything.",
-							"Take it. Go up into the light, all of you together, and say that Asterfall remembers. And ask what it was that sent the Company north. Nobody ever wrote that down.",
+							"You came up the Steps. Nobody has, in forty years.",
+							"The King went down to the old well. He woke what was in it.",
+							"The bells rang nine days. Everyone who heard them lay down.",
+							"Sixty-one went north. I have every name in this drawer.",
+							"And one child, hidden in the last wagon. I never crossed that one out.",
+							"It is you. The King kept your drawing to the end.",
+							"The way out is up. The little door in the west of the hall.",
+							"Take my key. Go home.",
 						},
 					},
 				},
@@ -393,22 +392,22 @@ local Trials = {
 				letters = {
 					{
 						at = "Decorations.Area9.Chancery.Table",
-						title = "The Last Writ of the Chancery",
-						sign = "Clerk of the Seal, under the King's hand",
+						title = "The King's order",
+						sign = "the wax would not take the seal",
 						lines = {
-							"By the King's order: that the bells be rung for the Company's return, nine for the nine halls it left, at the hours of the old rule.",
-							"By the King's order: that no person leave the keep by the stair or the court without his seal. By the King's order: that the well be opened.",
-							"Sealed in the ninth month. The seal will not take the wax. I have put it in the fire to warm it, and it is cold when I take it out.",
+							"- Ring the bells until the Company comes home.",
+							"- Nobody leaves the keep.",
+							"- Open the well.",
 						},
 					},
 					{
 						at = "Decorations.Area9.Treasury.Clutter",
-						title = "The Treasurer's Reckoning",
-						sign = "Hollis Crane, treasurer of Asterfall",
+						title = "The treasurer's book",
+						sign = "Hollis Crane",
 						lines = {
-							"Received, this quarter: nothing. Paid out: the stonemasons of the north quarter, for the well-head, to be built in secret. Paid out: the same again.",
-							"I am asked what the well is for. I have been told it is for water. I have been told it is for the Company's homecoming. Nobody has told me why the masons ask to be paid in candles.",
-							"If these books are found: the kingdom was solvent on the day it fell. It was the King who was not.",
+							"- Came in: nothing.",
+							"- Paid: the masons, to open a well.",
+							"- Paid again: the same masons, to say nothing.",
 						},
 					},
 					{
@@ -417,8 +416,9 @@ local Trials = {
 						title = "Cut in the stone of a bench",
 						sign = "a child's hand, then a man's",
 						lines = {
-							"Here the King sat in the evenings, and the child drew him, and he said it was not a good likeness, and kept it.",
-							"Underneath, in a larger and more careful hand, the same words again, and then: she would have liked the garden this year.",
+							"The King sat here in the evenings.",
+							"I drew him. He kept it.",
+							"Come back, and draw me again.",
 						},
 					},
 				},

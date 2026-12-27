@@ -129,8 +129,9 @@ function DreadController.Start()
 				light.Range = baseRange * (1 + waver * dread.Waver) * (1 - near * dread.Shrink) * (1 - gutter * 0.25)
 				light.Brightness = if os.clock() < outUntil then 0 else baseBright * (1 + waver * dread.Waver * 1.5) * (1 - gutter * 0.7)
 			else
+				-- among other lights (the yards, a house) it gives a third of itself: see LanternShadeController
 				light.Range = baseRange
-				light.Brightness = baseBright
+				light.Brightness += (baseBright * cfg.Lantern.Outside - light.Brightness) * math.min(1, dt * 1.5)
 			end
 		end
 	end)
