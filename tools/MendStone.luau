@@ -853,6 +853,15 @@ local function houses(): string
 			end
 		end
 	end
+	-- the Marshal's house (area 8): its stone was the very grey of the castle wall behind it, and from afar its upper storey
+	-- hung in the air. A darker, warmer stone.
+	for _, d in D.Area8.MarshalsHouse:GetDescendants() do
+		if d:IsA("BasePart") and d.Material == Enum.Material.Slate and not d:GetAttribute("Toned") then
+			local g = (d.Color.R + d.Color.G + d.Color.B) / 3
+			d.Color = Color3.new(g * 0.78, g * 0.66, g * 0.52)
+			d:SetAttribute("Toned", true)
+		end
+	end
 	return ("houses: %d courses, %d stacks"):format(n, moved)
 end
 
