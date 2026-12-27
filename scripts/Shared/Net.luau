@@ -67,7 +67,6 @@ local EVENT_NAMES: { string } = {
 	"RequestClaimPrize", -- client -> server: the level of the road's prize to take (Domain/Prizes decides if it may be taken)
 	"ClientReady", -- client -> server: this player's loading screen has gone (the world is drawn); the arrival scene waits for it
 	"RequestCrouch", -- client -> server: a boolean, duck down (true) or stand up (false); the server checks there is room to stand
-	"RequestLanternCover", -- client -> server: a boolean, close the lantern's shutter (true) or open it (false); the King's Wood
 	"RequestRun", -- client -> server: a boolean, Shift held (true) or let go (false); the server runs the stamina (Services/MovementService)
 	"RequestRoll", -- client -> server: a Vector3, the way to roll (flat); the server spends the stamina and tells everyone to draw it
 	"RequestSelectWeapon", -- client -> server: a number, the place on the weapon bar to take in hand (0 = put it away)
@@ -76,6 +75,7 @@ local EVENT_NAMES: { string } = {
 	"RequestPractice", -- client -> server: the Hub's practice yard: ("use", look) with what you took off the rack, or ("back")
 	"PracticeEvent", -- server -> client: { kind = "hit", by, man, at, way, weight } or { kind = "bolt", by, from, to, way, stuck, man? }
 	"OpeningOver", -- client -> server: the opening film is over (true: seen to its end), the stage can be taken away (Hub/OpeningService)
+	"CaughtEvent", -- server -> client: { kind = "doctor"|"huntsman", by = Model, seconds } one of the two that cannot be killed has you
 	"RequestLanternBelt", -- client -> server: a boolean, hang the lantern on the belt (true) or take it in the hand (false)
 }
 

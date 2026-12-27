@@ -1,16 +1,14 @@
 --!strict
 --[[
 	DocumentUi
-	A page somebody wrote, laid on the screen: a recipe, a letter, a burial roll.
+	A page somebody wrote, laid on the screen: a letter, a roll, a picture, a map.
 
-	A sheet of PAPYRUS (2026-11-02, the developer: "a yellow thing like paper, a little eaten at every edge, like a real
-	papyrus, not a textbook"): warm yellow, the crossed fibres of the reed showing through, the colour uneven with age, darker
-	toward the edges, and the edges themselves ragged, nibbled all round. All of it is built from frames on the screen, so it
-	needs no picture. No frame of gold, no stroke, no round stains. Ink-brown letters, the writer's name at the foot. It is
-	the game's one visual language for "this was written by a person" (docs/systems/AreaPlan.md).
+	A sheet of real-looking PAPYRUS (2026-12-27, the developer: "the letters are tiny, the paper cannot be read; black
+	letters, cream paper, like a normal papyrus; far shorter texts, with points, air between the lines, much larger
+	letters"). The sheet is one picture (tools/ui/paper.js). On it: a title, a few lines in black, each with room round it; a
+	line that begins with "- " is a point of a list. A page may carry a picture above its words.
 
-	Two looks: the ordinary one, and `style = "dark"` (the catacombs): older and browner, the title in the creepy face in dried
-	blood, the lines appearing one after another.
+	`show` lays a whole picture down with no words of ours on it (the map of the Catacombs, which is drawn on its own sheet).
 
 	It closes on the button, on E or Escape, and on a click anywhere outside it. It never pauses the world.
 
@@ -22,56 +20,51 @@ local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 
 local Theme = require(script.Parent.Theme)
+local Sfx = require(script.Parent.Sfx)
 
 local DocumentUi = {}
 
-local INK = Color3.fromRGB(58, 36, 18)
-local INK_SOFT = Color3.fromRGB(110, 80, 44)
+DocumentUi.PAPYRUS = "rbxassetid://131465160666280"
 
--- the reed: light, mid and old yellow, and the brown of the edges
-local LOOK = {
-	plain = {
-		light = Color3.fromRGB(240, 220, 160),
-		mid = Color3.fromRGB(226, 198, 132),
-		old = Color3.fromRGB(204, 170, 104),
-		edge = Color3.fromRGB(150, 106, 52),
-		fibre = Color3.fromRGB(178, 140, 78),
-		edgeDepth = 0.5,
-	},
-	dark = {
-		light = Color3.fromRGB(214, 184, 122),
-		mid = Color3.fromRGB(194, 160, 98),
-		old = Color3.fromRGB(160, 122, 70),
-		edge = Color3.fromRGB(96, 62, 30),
-		fibre = Color3.fromRGB(140, 104, 56),
-		edgeDepth = 0.3,
-	},
+local INK = Color3.fromRGB(20, 16, 13)
+local INK_SOFT = Color3.fromRGB(74, 58, 42)
+
+-- the sheet is drawn at this size and scaled to the screen: no taller than this share of it
+local PAGE = Vector2.new(640, 800)
+local SHARE = 0.9
+
+local TITLE, BODY, SIGN = 54, 37, 30
+
+export type Page = {
+	title: string?,
+	sign: string?,
+	lines: { string }?,
+	picture: string?, -- an image id, laid above the words
+	pictureAspect: number?,
 }
 
 export type Handle = {
 	gui: ScreenGui,
-	open: (payload: { title: string?, sign: string?, lines: { string }?, style: string? }) -> (),
+	open: (page: Page) -> (),
+	show: (image: string, aspect: number) -> (),
+	isOpen: () -> boolean,
 	close: () -> (),
 	destroy: () -> (),
 }
 
-local function frame(parent: Instance, name: string, pos: UDim2, size: UDim2, color: Color3, transparency: number?): Frame
-	local f = Instance.new("Frame")
-	f.Name = name
-	f.Position = pos
-	f.Size = size
-	f.BackgroundColor3 = color
-	f.BackgroundTransparency = transparency or 0
-	f.BorderSizePixel = 0
-	f.Parent = parent
-	return f
-end
-
-local function fade(target: Frame, rotation: number, from: number, to: number)
-	local g = Instance.new("UIGradient")
-	g.Rotation = rotation
-	g.Transparency = NumberSequence.new(from, to)
-	g.Parent = target
+local function label(parent: Instance, name: string, text: string, size: number, color: Color3): TextLabel
+	local t = Instance.new("TextLabel")
+	t.Name = name
+	t.BackgroundTransparency = 1
+	t.TextColor3 = color
+	t.TextSize = size
+	t.Text = text
+	t.TextWrapped = true
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	t.TextYAlignment = Enum.TextYAlignment.Top
+	t.ZIndex = 6
+	t.Parent = parent
+	return t
 end
 
 function DocumentUi.create(): Handle
@@ -89,161 +82,50 @@ function DocumentUi.create(): Handle
 	veil.Name = "Veil"
 	veil.Size = UDim2.fromScale(1, 1)
 	veil.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-	veil.BackgroundTransparency = 0.45
+	veil.BackgroundTransparency = 0.35
 	veil.AutoButtonColor = false
 	veil.Text = ""
 	veil.Parent = gui
 
-	-- The page holds the sheet and its ragged rim; it has no look of its own.
-	local page = Instance.new("Frame")
+	local page = Instance.new("ImageLabel")
 	page.Name = "Page"
 	page.AnchorPoint = Vector2.new(0.5, 0.5)
 	page.Position = UDim2.fromScale(0.5, 0.5)
-	page.Size = UDim2.new(0, 470, 0, 590)
+	page.Size = UDim2.fromOffset(PAGE.X, PAGE.Y)
 	page.BackgroundTransparency = 1
+	page.Image = DocumentUi.PAPYRUS
+	page.Active = true -- a click on the sheet is not a click outside it
+	page.ZIndex = 2
 	page.Parent = gui
 
-	-- the sheet is drawn in pixels; on a small screen (a phone on its side) the whole page is scaled down to fit
 	local scaler = Instance.new("UIScale")
 	scaler.Parent = page
 	local function fit()
 		local camera = workspace.CurrentCamera
 		if camera then
 			local view = camera.ViewportSize
-			scaler.Scale = math.clamp(math.min((view.Y - 30) / 590, (view.X - 24) / 470), 0.45, 1)
+			local size = page.Size
+			scaler.Scale = math.clamp(math.min(view.Y * SHARE / size.Y.Offset, view.X * 0.94 / size.X.Offset), 0.35, 1.35)
 		end
 	end
-	fit()
 	if workspace.CurrentCamera then
 		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
 	end
 
-	-- The sheet is inset from the page; the rim pieces stand out of it into the inset, unevenly.
-	local INSET = 9
-	local sheet = frame(page, "Sheet", UDim2.fromOffset(INSET, INSET), UDim2.new(1, -2 * INSET, 1, -2 * INSET), Color3.new(1, 1, 1))
-	sheet.ZIndex = 2
-	sheet.ClipsDescendants = true
-	local tone = Instance.new("UIGradient")
-	tone.Rotation = 72
-	tone.Parent = sheet
-
-	-- age: two soft streaked washes across the sheet at different angles (no spots)
-	local washes: { Frame } = {}
-	for i, spec in { { 38, { 1, 0.86, 1, 0.9, 0.97, 0.84, 1 } }, { -64, { 0.93, 1, 0.88, 1, 0.92, 1 } } } do
-		local w = frame(sheet, "Age" .. i, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Color3.new(0, 0, 0))
-		w.ZIndex = 3
-		local keys = {}
-		local n = #spec[2]
-		for k, v in spec[2] do
-			table.insert(keys, NumberSequenceKeypoint.new((k - 1) / (n - 1), v))
-		end
-		local g = Instance.new("UIGradient")
-		g.Rotation = spec[1]
-		g.Transparency = NumberSequence.new(keys)
-		g.Parent = w
-		table.insert(washes, w)
-	end
-
-	-- the reed's fibres: a layer across and a layer down, faint, uneven
-	local rng = Random.new(1207)
-	local fibres: { Frame } = {}
-	for _ = 1, 46 do
-		local y = rng:NextNumber(0, 0.995)
-		-- (kept inside the sheet: a turned page does not clip what sticks out of it)
-		local x = rng:NextNumber(0, 0.2)
-		local f = frame(sheet, "FibreAcross", UDim2.new(x, 0, y, 0), UDim2.new(rng:NextNumber(0.4, 1 - x), 0, 0, rng:NextInteger(1, 2)), Color3.new(0, 0, 0), rng:NextNumber(0.72, 0.9))
-		f.ZIndex = 3
-		table.insert(fibres, f)
-	end
-	for _ = 1, 30 do
-		local x = rng:NextNumber(0, 0.995)
-		local y = rng:NextNumber(0, 0.2)
-		local f = frame(sheet, "FibreDown", UDim2.new(x, 0, y, 0), UDim2.new(0, rng:NextInteger(1, 2), rng:NextNumber(0.4, 1 - y), 0), Color3.new(0, 0, 0), rng:NextNumber(0.82, 0.94))
-		f.ZIndex = 3
-		table.insert(fibres, f)
-	end
-
-	-- darker toward the edges (the old brown creeps in from the rim)
-	local edgeBands: { Frame } = {}
-	for _, spec in {
-		{ UDim2.fromScale(0, 0), UDim2.new(0, 34, 1, 0), 0 },
-		{ UDim2.new(1, -34, 0, 0), UDim2.new(0, 34, 1, 0), 180 },
-		{ UDim2.fromScale(0, 0), UDim2.new(1, 0, 0, 34), 90 },
-		{ UDim2.new(0, 0, 1, -34), UDim2.new(1, 0, 0, 34), 270 },
-	} do
-		local b = frame(sheet, "EdgeAge", spec[1], spec[2], Color3.new(0, 0, 0))
-		b.ZIndex = 4
-		table.insert(edgeBands, b)
-		local g = Instance.new("UIGradient")
-		g.Rotation = spec[3]
-		g.Parent = b
-	end
-
-	-- the ragged rim: pieces of the sheet's edge standing out into the inset by 0..INSET, of every width, contiguous, with now
-	-- and then a gap (a bite). They are the edge's own colour, so the outline of the sheet is what is ragged.
-	local rim: { Frame } = {}
-	local function side(horizontal: boolean, outward: number)
-		local along = 0
-		local span = if horizontal then 452 else 572 -- the sheet's length along this side, in pixels
-		while along < 1 do
-			local w = math.min(rng:NextInteger(4, 15), math.max(1, math.floor((1 - along) * span)))
-			local step = w / span
-			local bite = rng:NextNumber() < 0.14
-			if not bite then
-				local h = math.floor(INSET * (rng:NextNumber() ^ 0.7)) + 1
-				local p
-				local s
-				if horizontal then
-					s = UDim2.fromOffset(w, h)
-					-- (along the sheet: `along` 0..1 runs from INSET to the far INSET)
-					p = if outward < 0 then UDim2.new(along, INSET - along * 2 * INSET, 0, INSET - h) else UDim2.new(along, INSET - along * 2 * INSET, 1, -INSET)
-				else
-					s = UDim2.fromOffset(h, w)
-					p = if outward < 0 then UDim2.new(0, INSET - h, along, INSET - along * 2 * INSET) else UDim2.new(1, -INSET, along, INSET - along * 2 * INSET)
-				end
-				local piece = frame(page, "Rim", p, s, Color3.new(1, 1, 1))
-				piece.ZIndex = 2
-				table.insert(rim, piece)
-			end
-			along += step * (if bite then rng:NextNumber(0.6, 2.2) else 0.85)
-		end
-	end
-	side(true, -1)
-	side(true, 1)
-	side(false, -1)
-	side(false, 1)
-	-- the writing sits inside the sheet with a margin
 	local content = Instance.new("Frame")
 	content.Name = "Writing"
 	content.BackgroundTransparency = 1
-	content.Size = UDim2.fromScale(1, 1)
+	content.Position = UDim2.fromOffset(66, 58)
+	content.Size = UDim2.new(1, -132, 1, -104)
 	content.ZIndex = 6
-	content.Parent = sheet
-	Theme.padding(content, 34)
-
-	local title = Instance.new("TextLabel")
-	title.Name = "Title"
-	title.Size = UDim2.new(1, 0, 0, 36)
-	title.BackgroundTransparency = 1
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.TextSize = 27
-	title.TextColor3 = INK
-	title.Text = ""
-	title.ZIndex = 6
-	title.Parent = content
-
-	-- a rule drawn by hand: not quite level, not quite even
-	local rule = frame(content, "Rule", UDim2.fromOffset(0, 42), UDim2.new(0.92, 0, 0, 2), INK_SOFT, 0.45)
-	rule.Rotation = -0.6
-	rule.ZIndex = 6
+	content.Parent = page
 
 	local body = Instance.new("ScrollingFrame")
 	body.Name = "Body"
-	body.Position = UDim2.fromOffset(0, 56)
-	body.Size = UDim2.new(1, 0, 1, -114)
+	body.Size = UDim2.new(1, 0, 1, -52)
 	body.BackgroundTransparency = 1
 	body.BorderSizePixel = 0
-	body.ScrollBarThickness = 3
+	body.ScrollBarThickness = 4
 	body.ScrollBarImageColor3 = INK_SOFT
 	body.CanvasSize = UDim2.new()
 	body.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -252,66 +134,39 @@ function DocumentUi.create(): Handle
 
 	local list = Instance.new("UIListLayout")
 	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 7)
+	list.Padding = UDim.new(0, 20)
 	list.Parent = body
-
-	local sign = Instance.new("TextLabel")
-	sign.Name = "Sign"
-	sign.AnchorPoint = Vector2.new(1, 1)
-	sign.Position = UDim2.new(1, 0, 1, -34)
-	sign.Size = UDim2.new(1, 0, 0, 24)
-	sign.BackgroundTransparency = 1
-	sign.TextXAlignment = Enum.TextXAlignment.Right
-	sign.TextSize = 18
-	sign.TextColor3 = INK_SOFT
-	sign.Font = Enum.Font.Fondamento
-	sign.Text = ""
-	sign.ZIndex = 6
-	sign.Parent = content
 
 	local fold = Instance.new("TextButton")
 	fold.Name = "Fold"
 	fold.AnchorPoint = Vector2.new(0.5, 1)
-	fold.Position = UDim2.new(0.5, 0, 1, 0)
-	fold.Size = UDim2.fromOffset(150, 28)
+	fold.Position = UDim2.new(0.5, 0, 1, 6)
+	fold.Size = UDim2.fromOffset(260, 44)
 	fold.BackgroundTransparency = 1
-	fold.Text = "Fold it away"
-	fold.TextSize = 16
-	fold.TextColor3 = INK_SOFT
+	fold.Text = "Put it back"
+	fold.TextSize = 29
+	fold.TextColor3 = Theme.Color.BordeauxLight -- (a way out is bordeaux, everywhere)
 	fold.Font = Enum.Font.Fondamento
-	fold.ZIndex = 6
+	fold.ZIndex = 7
 	fold.Parent = content
-
-	-- colours the whole sheet for a look
-	local function dress(look: any)
-		tone.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, look.light),
-			ColorSequenceKeypoint.new(0.35, look.mid),
-			ColorSequenceKeypoint.new(0.6, look.light:Lerp(look.mid, 0.6)),
-			ColorSequenceKeypoint.new(1, look.old),
-		})
-		for _, w in washes do
-			w.BackgroundColor3 = look.old:Lerp(look.edge, 0.4)
-		end
-		for _, f in fibres do
-			f.BackgroundColor3 = look.fibre
-		end
-		for _, b in edgeBands do
-			b.BackgroundColor3 = look.edge
-			local g = b:FindFirstChildOfClass("UIGradient")
-			if g then
-				g.Transparency = NumberSequence.new(look.edgeDepth, 1)
-			end
-		end
-		for _, r in rim do
-			r.BackgroundColor3 = look.edge:Lerp(look.old, 0.45)
-		end
-	end
-	dress(LOOK.plain)
 
 	--==========================================================================
 	local opened = false
+	local openedAt = 0
 	local handle: Handle
+
+	local function rise(tilt: number)
+		fit()
+		opened = true
+		openedAt = os.clock()
+		gui.Enabled = true
+		page.Rotation = tilt
+		page.Position = UDim2.fromScale(0.5, 0.545)
+		Sfx.play("Pack")
+		TweenService:Create(page, TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+			Position = UDim2.fromScale(0.5, 0.5),
+		}):Play()
+	end
 
 	local function close()
 		if not opened then
@@ -328,57 +183,120 @@ function DocumentUi.create(): Handle
 		end)
 	end
 
+	local function clear()
+		for _, child in body:GetChildren() do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+	end
+
 	handle = {
 		gui = gui,
 
-		open = function(payload)
-			for _, child in body:GetChildren() do
-				if child:IsA("TextLabel") then
-					child:Destroy()
-				end
+		open = function(what)
+			clear()
+			page.Image = DocumentUi.PAPYRUS
+			page.Size = UDim2.fromOffset(PAGE.X, PAGE.Y)
+			body.Visible = true
+			body.CanvasPosition = Vector2.zero
+			local order = 0
+			local function row(inst: GuiObject)
+				order += 1
+				inst.LayoutOrder = order
 			end
-			local dark = payload.style == "dark"
-			dress(if dark then LOOK.dark else LOOK.plain)
-			page.Rotation = if dark then (math.random() - 0.5) * 2.4 else (math.random() - 0.5) * 0.8
-			if dark then
-				title.Font = Enum.Font.Creepster
-				title.TextColor3 = Color3.fromRGB(96, 10, 14)
-				title.TextSize = 32
-			else
-				title.Font = Enum.Font.Fondamento
-				title.TextColor3 = INK
-				title.TextSize = 28
+
+			if what.title and what.title ~= "" then
+				local t = label(body, "Title", what.title, TITLE, INK)
+				t.Font = Enum.Font.Fondamento
+				t.AutomaticSize = Enum.AutomaticSize.Y
+				t.Size = UDim2.new(1, -8, 0, 0)
+				row(t)
 			end
-			title.Text = payload.title or ""
-			sign.Text = payload.sign or ""
-			for i, line in payload.lines or {} do
-				local label = Instance.new("TextLabel")
-				label.Name = "Line"
-				label.LayoutOrder = i
-				label.Size = UDim2.new(1, -8, 0, 0)
-				label.AutomaticSize = Enum.AutomaticSize.Y
-				label.BackgroundTransparency = 1
-				label.TextXAlignment = Enum.TextXAlignment.Left
-				label.TextYAlignment = Enum.TextYAlignment.Top
-				label.TextWrapped = true
-				label.TextSize = 20
-				label.TextColor3 = if dark then Color3.fromRGB(40, 24, 12) else INK
-				label.Font = Enum.Font.Fondamento
-				label.Text = if line == "" then " " else line
-				label.ZIndex = 6
-				label.Parent = body
-				if dark then
+			if what.picture then
+				local aspect = what.pictureAspect or 4 / 3
+				local wide = 440
+				local holder = Instance.new("Frame")
+				holder.Name = "Picture"
+				holder.BackgroundTransparency = 1
+				holder.Size = UDim2.new(1, -8, 0, wide / aspect)
+				holder.ZIndex = 6
+				holder.Parent = body
+				local pic = Instance.new("ImageLabel")
+				pic.AnchorPoint = Vector2.new(0.5, 0)
+				pic.Position = UDim2.fromScale(0.5, 0)
+				pic.Size = UDim2.fromOffset(wide, wide / aspect)
+				pic.BackgroundTransparency = 1
+				pic.Image = what.picture
+				pic.ZIndex = 6
+				pic.Parent = holder
+				row(holder)
+			end
+			for i, line in what.lines or {} do
+				if line ~= "" then
+					local point = string.match(line, "^%-%s+(.+)$")
+					local holder = Instance.new("Frame")
+					holder.Name = "Line"
+					holder.BackgroundTransparency = 1
+					holder.Size = UDim2.new(1, -8, 0, 0)
+					holder.AutomaticSize = Enum.AutomaticSize.Y
+					holder.ZIndex = 6
+					holder.Parent = body
+					row(holder)
+					local t = label(holder, "Text", point or line, BODY, INK)
+					t.FontFace = Font.fromEnum(Enum.Font.Merriweather)
+					t.LineHeight = 1.12
+					t.AutomaticSize = Enum.AutomaticSize.Y
+					if point then
+						t.Position = UDim2.fromOffset(36, 0)
+						t.Size = UDim2.new(1, -36, 0, 0)
+						-- a drop of ink
+						local dot = Instance.new("Frame")
+						dot.Name = "Point"
+						dot.AnchorPoint = Vector2.new(0.5, 0.5)
+						dot.Position = UDim2.fromOffset(12, math.floor(BODY * 0.72))
+						dot.Size = UDim2.fromOffset(10, 10)
+						dot.BackgroundColor3 = INK
+						dot.BorderSizePixel = 0
+						dot.ZIndex = 6
+						dot.Parent = holder
+						local round = Instance.new("UICorner")
+						round.CornerRadius = UDim.new(1, 0)
+						round.Parent = dot
+					else
+						t.Size = UDim2.new(1, 0, 0, 0)
+					end
 					-- the lines come up one after another, as a reader's eye finds them
-					label.TextTransparency = 1
-					TweenService:Create(label, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, false, 0.12 * i), { TextTransparency = 0 }):Play()
+					t.TextTransparency = 1
+					TweenService:Create(t, TweenInfo.new(0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, false, 0.07 * i), { TextTransparency = 0 }):Play()
 				end
 			end
-			opened = true
-			gui.Enabled = true
-			page.Position = UDim2.fromScale(0.5, 0.54)
-			TweenService:Create(page, TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-				Position = UDim2.fromScale(0.5, 0.5),
-			}):Play()
+			if what.sign and what.sign ~= "" then
+				local t = label(body, "Sign", what.sign, SIGN, INK_SOFT)
+				t.Font = Enum.Font.Fondamento
+				t.TextXAlignment = Enum.TextXAlignment.Right
+				t.AutomaticSize = Enum.AutomaticSize.Y
+				t.Size = UDim2.new(1, -14, 0, 0)
+				row(t)
+			end
+			fold.Position = UDim2.new(0.5, 0, 1, 6)
+			fold.TextColor3 = Theme.Color.BordeauxLight
+			rise((math.random() - 0.5) * 1.6)
+		end,
+
+		show = function(image, aspect)
+			clear()
+			body.Visible = false
+			page.Image = image
+			page.Size = UDim2.fromOffset(PAGE.Y * aspect, PAGE.Y)
+			-- under the sheet: nothing may lie on what is drawn
+			fold.Position = UDim2.new(0.5, 0, 1, 86)
+			fold.TextColor3 = Theme.Color.Parchment
+			rise(0)
+		end,
+
+		isOpen = function()
+			return opened
 		end,
 
 		close = close,
@@ -391,7 +309,8 @@ function DocumentUi.create(): Handle
 	veil.MouseButton1Click:Connect(close)
 	fold.MouseButton1Click:Connect(close)
 	UserInputService.InputBegan:Connect(function(input, _processed)
-		if opened and (input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.E) then
+		-- (the E that opened it is still going down)
+		if opened and os.clock() - openedAt > 0.25 and (input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.E) then
 			close()
 		end
 	end)

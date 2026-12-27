@@ -143,7 +143,7 @@ local AREAS = {
 	{ label = "KITCHENS", subtitle = "Cold ovens. A boarded well." },
 	{ label = "CATACOMBS", subtitle = "Do not run. Do not speak." },
 	{ label = "SMITHY", subtitle = "It was still working when it stopped." },
-	{ label = "THE KING'S WOOD", subtitle = "Keep your light low." }, -- it took the Great Hall's place (docs/systems/Forest.md)
+	{ label = "THE KING'S WOOD", subtitle = "Do not turn your back." }, -- it took the Great Hall's place (docs/systems/Forest.md)
 	{ label = "THE ROWS", subtitle = "The only cheerful place in the castle." },
 	{ label = "INNER WARD", subtitle = "The line broke here." },
 	{ label = "KEEP STEPS", subtitle = "Whatever it was, it went in there." },

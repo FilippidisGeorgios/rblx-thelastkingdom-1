@@ -1,31 +1,30 @@
 --!strict
 --[[
 	Trial task: `catacombs`
-	Area 4 (docs/systems/Catacombs.md): a mountain shuts the yard, a table by its cave gives each of the party a lantern, and
-	a deep stair goes down to a maze in the dark. This module is what happens there.
+	Area 4 (docs/systems/Catacombs.md): an old burial hill fills the yard, a table by the cave in it gives each of the party a
+	lantern, and a deep stair goes down to tunnels in the dark. This module is what happens there.
 
 	THE SURFACE. The table by the cave: a lantern for each who asks (`LanternService`), and a note left on it.
 
-	THE FOOT OF THE STAIR. When the first of the party reaches the small safe room at the bottom (a crawl is its only way
-	out, so the big dead cannot come in), the Catacombs wake: the crawlers go to their niches all over the plan (a fixed
-	number, scaled by the party) and the Doctor is put down at the far side (`Trial/Doctor`).
+	THE FOOT OF THE STAIR. When the first of the party reaches it the Catacombs wake: a few crawlers go to their places
+	(`Crawlers.Count`, scaled by the party) and the Doctor begins his round (`Trial/Doctor`).
 
-	THE ERRAND, in no fixed order, to get out by the exit road on the far side:
-	  - THREE LEVERS in three wings lift the iron gate at the head of the road (each pull is loud);
-	  - the AXE (one of three places in the quarry, rolled each run) cuts the fallen beams across the road (eight strokes, every
-	    one very loud);
-	  - the KEY (one of four places, in the plague ward and the gaol, rolled each run) opens the iron door at the foot of the
-	    stair that goes up;
-	  - ropes hang in dead ends: each rings a bell in another dead end, far off, for the Doctor to walk to, so a bell is a
-	    way to move him (it is also a noise made by a hand at the rope, so it must be done quietly: crouched).
-	Then the stair up. The first of the party at the top ends the trial and lifts the yard's gate.
+	THE HALL. Straight on from the stair. On the pier in its middle hangs a MAP: whoever looks at it sees it large on their own
+	screen: which rooms there are and what is in them, not the way (2026-12-27).
 
-	NOISE. Everything that is loud calls `doctor.hear`: levers, strokes, the key, bells, chests, every blow a player lands and
-	every dead one going down.
+	THE ERRAND, in any order: THREE LEVERS, in the bones, in his room, in the cells. Each is loud. The third lifts the iron
+	gate, and he HUNTS (`Doctor.hunt`): faster, with sharper ears, for `HuntSeconds`. Behind the gate a short road and the
+	stair up. The first of the party at the top ends the trial and lifts the yard's gate.
 
-	WHAT MOVES. The lids, the levers, the bells and their ropes, the gate, the door and the falling beams are only TOLD to
-	move here (`Trial/Fixture`); each player's own game draws them and sounds them (Client/Controllers/FixtureController). The
-	things themselves are modelled and made ready by `tools/DressVault`.
+	Ropes hang in three dead ends: each rings a bell in another dead end, far off, for the Doctor to walk to. Five small round
+	holes in the walls have a tiny room behind them, with a chest: he does not fit.
+
+	NOISE. Everything that is loud calls `doctor.hear`: levers, bells, chests, every blow a player lands and every dead one
+	going down. (Steps and arrows he hears by himself.)
+
+	WHAT MOVES. The lids, the levers, the bells and their ropes and the gate are only TOLD to move here (`Trial/Fixture`);
+	each player's own game draws them and sounds them (Client/Controllers/FixtureController). The things themselves stand where
+	`tools/BuildTombs` put them.
 
 	Params (configs/Trials): none; all numbers are `configs/Catacombs`, the plan is `configs/CatacombsMaze`.
 
@@ -41,11 +40,10 @@ local EnemyService = require(script.Parent.Parent.EnemyService)
 local EnemyAIService = require(script.Parent.Parent.EnemyAIService)
 local CombatService = require(script.Parent.Parent.CombatService)
 local LootService = require(script.Parent.Parent.LootService)
-local BackpackService = require(script.Parent.Parent.BackpackService)
 local LanternService = require(script.Parent.Parent.LanternService)
 local Scaling = require(ReplicatedStorage.Shared.Scaling)
 local Config = require(ReplicatedStorage.Shared.Config)
-local Cue = require(script.Parent.Cue)
+local Net = require(ReplicatedStorage.Shared.Net)
 local Doctor = require(script.Parent.Doctor)
 local Fixture = require(script.Parent.Fixture)
 local Read = require(script.Parent.Read)
@@ -57,22 +55,9 @@ local rng = Random.new()
 
 local MARKS = "Decorations.Area4.Catacombs.Marks."
 
--- What a search turns up when it is not what you want.
-local DUST = {
-	"Bones, and a little dust.",
-	"A rotted sack. Nothing.",
-	"Cobweb to the elbow, and nothing in it.",
-	"Somebody has been here before you.",
-	"A tooth. A button. No more.",
-	"Rats' work. Nothing left.",
-}
-
--- Where the cut beams come to lie, along the foot of each wall: { studs out from the wall, along the road, up }.
-local HEAP = {
-	{ 0.60, -2.3, 0.47 }, { 0.62, 2.3, 0.47 }, { 1.62, -2.0, 0.47 }, { 1.60, 2.5, 0.47 },
-	{ 0.60, -2.2, 1.38 }, { 0.64, 2.4, 1.38 }, { 1.48, -2.2, 1.36 }, { 1.52, 2.2, 1.36 },
-	{ 0.95, -2.1, 2.24 }, { 1.00, 2.2, 2.24 }, { 0.80, 0.2, 3.08 },
-}
+-- the sheet on the pier, whole (tools/ui/paper.js): the same picture as the small one in the world
+local MAP_IMAGE = "rbxassetid://112624999536291"
+local MAP_ASPECT = 1280 / 960
 
 function Catacombs.create(ctx: any, _def: any)
 	local cfg = Config.get("Catacombs")
@@ -93,16 +78,7 @@ function Catacombs.create(ctx: any, _def: any)
 	local leversPulled: { [string]: boolean } = {}
 	local leverCount = 0
 	local gateOpen = false
-	local blows = 0
-	local barricadeDown = false
-	local doorOpen = false
-	local keyAt: string = ""
-	local axeAt: string = ""
-	local keyFound = false
-	local axeFound = false
 	local crawlers: { string } = {}
-	local standing: { BasePart } = {} -- the beams still across the road, in the order they will be cut
-	local heaped = { [-1] = 0, [1] = 0 }
 	local ropeReady: { [string]: number } = {}
 
 	local function mark(name: string): Instance?
@@ -131,27 +107,10 @@ function Catacombs.create(ctx: any, _def: any)
 	local function describe()
 		if not awake then
 			ctx.hint(nil)
-			return
-		end
-		if doorOpen then
-			ctx.hint("The door is open. Climb the stair, quietly: the way out is up")
-		elseif barricadeDown then
-			ctx.hint(if keyFound then "The beams are down. Open the iron door with the key" else "The beams are down. Find the key for the iron door")
 		elseif gateOpen then
-			ctx.hint(
-				if axeFound
-					then "The gate is open. Cut the fallen beams across the road (every stroke is loud)"
-					else "The gate is open. Find an axe for the fallen beams across the road"
-			)
+			ctx.hint("The gate is open. He is coming. Get out!")
 		else
-			ctx.hint(
-				("Find a way out in the dark: levers %d of %d  |  axe %s  |  key %s"):format(
-					leverCount,
-					err.Levers,
-					if axeFound then "found" else "not yet",
-					if keyFound then "found" else "not yet"
-				)
-			)
+			ctx.hint(("Pull the 3 levers (%d of %d)  |  A map hangs in the hall"):format(leverCount, err.Levers))
 		end
 	end
 
@@ -183,13 +142,13 @@ function Catacombs.create(ctx: any, _def: any)
 			local p = Util.prompt(ctx.folder, Util.position(spot) + Vector3.new(0, 1.2, 0), "LanternPrompt", "Take", "Lantern", err.LanternHold, 10)
 			guard(p, function(player: Player)
 				if LanternService.give(player) then
-					ctx.note(("%s takes a lantern. Keep it: it is the only light."):format(player.Name), 4)
+					ctx.note(("%s takes a lantern."):format(player.Name), 3)
 				else
 					ctx.note("You already carry a lantern.", 2.5)
 				end
 			end)
 		else
-			ctx.warn("catacombs: no LanternSpot (run tools/BuildCatacombs.luau)")
+			ctx.warn("catacombs: no LanternSpot (run tools/BuildTombs.luau)")
 		end
 		Read.place(ctx, MARKS .. "EntranceTable", cfg.Entrance.title, cfg.Entrance.sign, function()
 			return cfg.Entrance.lines
@@ -197,7 +156,7 @@ function Catacombs.create(ctx: any, _def: any)
 	end
 
 	--======================================================================
-	-- The levers, the gate, the beams, the door
+	-- The levers and the gate
 	--======================================================================
 	local function openGate()
 		if gateOpen then
@@ -205,11 +164,9 @@ function Catacombs.create(ctx: any, _def: any)
 		end
 		gateOpen = true
 		maze:setShut("gate", false)
-		local gate = mark("Gate")
-		local at = if gate then Util.position(gate) else Vector3.new(0, floorY, 0)
-		ctx.note("Far off, iron groans upward.", 4)
-		noise(at, cfg.Noise.Bell, "gate")
-		Fixture.open(gate)
+		Fixture.open(mark("Gate"))
+		ctx.note("Iron groans upward. He has heard it too.", 4)
+		doctor.hunt(err.HuntSeconds)
 		describe()
 	end
 
@@ -224,207 +181,34 @@ function Catacombs.create(ctx: any, _def: any)
 		Fixture.turn(lever)
 		spent("Lever_" .. id)
 		noise(at, cfg.Noise.Lever, "lever", tostring(player.UserId))
-		ctx.note(("%s pulls a lever. It clanks through the stone."):format(player.Name), 3.5)
+		if leverCount < err.Levers then
+			ctx.note(("Lever %d of %d."):format(leverCount, err.Levers), 3)
+		end
 		if leverCount >= err.Levers then
 			openGate()
 		end
 		describe()
 	end
 
-	-- The beams as they were built, in the order they are cut: what is out of the way first, what shuts the road at a man's
-	-- height last.
-	local function setBeams()
-		local heap = mark("Barricade")
-		standing = {}
-		heaped[-1], heaped[1] = 0, 0
-		if not heap then
-			return
-		end
-		for _, d in heap:GetChildren() do
-			if d.Name == "Half" then
-				d:Destroy()
-			elseif d:IsA("BasePart") then
-				local home = d:GetAttribute("Home")
-				if typeof(home) == "CFrame" then
-					d:SetAttribute("At", nil)
-					d.CFrame = home
-				end
-				if d.Name == "Beam" then
-					d.Transparency = 0
-					d.CanCollide, d.CanQuery = true, true
-					table.insert(standing, d)
-				else
-					local was = d:GetAttribute("Solid")
-					if typeof(was) == "boolean" then
-						d.CanCollide = was
-					end
-				end
-			end
-		end
-		local function last(p: BasePart): number
-			return math.abs(p.CFrame.LookVector.X) - math.abs(p.Position.Y - (floorY + 2.4)) * 0.15
-		end
-		table.sort(standing, function(a, b)
-			return last(a) < last(b)
-		end)
-	end
-
-	-- A beam cut through in the middle: two halves, each falling to its own wall and lying down along it.
-	local function cut(beam: BasePart, road: CFrame)
-		beam.Transparency = 1
-		beam.CanCollide, beam.CanQuery = false, false
-		local long = beam.Size.Z
-		for _, e in { -1, 1 } do
-			local half = beam:Clone()
-			half:ClearAllChildren()
-			half.Name = "Half"
-			half.Transparency = 0
-			half.Size = Vector3.new(beam.Size.X, beam.Size.Y, long / 2)
-			half.CFrame = beam.CFrame * CFrame.new(0, 0, e * long / 4)
-			half.Parent = beam.Parent
-			local x = road:PointToObjectSpace(half.Position).X
-			local side = if math.abs(x) > 0.8 then math.sign(x) elseif heaped[-1] <= heaped[1] then -1 else 1
-			if heaped[side] >= #HEAP then
-				side = -side
-			end
-			heaped[side] += 1
-			local spot = HEAP[math.min(heaped[side], #HEAP)]
-			local lie = road
-				* CFrame.new(side * (3.5 - spot[1]), spot[3], spot[2])
-				* CFrame.Angles(0, math.rad(rng:NextNumber(-7, 7)), math.rad(rng:NextNumber(-12, 12)))
-			if lie.LookVector:Dot(half.CFrame.LookVector) < 0 then
-				lie *= CFrame.Angles(0, math.pi, 0)
-			end
-			Fixture.fall(half, lie)
-		end
-	end
-
-	-- The road is open: the stones in the middle of it roll to the sides.
-	local function clearStones(heap: Instance, road: CFrame)
-		for _, d in heap:GetChildren() do
-			if d.Name == "Rubble" and d:IsA("BasePart") then
-				if d:GetAttribute("Solid") == nil then
-					d:SetAttribute("Solid", d.CanCollide)
-					d:SetAttribute("Home", d.CFrame)
-				end
-				d.CanCollide = false
-				local at = road:PointToObjectSpace(d.Position)
-				if math.abs(at.X) < 1.9 then
-					local side = if at.X < 0 then -1 else 1
-					Fixture.fall(d, (d.CFrame - d.Position) * CFrame.Angles(0, 0, side * -0.8) + road * Vector3.new(side * rng:NextNumber(2.3, 2.7), at.Y, at.Z))
-				end
-			end
-		end
-	end
-
-	local function chop(player: Player)
-		if barricadeDown or not gateOpen then
-			return
-		end
-		if BackpackService.count(player, err.AxeItem) <= 0 then
-			ctx.note("Beams, rotten and thick. You need something with an edge.", 3.5)
-			return
-		end
-		blows += 1
-		local beams = mark("Barricade")
-		local at = if beams then Util.position(beams) else Vector3.zero
-		Cue.play(at, cfg.Sounds.Chop)
-		noise(at, cfg.Noise.Chop, "chop", tostring(player.UserId))
-		local road = beams and beams:GetAttribute("Road")
-		if beams and typeof(road) == "CFrame" then
-			-- as many as leave none standing after the last stroke
-			for _ = 1, math.ceil(#standing / math.max(err.BarricadeBlows - blows + 1, 1)) do
-				local beam = table.remove(standing, 1)
-				if beam then
-					cut(beam, road)
-				end
-			end
-		end
-		if blows >= err.BarricadeBlows then
-			barricadeDown = true
-			maze:setShut("barricade", false)
-			if beams then
-				if typeof(road) == "CFrame" then
-					clearStones(beams, road)
-				else
-					for _, d in beams:GetDescendants() do
-						if d:IsA("BasePart") then
-							d.CanCollide = false
-						end
-					end
-				end
-			end
-			spent("ChopPrompt")
-			ctx.note("The last beam gives. The way to the door is open.", 4)
-		else
-			ctx.note(("Stroke %d of %d."):format(blows, err.BarricadeBlows), 1.5)
-		end
-		describe()
-	end
-
-	local function unlockDoor(player: Player)
-		if doorOpen or not barricadeDown then
-			return
-		end
-		if BackpackService.count(player, err.KeyItem) <= 0 then
-			ctx.note("A cold iron lock, as old as the door. It wants a key.", 3.5)
-			return
-		end
-		doorOpen = true
-		spent("DoorPrompt")
-		pcall(BackpackService.remove, player, err.KeyItem, 1)
-		local door = mark("IronDoor")
-		local at = if door then Util.position(door) else Vector3.zero
-		noise(at, cfg.Noise.Key, "key", tostring(player.UserId))
-		ctx.note(("%s turns the key. Cold air, and a stair going up."):format(player.Name), 4)
-		if door then
-			Fixture.unlock({ door:FindFirstChild("LeafW"), door:FindFirstChild("LeafE") })
-		end
-		describe()
-	end
-
 	--======================================================================
-	-- Searching, ropes, caches
+	-- The map in the hall
 	--======================================================================
-	local function makeSearch(id: string, item: string?, label: string)
-		local at = mark(id)
-		if not at then
-			ctx.warn("catacombs: no mark " .. id)
+	local function hangMap()
+		local sheet = mark("map")
+		if not sheet then
+			ctx.warn("catacombs: no map (run tools/BuildTombs.luau)")
 			return
 		end
-		local done = false
-		local p = Util.prompt(ctx.folder, Util.position(at) + Vector3.new(0, 1.6, 0), "Search_" .. id, "Search", label, err.SearchHold, 8)
-		p.Enabled = false
+		local at = sheet:IsA("BasePart") and sheet.CFrame or CFrame.new(Util.position(sheet))
+		local p = Util.prompt(ctx.folder, at.Position + at.LookVector * 0.7, "MapPrompt", "Look", "Map", 0, 11)
 		guard(p, function(player: Player)
-			if done then
-				return
-			end
-			done = true
-			p.Enabled = false
-			local where = Util.position(at)
-			if at:GetAttribute("Fixture") == "lid" then
-				Fixture.turn(at)
-			end
-			noise(where, cfg.Noise.Chest, "search", tostring(player.UserId))
-			if item then
-				BackpackService.add(player, item, 1, true)
-				if item == err.KeyItem then
-					keyFound = true
-					ctx.note(("%s finds a cold iron key."):format(player.Name), 4)
-				else
-					axeFound = true
-					ctx.note(("%s finds a hewing axe."):format(player.Name), 4)
-				end
-				describe()
-			elseif rng:NextNumber() < 0.25 then
-				LootService.give(player, "bandage", 1, where + Vector3.new(0, 2, 0))
-				ctx.note("A bandage, rolled in a rag.", 2.5)
-			else
-				ctx.note(DUST[rng:NextInteger(1, #DUST)], 2.5)
-			end
+			Net.getEvent("DocumentEvent"):FireClient(player, { kind = "picture", image = MAP_IMAGE, aspect = MAP_ASPECT })
 		end)
 	end
 
+	--======================================================================
+	-- Ropes, chests
+	--======================================================================
 	local function makeRope(id: string, targetId: string)
 		local rope = mark(id)
 		if not rope then
@@ -444,7 +228,7 @@ function Catacombs.create(ctx: any, _def: any)
 			noise(at, cfg.Noise.Bell, "bell", nil)
 			-- the hand at the rope is a noise of its own, a quiet one
 			noise(Util.position(rope), cfg.Noise.Chest, "rope", tostring(player.UserId))
-			ctx.note("Far off, a bell. Something starts to walk toward it.", 4)
+			ctx.note("Far off, a bell. He goes to it.", 4)
 			Fixture.strike(rope:FindFirstChild("Pull"))
 			Fixture.strike(target and target:FindFirstChild("Toll"))
 		end)
@@ -502,7 +286,7 @@ function Catacombs.create(ctx: any, _def: any)
 			return
 		end
 		awake = true
-		ctx.note("You are down. The dark is complete. Somewhere, something that has been still for years lifts its head.", 6)
+		ctx.note("He is blind. He hears.", 4)
 		spawnCrawlers()
 		local start = mark("DoctorStart")
 		local cell: CatacombMaze.Cell? = nil
@@ -512,11 +296,11 @@ function Catacombs.create(ctx: any, _def: any)
 		end
 		if not cell then
 			local hall = maze:hall(cfg.Doctor.SpawnHall)
-			cell = if hall then { c = hall.c0, r = hall.r0 } else { c = 3, r = 7 }
+			cell = if hall then { c = hall.c0, r = hall.r1 } else { c = 5, r = 6 }
 		end
 		doctor.start(cell)
 		for _, p in prompts do
-			if p.Parent and (string.find(p.Parent.Name, "^Search_") or string.find(p.Parent.Name, "^Rope_")) then
+			if p.Parent and string.find(p.Parent.Name, "^Rope_") then
 				p.Enabled = true
 			end
 		end
@@ -543,16 +327,6 @@ function Catacombs.create(ctx: any, _def: any)
 			Fixture.ready(gate, "gate", gate:GetPivot(), 8.6)
 			Fixture.shut(gate)
 		end
-		local door = mark("IronDoor")
-		for _, side in { { "LeafW", 86 }, { "LeafE", -86 } } :: { any } do
-			local leaf = door and door:FindFirstChild(side[1])
-			if leaf and leaf:IsA("Model") then
-				-- its hinge is where it was built from (WorldPivot): GetPivot is the middle of the slab
-				Fixture.ready(leaf, "door", CFrame.new(leaf.WorldPivot.Position), side[2], "DoorIron")
-				Fixture.shut(leaf)
-			end
-		end
-		setBeams()
 	end
 
 	local function watchBody()
@@ -569,9 +343,9 @@ function Catacombs.create(ctx: any, _def: any)
 						if not awake and safeAt and (root.Position - safeAt).Magnitude < 14 then
 							wake()
 						end
-						if doorOpen and topAt and (root.Position - topAt).Magnitude < 7 then
+						if gateOpen and topAt and (root.Position - topAt).Magnitude < 7 then
 							finished = true
-							ctx.note(("%s is out. The air is cold, and it is moving."):format(player.Name), 5)
+							ctx.note(("%s is out."):format(player.Name), 4)
 							ctx.done()
 							return
 						end
@@ -614,7 +388,7 @@ function Catacombs.create(ctx: any, _def: any)
 			local root = Util.find("Decorations.Area4.Catacombs")
 			if not root then
 				-- not built yet: never leave the party shut in the yard
-				ctx.warn("catacombs: not built (run tools/BuildCatacombs.luau); the gate opens without it")
+				ctx.warn("catacombs: not built (run tools/BuildTombs.luau); the gate opens without it")
 				ctx.done()
 				return
 			end
@@ -623,15 +397,7 @@ function Catacombs.create(ctx: any, _def: any)
 			setRoom()
 			setUpTable()
 
-			-- where the key and the axe lie this run
-			keyAt = cfg.Spots.Key[rng:NextInteger(1, #cfg.Spots.Key)]
-			axeAt = cfg.Spots.Axe[rng:NextInteger(1, #cfg.Spots.Axe)]
-			for _, id in cfg.Spots.Key do
-				makeSearch(id, if id == keyAt then err.KeyItem else nil, "Old chest")
-			end
-			for _, id in cfg.Spots.Axe do
-				makeSearch(id, if id == axeAt then err.AxeItem else nil, "Tool rack")
-			end
+			hangMap()
 
 			-- levers
 			local n = 0
@@ -662,21 +428,8 @@ function Catacombs.create(ctx: any, _def: any)
 				makeRope(bells[i], bells[(i + 1) % #bells + 1])
 			end
 
-			for i = 1, 7 do
+			for i = 1, 5 do
 				makePocket(i)
-			end
-
-			-- the barricade and the iron door
-			local beams = mark("Barricade")
-			if beams then
-				local p = Util.prompt(ctx.folder, Util.position(beams) + Vector3.new(0, 0.2, 0), "ChopPrompt", "Chop", "Fallen beams", err.BlowHold, 8)
-				guard(p, chop)
-			end
-			local door = mark("IronDoor")
-			if door then
-				local lock = door:FindFirstChild("Lock", true)
-				local at = if lock then Util.position(lock) else Util.position(door)
-				guard(Util.prompt(ctx.folder, at + Vector3.new(0, 0, 0), "DoorPrompt", "Unlock", "Iron door", 1.4, 8), unlockDoor)
 			end
 
 			listenToBlows()
@@ -709,20 +462,14 @@ function Catacombs.create(ctx: any, _def: any)
 
 		--[[
 			DEVELOPMENT (a ProximityPrompt cannot be pressed from a script): `TrialService.devHandle(4, "catacombs").dev`.
-			  wake()                      as if the first body reached the foot of the stair
-			  state()                     what has been done, one line
-			  pull(player, id), chop(player), unlock(player)
-			  where()                     where the key and the axe lie, the Doctor's state
-			  doctor()                    the Doctor's handle
+			  wake()              as if the first body reached the foot of the stair
+			  state()             what has been done, one line
+			  pull(player, id)    a lever
+			  doctor(), maze()    the Doctor's handle, the plan
 		]]
 		dev = {
 			wake = wake,
 			pull = pull,
-			chop = chop,
-			unlock = unlockDoor,
-			grant = function(player: Player, itemId: string)
-				BackpackService.add(player, itemId, 1, true)
-			end,
 			doctor = function(): any
 				return doctor
 			end,
@@ -730,17 +477,7 @@ function Catacombs.create(ctx: any, _def: any)
 				return maze
 			end,
 			state = function(): string
-				return ("awake=%s levers=%d gate=%s blows=%d barricade=%s door=%s key=%s axe=%s crawlers=%d"):format(
-					tostring(awake),
-					leverCount,
-					tostring(gateOpen),
-					blows,
-					tostring(barricadeDown),
-					tostring(doorOpen),
-					keyAt,
-					axeAt,
-					#crawlers
-				)
+				return ("awake=%s levers=%d gate=%s crawlers=%d caught=%d"):format(tostring(awake), leverCount, tostring(gateOpen), #crawlers, doctor.caught())
 			end,
 		},
 	}

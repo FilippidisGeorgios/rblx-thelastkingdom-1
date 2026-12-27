@@ -1,20 +1,25 @@
 --!strict
 --[[
 	DoctorBrain
-	What the big blind one DECIDES, as a plain state machine: where to walk, how fast, when to swing. It does not move
-	anything and does not see anything; the service tells it what it heard and where the bodies are, and walks the body
-	where it says (Server/World/DoctorService).
+	What the big blind one DECIDES, as a plain state machine: where to walk, how fast, whom he has caught. It does not move
+	anything and does not see anything; `Server/World/Trial/Doctor` tells it what he heard and which bodies are near, and
+	walks him where it says.
 
 	STATES
-	  Prowl        walks the round of the plan, stopping at each stop to listen (`Listen`).
+	  Prowl        walks his round, from stop to stop, and stands at each for a breath (`Listen`).
 	  Investigate  has heard something: goes to where it was.
-	  Chase        keeps hearing the same walking body close by: follows it, step by step.
+	  Chase        keeps hearing the same walking body close by: follows its very steps.
 	  Search       arrived and found nothing: stands and listens for `SearchSeconds`, then goes back to his round.
-	  Windup, Strike, Recover   a swing at a body within reach.
-	  (He never looks: a body in reach is struck whatever it is doing, because it breathes.)
+	  Hold         has TOUCHED somebody. There is no blow and no windup (2026-12-27, the developer: "he kills at once"): the
+	               one he touches is his. He stands over them for `HoldSeconds`, then goes home and begins his round again.
 
-	The loudest remembered noise wins (Domain/Hearing), a louder one pulls him off a quieter one, and his round is only what
-	he does when there is nothing to hear.
+	THE HUNT. After the last lever he hunts (`hunt`): he is faster, his ears are sharper (Trial/Doctor), he never stands long.
+
+	HE ONLY HEARS. A body that stands still makes nothing: he comes to the middle of the passage where the last sound was, not
+	to the body. By the wall it is out of his reach (`KillReach` is less than half a passage). While he hears step after step,
+	though, he goes to the very place of the last one.
+
+	The loudest noise he remembers wins (Domain/Hearing), and his round is only what he does when there is nothing to hear.
 
 	Place: both places (pure; Server/Domain).
 ]]
@@ -25,13 +30,14 @@ local DoctorBrain = {}
 DoctorBrain.__index = DoctorBrain
 
 export type Cell = { c: number, r: number }
-export type Body = { id: string, c: number, r: number, distance: number } -- a living body and its straight distance in studs
+export type Body = { id: string, distance: number } -- a living body that can be taken, and its straight distance in studs
 
 export type Action = {
 	state: string,
 	walk: Cell?, -- the cell to walk toward (nil: stand)
+	at: { x: number, z: number }?, -- the very place in it, while he hears the steps
 	speed: number, -- studs a second
-	strike: string?, -- the id of the body struck, on the one update where the blow lands
+	catch: string?, -- the id of the body he has touched, on the one update when he does
 }
 
 export type Brain = typeof(setmetatable(
@@ -39,45 +45,76 @@ export type Brain = typeof(setmetatable(
 		cfg: any,
 		noise: any,
 		stops: { Cell },
+		home: Cell?,
 		rng: () -> number,
+		lure: (() -> Cell?)?,
 		memory: Hearing.Memory,
 		state: string,
 		goal: Cell?,
+		spot: { x: number, z: number }?,
+		heardAt: number,
 		timer: number,
-		target: string?,
 		stopIndex: number,
-		chaseSource: string?,
 		fresh: boolean,
-		pitch: number,
+		goHome: boolean,
+		huntUntil: number,
 	},
 	DoctorBrain
 ))
 
-function DoctorBrain.new(cfg: any, noise: any, stops: { Cell }, pitch: number, rng: (() -> number)?): Brain
+local STEPS_FRESH = 1.0 -- seconds a step tells him the very place it was made
+
+function DoctorBrain.new(cfg: any, noise: any, stops: { Cell }, home: Cell?, rng: (() -> number)?): Brain
 	return setmetatable({
 		cfg = cfg,
 		noise = noise,
 		stops = stops,
+		home = home,
 		rng = rng or function()
 			return math.random()
 		end,
+		lure = nil :: any,
 		memory = Hearing.newMemory(noise.Remember),
 		state = "Prowl",
-		goal = nil,
+		goal = nil :: any,
+		spot = nil :: any,
+		heardAt = -math.huge,
 		timer = 0,
-		target = nil,
 		stopIndex = 0,
-		chaseSource = nil,
 		fresh = false,
-		pitch = pitch,
+		goHome = false,
+		huntUntil = -math.huge,
 	}, DoctorBrain)
 end
 
 -- The world says: this was heard (it has already been checked against the plan).
 function DoctorBrain.hear(self: Brain, noise: Hearing.Noise, now: number)
+	if self.state == "Hold" then
+		return -- he has what he wanted
+	end
 	if Hearing.hear(self.memory, noise, now) then
 		self.fresh = true
 	end
+end
+
+-- He hunts for this many seconds from now.
+function DoctorBrain.hunt(self: Brain, seconds: number, now: number)
+	self.huntUntil = now + seconds
+	if self.state == "Search" or self.state == "Listen" then
+		self.timer = 0
+	end
+end
+
+function DoctorBrain.hunting(self: Brain, now: number): boolean
+	return now < self.huntUntil
+end
+
+-- He cannot get where he wanted to go: he stands and listens.
+function DoctorBrain.giveUp(self: Brain)
+	self.goal, self.spot = nil, nil
+	self.state = "Search"
+	self.timer = self.cfg.SearchSeconds
+	Hearing.forgetAll(self.memory)
 end
 
 local function same(a: Cell?, b: Cell): boolean
@@ -85,10 +122,22 @@ local function same(a: Cell?, b: Cell): boolean
 end
 
 function DoctorBrain.nextStop(self: Brain): Cell?
+	if self.goHome and self.home then
+		self.goHome = false
+		return self.home
+	end
+	-- now and then his round leads him toward somebody (he does not know it: the world does, or nobody would ever meet him)
+	local lure = self.lure
+	if lure and self.rng() < (self.cfg.LureShare or 0) then
+		local cell = lure()
+		if cell then
+			return cell
+		end
+	end
 	if #self.stops == 0 then
 		return nil
 	end
-	-- not the one he is at: a random one of the others (no loop to wait on, so any generator of numbers will do)
+	-- not the one he is at: a random one of the others
 	local n = #self.stops
 	local pick = 1
 	if n > 1 then
@@ -101,45 +150,39 @@ function DoctorBrain.nextStop(self: Brain): Cell?
 	return self.stops[pick]
 end
 
-local function nearest(bodies: { Body }): Body?
-	local best: Body? = nil
-	for _, b in bodies do
-		if best == nil or b.distance < best.distance then
-			best = b
-		end
-	end
-	return best
-end
-
-function DoctorBrain.update(self: Brain, dt: number, now: number, here: Cell, bodies: { Body }): Action
+--[[
+	One step of thought. `here`: the cell he is in. `arrived`: he stands in the middle of it (or on the spot he was going to).
+]]
+function DoctorBrain.update(self: Brain, dt: number, now: number, here: Cell, bodies: { Body }, arrived: boolean?): Action
 	local cfg = self.cfg
+	local there = arrived ~= false
+	local hunting = self:hunting(now)
 
-	-- a swing in progress runs to its end
-	if self.state == "Windup" or self.state == "Strike" or self.state == "Recover" then
+	if self.state == "Hold" then
 		self.timer -= dt
-		if self.state == "Windup" and self.timer <= 0 then
-			self.state = "Strike"
-			self.timer = cfg.Strike
-			local victim = self.target
-			return { state = "Strike", walk = nil, speed = 0, strike = victim }
-		elseif self.state == "Strike" and self.timer <= 0 then
-			self.state = "Recover"
-			self.timer = cfg.Recover
-		elseif self.state == "Recover" and self.timer <= 0 then
-			self.state = "Search"
-			self.timer = cfg.SearchSeconds
-			self.goal = nil
+		if self.timer > 0 then
+			return { state = "Hold", speed = 0 }
 		end
-		return { state = self.state, walk = nil, speed = 0 }
+		self.state = "Prowl"
+		self.goal, self.spot = nil, nil
+		self.goHome = true
+		self.fresh = false
+		self.huntUntil = -math.huge
+		Hearing.forgetAll(self.memory)
 	end
 
-	-- a body in reach is struck
-	local close = nearest(bodies)
-	if close and close.distance <= cfg.AttackRange then
-		self.state = "Windup"
-		self.timer = cfg.Windup
-		self.target = close.id
-		return { state = "Windup", walk = nil, speed = 0 }
+	-- a touch
+	local close: Body? = nil
+	for _, b in bodies do
+		if close == nil or b.distance < close.distance then
+			close = b
+		end
+	end
+	if close and close.distance <= cfg.KillReach then
+		self.state = "Hold"
+		self.timer = cfg.HoldSeconds
+		self.goal, self.spot = nil, nil
+		return { state = "Hold", speed = 0, catch = close.id }
 	end
 
 	-- something heard
@@ -148,63 +191,59 @@ function DoctorBrain.update(self: Brain, dt: number, now: number, here: Cell, bo
 		local noise = Hearing.recall(self.memory, now)
 		if noise then
 			self.goal = { c = noise.c, r = noise.r }
-			local nearSteps = math.abs(noise.c - here.c) + math.abs(noise.r - here.r)
-			if noise.kind == "step" and nearSteps <= cfg.ChaseCells then
+			self.spot = nil
+			local steps = math.abs(noise.c - here.c) + math.abs(noise.r - here.r)
+			if noise.kind == "step" and steps <= cfg.ChaseCells then
 				self.state = "Chase"
-				self.chaseSource = noise.source
+				self.heardAt = now
+				if noise.x and noise.z then
+					self.spot = { x = noise.x :: number, z = noise.z :: number }
+				end
 			else
 				self.state = "Investigate"
-				self.chaseSource = nil
 			end
 		end
 	end
 
 	if self.state == "Chase" or self.state == "Investigate" then
 		local goal = self.goal
-		if goal == nil or same(goal, here) then
+		local spot = if self.state == "Chase" and now - self.heardAt <= STEPS_FRESH then self.spot else nil
+		if goal == nil or (same(goal, here) and there and spot == nil) then
 			self.state = "Search"
-			self.timer = cfg.SearchSeconds
-			self.goal = nil
+			self.timer = if hunting then cfg.ListenSeconds else cfg.SearchSeconds
+			self.goal, self.spot = nil, nil
 			Hearing.forgetAll(self.memory)
-			return { state = "Search", walk = nil, speed = 0 }
+			return { state = "Search", speed = 0 }
 		end
-		local speed = if self.state == "Chase" then cfg.Speeds.Chase else cfg.Speeds.Investigate
-		return { state = self.state, walk = goal, speed = speed }
+		local speed = if hunting then cfg.Speeds.Hunt elseif self.state == "Chase" then cfg.Speeds.Chase else cfg.Speeds.Investigate
+		return { state = self.state, walk = goal, at = spot, speed = speed }
 	end
 
-	if self.state == "Search" then
+	if self.state == "Search" or self.state == "Listen" then
 		self.timer -= dt
 		if self.timer <= 0 then
 			self.state = "Prowl"
 			self.goal = nil
+		else
+			return { state = self.state, speed = 0 }
 		end
-		return { state = "Search", walk = nil, speed = 0 }
-	end
-
-	if self.state == "Listen" then
-		self.timer -= dt
-		if self.timer <= 0 then
-			self.state = "Prowl"
-			self.goal = nil
-		end
-		return { state = "Listen", walk = nil, speed = 0 }
 	end
 
 	-- Prowl: walk the round
 	if self.goal == nil then
 		self.goal = self:nextStop()
 		if self.goal == nil then
-			return { state = "Prowl", walk = nil, speed = 0 }
+			return { state = "Prowl", speed = 0 }
 		end
 	end
 	local goal = self.goal :: Cell
-	if same(goal, here) then
+	if same(goal, here) and there then
 		self.state = "Listen"
-		self.timer = cfg.ListenSeconds
+		self.timer = if hunting then 0.6 else cfg.ListenSeconds
 		self.goal = nil
-		return { state = "Listen", walk = nil, speed = 0 }
+		return { state = "Listen", speed = 0 }
 	end
-	return { state = "Prowl", walk = goal, speed = cfg.Speeds.Prowl }
+	return { state = "Prowl", walk = goal, speed = if hunting then cfg.Speeds.Investigate else cfg.Speeds.Prowl }
 end
 
 return DoctorBrain

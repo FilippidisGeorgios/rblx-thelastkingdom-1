@@ -1,23 +1,22 @@
 --!strict
 --[[
 	Trial.Huntsman
-	The Huntsman of the King's Wood, in the world (docs/systems/Forest.md): it spawns him, looks for light with his eyes,
-	walks him between the trees and lets him strike. What he SEES and DECIDES is `Domain/HuntsmanBrain`; this module is only
-	the eyes, the legs and the hands.
+	The Huntsman of the King's Wood, in the world (docs/systems/Forest.md): it spawns him, asks every pair of eyes in the wood
+	whether they have him in view, walks him between the trees while none has, and gives whoever he touches to `Trial/Catch`.
+	What he DECIDES is `Domain/HuntsmanBrain`; this module is only the legs and the hands.
 
-	EYES. Five times a second, for every living player in the wood: where their lantern's flame is (or their head, without
-	one), whether it is open or covered, whether they crouch, whether a burning watch-fire's glow holds them, and whether a
-	ray from his eyes reaches it (trunks, rocks, huts and the ground stop it; leaves do not). A fire that is catching flares:
-	he sees that from `Fire.FlareSeen`.
+	WHO IS LOOKING. Ten times a second, for every living player in the wood: is he inside `See.Reach` and `See.HalfAngle` of
+	where they face (the body faces where the first person camera looks), and does a ray from their eyes reach his head or his
+	chest (trunks, rocks, huts and the ground stop it; leaves do not).
+
+	WHILE HE IS LOOKED AT he carries the attribute `Frozen`: the clients (ZombieAnimController) stop his body in the middle of
+	whatever step it was in. When the lanterns gutter, the attribute `Gutter` counts up (DreadController puts the lantern out
+	for that breath).
 
 	LEGS. The pathfinder, with a body as wide and tall as his, walks him round the trunks; where it finds no way he goes
-	straight. He never steps into a lit fire's glow: he stops at its edge. His feet follow the ground.
+	straight. He never steps into a lit fire's glow: he stops at its edge. His feet follow the ground, and they are heard.
 
-	HANDS. A body within `AttackRange` (and not in a fire's glow) is swung at: a windup that can be stepped out of, then the
-	blow lands on whoever is still in reach.
-
-	HE CANNOT DIE. Every blow he takes is counted; at `Endure` (times the party's health curve) he goes back into the dark
-	for `DriveSeconds` and is made whole.
+	NOTHING HURTS HIM (2026-12-27): no blade, no arrow, not the tester's bow either.
 
 	Place: Forgotten Lands ONLY (Server/World/Trial).
 ]]
@@ -31,7 +30,7 @@ local HuntsmanBrain = require(Server.Domain.HuntsmanBrain)
 local Pace = require(Server.Domain.Pace)
 local EnemyService = require(script.Parent.Parent.EnemyService)
 local CombatService = require(script.Parent.Parent.CombatService)
-local LanternService = require(script.Parent.Parent.LanternService)
+local Catch = require(script.Parent.Catch)
 local Cue = require(script.Parent.Cue)
 
 local Huntsman = {}
@@ -47,7 +46,7 @@ end
 --[[
 	ctx    the trial's context (note, warn, area)
 	cfg    configs/Forest
-	glows  a function that returns the burning fires' centres (inside their glow nothing is seen and he will not come)
+	glows  a function that returns the burning fires' centres (their light is safe and he will not come into it)
 ]]
 function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 	local H = cfg.Huntsman
@@ -58,21 +57,18 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 	local model: Model? = nil
 	local brain: any = nil
 	local pivotAbove = 4
-	local eyeAbove = 8
 	local seq = 0
 	local visual = "Idle"
-	local taken = 0
-	local endure = H.Endure
-	local lastLook = 0
-	local sightings: { HuntsmanBrain.Sighting } = {}
-	local flares: { { at: Vector3, untilTime: number } } = {}
 	local path: { PathWaypoint }? = nil
 	local pathGoal: Vector3? = nil
 	local pathAt = 0
 	local wp = 1
 	local lastStep = 0
 	local pace = 0 -- how fast he goes right now
-	local connections: { any } = {}
+	local gutters = 0
+	local holding = 0 -- he has somebody: nothing else happens until then
+	local caught = 0
+	local met = false -- somebody has had him in view once
 
 	local groundParams = RaycastParams.new()
 	groundParams.FilterType = Enum.RaycastFilterType.Include
@@ -100,6 +96,13 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 		end
 	end
 
+	local function freeze(on: boolean)
+		local m = model
+		if m and (m:GetAttribute("Frozen") == true) ~= on then
+			m:SetAttribute("Frozen", if on then true else nil)
+		end
+	end
+
 	local function inGlow(at: Vector3, extra: number?): boolean
 		for _, g in glows() do
 			if flat(at - g).Magnitude <= cfg.Fire.Glow + (extra or 0) then
@@ -109,12 +112,28 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 		return false
 	end
 
-	-- a ray from his eyes to `at` that nothing solid stops (players and he himself are not in the way)
-	local function clearLine(eye: Vector3, at: Vector3): boolean
-		local ignore: { Instance } = {}
-		if model then
-			table.insert(ignore, model)
+	-- the living players in the wood
+	local function bodies(): { { player: Player, root: BasePart, head: BasePart } }
+		local out = {}
+		for _, player in Players:GetPlayers() do
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			local head = character and character:FindFirstChild("Head")
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if root and root:IsA("BasePart") and head and head:IsA("BasePart") and humanoid and humanoid.Health > 0 and cfg.contains(root.Position) then
+				table.insert(out, { player = player, root = root, head = head })
+			end
 		end
+		return out
+	end
+
+	-- a ray that nothing solid stops (no body is in the way of another)
+	local function clearLine(from: Vector3, to: Vector3, params: RaycastParams): boolean
+		return Workspace:Raycast(from, to - from, params) == nil
+	end
+
+	local function isWatched(list: { { player: Player, root: BasePart, head: BasePart } }, m: Model): boolean
+		local ignore: { Instance } = { m }
 		for _, p in Players:GetPlayers() do
 			if p.Character then
 				table.insert(ignore, p.Character)
@@ -123,57 +142,17 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 		local params = RaycastParams.new()
 		params.FilterType = Enum.RaycastFilterType.Exclude
 		params.FilterDescendantsInstances = ignore
-		local hit = Workspace:Raycast(eye, at - eye, params)
-		return hit == nil or (hit.Position - at).Magnitude < 1
-	end
-
-	-- the living players in the wood
-	local function bodies(): { { player: Player, root: BasePart } }
-		local out = {}
-		for _, player in Players:GetPlayers() do
-			local character = player.Character
-			local root = character and character:FindFirstChild("HumanoidRootPart")
-			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-			if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 and cfg.contains(root.Position) then
-				table.insert(out, { player = player, root = root })
-			end
-		end
-		return out
-	end
-
-	local function look(list: { { player: Player, root: BasePart } }, eye: Vector3, facing: Vector3, now: number)
-		sightings = {}
+		local at = m:GetPivot().Position
+		local face = m:FindFirstChild("Head")
+		local top = if face and face:IsA("BasePart") then face.Position else at + Vector3.new(0, 2.5, 0)
 		for _, b in list do
-			local flame = LanternService.flameOf(b.player)
-			local head = b.player.Character and b.player.Character:FindFirstChild("Head")
-			local at = flame or (if head and head:IsA("BasePart") then head.Position else b.root.Position)
-			local light: HuntsmanBrain.Light = {
-				at = at,
-				lantern = flame ~= nil,
-				open = not LanternService.isCovered(b.player),
-				crouched = b.player:GetAttribute("Crouching") == true,
-				clear = false,
-				inGlow = inGlow(at),
-			}
-			if not light.inGlow and flat(at - eye).Magnitude <= H.See.Open + 2 then
-				light.clear = clearLine(eye, at)
-			end
-			if HuntsmanBrain.sees(H, eye, facing, light) then
-				table.insert(sightings, { id = tostring(b.player.UserId), at = at })
+			if HuntsmanBrain.inView(H.See, b.head.Position, b.root.CFrame.LookVector, at) then
+				if clearLine(b.head.Position, top, params) or clearLine(b.head.Position, at, params) then
+					return true
+				end
 			end
 		end
-		-- a fire catching flares across the wood
-		for i = #flares, 1, -1 do
-			local f = flares[i]
-			if now > f.untilTime then
-				table.remove(flares, i)
-			elseif (f.at - eye).Magnitude <= cfg.Fire.FlareSeen and clearLine(eye, f.at + Vector3.new(0, 2, 0)) then
-				-- he goes to the edge of its light, not into it
-				local away = flat(eye - f.at)
-				local edge = f.at + (if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)) * (cfg.Fire.Glow + 3)
-				table.insert(sightings, { id = "flare", at = edge })
-			end
-		end
+		return false
 	end
 
 	--======================================================================
@@ -230,21 +209,9 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 		local turned = CFrame.new(nextPos) * (m:GetPivot().Rotation:Lerp(CFrame.lookAt(Vector3.zero, dir).Rotation, 0.3))
 		m:PivotTo(turned)
 		setVisual(if speed >= 12 then "Run" else "Walk", speed)
-		if now - lastStep > (if speed >= 12 then 0.45 else 0.8) then
+		if now - lastStep > (if speed >= 12 then 0.45 else 0.62) then
 			lastStep = now
 			Cue.play(nextPos - Vector3.new(0, pivotAbove, 0), cfg.Sounds.Step)
-		end
-	end
-
-	local function face(toward: Vector3)
-		local m = model
-		if not m then
-			return
-		end
-		local pos = m:GetPivot().Position
-		local d = flat(toward - pos)
-		if d.Magnitude > 0.2 then
-			m:PivotTo(CFrame.new(pos) * m:GetPivot().Rotation:Lerp(CFrame.lookAt(Vector3.zero, d.Unit).Rotation, 0.3))
 		end
 	end
 
@@ -257,57 +224,61 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 			return
 		end
 		local now = os.clock()
-		local pos = m:GetPivot().Position
-		local eye = pos + Vector3.new(0, eyeAbove - pivotAbove, 0)
+		if now < holding then
+			return
+		end
+		local feet = m:GetPivot().Position - Vector3.new(0, pivotAbove, 0)
 		local list = bodies()
-		if now - lastLook >= H.See.Every then
-			lastLook = now
-			look(list, eye, m:GetPivot().LookVector, now)
-		end
-
-		local near: { HuntsmanBrain.Body } = {}
+		local targets: { HuntsmanBrain.Target } = {}
 		for _, b in list do
-			local d = flat(b.root.Position - pos).Magnitude
-			if d <= H.AttackRange * 1.3 and not inGlow(b.root.Position) then
-				table.insert(near, { id = tostring(b.player.UserId), distance = d })
+			-- (somebody who is just getting up again, or whom he has already, is nobody to go for)
+			if Catch.free(b.player) then
+				table.insert(targets, { id = tostring(b.player.UserId), at = b.root.Position, safe = inGlow(b.root.Position) })
 			end
 		end
+		local watched = isWatched(list, m)
+		if watched and not met then
+			met = true
+			ctx.note(cfg.Met, 5)
+		end
+		local action = brain:update(TICK, now, feet, watched, targets)
 
-		local action = brain:update(TICK, now, pos - Vector3.new(0, pivotAbove, 0), sightings, near)
-		if action.horn then
-			Cue.play(eye, cfg.Sounds.Horn)
-			ctx.note("A horn, low and long, somewhere in the wood.", 3.5)
+		if action.gutter then
+			gutters += 1
+			m:SetAttribute("Gutter", gutters)
 		end
 
-		if action.strike then
+		if action.take then
 			for _, b in list do
-				if tostring(b.player.UserId) == action.strike and flat(b.root.Position - pos).Magnitude <= H.AttackRange + 1.2 then
-					local entity = if b.player.Character then CombatService.getEntityByInstance(b.player.Character) else nil
-					if entity and id then
-						Cue.play(b.root.Position, cfg.Sounds.Strike)
-						CombatService.applyDamage({ sourceId = id, targetId = entity.id, amount = H.AttackDamage, damageType = "Physical" })
+				if tostring(b.player.UserId) == action.take and id then
+					freeze(false)
+					if Catch.take(m, id, b.player, "huntsman") then
+						caught += 1
+						holding = now + Catch.SECONDS + 0.5
+						-- both hands come up to your face, and stay there (Shared/Anim/ZombieAnims: "seize")
+						setVisual("Windup", 0)
+						task.delay(H.Windup, function()
+							if visual == "Windup" then
+								setVisual("Strike", 0)
+							end
+						end)
+						brain:leave(feet, targets)
 					end
+					return
 				end
 			end
 		end
 
-		if action.state == "Windup" or action.state == "Strike" or action.state == "Recover" then
-			for _, b in list do
-				if tostring(b.player.UserId) == brain.target then
-					face(b.root.Position)
-				end
-			end
-			setVisual(action.state, 0)
-		elseif action.goal then
+		if action.goal then
+			freeze(false)
 			stepToward(action.goal, action.speed, now)
+		elseif action.state == "Still" then
+			-- caught in the middle of a step
+			freeze(true)
+			pace = 0
 		else
-			if action.face then
-				face(action.face)
-			elseif action.state == "Search" then
-				-- he turns slowly where it was, looking
-				m:PivotTo(m:GetPivot() * CFrame.Angles(0, math.rad(4), 0))
-			end
-			setVisual(if action.state == "Alert" then "Aggro" else "Idle", 0)
+			freeze(false)
+			setVisual("Idle", 0)
 		end
 	end
 
@@ -315,57 +286,39 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 	-- Life
 	--======================================================================
 
-	-- Puts him at `at` and lets him go round `stops`.
-	function handle.start(at: Vector3, stops: { Vector3 }, healthMult: number)
+	-- Puts him at `at`; `hides` are the far places he goes away to.
+	function handle.start(at: Vector3, hides: { Vector3 })
 		if running then
 			return
 		end
 		running = true
-		endure = H.Endure * math.max(1, healthMult)
 		local spawned = EnemyService.spawn(H.Id, at, 1, at.Y - 0.5)
 		local entity = CombatService.getEntity(spawned)
 		if not (entity and entity.model) then
-			ctx.warn("huntsman: the body is not built (run tools/BuildHuntsman.luau)")
+			ctx.warn("huntsman: no body (configs/Enemies." .. H.Id .. ")")
 			running = false
 			return
 		end
 		id = spawned
+		-- nothing hurts him, the tester's bow neither
+		entity:grantInvulnerability(math.huge)
+		entity.onSlay = function() end
 		model = entity.model :: Model
 		local m = model :: Model
 		local box, size = m:GetBoundingBox()
+		local head = m:FindFirstChild("Head")
 		local bottom = box.Position.Y - size.Y / 2
 		local floor = groundY(at.X, at.Z, at.Y)
 		m:PivotTo(m:GetPivot() + Vector3.new(0, floor - bottom, 0))
 		pivotAbove = m:GetPivot().Position.Y - floor
-		eyeAbove = size.Y - 1.2
+		if not head then
+			ctx.warn("huntsman: his body has no head to look at")
+		end
 		m:SetAttribute("State", "Idle")
 		m:SetAttribute("Seq", 0)
 		m:SetAttribute("Move", 0)
 		m:SetAttribute("Hunter", true)
-		brain = HuntsmanBrain.new(H, stops)
-
-		-- he cannot die: what he takes is counted, and at `endure` he goes back into the dark and is made whole
-		table.insert(connections, CombatService.DamageDealt:connect(function(result: any)
-			if result.targetId ~= id or result.blocked then
-				return
-			end
-			if result.killed then
-				-- (only the tester's bow can do this: configs/Testing)
-				running = false
-				ctx.note("The Huntsman falls. The wood is only a wood.", 5)
-				return
-			end
-			taken += result.amount
-			local e = CombatService.getEntity(id :: string)
-			if e then
-				e.health:heal(result.amount)
-			end
-			if taken >= endure and model then
-				taken = 0
-				brain:drive(model:GetPivot().Position)
-				ctx.note("The Huntsman staggers back into the dark.", 3.5)
-			end
-		end))
+		brain = HuntsmanBrain.new(H, hides)
 
 		task.spawn(function()
 			while running do
@@ -378,21 +331,18 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 		end)
 	end
 
-	-- A watch-fire at `at` is catching: its flare is seen across the wood for `seconds`.
-	function handle.flare(at: Vector3, seconds: number)
-		table.insert(flares, { at = at, untilTime = os.clock() + seconds })
+	-- `n` fires burn: he blows his horn, far off, and is quicker.
+	function handle.setLit(n: number)
+		if brain then
+			brain:setLit(n)
+		end
+		if model then
+			Cue.play(model:GetPivot().Position + Vector3.new(0, 4, 0), cfg.Sounds.Horn)
+		end
 	end
 
 	function handle.stop()
 		running = false
-		for _, c in connections do
-			if type(c) == "function" then
-				c()
-			elseif typeof(c) == "RBXScriptConnection" then
-				c:Disconnect()
-			end
-		end
-		connections = {}
 		if id and model and model.Parent then
 			EnemyService.despawn(id)
 		end
@@ -406,6 +356,10 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 
 	function handle.brain(): any
 		return brain
+	end
+
+	function handle.caught(): number
+		return caught
 	end
 
 	function handle.isRunning(): boolean

@@ -9750,6 +9750,125 @@
         "configs/Audio.luau"
       ],
       "note": "a small wet sound, made from nothing"
+    },
+    {
+      "name": "tombs_v1",
+      "class": "model",
+      "id": "rbxassetid://100475573588985",
+      "source": {
+        "tool": "blender",
+        "author": "own work, tools/blender/make_tombs.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/tombs/tombs.glb",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/BuildTombs.luau"
+      ],
+      "note": "stone and wood of the catacombs"
+    },
+    {
+      "name": "tombs2_v1",
+      "class": "model",
+      "id": "rbxassetid://118626637945186",
+      "source": {
+        "tool": "blender",
+        "author": "own work, tools/blender/make_tombs2.py"
+      },
+      "licence": "own",
+      "file": "assets/Models/tombs/tombs2.glb",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/BuildTombs.luau"
+      ],
+      "note": "more stone and wood of the catacombs"
+    },
+    {
+      "name": "papyrus",
+      "class": "image",
+      "id": "rbxassetid://131465160666280",
+      "source": {
+        "tool": "chrome",
+        "author": "own work, tools/ui/paper.js"
+      },
+      "licence": "own",
+      "file": "assets/UI/paper/papyrus.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Client/UI/DocumentUi.luau"
+      ],
+      "note": "the cream paper every letter is written on"
+    },
+    {
+      "name": "tombs_map",
+      "class": "image",
+      "id": "rbxassetid://112624999536291",
+      "source": {
+        "tool": "chrome",
+        "author": "own work, tools/ui/paper.js"
+      },
+      "licence": "own",
+      "file": "assets/UI/paper/map.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Catacombs.luau"
+      ],
+      "note": "the map in the catacombs: rough shapes only"
+    },
+    {
+      "name": "tombs_map_words",
+      "class": "image",
+      "id": "rbxassetid://127128667143513",
+      "source": {
+        "tool": "chrome",
+        "author": "own work, tools/ui/paper.js"
+      },
+      "licence": "own",
+      "file": "assets/UI/paper/map_words.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/BuildTombs.luau"
+      ],
+      "note": "MAP and its arrow, in chalk"
+    },
+    {
+      "name": "tombs_quiet",
+      "class": "image",
+      "id": "rbxassetid://135982772426043",
+      "source": {
+        "tool": "chrome",
+        "author": "own work, tools/ui/paper.js"
+      },
+      "licence": "own",
+      "file": "assets/UI/paper/quiet.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/BuildTombs.luau"
+      ],
+      "note": "STAY QUIET, in chalk"
+    },
+    {
+      "name": "leaf_dull",
+      "class": "image",
+      "id": "rbxassetid://108116428540905",
+      "source": {
+        "tool": "ffmpeg",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/Images/Forest/dull.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/ForestDress.luau"
+      ],
+      "note": "plain white: the roughness of leaves, so that a lantern does not make them shine"
     }
   ]
 }

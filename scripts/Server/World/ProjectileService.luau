@@ -110,6 +110,18 @@ type Shot = {
 }
 
 local live: { Shot } = {}
+local landedHandlers: { (at: Vector3, sourceId: string, struck: any?) -> () } = {}
+
+-- `handler(at, sourceId, struck)` is told of every shot that comes down: where, whose, and the entity it went into (nil: a wall).
+function ProjectileService.onLanded(handler: (at: Vector3, sourceId: string, struck: any?) -> ()): () -> ()
+	table.insert(landedHandlers, handler)
+	return function()
+		local i = table.find(landedHandlers, handler)
+		if i then
+			table.remove(landedHandlers, i)
+		end
+	end
+end
 local folder: Folder? = nil
 
 local function container(): Folder
@@ -431,6 +443,10 @@ local function step(shot: Shot, dt: number): boolean
 		else
 			-- A wall, a barricade, a house. This is the miss that cover earns.
 			retire(shot, hit.Position - shot.direction * 0.4)
+			entity = nil
+		end
+		for _, handler in table.clone(landedHandlers) do
+			task.spawn(handler, hit.Position, shot.sourceId, entity)
 		end
 		return false
 	end

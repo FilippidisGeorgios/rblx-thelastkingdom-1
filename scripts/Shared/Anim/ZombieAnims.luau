@@ -675,6 +675,14 @@ ATTACKS.rake = {
 	settle = 0.85,
 }
 
+-- the two that cannot be killed (2026-12-27): no blow. It leans down to your face and both hands take your head, and stay
+ATTACKS.seize = {
+	step = { foot = "Right", forward = 0.5 },
+	cock = { LowerTorso = move(0, 0.05, 0.12, 3, 0, 0), UpperTorso = deg(8, -4, 0), Head = deg(4, 4, 5) },
+	hit = { LowerTorso = move(0, -0.2, -0.35, -7, 0, 0), UpperTorso = deg(-17, 3, 0), Head = deg(34, -3, -11) }, -- (his face comes up to yours)
+	stuck = 0.72,
+}
+
 --[[
 	WHERE THE BARE HANDS GO (2026-12-26). In the body's own space, studs on a body whose shoulders are 4.6 up: x to its
 	right, y above the ground, z back (you are at -z). For each hand:
@@ -761,6 +769,14 @@ ZombieAnims.HANDS = {
 		},
 	},
 } :: { [string]: { Right: HandPath?, Left: HandPath? } }
+do
+	local take: HandPath = {
+		cock = { p = V(0.95, 4.7, -1.5), f = V(-0.1, 0.6, -0.8), n = V(-0.7, 0, -0.7), e = V(1, -0.2, 0.2), open = -0.9 },
+		hit = { p = V(0.6, 4.75, -2.62), f = V(-0.25, 0.35, -0.9), n = V(-1, -0.05, 0.1), e = V(1, -0.5, 0.1), open = -0.35 },
+		drag = { p = V(0.46, 4.8, -2.4), f = V(-0.35, 0.4, -0.85), n = V(-1, 0, 0.2), e = V(1, -0.5, 0.1), open = 0.25 },
+	}
+	ZombieAnims.HANDS.seize = { Right = take, Left = mirror(take, 0.05, V(0, -0.1, 0.05)) }
+end
 -- the crawler has the left one only, and comes from the floor (its shoulder is two studs up, not four and a half)
 ZombieAnims.HANDS.grab = {
 	Left = {
@@ -871,8 +887,8 @@ local KIND: { [string]: string } = {
 	undead_sentinel = "bash",
 	undead_knight = "overhead", -- two iron fists: his sword went with the spears (2026-12-26)
 	the_king = "kingCut",
-	the_huntsman = "haul", -- nothing in his hands any more (it was a boar spear until 2026-12-26): a long arm out of the dark
-	plague_doctor = "maul",
+	the_huntsman = "seize", -- (neither of the two strikes a blow since 2026-12-27: Server/World/Trial/Catch)
+	plague_doctor = "seize",
 	-- the people who were cured and fight beside the players
 	cured_villager = "overhead",
 	cured_villager_bow = "draw",
@@ -883,8 +899,6 @@ ZombieAnims.VARIANTS = {
 	undead_spearman = { "haul", "shove" },
 	undead_brute_heavy = { "overhead", "overhead", "swipeRight" },
 	undead_knight = { "overhead", "haul", "swipeRight" },
-	the_huntsman = { "haul", "lunge" },
-	plague_doctor = { "maul", "overhead", "swipeRight" },
 	cured_villager = { "overhead", "swipeRight", "shove" },
 } :: { [string]: { string } }
 

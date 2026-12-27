@@ -24,7 +24,15 @@
 	Leaves never collide, never stop sight and cast no shadow; each tree gets an unseen round "Trunk" that collides and stops
 	the Huntsman's sight, as the grown trees had.
 
-	SECTIONS (set ONLY): trees | plants | fence | bark | all
+	2026-12-27 (the developer: "normal green trees, not this strange white"):
+	  green  every leaf is dyed green and every bark brown, and none of them shines any more. The white was the shine: these
+	         skins have no roughness map, so a lantern or the moon lit them like wet stone. `DULL` (a plain white picture) is
+	         their roughness now. The fallen leaves on the ground lose most of their red with it.
+	  bank   the wood ends at the Hollow: a high bank of earth with trees on it closes its far side, and all that stood beyond
+	         it (the lodge, the stag stones, the woodcutter's hut, the trees round them) is kept in
+	         ServerStorage.Assets.Retired.ForestOuter.
+
+	SECTIONS (set ONLY): trees | plants | fence | bark | green | bank | all
 	Old pieces are MOVED, not deleted: grown trees go to ServerStorage.Assets.Retired.ForestTreesGrown.
 	NOTE: a tool, not game code; the result lives in the place (save it).
 ]]
@@ -368,6 +376,150 @@ local function bark()
 	say(("bark: %d pieces of plain dark wood"):format(n))
 end
 
+--==========================================================================
+-- GREEN: leaves are green, bark is brown, nothing shines
+--==========================================================================
+local DULL = "rbxassetid://108116428540905"
+local LEAVES = {
+	["18474596115"] = "fir",
+	["18474738059"] = "fir",
+	["11827596016"] = "broad",
+	["11827590222"] = "broad",
+	["11827775694"] = "broad",
+	["137829536243328"] = "broad",
+	["101042001231771"] = "broad",
+	["95410549346622"] = "broad",
+}
+local function green()
+	local n = 0
+	for _, root in { Forest:FindFirstChild("MeshTrees"), Forest:FindFirstChild("Under"), Kit } do
+		for _, d in root:GetDescendants() do
+			if d:IsA("SurfaceAppearance") then
+				local kind = LEAVES[string.match(d.ColorMap, "%d+") or ""]
+				d.RoughnessMap = DULL
+				if kind == "fir" then
+					d.Color = Color3.new(0.26, 0.66, 0.24)
+				elseif kind == "broad" then
+					d.Color = Color3.new(0.42, 0.8, 0.28)
+				elseif string.find(d.Parent.Name, "Fern") then
+					d.Color = Color3.new(0.36, 0.66, 0.26)
+					d.MetalnessMap = ""
+				else
+					d.Color = Color3.new(0.38, 0.3, 0.23)
+				end
+				n += 1
+			end
+		end
+	end
+	Workspace.Terrain:SetMaterialColor(Enum.Material.Salt, Color3.fromRGB(74, 88, 56))
+	say(("green: %d skins dyed"):format(n))
+end
+
+--==========================================================================
+-- BANK: the wood ends at the Hollow
+--==========================================================================
+local function bank()
+	local X0, X1 = -304, -346 -- its foot in the Hollow, its far side
+	local Z0, Z1 = -1228, -1482
+	local T = Workspace.Terrain
+	-- how high the earth stands at x, z: a steep face, a broken crest, and down again behind it
+	local function height(x: number, z: number): number
+		local crest = 25 + 5 * math.noise(z / 34, 3.3) + 2.5 * math.noise(z / 9, x / 11, 8.1)
+		local lean = 4 * math.noise(z / 21, 5.7)
+		local up = math.clamp((X0 + lean - x) / 9, 0, 1)
+		local down = math.clamp((x - X1) / 14, 0, 1)
+		return -4 + (crest + 4) * (up ^ 0.7) * down
+	end
+	local region = Region3.new(Vector3.new(X1 - 4, -16, Z1), Vector3.new(X0 + 8, 48, Z0)):ExpandToGrid(4)
+	local mats, occ = T:ReadVoxels(region, 4)
+	local size = region.Size
+	local low = region.CFrame.Position - size / 2
+	for i = 1, size.X / 4 do
+		for k = 1, size.Z / 4 do
+			local x, z = low.X + (i - 0.5) * 4, low.Z + (k - 0.5) * 4
+			local h = height(x, z)
+			for j = 1, size.Y / 4 do
+				local y = low.Y + (j - 0.5) * 4
+				local fill = math.clamp((h - y) / 4 + 0.5, 0, 1)
+				if fill > occ[i][j][k] then
+					occ[i][j][k] = fill
+					local steep = math.noise(x / 13, y / 9, z / 13)
+					mats[i][j][k] = if steep > 0.25 then Enum.Material.Rock elseif h - y < 5 and y > 14 then Enum.Material.Salt else Enum.Material.Ground
+				end
+			end
+		end
+	end
+	T:WriteVoxels(region, 4, mats, occ)
+	task.wait()
+
+	-- what stands on it goes up with it; what stood beyond it is put away
+	local away = retired("ForestOuter")
+	local raised, gone = 0, 0
+	local function at(d: Instance): Vector3?
+		return if d:IsA("PVInstance") then (d :: PVInstance):GetPivot().Position else nil
+	end
+	local function sort(folder: Instance, keep: string?)
+		local box = away:FindFirstChild(folder.Name) or Instance.new("Folder")
+		box.Name = folder.Name
+		box.Parent = away
+		for n, d in folder:GetChildren() do
+			local p = at(d)
+			if p and p.X < X1 + 8 then
+				d.Parent = box
+				gone += 1
+			elseif p and p.X < X0 + 2 and d.Name ~= "Bound" then
+				if keep == "trees" then
+					(d :: PVInstance):PivotTo((d :: PVInstance):GetPivot() + Vector3.new(0, groundY(p.X, p.Z) - 1.2 - p.Y, 0))
+					raised += 1
+				else
+					d.Parent = box
+					gone += 1
+				end
+			end
+			if n % 200 == 0 then
+				task.wait()
+			end
+		end
+	end
+	sort(Forest.MeshTrees, "trees")
+	for _, d in Forest.Under:GetChildren() do
+		if d:IsA("Folder") then
+			sort(d)
+		end
+	end
+	sort(Forest.Under)
+	sort(Forest.Marks)
+	sort(Forest.Places)
+	local fence_ = Forest.Places:FindFirstChild("EdgeFence")
+	if fence_ then
+		fence_.Name = "PlacesEdgeFence"
+		sort(fence_)
+		fence_.Name = "EdgeFence"
+	end
+	local bounds = Forest.Places:FindFirstChild("Bounds")
+	if bounds and not bounds:FindFirstChild("BankBound") then
+		local p = Instance.new("Part")
+		p.Name = "BankBound"
+		p.Anchored = true
+		p.Size = Vector3.new(4, 160, math.abs(Z1 - Z0) + 20)
+		p.CFrame = CFrame.new(X0 - 7, 60, (Z0 + Z1) / 2)
+		p.Transparency = 1
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Parent = bounds
+	end
+	-- the two fallen trunks lay end to end across the Hollow: a player ducked under them and the Huntsman never found a way.
+	-- The far one lies farther in now, so that the way winds round one end and then round the other
+	local hollow = Forest.Places:FindFirstChild("Hollow")
+	for _, d in if hollow then hollow:GetChildren() else {} do
+		if d.Name == "FallenTrunk" and d:IsA("BasePart") and d.Position.X < -270 and d.Position.Z > -1330 then
+			d.CFrame += Vector3.new(-3, 0, -42)
+		end
+	end
+	say(("bank: %d trees stand on it, %d things beyond it put away"):format(raised, gone))
+end
+
 if ONLY == "trees" or ONLY == "all" then
 	trees()
 end
@@ -379,4 +531,10 @@ if ONLY == "fence" or ONLY == "all" then
 end
 if ONLY == "bark" or ONLY == "all" then
 	bark()
+end
+if ONLY == "green" or ONLY == "all" then
+	green()
+end
+if ONLY == "bank" or ONLY == "all" then
+	bank()
 end

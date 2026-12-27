@@ -6,10 +6,10 @@
 
 	A NOISE is { cell, loudness, kind, source }. `loudness` is how far it carries ALONG THE PASSAGES, in studs: the plan's
 	walls stop it, so a shout in the next corridor is as far away as the way round to it, and a shut gate stops it dead.
-	Whatever is within `Noise.Touch` studs of him he notices whatever it does.
 
-	WHAT A FOOT MAKES. A body that does not move makes nothing. A crouched one makes `StepCrouch` (a few studs: he must be
-	all but on it), an upright one `StepWalk`, a running one `StepRun`.
+	WHAT A FOOT MAKES. A body that does not move makes nothing. An upright one makes `StepWalk`, a running one `StepRun`. A
+	crouched step is so quiet that it is not measured along the passages but straight, from him to it: within `StepCrouch`
+	studs he hears it, one stud further he does not (`besideHim`).
 
 	MEMORY. He keeps the LOUDEST thing he heard for `Remember` seconds, and a newer noise at least as loud replaces it:
 	so a bell rung across the plan pulls him off a quiet body, and a body that keeps walking keeps being found.
@@ -25,8 +25,9 @@ export type Noise = {
 	loudness: number,
 	kind: string,
 	source: string?, -- the player or thing that made it (so a chase can follow it)
-	x: number?,
+	x: number?, -- where in the world
 	z: number?,
+	heard: number?, -- how loud it was where HE stood (nil: as loud as it was made). This is what is weighed in his memory
 }
 
 export type Memory = {
@@ -63,9 +64,13 @@ function Hearing.hears(maze: any, noise: Noise, listener: { c: number, r: number
 	return d ~= nil and d <= noise.loudness
 end
 
--- Is a body this close (in studs, straight) noticed whatever it does?
-function Hearing.touches(noise: any, distance: number): boolean
-	return distance <= noise.Touch
+-- Does he hear a crouched body that moves this far from him (studs, straight)?
+function Hearing.besideHim(noise: any, distance: number): boolean
+	return distance <= noise.StepCrouch
+end
+
+local function weight(noise: Noise): number
+	return noise.heard or noise.loudness
 end
 
 --==========================================================================
@@ -79,7 +84,7 @@ end
 -- Returns true when the memory changed to this noise.
 function Hearing.hear(memory: Memory, noise: Noise, now: number): boolean
 	local held = memory.noise
-	if held == nil or now - memory.at > memory.forget or noise.loudness >= held.loudness then
+	if held == nil or now - memory.at > memory.forget or weight(noise) >= weight(held) then
 		memory.noise = noise
 		memory.at = now
 		return true

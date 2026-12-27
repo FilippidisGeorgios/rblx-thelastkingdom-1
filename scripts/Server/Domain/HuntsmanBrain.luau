@@ -1,23 +1,29 @@
 --!strict
 --[[
 	HuntsmanBrain
-	What the Huntsman of the King's Wood SEES and DECIDES (docs/systems/Forest.md), as plain rules and a state machine. It
-	moves nothing and casts no rays: the world (Server/World/Trial/Huntsman) tells it which lights it can see along a clear
-	line and which bodies are within reach, and walks the body where it says.
+	What the Huntsman of the King's Wood DECIDES (docs/systems/Forest.md), as plain rules. It moves nothing and casts no rays:
+	the world (Server/World/Trial/Huntsman) tells it who is in the wood and whether anybody is looking at him, and walks the
+	body where it says.
 
-	WHAT HE SEES (`sees`). Light, nothing else. An open lantern far off (`See.Open`), a covered one only close (`See.Covered`,
-	less if the bearer crouches), a body with no lantern only close (`See.Dark`); outside his sight to either side (`HalfAngle`)
-	only what is at his back (`See.Behind`). A light must be on a clear line from his eyes (the world checks it), and a light
-	inside a burning watch-fire's glow is not seen at all: the fire drowns it.
+	THE RULE (2026-12-27, the developer: "he sees you and simply comes to kill you, there is nothing interesting"):
+	  HE MOVES ONLY WHEN NOBODY IS LOOKING AT HIM. Look at him and he is a dead thing standing between the trees. Look away,
+	  or let a trunk come between, and he walks. One pair of eyes holds him for everybody.
+
+	AND THE FOUR THINGS THAT GO WITH IT
+	  * A burning fire's light is safe: he stands at its edge and waits (`Lurk`).
+	  * He is slower than a walking body, always: you can walk away from him. What you cannot do is stand still with your back
+	    to him. Each fire that is lit makes him quicker (`Speeds.Stalk`).
+	  * Nobody can stare for ever: after `Gutter.After` seconds with him near, the lantern gutters for a breath and in that
+	    breath he comes a few steps nearer (never nearer than `Gutter.Nearest`: a stare alone never kills).
+	  * After he has had somebody he goes away (`Away`) for a while.
 
 	STATES
-	  Round    walks from stop to stop of his round, and stands a while at each (`Pause`).
-	  Alert    has just seen a light: stops, faces it, lifts his head and blows the horn (`horn` is true once).
-	  Hunt     goes to the light, as long as he sees it; `LoseAfter` seconds without it and he goes to where it was last.
-	  Seek     on his way to where it was last seen (a light seen on the way turns it back into a hunt, without a horn).
-	  Search   stands where it was last seen, turning, for `SearchSeconds`; then back to his round.
-	  Windup, Strike, Recover   a swing at a body in reach.
-	  Driven   hurt enough: goes away to the far end of his round for `DriveSeconds`, and sees nothing on the way.
+	  Away    gone: at the far end of the wood until the time is up.
+	  Still   somebody is looking at him (or has just looked away: `Wake`).
+	  Gutter  the breath in which the lantern is out.
+	  Stalk   nobody looks: he walks to the nearest body that is not in a fire's light.
+	  Lurk    everybody is in the firelight: he stands at its edge.
+	  Rest    nobody is in the wood.
 
 	Place: both places (pure; Server/Domain).
 ]]
@@ -25,312 +31,213 @@
 local HuntsmanBrain = {}
 HuntsmanBrain.__index = HuntsmanBrain
 
-export type Light = {
-	at: Vector3, -- where the light is
-	lantern: boolean, -- the bearer carries a lantern at all
-	open: boolean, -- and it is open
-	crouched: boolean,
-	clear: boolean, -- a clear line from his eyes to it (the world's ray)
-	inGlow: boolean, -- it stands inside a burning watch-fire's glow
-}
-export type Sighting = { id: string, at: Vector3 }
-export type Body = { id: string, distance: number }
+export type Target = { id: string, at: Vector3, safe: boolean } -- safe: in the light of a burning fire
 export type Action = {
 	state: string,
 	goal: Vector3?, -- where to walk (nil: stand)
 	speed: number,
 	face: Vector3?, -- where to look while standing
-	horn: boolean?, -- blow the horn now
-	strike: string?, -- the body struck, on the one update where the blow lands
+	gutter: boolean?, -- the lanterns go out now (true once)
+	take: string?, -- he has touched this one
 }
-
-local ARRIVE = 3.5 -- studs: near enough to a goal to have arrived
-local TOUCH = 3 -- anything this close is noticed, whatever the line
 
 local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
 end
 
+local function apart(a: Vector3, b: Vector3): number
+	return flat(a - b).Magnitude
+end
+
 --[[
-	Whether he sees `light`, standing with his eyes at `eye` and looking along `look`. Pure: the clear line and the glow come
-	in on the light.
+	Whether somebody with their eyes at `eye`, looking along `look`, has him (standing at `him`) before them. Pure: the clear
+	line between the two is the world's to say.
 ]]
-function HuntsmanBrain.sees(cfg: any, eye: Vector3, look: Vector3, light: Light): boolean
-	local see = cfg.See
-	if light.inGlow then
+function HuntsmanBrain.inView(see: any, eye: Vector3, look: Vector3, him: Vector3): boolean
+	local to = flat(him - eye)
+	if to.Magnitude > see.Reach then
 		return false
 	end
-	local offset = light.at - eye
-	-- measured along the ground: his eyes are high and a lantern hangs at the hip, and "8 studs from him" means from his feet
-	local distance = flat(offset).Magnitude
-	if distance <= TOUCH then
+	if to.Magnitude < 0.5 then
 		return true
 	end
-	if not light.clear then
+	local l = flat(look)
+	if l.Magnitude < 0.01 then
 		return false
 	end
-	local reach
-	if not light.lantern then
-		reach = see.Dark
-	elseif light.open then
-		reach = see.Open
-	elseif light.crouched then
-		reach = see.CoveredCrouched
-	else
-		reach = see.Covered
-	end
-	local f, l = flat(offset), flat(look)
-	if f.Magnitude > 0.01 and l.Magnitude > 0.01 then
-		local angle = math.deg(math.acos(math.clamp(f.Unit:Dot(l.Unit), -1, 1)))
-		if angle > see.HalfAngle then
-			reach = math.min(reach, see.Behind)
-		end
-	end
-	return distance <= reach
+	return math.deg(math.acos(math.clamp(l.Unit:Dot(to.Unit), -1, 1))) <= see.HalfAngle
 end
 
 export type Brain = typeof(setmetatable(
 	{} :: {
 		cfg: any,
-		stops: { Vector3 },
-		rng: () -> number,
+		hides: { Vector3 },
 		state: string,
-		goal: Vector3?,
-		timer: number,
+		lit: number,
+		away: number, -- seconds he stays gone
+		hide: Vector3?,
 		target: string?,
-		lastSeen: number,
-		lastSpot: Vector3?,
-		lastHorn: number,
-		stopIndex: number,
+		lastSeenAt: number, -- when somebody last had him in view
+		stared: number, -- how long they have been looking at him, near
+		gutterLeft: number,
 	},
 	HuntsmanBrain
 ))
 
-function HuntsmanBrain.new(cfg: any, stops: { Vector3 }, rng: (() -> number)?): Brain
+-- `hides`: the far places he goes away to.
+function HuntsmanBrain.new(cfg: any, hides: { Vector3 }): Brain
 	return setmetatable({
 		cfg = cfg,
-		stops = stops,
-		rng = rng or function()
-			return math.random()
-		end,
-		state = "Round",
-		goal = nil,
-		timer = 0,
+		hides = hides,
+		state = "Away",
+		lit = 0,
+		away = cfg.FirstSeconds,
+		hide = nil,
 		target = nil,
-		lastSeen = -math.huge,
-		lastSpot = nil,
-		lastHorn = -math.huge,
-		stopIndex = 0,
+		lastSeenAt = -math.huge,
+		stared = 0,
+		gutterLeft = 0,
 	}, HuntsmanBrain)
 end
 
--- A stop of his round other than the one he is at (no loop to wait on: any generator of numbers will do).
-function HuntsmanBrain.nextStop(self: Brain): Vector3?
-	local n = #self.stops
-	if n == 0 then
-		return nil
-	end
-	local pick = 1
-	if n > 1 then
-		pick = 1 + math.min(n - 2, math.floor(self.rng() * (n - 1)))
-		if self.stopIndex > 0 and pick >= self.stopIndex then
-			pick += 1
-		end
-	end
-	self.stopIndex = pick
-	return self.stops[pick]
+-- How many fires burn: he is quicker with each.
+function HuntsmanBrain.setLit(self: Brain, n: number)
+	self.lit = n
 end
 
--- The stop of his round farthest from `here` (where he goes when he is driven off).
-function HuntsmanBrain.farthestStop(self: Brain, here: Vector3): Vector3?
-	local best, bestD = nil, -1
-	for i, stop in self.stops do
-		local d = flat(stop - here).Magnitude
-		if d > bestD then
-			best, bestD = stop, d
-			self.stopIndex = i
-		end
-	end
-	return best
+function HuntsmanBrain.stalkSpeed(self: Brain): number
+	local steps = self.cfg.Speeds.Stalk
+	return steps[math.clamp(self.lit + 1, 1, #steps)]
 end
 
--- He has been hurt enough: he goes back into the dark.
-function HuntsmanBrain.drive(self: Brain, here: Vector3)
-	if self.state == "Driven" then
-		return
-	end
-	self.state = "Driven"
-	self.timer = self.cfg.DriveSeconds
-	self.goal = self:farthestStop(here)
+-- He goes away: to the hide farthest from everybody.
+function HuntsmanBrain.leave(self: Brain, here: Vector3, targets: { Target })
+	self.state = "Away"
+	self.away = self.cfg.AwaySeconds
 	self.target = nil
+	self.stared = 0
+	self.gutterLeft = 0
+	local best, bestD = nil :: Vector3?, -1
+	for _, h in self.hides do
+		local d = math.huge
+		for _, t in targets do
+			d = math.min(d, apart(h, t.at))
+		end
+		if #targets == 0 then
+			d = apart(h, here)
+		end
+		if d > bestD then
+			best, bestD = h, d
+		end
+	end
+	self.hide = best
 end
 
-local function nearestSighting(here: Vector3, sightings: { Sighting }, prefer: string?): Sighting?
-	local best: Sighting? = nil
+-- The one he goes for: the nearest who is not in the firelight; he does not change his mind for a few steps.
+local function choose(self: Brain, here: Vector3, targets: { Target }): Target?
+	local best: Target? = nil
 	local bestD = math.huge
-	for _, s in sightings do
-		if prefer and s.id == prefer then
-			return s
+	for _, t in targets do
+		if not t.safe then
+			local d = apart(t.at, here) - (if t.id == self.target then 12 else 0)
+			if d < bestD then
+				best, bestD = t, d
+			end
 		end
-		local d = flat(s.at - here).Magnitude
+	end
+	return best
+end
+
+local function nearest(here: Vector3, targets: { Target }): (Target?, number)
+	local best: Target? = nil
+	local bestD = math.huge
+	for _, t in targets do
+		local d = apart(t.at, here)
 		if d < bestD then
-			best, bestD = s, d
+			best, bestD = t, d
 		end
 	end
-	return best
+	return best, bestD
 end
 
-local function nearestBody(bodies: { Body }): Body?
-	local best: Body? = nil
-	for _, b in bodies do
-		if best == nil or b.distance < best.distance then
-			best = b
-		end
-	end
-	return best
-end
-
-local function arrived(here: Vector3, goal: Vector3?): boolean
-	return goal ~= nil and flat(goal - here).Magnitude <= ARRIVE
-end
-
-function HuntsmanBrain.update(self: Brain, dt: number, now: number, here: Vector3, sightings: { Sighting }, bodies: { Body }): Action
+--[[
+	`watched`: somebody has him in view along a clear line. `here`: his feet. `targets`: the living who are in the wood.
+]]
+function HuntsmanBrain.update(self: Brain, dt: number, now: number, here: Vector3, watched: boolean, targets: { Target }): Action
 	local cfg = self.cfg
 
-	-- a swing in progress runs to its end
-	if self.state == "Windup" or self.state == "Strike" or self.state == "Recover" then
-		self.timer -= dt
-		if self.state == "Windup" and self.timer <= 0 then
-			self.state = "Strike"
-			self.timer = cfg.Strike
-			return { state = "Strike", speed = 0, strike = self.target }
-		elseif self.state == "Strike" and self.timer <= 0 then
-			self.state = "Recover"
-			self.timer = cfg.Recover
-		elseif self.state == "Recover" and self.timer <= 0 then
-			-- back to the hunt if the light is still there, else he looks about
-			self.state = "Search"
-			self.timer = cfg.SearchSeconds
-			self.goal = nil
-		end
-		return { state = self.state, speed = 0 }
-	end
-
-	-- driven off: away, blind to everything, until the time is up
-	if self.state == "Driven" then
-		self.timer -= dt
-		if self.timer <= 0 then
-			self.state = "Round"
-			self.goal = nil
-		elseif self.goal and not arrived(here, self.goal) then
-			return { state = "Driven", goal = self.goal, speed = cfg.Speeds.Hunt }
-		else
-			return { state = "Driven", speed = 0 }
-		end
-	end
-
-	-- a body in reach is struck
-	local close = nearestBody(bodies)
-	if close and close.distance <= cfg.AttackRange then
-		self.state = "Windup"
-		self.timer = cfg.Windup
-		self.target = close.id
-		return { state = "Windup", speed = 0 }
-	end
-
-	local seen = nearestSighting(here, sightings, self.target)
-	if seen then
-		self.lastSeen = now
-		self.lastSpot = seen.at
-	end
-
-	-- on his way to where a light was, he sees one: the hunt is on again (he has blown his horn already)
-	if seen and self.state == "Seek" then
-		self.state = "Hunt"
-	end
-
-	-- a light seen while he is not already hunting: he stops and blows the horn
-	if seen and (self.state == "Round" or self.state == "Pause" or self.state == "Search") then
-		self.state = "Alert"
-		self.timer = cfg.AlertSeconds
-		self.target = seen.id
-		local horn = now - self.lastHorn >= cfg.HornEvery
-		if horn then
-			self.lastHorn = now
-		end
-		return { state = "Alert", speed = 0, face = seen.at, horn = horn }
-	end
-
-	if self.state == "Alert" then
-		self.timer -= dt
-		if self.timer > 0 then
-			return { state = "Alert", speed = 0, face = self.lastSpot }
-		end
-		self.state = "Hunt"
-	end
-
-	if self.state == "Hunt" then
-		if seen then
-			self.target = seen.id
-			self.goal = seen.at
-		elseif now - self.lastSeen >= cfg.See.LoseAfter then
-			-- lost it: to where it was last, then look about there
-			self.goal = self.lastSpot
-			self.state = "Seek"
-		end
-		if self.state == "Hunt" then
-			if arrived(here, self.goal) then
-				return { state = "Hunt", speed = 0, face = self.goal }
+	if self.state == "Away" then
+		self.away -= dt
+		if self.away > 0 then
+			local hide = self.hide
+			if hide and apart(hide, here) > 4 then
+				-- (he may be seen going: it is the one time he is)
+				return { state = "Away", goal = hide, speed = cfg.Speeds.Away }
 			end
-			return { state = "Hunt", goal = self.goal, speed = cfg.Speeds.Hunt }
+			return { state = "Away", speed = 0 }
 		end
+		self.state = "Still"
 	end
 
-	if self.state == "Seek" then
-		if self.goal == nil or arrived(here, self.goal) then
-			self.state = "Search"
-			self.timer = cfg.SearchSeconds
-			self.goal = nil
-			self.target = nil
-			return { state = "Search", speed = 0 }
-		end
-		return { state = "Seek", goal = self.goal, speed = cfg.Speeds.Search }
+	local near, nearD = nearest(here, targets)
+	if not near then
+		self.state = "Rest"
+		self.stared = 0
+		return { state = "Rest", speed = 0 }
 	end
 
-	if self.state == "Search" then
-		self.timer -= dt
-		if self.timer <= 0 then
-			self.state = "Round"
-			self.goal = nil
-			self.target = nil
+	-- walked into: a touch is a touch, whoever is looking
+	if not near.safe and nearD <= cfg.TouchReach then
+		return { state = self.state, speed = 0, take = near.id }
+	end
+
+	local target = choose(self, here, targets)
+	self.target = target and target.id
+
+	-- the breath in which the lantern is out
+	if self.gutterLeft > 0 then
+		self.gutterLeft -= dt
+		self.state = "Gutter"
+		if target and apart(target.at, here) > cfg.Gutter.Nearest then
+			return { state = "Gutter", goal = target.at, speed = cfg.Gutter.Speed }
+		end
+		return { state = "Gutter", speed = 0 }
+	end
+
+	if watched then
+		self.lastSeenAt = now
+		self.state = "Still"
+		if target and nearD <= cfg.Gutter.Within then
+			self.stared += dt
+			if self.stared >= cfg.Gutter.After then
+				self.stared = 0
+				self.gutterLeft = cfg.Gutter.Seconds
+				return { state = "Still", speed = 0, gutter = true }
+			end
 		else
-			return { state = "Search", speed = 0 }
+			self.stared = math.max(0, self.stared - dt)
 		end
+		return { state = "Still", speed = 0 }
+	end
+	self.stared = math.max(0, self.stared - dt * 0.5)
+
+	-- a glance away is forgiven
+	if now - self.lastSeenAt < cfg.Wake then
+		self.state = "Still"
+		return { state = "Still", speed = 0 }
 	end
 
-	if self.state == "Pause" then
-		self.timer -= dt
-		if self.timer > 0 then
-			return { state = "Pause", speed = 0 }
-		end
-		self.state = "Round"
-		self.goal = nil
+	if not target then
+		self.state = "Lurk"
+		return { state = "Lurk", goal = near.at, speed = self:stalkSpeed() }
 	end
 
-	-- Round: walk to the next stop, stand there a while
-	if self.goal == nil then
-		self.goal = self:nextStop()
-		if self.goal == nil then
-			return { state = "Round", speed = 0 }
-		end
+	self.state = "Stalk"
+	local d = apart(target.at, here)
+	if d <= cfg.KillReach then
+		return { state = "Stalk", speed = 0, take = target.id }
 	end
-	if arrived(here, self.goal) then
-		self.state = "Pause"
-		self.timer = cfg.RoundPause
-		self.goal = nil
-		return { state = "Pause", speed = 0 }
-	end
-	return { state = "Round", goal = self.goal, speed = cfg.Speeds.Round }
+	return { state = "Stalk", goal = target.at, speed = if d > cfg.FarBeyond then cfg.Speeds.Far else self:stalkSpeed() }
 end
 
 return HuntsmanBrain

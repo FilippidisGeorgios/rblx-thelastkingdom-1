@@ -1174,7 +1174,7 @@ local function buildPlaces()
 	end
 
 	-- the marks the trial reads: his round, where the dead rise, and the hiding trees
-	for i, stop in cfg.Huntsman.Round do
+	for i, stop in cfg.Huntsman.Hides do
 		mark("Round" .. i, ground(stop.X, stop.Z) + Vector3.new(0, 0.5, 0))
 	end
 	mark("HuntsmanSpawn", ground(cfg.Huntsman.Spawn.X, cfg.Huntsman.Spawn.Z) + Vector3.new(0, 0.5, 0))

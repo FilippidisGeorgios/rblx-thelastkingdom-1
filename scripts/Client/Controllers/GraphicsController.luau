@@ -140,9 +140,16 @@ end
 	A BODY keeps its picture at every quality. The people and the dead (0.58 on) are one skin each: their face and clothes ARE
 	the SurfaceAppearance, there is nothing under it, and on Medium they all stood there white (found 2026-12-26). They
 	are the meshes with bones in them, and a body's picture (or, on the lobby's people, the mesh itself) is named "Skin".
+
+	So does everything whose picture IS the thing: a leaf is a flat card with the leaf cut out of it by the picture, and a
+	mesh with no texture of its own has nothing under the picture. On Medium the whole King's Wood stood there as white
+	slabs (the developer: "this strange white", 2026-12-27).
 ]]
-local function isBody(appearance: Instance, parent: Instance): boolean
-	return appearance.Name == "Skin" or parent.Name == "Skin" or parent.Name == "Head" or parent:FindFirstChildOfClass("Bone") ~= nil
+local function keepsPicture(appearance: SurfaceAppearance, parent: Instance): boolean
+	if appearance.Name == "Skin" or parent.Name == "Skin" or parent.Name == "Head" or parent:FindFirstChildOfClass("Bone") ~= nil then
+		return true
+	end
+	return appearance.AlphaMode == Enum.AlphaMode.Transparency or (parent:IsA("MeshPart") and parent.TextureID == "")
 end
 
 -- One thing's surface as the quality says ("plain": no fine surface picture; "flat": that, smooth plastic, no tiled picture).
@@ -152,13 +159,13 @@ local function surfaceOf(instance: Instance)
 	end
 	if instance:IsA("SurfaceAppearance") then
 		local parent = instance.Parent
-		if parent and not isBody(instance, parent) then
+		if parent and not keepsPicture(instance, parent) then
 			if canRestore then
 				savedAppearance[instance] = parent
 			end
 			-- (not in the same breath as it arrives: a thing may not be moved while it is still being put in)
 			task.defer(function()
-				if surfaces ~= "full" and instance.Parent == parent and not isBody(instance, parent) then
+				if surfaces ~= "full" and instance.Parent == parent and not keepsPicture(instance, parent) then
 					instance.Parent = nil
 				end
 			end)

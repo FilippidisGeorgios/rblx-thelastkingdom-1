@@ -2,53 +2,59 @@
 --[[
 	Config: Catacombs
 	The numbers of area 4, the Catacombs (docs/systems/Catacombs.md): how big the passages are, how loud things are, how the
-	big blind dead one listens, how many crawlers, what the papers say. The floor plan itself is `CatacombsMaze.luau`.
+	big blind dead one listens, how many crawlers, what the papers say. The floor plan itself is `CatacombsMaze.luau`
+	(written by tools/catacombs_plan.js); the earth it is dug in is made by `tools/BuildTombs.luau`.
 
-	WORDS. *Cell* = one square of the floor plan (10.5 studs). *Passage* = a corridor, 7 wide and 7.6 high: two wide
-	avatars side by side, a little over a head. *Crawl* = an opening 3.4 high that only a crouching body fits (the big one
-	cannot go there, so a crawl is a place to hide). *The Doctor* = the big blind dead one (a plague doctor who was
-	experimented on). *Noise* = anything that can be heard: the Doctor goes to the loudest thing he heard last.
+	WORDS. *Cell* = one square of the floor plan (16 studs). *Passage* = a tunnel in the earth, about 9 wide and 9 high. *Hole* =
+	a small round hole in a wall that a crouched body can enter, with a tiny room behind it: treasure, and a place to hide.
+	*The Doctor* = the big blind dead one. *Noise* = anything that can be heard: he goes to the loudest thing he heard last.
+
+	2026-12-27, the developer's word: shorter (they walked 30 to 40 minutes in it), darker, 60% fewer dead, a hall in the middle
+	with a map, no crawling through holes from one passage to the next, he kills at a touch and never dies, he hears a crouched
+	body only from 5 studs.
 
 	Read via: Config.get("Catacombs")
 ]]
 
 local Catacombs = {
-	-- The area it replaces: the Graveyard (the old trial is kept in `RetiredTrials`).
 	Area = 4,
 
 	--======================================================================
-	-- WHERE THE PLAN STANDS (studs). The plan lies under the yard of area 4, far under the ground: the ground there is
-	-- solid down to y -46, the floor is at -70 and the ceiling slab ends at -54, so nothing of the yard shows through.
+	-- WHERE THE PLAN STANDS (studs): far under the yard of area 4.
 	--======================================================================
 	Layout = {
-		Unit = 3.5, -- one block of wall or half a passage; a cell is 3 units (2 open + 1 of wall)
-		X0 = -133, -- west edge of the plan
-		ZTop = -758.75, -- north edge of the plan (south is -z)
-		FloorY = -70, -- top of the floor
-		PassageHeight = 7.6, -- clear height of a passage
-		CrawlHeight = 3.4, -- clear height of a crawl (crouched body about 3.0)
-		Slab = 4, -- thickness of floor and ceiling
+		Pitch = 16, -- from the middle of a cell to the middle of the next (4 voxels of earth)
+		X0 = -124, -- west edge of the plan
+		ZTop = -748, -- north edge of the plan (south is -z)
+		FloorY = -70, -- the floor (a little uneven: the middle of a passage is level)
+		HalfWidth = 4.7, -- half a passage
+		PassageHeight = 9.6, -- in the middle of a passage
+		HallHeight = 15,
 	},
 
-	-- The two deep stairs: round shafts with a spiral stair round an open well. They go from the ground (y 2) to the floor.
+	-- The two deep stairs: round shafts with a spiral stair round an open well, from the ground (y 2) to the floor.
 	Stairs = {
 		-- Turns is NOT a round number on purpose: the last step must stand IN the doorway at the foot (west, 180 degrees, for the
 		-- way down; east, 0 degrees, for the way up), and the first step leaves the top landing (north, 90; south, 270).
-		-- 2.75 turns clockwise from 90 ends at 180; 3.25 turns counter-clockwise from 270 ends at 0.
-		Down = { X = 141, Z = -786.75, Radius = 14, Well = 6, Top = 2, Bottom = -70, Turns = 2.75, Clockwise = true },
-		Up = { X = -152, Z = -923.25, Radius = 14, Well = 6, Top = 2, Bottom = -70, Turns = 3.25, Clockwise = false },
-		Width = 7, -- the walking width of a stair
-		BrokenShare = 0.3, -- share of the planks missing or hanging (the walk itself is never broken)
+		Down = { X = 141, Z = -786.75, Radius = 14, Well = 6, Top = 2, Bottom = -70, Turns = 2.75, Clockwise = true, Door = 180, Landing = 90 },
+		Up = { X = -152, Z = -923.25, Radius = 14, Well = 6, Top = 2, Bottom = -70, Turns = 3.25, Clockwise = false, Door = 0, Landing = 270 },
 	},
 
-	-- The mountain that shuts the yard: from wall to wall, across the yard, with one cave in it.
-	Mountain = {
-		FrontZ = -772, -- its face
-		Depth = 46, -- from the face to where it ends behind
-		Height = 86, -- at the face
-		Cave = { X = 141, Width = 9 }, -- the way in
-		BarrierHeight = 150, -- the invisible wall in front of the face (the developer asked for one: nobody climbs over)
-		HalfWidth = 171, -- wall to wall
+	--[[
+		THE HILL. The whole yard is an old burial hill; nobody crosses it above the ground. Two hollows are dug in it: one from
+		the gate of area 3 to the mouth of the way down, one from the mouth of the way up to the gate of area 5.
+		Each: the box of its floor { x0, x1, z0, z1 } and the mouth it leads to.
+	]]
+	Hill = {
+		X0 = -181, X1 = 181, Z0 = -973, Z1 = -737, -- from castle wall to castle wall
+		Ground = 2,
+		Top = 58, -- how high it is in the middle
+		Rim = 30, -- and at the castle's walls
+		Bank = 15, -- the earth round a hollow goes straight up this far, then leans back
+		In = { x0 = 124, x1 = 181, z0 = -764, z1 = -737 },
+		Out = { x0 = -181, x1 = -128, z0 = -973, z1 = -946 },
+		MouthHalf = 5, -- half the width of a mouth
+		MouthHeight = 11,
 	},
 
 	--======================================================================
@@ -56,118 +62,81 @@ local Catacombs = {
 	--======================================================================
 	-- Below this height (studs) nothing a body carries gives light but the lantern: a blade's glow is put out (LanternService).
 	DarkBelow = -20,
-	-- The lantern the table gives (it is carried for the rest of the run: the forest will need it).
+	-- The lantern the table gives (it is carried for the rest of the run: the forest will need it). 20% less light since
+	-- 2026-12-27 (it was 29.5 and 2.1).
 	Lantern = {
 		Item = "lantern",
-		Range = 29.5, -- studs of light round the bearer (2026-11-02: a very little less, from 30)
-		Brightness = 2.1,
+		Range = 23.6,
+		Brightness = 1.68,
 		Color = Color3.fromRGB(255, 224, 172),
-		Shadows = true, -- the walls stop the light (without it the maze would glow through its walls)
+		Shadows = true, -- the walls stop the light (without it the passages would glow through the earth)
 	},
-	-- What a candle, a lamp at a table or a brazier gives: only near.
-	Candle = { Range = 7, Brightness = 1.2, Color = Color3.fromRGB(255, 176, 96) },
+	-- What a candle or a lamp at a table gives: only near.
+	Candle = { Range = 7, Brightness = 1.0, Color = Color3.fromRGB(255, 176, 96) },
 
 	--======================================================================
-	-- NOISE. Every number is "how far the sound carries along the passages, in studs". Walls stop it, so a loud noise in
-	-- the next corridor is far away for the Doctor; he walks the passages, not the line through the stone.
+	-- NOISE. Every number is "how far the sound carries along the passages, in studs". Earth stops it, so a loud noise in the
+	-- next passage is far away for the Doctor. A crouched step is so quiet that it is measured straight, from body to body.
 	--======================================================================
 	Noise = {
-		StepWalk = 36, -- an upright body walking
+		StepWalk = 26, -- an upright body walking: about as far as the lantern lights (he was too quick to find you at 33)
 		StepRun = 52, -- running (speed over RunSpeed)
-		StepCrouch = 7, -- a crouched body: nearly nothing
+		StepCrouch = 5, -- a crouched body that moves, measured straight. A body that is still makes nothing at all
 		RunSpeed = 17,
-		Jump = 24,
-		Swing = 30, -- a swing of a weapon
 		Hit = 42, -- a blow that lands
-		Kill = 64, -- a dead one going down
-		Chop = 90,
-		Lever = 60,
-		Key = 34, -- the lock of the iron door
+		Kill = 48, -- a dead one going down
+		Arrow = 56, -- an arrow in the wall, or in him: he goes to where it struck
+		Lever = 112,
 		Chest = 20,
-		Bell = 130, -- a bell pulled: heard far, at the bell
-		Touch = 4, -- anything this close is noticed whatever it does (breath, cloth, warmth)
+		Bell = 400, -- a bell pulled: heard everywhere, at the bell
 		-- how often a moving body makes its sound (seconds), and the loudest one remembered counts for this long
 		StepEvery = 0.45,
-		Remember = 9,
+		Remember = 8,
 	},
 
 	--======================================================================
-	-- THE DOCTOR (the big blind one)
+	-- THE DOCTOR (the big blind one). He is not killed: arrows and blades only tell him where to go.
 	--======================================================================
 	Doctor = {
 		Id = "plague_doctor",
-		Height = 6.9, -- studs, standing: fits a 7.6 passage with a hand of air
-		Width = 4.6, -- shoulder to shoulder: two slim avatars, or one in the middle of a passage
 		MaxHealth = 1500,
-		Speeds = { Prowl = 6, Investigate = 10, Chase = 13 }, -- studs a second (a crouching player does 8, a walking one 16)
-		AttackRange = 6.5,
-		AttackDamage = 45,
-		Windup = 0.9,
-		Strike = 0.2,
-		Recover = 1.5,
-		SearchSeconds = 8, -- he stands and listens where the noise was
-		ListenSeconds = 3, -- a breath at each stop of his round
-		ChaseCells = 7, -- he takes up the chase of a body he keeps hearing within this many cells
-		-- the cells he walks between when he hears nothing (a round of the middle of the plan); filled from the plan at start
-		RoundStops = 8,
-		-- The Doctor wakes when the first of the party reaches the foot of the stair and he is put at the far side.
+		-- studs a second (a crouched player does 8, a walking one 16)
+		Speeds = { Prowl = 7, Investigate = 10.5, Chase = 13.5, Hunt = 14.5 },
+		KillReach = 2.4, -- from the middle of him to the middle of you: he has to touch you. By the wall of a passage he goes past
+		HoldSeconds = 2.6, -- he stands over the one he has caught
+		Windup = 0.16, Strike = 0.2, Recover = 2.24, -- his hands come up, are on you, and stay (the picture only: the touch is the end)
+		SearchSeconds = 5, -- he stands and listens where the noise was
+		ListenSeconds = 2.5, -- a breath at each stop of his round
+		ChaseCells = 4, -- he takes up the chase of a body he keeps hearing within this many cells
 		SpawnHall = "study",
-		Prize = "deed_catacomb_doctor",
+		HomeHall = "study", -- after he has caught someone he goes back here
 	},
 
 	--======================================================================
-	-- THE CRAWLERS (the ones that go low), the same all over the plan: this many, each in a niche, a pocket or a corner
+	-- THE CRAWLERS: 60% fewer since 2026-12-27 (they were 14 in a place six times as large: the first count of 6 met you at every turn)
 	--======================================================================
 	Crawlers = {
-		Count = 14, -- for one player; more players, more (Scaling)
-		Detection = 24, -- they notice you only this close (the dark makes the dead nearsighted too)
-		Wake = 18, -- they stay still until a player is this close
+		Count = 4, -- before Scaling: a player alone meets about seven
+		Detection = 20, -- they notice you only this close
 	},
 
 	--======================================================================
-	-- THE ERRAND (the order is fixed, the places are rolled each run)
+	-- THE ERRAND: three levers, in any order; the third opens the gate and the door behind it, and he comes running.
 	--======================================================================
 	Errand = {
-		Levers = 3, -- pulled in three wings: they lift the iron gate on the exit road
-		BarricadeBlows = 8, -- strokes of the axe on the fallen beams (each hold is one, and every one is loud)
-		BlowHold = 1.0,
-		LeverHold = 1.6,
-		SearchHold = 1.4,
+		Levers = 3,
+		LeverHold = 1.4,
 		BellHold = 0.8,
-		BellCooldown = 40,
-		KeyItem = "catacomb_key",
-		AxeItem = "catacomb_axe",
-		LanternHold = 1.0,
-	},
-
-	-- Where each thing may lie (ids of the plan's features). One of each list holds the key and the axe, each run.
-	Spots = {
-		Key = { "key_ward1", "key_ward2", "key_gaol1", "key_gaol2" },
-		Axe = { "axe_quarry1", "axe_quarry2", "axe_quarry3" },
+		BellCooldown = 30,
+		LanternHold = 0.8,
+		HuntSeconds = 45, -- how long he hunts after the last lever
 	},
 
 	--======================================================================
-	-- THINGS TO FRIGHTEN WITH (made by the builder; these are the counts and the words)
+	-- THINGS TO FRIGHTEN WITH (tools/BuildTombs)
 	--======================================================================
-	Decoys = 10, -- eyes and a grin on the wall at the end of a long straight passage
-	Stains = 36, -- blood on floor and wall
-	-- Written in red on the wall. A line may be cut short, as if the hand stopped.
-	Writings = {
-		"HELP",
-		"DO NOT MOVE",
-		"HELP M-",
-		"IT HEARS",
-		"STAY STILL",
-		"DON'T BREATHE",
-		"NOT THIS WAY",
-		"THE BELL IS A LIE",
-		"I CAN HEAR HIM COUNTING",
-		"SHH",
-		"WHO IS WALKING?",
-		"DO NOT RU-",
-		"HE KNOWS",
-		"QUIET QUIET QUIET",
-	},
+	-- Small, scratched into the wall at the height of the eyes, few (2026-12-27: they were 28, and large).
+	Writings = { "HE HEARS", "STAND STILL", "SHH", "DO NOT RU-", "HELP M-" },
 
 	--======================================================================
 	-- SOUNDS. Replace an Id and nothing else changes.
@@ -183,99 +152,77 @@ local Catacombs = {
 	},
 
 	Sounds = {
-		-- Measured clips of Roblox's licensed library (docs/systems/Sound.md). The levers, bells, gates, doors, lids and falling
-		-- beams are not here: they sound where they are drawn (configs/Audio, Client/Controllers/FixtureController).
+		-- Measured clips of Roblox's licensed library (docs/systems/Sound.md). The levers, bells, gates, doors and lids are not
+		-- here: they sound where they are drawn (configs/Audio, Client/Controllers/FixtureController).
 		Stomp = { Id = "rbxassetid://9114523345", Speed = 0.46, Volume = 2.6, Reach = 90 }, -- the Doctor's step: a foot on stone, slowed
-		Chop = { Id = "rbxassetid://9120950231", Speed = 0.92, Volume = 1.0, Reach = 85 }, -- an axe in old wood
 		Roar = { Id = "rbxassetid://9116799404", Speed = 0.55, Volume = 2.2, Reach = 110 }, -- he has heard someone: iron groaning, not a voice
 	},
 
 	--======================================================================
-	-- WHAT IS WRITTEN. English, because it is shown in the game.
+	-- WHAT IS WRITTEN. English, because it is shown in the game. Short: a line that begins with "- " is a point of a list.
 	--======================================================================
 	Entrance = {
-		title = "Left on the table",
-		sign = "in a hand that shook",
+		title = "Before you go down",
+		sign = "the last mason",
 		lines = {
-			"Take the light. It is the only one you will be given, and you will want it to the very end.",
-			"They say it hears, whatever it is. Do not speak. Do not run. Where the passage is low, go low.",
-			"Down is easy. The way up is on the far side, under the old graveyard stones, behind an iron door we shut from within. We did not think of how we would come out.",
+			"- Take the lantern.",
+			"- He is blind. He hears.",
+			"- If he is near: stand still.",
+			"- Three levers open the way out.",
+		},
+	},
+
+	-- The names on the map (Client/UI/MapUi draws it; where they stand comes from the plan).
+	Map = {
+		title = "Map",
+		sign = "from memory",
+		places = {
+			{ hall = "start", name = "Way down" },
+			{ hall = "centre", name = "The hall" },
+			{ hall = "ossuary", name = "The bones", lever = true },
+			{ hall = "study", name = "His room", lever = true },
+			{ hall = "gaol", name = "The cells", lever = true },
+			{ hall = "gatehall", name = "The gate" },
+			{ hall = "exit", name = "Way out" },
 		},
 	},
 
 	Pages = {
 		{
-			title = "The Gravedigger's Tally",
-			sign = "Osric Thane, gravedigger of the Rows",
+			title = "The gravedigger",
+			sign = "Osric Thane",
 			lines = {
-				"Nine hundred and twelve this winter, and no ground left. The Warden has had us open the old vaults under the churchyard and stack them to the lintels.",
-				"The smell comes up through the floor into the chapel. The sexton has stopped lighting the lamps there. Nobody asks why.",
+				"- 912 dead this winter.",
+				"- No ground left for them.",
+				"We put them down here instead.",
 			},
 		},
 		{
-			title = "To my son, Wat",
-			sign = "Alys, the baker's wife",
+			title = "The physician, first page",
+			sign = "Lucan Verrow",
 			lines = {
-				"They took your father to the Ward on St. Brannoc's. The physician would cure him, they said.",
-				"He came back to the door cured. He sat down at the table. He did not know my name, and he did not know yours.",
-				"I will not open the door again. Be quiet, Wat. Be quiet, and go to your aunt.",
+				"The dead sit up when I call them.",
+				"41 so far.",
+				"The Warden calls it a miracle.",
 			},
 		},
 		{
-			title = "From the Physician's Hand, I",
-			sign = "Lucan Verrow, physician to the Ward",
+			title = "The physician, last page",
+			sign = "written blind",
 			lines = {
-				"I have cured them. Let nobody write that I have not. The dead walk back, and with the broth and the pale lamp and my two hands they sit up and ask for water. Forty-one so far.",
-				"The Warden calls it a miracle. It is not a miracle. It is a method, and I would have taught it to anyone who asked.",
+				"They tried it on me.",
+				"- I do not see any more.",
+				"- I hear every step.",
+				"I am very big now, and very sorry.",
 			},
 		},
 		{
-			title = "From the Physician's Hand, II",
-			sign = "Lucan Verrow, physician to the Ward",
+			title = "Chalk, low on the wall",
+			sign = "a child",
 			lines = {
-				"They came at night with the iron chair. For the realm, the Warden said; we must know how it is done.",
-				"They tried it on me. Salts in the eyes first, to stop the spread. When I woke the lamps were out and I could not find the wall.",
-			},
-		},
-		{
-			title = "From the Physician's Hand, III",
-			sign = "Lucan Verrow, written blind",
-			lines = {
-				"I do not see. I hear. I hear the rats in the third gallery and the damp creeping down the chapel stair. I hear every step above me, and the ones that try to be quiet are the loudest of all.",
-				"They gave me something for the pain, and I grew. I can no longer pass the doors I made. Whoever reads this: do not run, do not speak, and do not strike what lies in your path unless you must.",
-				"I listen. I am very big now, and very sorry.",
-			},
-		},
-		{
-			title = "The Mason's Note",
-			sign = "Gil Parrow, mason",
-			lines = {
-				"We were told to close the stair under the graveyard from below, and to hang the iron door on the inside, so that nothing could come out.",
-				"We were not told how we were to come out.",
-			},
-		},
-		{
-			title = "The Warden's Order (a copy)",
-			sign = "sealed with a grey wax",
-			lines = {
-				"By order: the vaults are sealed. No one is to be heard in the galleries after the bell.",
-				"The Physician is to be fed through the grating. He is not to be spoken to, and he is not to be shown a light. He will not know it, but the others will.",
-			},
-		},
-		{
-			title = "Brother Anselm's Confession",
-			sign = "scratched on a board",
-			lines = {
-				"I rang the bell in the third gallery to draw it from the corridor, and it went to the bell.",
-				"God forgive me. I rang it again for the others, and it went to the others. The bells are not for the dead. They are for whoever is running.",
-			},
-		},
-		{
-			title = "A Child's Count",
-			sign = "chalk, low on the wall",
-			lines = {
-				"I counted four hundred steps to the door and four hundred back. It does not open from this side.",
-				"Mother says be quiet. Mother has been quiet a long time.",
+				"400 steps to the door.",
+				"It does not open from here.",
+				"Mother has been quiet a long time.",
 			},
 		},
 	},

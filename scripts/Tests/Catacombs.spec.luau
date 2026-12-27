@@ -1,9 +1,9 @@
 --!strict
 --[[
 	Catacombs.spec
-	The floor plan is a real maze (everything can be reached, the exit road is behind the gate), the things to find can all be
-	found by a player and some are out of the big one's reach, noise carries along passages and not through walls, and the
-	big blind one hunts what he hears.
+	The plan of the Catacombs: everything can be walked to, the way out lies behind the gate, the way is short, no way must be
+	crawled. Noise carries along passages and not through earth; a crouched step is heard from five studs and not from six. The
+	Doctor goes to what he hears, passes one who stands still by the wall, takes whom he touches, and hunts after the last lever.
 
 	Location: TestService.Tests.Catacombs.spec
 ]]
@@ -16,237 +16,184 @@ local DoctorBrain = require(ServerScriptService.Server.Domain.DoctorBrain)
 local Plan: any = require(ReplicatedStorage.Config.CatacombsMaze)
 local Cfg: any = require(ReplicatedStorage.Config.Catacombs)
 
+local D = Cfg.Doctor
+local N = Cfg.Noise
+local START = { c = Plan.Start[1], r = Plan.Start[2] }
+local EXIT = { c = Plan.Exit[1], r = Plan.Exit[2] }
+
 local function fresh()
 	return CatacombMaze.new(Plan, Cfg.Layout)
 end
 
-local function cellOf(id: string): CatacombMaze.Cell
+local function features(kind: string): { any }
+	local out = {}
 	for _, f in Plan.Features do
-		if f.id == id then
-			return { c = f.c, r = f.r }
+		if f.kind == kind then
+			table.insert(out, f)
 		end
 	end
-	error("no feature " .. id)
+	return out
+end
+
+-- a brain whose dice always say 0.5, on a round of two stops
+local function newBrain(stops: any?)
+	return DoctorBrain.new(D, N, stops or { { c = 9, r = 4 }, { c = 5, r = 6 } }, { c = 5, r = 6 }, function()
+		return 0.5
+	end)
 end
 
 return function(t: any)
-	t.test("the plan has the size it says and every cell can be reached from the foot of the stair", function()
+	t.test("the plan has the size it says, and every cell of it can be walked to with the gate open", function()
 		local maze = fresh()
 		assert(#Plan.Cells == Plan.Rows, "a row of digits for every row")
 		maze:setShut("gate", false)
-		maze:setShut("barricade", false)
-		local n = maze:reachable({ c = Plan.Start[1], r = Plan.Start[2] }, true)
-		assert(n == Plan.Cols * Plan.Rows, ("%d of %d cells reached with every way open"):format(n, Plan.Cols * Plan.Rows))
+		local used = 0
+		for r = 0, Plan.Rows - 1 do
+			for c = 0, Plan.Cols - 1 do
+				if maze:used(c, r) then
+					used += 1
+				end
+			end
+		end
+		local n = maze:reachable(START, false)
+		assert(n == used, ("%d of %d cells reached upright"):format(n, used))
+		assert(used >= 45 and used <= 80, ("%d cells: a short place"):format(used))
+		assert(next(Plan.Low) == nil, "no way has to be crawled")
 	end)
 
-	t.test("the exit road lies behind the gate and the barricade is inside it", function()
+	t.test("the way out lies behind the gate, and nothing else does", function()
 		local maze = fresh()
-		local start = { c = Plan.Start[1], r = Plan.Start[2] }
-		local road = Plan.Road
-		local roadEnd = { c = road.c, r = road.r1 }
-		assert(maze:isShut("gate") and maze:isShut("barricade"), "both start shut")
-		assert(maze:path(start, roadEnd, true) == nil, "the exit road cannot be reached while the gate is shut")
-		maze:setShut("gate", false)
-		assert(maze:path(start, roadEnd, true) == nil, "the barricade still stops the end of the road")
-		local beforeBarricade = { c = road.c, r = Plan.Barricade[2] }
-		assert(maze:path(start, beforeBarricade, true) ~= nil, "the gate opens the way to the barricade")
-		maze:setShut("barricade", false)
-		assert(maze:path(start, roadEnd, true) ~= nil, "and the barricade gone, to the end of the road")
-	end)
-
-	t.test("every thing to find lies outside the road, so the party can find it before the gate is open", function()
-		local maze = fresh()
-		local start = { c = Plan.Start[1], r = Plan.Start[2] }
-		local dist = maze:spread(start, true)
+		assert(maze:isShut("gate"), "it starts shut")
+		assert(maze:path(START, EXIT, true) == nil, "no way out while it is shut")
 		for _, f in Plan.Features do
-			assert(dist[f.c .. "," .. f.r] ~= nil, f.id .. " cannot be reached before the gate opens")
+			if f.kind ~= "nest" then
+				assert(maze:path(START, { c = f.c, r = f.r }, false) ~= nil, f.id .. " cannot be reached while the gate is shut")
+			end
 		end
-	end)
-
-	t.test("the places for the key and the axe are in the plan, and there are enough of the rest", function()
-		local ids: { [string]: boolean } = {}
-		local count: { [string]: number } = {}
-		for _, f in Plan.Features do
-			ids[f.id] = true
-			count[f.kind] = (count[f.kind] or 0) + 1
-		end
-		for _, id in Cfg.Spots.Key do
-			assert(ids[id], "key spot missing: " .. id)
-		end
-		for _, id in Cfg.Spots.Axe do
-			assert(ids[id], "axe spot missing: " .. id)
-		end
-		assert((count.lever or 0) == Cfg.Errand.Levers, "one lever for each of the levers in the errand")
-		assert((count.paper or 0) >= #Cfg.Pages, "a place for every page")
-		assert((count.nest or 0) >= Cfg.Crawlers.Count, "a nest for every crawler")
-		assert((count.bell or 0) >= 3, "bells to be rung")
-		assert((count.pocket or 0) >= 5, "pockets to hide in")
-	end)
-
-	t.test("the big one cannot go through a crawl, so those places are a refuge", function()
-		local maze = fresh()
 		maze:setShut("gate", false)
-		maze:setShut("barricade", false)
-		local hall = maze:hall(Cfg.Doctor.SpawnHall)
-		assert(hall, "his hall exists")
-		local from = { c = hall.c0, r = hall.r0 }
-		local walkAll = maze:reachable(from, true)
-		local doctorOnly = maze:reachable(from, false)
-		assert(doctorOnly < walkAll, "some cells can only be reached by crawling")
-		assert(walkAll - doctorOnly >= 4, ("only %d cells are cut off by the low openings"):format(walkAll - doctorOnly))
-		assert(doctorOnly > walkAll * 0.7, "and the rest of the plan is still his to walk")
-		-- the levers are in his reach or the party could never be hunted there: at least two of three
-		local reachable = 0
-		local dist = maze:spread(from, false)
-		for _, f in Plan.Features do
-			if f.kind == "lever" and dist[f.c .. "," .. f.r] ~= nil then
-				reachable += 1
-			end
-		end
-		assert(reachable >= 2, "most levers are on his round")
+		assert(maze:path(START, EXIT, false) ~= nil, "and a way out when it is open")
 	end)
 
-	t.test("a pocket can be entered only by crawling: it is a refuge from the Doctor", function()
+	t.test("the hall with the map is the first place: straight on from the stair", function()
 		local maze = fresh()
+		local map = features("map")[1]
+		assert(map and maze:hallAt(map.c, map.r) == "centre", "the map hangs in the centre")
+		local path = maze:path(START, { c = map.c, r = map.r }, false)
+		assert(path and #path <= 6, "within five steps of the stair")
+		for _, step in path :: any do
+			local hall = maze:hallAt(step.c, step.r)
+			assert(hall == nil or hall == "centre" or hall == "start", "no other room before it: " .. tostring(hall))
+		end
+	end)
+
+	t.test("three levers, each in a room of its own; the whole errand is under a mile of walking", function()
+		local maze = fresh()
+		local levers = features("lever")
+		assert(#levers == Cfg.Errand.Levers)
+		local rooms = {}
+		local at = START
+		local cells = 0
+		for _, f in levers do
+			local hall = maze:hallAt(f.c, f.r)
+			assert(hall and not rooms[hall], "a room of its own")
+			rooms[hall] = true
+			cells += #(maze:path(at, { c = f.c, r = f.r }, false) :: any)
+			at = { c = f.c, r = f.r }
+		end
 		maze:setShut("gate", false)
-		maze:setShut("barricade", false)
-		local hall = maze:hall(Cfg.Doctor.SpawnHall)
-		local reach = maze:spread({ c = hall.c0, r = hall.r0 }, false)
-		local pockets = 0
-		for _, f in Plan.Features do
-			if f.kind == "pocket" then
-				pockets += 1
-				assert(reach[f.c .. "," .. f.r] == nil, f.id .. " can be walked into by the Doctor")
-				assert(#maze:steps(f.c, f.r, false) == 0, f.id .. " has a way in that is not a crawl")
-				assert(#maze:steps(f.c, f.r, true) >= 1, f.id .. " has no way in at all")
-			end
-		end
-		assert(pockets >= 5, "there are pockets")
+		cells += #(maze:path(at, EXIT, false) :: any)
+		-- crouched all the way (8 studs a second)
+		local minutes = cells * maze.pitch / 8 / 60
+		assert(minutes < 4, ("%.1f minutes crouched"):format(minutes))
 	end)
 
-	t.test("noise carries along the passages and stops at a shut gate", function()
+	t.test("noise goes along the passages, and the shut gate stops it", function()
 		local maze = fresh()
-		local n = Cfg.Noise
-		local start = { c = Plan.Start[1], r = Plan.Start[2] }
-		local here = { kind = "step", c = start.c, r = start.r, loudness = n.StepWalk }
-		assert(Hearing.hears(maze, here, start), "in the same cell, always")
-		local far = cellOf("lever_ossuary")
-		assert(not Hearing.hears(maze, here, far), "a footstep at one end is not heard at the other")
-		local bell = { kind = "bell", c = start.c, r = start.r, loudness = 100000 }
-		assert(Hearing.hears(maze, bell, far), "something loud enough is")
-		-- the road is shut behind the gate: nothing reaches it
-		local roadCell = { c = Plan.Road.c, r = Plan.Road.r0 + 1 }
-		assert(not Hearing.hears(maze, bell, roadCell), "the gate stops even a great noise")
-		maze:setShut("gate", false)
-		assert(Hearing.hears(maze, bell, roadCell), "and an open gate lets it through")
+		local a = { c = 9, r = 1 }
+		assert(maze:reach(START, a, true), "there is a way")
+		assert(Hearing.hears(maze, { c = START.c, r = START.r, loudness = N.Bell, kind = "bell" }, a), "a bell is heard everywhere")
+		assert(not Hearing.hears(maze, { c = EXIT.c, r = EXIT.r, loudness = N.Bell, kind = "bell" }, a), "but not through the gate")
+		local far = Hearing.distance(maze, { c = START.c, r = START.r, loudness = 1, kind = "step" }, { c = 5, r = 0 })
+		assert(far and far > N.StepRun, "running by the stair is not heard among the bones")
 	end)
 
-	t.test("a body that is crouched is nearly silent, and one that is still is silent", function()
-		local n = Cfg.Noise
-		assert(Hearing.footstep(n, 0, false) == 0, "standing still")
-		assert(Hearing.footstep(n, 8, true) == n.StepCrouch, "crouched and moving")
-		assert(Hearing.footstep(n, 16, false) == n.StepWalk, "walking")
-		assert(Hearing.footstep(n, 20, false) == n.StepRun, "running")
-		assert(n.StepCrouch < 10.5, "a crouched step does not carry one cell")
-		assert(n.StepWalk > n.StepCrouch * 3, "walking is much louder")
-		assert(Hearing.footstep(n, 16, false, true) == 0, "in the air")
-		assert(Hearing.touches(n, n.Touch - 0.1) and not Hearing.touches(n, n.Touch + 0.1), "touching range")
+	t.test("a crouched step: heard from five studs, not from six; still: never", function()
+		assert(Hearing.footstep(N, 8, true, false) == N.StepCrouch)
+		assert(Hearing.footstep(N, 0, true, false) == 0, "a body that is still makes nothing")
+		assert(Hearing.footstep(N, 16, false, false) == N.StepWalk)
+		assert(Hearing.footstep(N, 24, false, false) == N.StepRun)
+		assert(Hearing.besideHim(N, 4.9) and not Hearing.besideHim(N, 6), "five studs, straight")
 	end)
 
-	t.test("the louder noise wins the memory, and it is forgotten after a while", function()
-		local mem = Hearing.newMemory(5)
-		local quiet = { kind = "step", c = 1, r = 1, loudness = 10 } :: Hearing.Noise
-		local loud = { kind = "bell", c = 9, r = 9, loudness = 90 } :: Hearing.Noise
-		assert(Hearing.hear(mem, quiet, 0), "the first is taken")
-		assert(Hearing.hear(mem, loud, 1), "a louder one replaces it")
-		assert(not Hearing.hear(mem, quiet, 2), "a quieter one does not")
-		local held = Hearing.recall(mem, 3)
-		assert(held and held.kind == "bell", "the bell is remembered")
-		assert(Hearing.recall(mem, 20) == nil, "forgotten after a while")
-		assert(Hearing.hear(mem, quiet, 21), "and then anything is taken again")
+	t.test("what was loud where HE stood wins over what was loud where it was made", function()
+		local m = Hearing.newMemory(8)
+		assert(Hearing.hear(m, { c = 1, r = 1, loudness = 5, heard = 60, kind = "step", source = "a" }, 0))
+		assert(not Hearing.hear(m, { c = 9, r = 9, loudness = 64, heard = 3, kind = "step", source = "b" }, 1), "far running does not call him off one beside him")
+		assert((Hearing.recall(m, 2) :: any).c == 1)
 	end)
 
-	t.test("the Doctor walks his round, goes to a noise, searches, and goes back", function()
-		local stops = { { c = 2, r = 2 }, { c = 8, r = 8 }, { c = 12, r = 2 } }
-		local brain = DoctorBrain.new(Cfg.Doctor, Cfg.Noise, stops, 10.5, function()
-			return 0.3
-		end)
-		local here = { c = 5, r = 5 }
-		local a = brain:update(0.1, 0, here, {})
-		assert(a.state == "Prowl" and a.walk ~= nil, "no noise: he walks his round")
-		assert(a.speed == Cfg.Doctor.Speeds.Prowl, "at a slow pace")
-
-		brain:hear({ kind = "lever", c = 14, r = 10, loudness = 60 }, 1)
-		a = brain:update(0.1, 1, here, {})
-		assert(a.state == "Investigate", "he goes to the noise")
-		assert(a.walk and a.walk.c == 14 and a.walk.r == 10, "to where it was")
-		assert(a.speed == Cfg.Doctor.Speeds.Investigate, "faster than a stroll")
-
-		a = brain:update(0.1, 2, { c = 14, r = 10 }, {})
-		assert(a.state == "Search" and a.walk == nil, "he stops and listens where it was")
-		for i = 1, 200 do
-			a = brain:update(0.1, 2 + i * 0.1, { c = 14, r = 10 }, {})
-		end
-		assert(a.state == "Prowl" or a.state == "Listen", "nothing more: back to his round, not " .. a.state)
+	t.test("he walks his round, and goes to what he hears", function()
+		local b = newBrain()
+		local a = b:update(0.1, 0, { c = 7, r = 4 }, {})
+		assert(a.state == "Prowl" and a.walk and a.speed == D.Speeds.Prowl)
+		b:hear({ c = 11, r = 1, loudness = N.Lever, heard = 40, kind = "lever" }, 1)
+		a = b:update(0.1, 1, { c = 7, r = 4 }, {})
+		assert(a.state == "Investigate" and a.walk and a.walk.c == 11 and a.speed == D.Speeds.Investigate)
+		assert(a.at == nil, "to the middle of the passage, not to a spot")
 	end)
 
-	t.test("a body that keeps walking close by is chased, and one in reach is struck", function()
-		local brain = DoctorBrain.new(Cfg.Doctor, Cfg.Noise, { { c = 2, r = 2 } }, 10.5)
-		local here = { c = 6, r = 6 }
-		brain:hear({ kind = "step", c = 8, r = 6, loudness = Cfg.Noise.StepWalk, source = "p1" }, 0)
-		local a = brain:update(0.1, 0, here, {})
-		assert(a.state == "Chase" and a.speed == Cfg.Doctor.Speeds.Chase, "the same walker near: a chase")
-		brain:hear({ kind = "step", c = 9, r = 6, loudness = Cfg.Noise.StepWalk, source = "p1" }, 0.5)
-		a = brain:update(0.1, 0.5, here, {})
-		assert(a.walk and a.walk.c == 9, "he follows to the next step")
+	t.test("steps close by are chased to the very spot; when they stop, only to the middle", function()
+		local b = newBrain()
+		b:hear({ c = 8, r = 4, loudness = N.StepWalk, heard = 20, kind = "step", source = "1", x = 10, z = 20 }, 0)
+		local a = b:update(0.1, 0, { c = 7, r = 4 }, {}, false)
+		assert(a.state == "Chase" and a.at and a.at.x == 10 and a.speed == D.Speeds.Chase)
+		a = b:update(0.1, 1.5, { c = 7, r = 4 }, {}, false)
+		assert(a.state == "Chase" and a.at == nil, "a second and a half later he has lost the spot")
+		a = b:update(0.1, 2, { c = 8, r = 4 }, {}, true)
+		assert(a.state == "Search" and a.walk == nil, "nothing there: he stands and listens")
+		a = b:update(D.SearchSeconds + 0.1, 8, { c = 8, r = 4 }, {}, true)
+		assert(a.state == "Prowl", "and goes on")
+	end)
 
-		-- a body within reach: the swing, then the blow lands once
-		local struck = 0
-		local blow: string? = nil
-		local bodies = { { id = "p1", c = 6, r = 6, distance = 5 } }
-		for i = 1, 40 do
-			a = brain:update(0.1, 1 + i * 0.1, here, bodies)
-			if a.strike then
-				struck += 1
-				blow = a.strike
+	t.test("one who stands still by the wall is passed; one in the middle is not", function()
+		-- a body stands with its back to the wall: half a passage, less the body and the unevenness of the wall
+		local byTheWall = Cfg.Layout.HalfWidth - 1.1
+		assert(byTheWall > D.KillReach, ("%.1f studs from the middle, his reach %.1f"):format(byTheWall, D.KillReach))
+		local b = newBrain()
+		local a = b:update(0.1, 0, { c = 7, r = 4 }, { { id = "1", distance = byTheWall } })
+		assert(a.catch == nil and a.state ~= "Hold")
+	end)
+
+	t.test("a touch is the end: one catch, then he stands over them, then he goes home", function()
+		local b = newBrain()
+		local a = b:update(0.1, 0, { c = 7, r = 4 }, { { id = "2", distance = 9 }, { id = "1", distance = 3 } })
+		assert(a.catch == "1" and a.state == "Hold" and a.walk == nil)
+		b:hear({ c = 11, r = 1, loudness = N.Bell, heard = 300, kind = "bell" }, 0.2)
+		a = b:update(0.1, 0.2, { c = 7, r = 4 }, { { id = "1", distance = 1 } })
+		assert(a.catch == nil and a.state == "Hold", "nobody else in the same breath, and he hears nothing")
+		a = b:update(D.HoldSeconds, 4, { c = 7, r = 4 }, {})
+		assert(a.state == "Prowl" and a.walk and a.walk.c == 5 and a.walk.r == 6, "home")
+	end)
+
+	t.test("after the last lever he hunts: faster, and it ends", function()
+		local b = newBrain()
+		b:hunt(Cfg.Errand.HuntSeconds, 0)
+		b:hear({ c = 6, r = 5, loudness = N.Lever, heard = 90, kind = "lever" }, 0)
+		local a = b:update(0.1, 0, { c = 9, r = 4 }, {})
+		assert(a.speed == D.Speeds.Hunt, "at his fastest")
+		assert(D.Speeds.Hunt < 16, "and still slower than somebody who walks")
+		assert(b:hunting(Cfg.Errand.HuntSeconds - 1) and not b:hunting(Cfg.Errand.HuntSeconds + 1))
+	end)
+
+	t.test("the developer's numbers of 2026-12-27", function()
+		assert(math.abs(Cfg.Lantern.Range / 29.5 - 0.8) < 0.01 and math.abs(Cfg.Lantern.Brightness / 2.1 - 0.8) < 0.01, "the lantern gives a fifth less")
+		assert(Cfg.Crawlers.Count <= 14 * 0.4 + 0.5, "sixty in the hundred fewer dead")
+		assert(D.KillReach <= 3.5, "a small body, not a wide circle")
+		for _, page in Cfg.Pages do
+			assert(#page.lines <= 4, page.title .. " is too long")
+			for _, line in page.lines do
+				assert(#line <= 44, page.title .. ": a long line")
 			end
 		end
-		assert(struck >= 1 and blow == "p1", "the blow lands on the body in reach")
-		local brain2 = DoctorBrain.new(Cfg.Doctor, Cfg.Noise, { { c = 2, r = 2 } }, 10.5)
-		local lands = 0
-		for i = 1, 8 do
-			local r = brain2:update(0.1, i * 0.1, here, { { id = "p2", c = 6, r = 6, distance = 5 } })
-			if r.strike then
-				lands += 1
-			end
-		end
-		assert(lands == 0, "but not at once: the windup is a warning")
-	end)
-
-	t.test("a crouched body that is not touching him is not chased", function()
-		-- a crouched step carries 7 studs: from two cells away it is not heard
-		local maze = fresh()
-		local n = Cfg.Noise
-		local cell = cellOf("lever_quarry")
-		local noise = { kind = "step", c = cell.c, r = cell.r, loudness = n.StepCrouch } :: Hearing.Noise
-		local d = maze:spread(cell, true)
-		local twoAway: CatacombMaze.Cell? = nil
-		for k, steps in d do
-			if steps == 2 then
-				local c, r = string.match(k, "(-?%d+),(-?%d+)")
-				twoAway = { c = tonumber(c) :: number, r = tonumber(r) :: number }
-				break
-			end
-		end
-		assert(twoAway, "a cell two steps off")
-		assert(not Hearing.hears(maze, noise, twoAway :: CatacombMaze.Cell), "a crouched step is lost two cells off")
-	end)
-
-	t.test("the passages are the size that was promised", function()
-		local l = Cfg.Layout
-		assert(l.Unit * 2 >= 7, "a passage is two units wide: at least 7 studs")
-		assert(l.PassageHeight >= Cfg.Doctor.Height + 0.5, "the Doctor fits under the ceiling with air to spare")
-		assert(Cfg.Doctor.Width < l.Unit * 2, "and between the walls")
-		assert(l.CrawlHeight < 3.8 and l.CrawlHeight > 3.1, "a crawl clears a crouched body (3.0) and stops a standing one")
 	end)
 end

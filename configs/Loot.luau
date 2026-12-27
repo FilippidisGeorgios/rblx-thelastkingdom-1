@@ -342,7 +342,7 @@ local Loot = {
 		deed_catacomb_pages = {
 			Always = { { Item = "grave_silver", Min = 3, Max = 4 }, { Item = "saints_medal", Min = 1, Max = 1 } },
 		},
-		-- The six pages of the King's Wood (the Huntsman's book and his men's), all read.
+		-- The two pages of the King's Wood, both read.
 		deed_forest_pages = {
 			Always = { { Item = "grave_silver", Min = 3, Max = 4 }, { Item = "star_shard", Min = 1, Max = 1 } },
 		},

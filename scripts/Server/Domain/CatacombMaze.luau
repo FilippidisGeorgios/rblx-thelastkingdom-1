@@ -10,9 +10,11 @@
 	A DIRECTION is "E", "S", "W" or "N" (south is -z in the world). A wall is shared by two cells and stored once, by the
 	west or north one: `Cells[row][col]` is a digit, 1 = open to the east, 2 = open to the south, 3 = both.
 
-	THE SHUT WAYS. The Gate and the Barricade are openings in the plan that start shut (`shut(id, true)`) and are opened by
-	the errand. While shut they are walls to everything, sound included. The Door is the way out at the end of the exit
-	road, outside the grid (the stair's foot), so it is not an edge: `doorShut` says whether the party may leave.
+	THE SHUT WAY. The Gate is an opening in the plan that starts shut and is opened by the errand (`setShut`). While shut it
+	is a wall to everything, sound included.
+
+	THE MIDDLES. A cell's middle may lie off the grid (`plan.Shift`): the passages were dug by hand, not ruled. So "which cell
+	is this" is "whose middle is nearest", and a cell nobody can enter is never the answer.
 
 	Place: both places (pure; Server/Domain).
 ]]
@@ -45,15 +47,15 @@ export type Maze = typeof(setmetatable(
 		cols: number,
 		rows: number,
 		pitch: number,
-		unit: number,
 		x0: number,
 		zTop: number,
 		_open: { [string]: boolean },
 		_low: { [string]: boolean },
 		_shut: { [string]: boolean }, -- edge keys that are shut right now
 		_gates: { [string]: string }, -- id -> edge key
+		_shift: { [string]: { number } },
+		_used: { [string]: boolean },
 		halls: { any },
-		doorShut: boolean,
 	},
 	CatacombMaze
 ))
@@ -62,16 +64,16 @@ function CatacombMaze.new(plan: any, layout: any): Maze
 	local self = setmetatable({
 		cols = plan.Cols,
 		rows = plan.Rows,
-		unit = layout.Unit,
-		pitch = layout.Unit * 3,
+		pitch = layout.Pitch,
 		x0 = layout.X0,
 		zTop = layout.ZTop,
 		_open = {},
 		_low = {},
 		_shut = {},
 		_gates = {},
+		_shift = plan.Shift or {},
+		_used = {},
 		halls = plan.Halls,
-		doorShut = true,
 	}, CatacombMaze)
 
 	for r = 1, plan.Rows do
@@ -81,9 +83,11 @@ function CatacombMaze.new(plan: any, layout: any): Maze
 			local d = tonumber(string.sub(line, c, c)) or 0
 			if bit32.band(d, 1) ~= 0 then
 				self._open[edgeKey(c - 1, r - 1, "E")] = true
+				self._used[key(c - 1, r - 1)], self._used[key(c, r - 1)] = true, true
 			end
 			if bit32.band(d, 2) ~= 0 then
 				self._open[edgeKey(c - 1, r - 1, "S")] = true
+				self._used[key(c - 1, r - 1)], self._used[key(c - 1, r)] = true, true
 			end
 		end
 	end
@@ -91,7 +95,7 @@ function CatacombMaze.new(plan: any, layout: any): Maze
 		self._low[edgeKey(l[1], l[2], l[3])] = true
 	end
 	-- the shut ways start shut
-	for id, spec in { gate = plan.Gate, barricade = plan.Barricade } do
+	for id, spec in { gate = plan.Gate } do
 		local k = edgeKey(spec[1], spec[2], spec[3])
 		self._gates[id] = k
 		self._shut[k] = true
@@ -104,6 +108,11 @@ end
 --==========================================================================
 function CatacombMaze.inside(self: Maze, c: number, r: number): boolean
 	return c >= 0 and c < self.cols and r >= 0 and r < self.rows
+end
+
+-- Can anybody stand in it?
+function CatacombMaze.used(self: Maze, c: number, r: number): boolean
+	return self._used[key(c, r)] == true
 end
 
 -- Is the wall on `dir` of this cell open (and not a shut way)?
@@ -121,7 +130,7 @@ function CatacombMaze.isLow(self: Maze, c: number, r: number, dir: string): bool
 	return self._low[edgeKey(c, r, dir)] == true
 end
 
--- Open or shut a way by id ("gate", "barricade").
+-- Open or shut a way by id ("gate").
 function CatacombMaze.setShut(self: Maze, id: string, shut: boolean)
 	local k = self._gates[id]
 	assert(k, "unknown way: " .. tostring(id))
@@ -233,17 +242,27 @@ end
 
 -- The middle of a cell, in studs: x, z.
 function CatacombMaze.centre(self: Maze, c: number, r: number): (number, number)
-	return self.x0 + self.unit * (3 * c + 1.5 + 0.5), self.zTop - self.unit * (3 * r + 1.5 + 0.5)
+	local s = self._shift[key(c, r)]
+	return self.x0 + self.pitch * (c + 0.5) + (if s then s[1] else 0), self.zTop - self.pitch * (r + 0.5) + (if s then s[2] else 0)
 end
 
--- Which cell is this point in? nil when it is not over a cell's open square or the wall round it.
+-- Which cell is this point in? The one whose middle is nearest; nil when none that can be entered is within a cell's length.
 function CatacombMaze.cellAt(self: Maze, x: number, z: number): Cell?
-	local c = math.floor((x - self.x0) / self.pitch)
-	local r = math.floor((self.zTop - z) / self.pitch)
-	if self:inside(c, r) then
-		return { c = c, r = r }
+	local c0 = math.floor((x - self.x0) / self.pitch)
+	local r0 = math.floor((self.zTop - z) / self.pitch)
+	local best: Cell?, least = nil, self.pitch
+	for r = r0 - 1, r0 + 1 do
+		for c = c0 - 1, c0 + 1 do
+			if self._used[key(c, r)] then
+				local cx, cz = self:centre(c, r)
+				local d = math.sqrt((cx - x) ^ 2 + (cz - z) ^ 2)
+				if d < least then
+					best, least = { c = c, r = r }, d
+				end
+			end
+		end
 	end
-	return nil
+	return best
 end
 
 return CatacombMaze

@@ -568,6 +568,22 @@ local function fallenView(dt: number, character: Model, camera: Camera)
 	local which = character:GetAttribute("Fall")
 	local look = FALL_LOOK[if typeof(which) == "number" then which else 3] or FALL_LOOK[3]
 	local want = Vector3.new(head.Position.X, math.max(head.Position.Y + 0.15, floor + 0.75), head.Position.Z)
+	-- the eyes stay on this side of the earth: in a dug passage the head may come to lie in the bank or under a heap, and
+	-- from inside the ground one sees the whole castle from below
+	watchParams.FilterDescendantsInstances = { character }
+	local chest = Vector3.new(root.Position.X, math.max(root.Position.Y, floor + 2.6), root.Position.Z)
+	local over = Vector3.new(want.X - chest.X, 0, want.Z - chest.Z)
+	if over.Magnitude > 0.05 then
+		local wall = Workspace:Raycast(chest, over + over.Unit * 0.9, watchParams)
+		if wall then
+			local kept = over.Unit * math.max(0, wall.Distance - 0.9)
+			want = Vector3.new(chest.X + kept.X, want.Y, chest.Z + kept.Z)
+		end
+	end
+	local under = Workspace:Raycast(Vector3.new(want.X, chest.Y, want.Z), Vector3.new(0, -7, 0), watchParams)
+	if under then
+		want = Vector3.new(want.X, math.max(want.Y, under.Position.Y + 1.05), want.Z)
+	end
 	fallEyes += (want - fallEyes) * (1 - math.exp(-dt * 16))
 	local t = os.clock() - (fallenAt :: number)
 	local breath = math.sin(t * 1.5) * math.clamp((t - 1.5) / 2, 0, 1)

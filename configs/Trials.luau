@@ -38,10 +38,10 @@ for i, page in Catacombs.Pages do
 	table.insert(CatacombPages, { at = "Decorations.Area4.Catacombs.Marks.Paper" .. i, title = page.title, sign = page.sign, lines = page.lines })
 end
 
--- Six pages in the King's Wood, each on a mark the builder named Page1 .. Page6.
+-- Two pages in the King's Wood, each on a mark the builder named.
 local ForestPages = {}
-for i, page in Forest.Pages do
-	table.insert(ForestPages, { at = "Decorations.Area6.Forest.Marks.Page" .. i, title = page.title, sign = page.sign, lines = page.lines })
+for _, page in Forest.Pages do
+	table.insert(ForestPages, { at = "Decorations.Area6.Forest.Marks." .. page.mark, title = page.title, sign = page.sign, lines = page.lines })
 end
 
 local Trials = {
@@ -254,10 +254,9 @@ local Trials = {
 	-- 6 — The King's Wood (it took the Great Hall's place; the old trial is kept in `RetiredTrials`).
 	--
 	-- The lord's garden behind the hall grew into the King's hunting wood, broke the west wall and swallowed the yard. Night under
-	-- the trees, and only the lantern from the catacombs to see by. The Huntsman keeps the wood: he sees light and nothing
-	-- else (cover the lantern, F). The gamekeepers' rule: when the four watch-fires burn, the hunt is over and the gate is
-	-- raised. Pots of pitch lie about the wood; each fire is poured and lit from a lantern, and each wakes the dead in the
-	-- leaves. The errand is one task (`Trial/Forest`, docs/systems/Forest.md). Six pages are the deed.
+	-- the trees, and only the lantern from the catacombs to see by. The Huntsman keeps the wood: he moves only when nobody is
+	-- looking at him. Three watch-fires open the gate; to light one you turn your back on the wood. The errand is one task
+	-- (`Trial/Forest`, docs/systems/Forest.md). Two pages are the deed.
 	--======================================================================
 	[6] = {
 		-- the wood calls its own dead (each fire wakes some), and the Huntsman: no wave in the yard
@@ -266,7 +265,7 @@ local Trials = {
 		phases = {
 			{
 				id = "fires",
-				hint = "Light the four watch-fires (%d of %d)",
+				hint = "Light the watch-fires (%d of %d)",
 				tasks = { { id = "forest", kind = "forest" } },
 			},
 		},
@@ -639,8 +638,6 @@ local Trials = {
 	[4] = {
 		-- the Catacombs call their own dead (the crawlers in their niches, the Doctor): no wave in the yard above
 		ownsWaves = true,
-		-- the pages here are shown dark: old, stained, in the creepy letters (UI/DocumentUi)
-		pageStyle = "dark",
 
 		phases = {
 			{

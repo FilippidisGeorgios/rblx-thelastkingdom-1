@@ -1046,7 +1046,8 @@ function ZombieAnimController.Start()
 		frame += 1
 		local now = os.clock()
 		for _, agent in agents do
-			if agent.active and now >= agent.heldUntil then
+			-- (Frozen: somebody is looking at the Huntsman. He stops in the middle of the step he was in)
+			if agent.active and now >= agent.heldUntil and agent.model:GetAttribute("Frozen") ~= true then
 				agent.waited += dt
 				if frame % agent.every == 0 then
 					if findRig(agent) then

@@ -101,6 +101,109 @@ function Cast.crown(m: Model, at: Vector3, size: Vector3): string
 end
 
 --[[
+	WHAT THE TWO THAT CANNOT BE KILLED WEAR ON THEIR HEADS (2026-12-27, the developer: "more like they were before, in the
+	style the dead have now"). The pieces are those of their first bodies (made by tools/BuildDoctor and tools/BuildHuntsman),
+	laid on the new ones: the Doctor's leather beak with its glasses and his wide hat; the Huntsman's stag skull, set into the
+	hood he already wears, with antlers of two thirds. Two dim lights lie behind the glass and in the sockets: from the dark
+	they are seen a moment before he is.
+	Every place is in studs, in the space of the head.
+]]
+local function gear(m: Model, src: BasePart, name: string, size: Vector3, at: CFrame, look: { map: string?, tint: Color3 }): BasePart
+	local head = m:FindFirstChild("Head") :: BasePart
+	local p = src:Clone()
+	p:ClearAllChildren()
+	p.Name = name
+	p.Size = size
+	p.CFrame = head.CFrame * at
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, false, true
+	if look.map then
+		(p :: any).TextureID = ""
+		local s = Instance.new("SurfaceAppearance")
+		s.Name = "Worn"; -- (not "Skin": DeadLook turns the colours of the body, never of these)
+		(s :: any).ColorMap = look.map
+		s.Color = look.tint
+		s.Parent = p
+	else
+		p.Color = look.tint
+	end
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1 = head, p
+	weld.Parent = p
+	return p
+end
+
+local function lights(m: Model, set: Instance, at: { CFrame }, size: number, color: Color3, shine: number?)
+	for _, cf in at do
+		local e = Instance.new("Part")
+		e.Shape = Enum.PartType.Ball
+		e.Material = Enum.Material.Neon
+		e.TopSurface, e.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		gear(m, e, "EyeGlow", Vector3.one * size, cf, { tint = color }).Parent = set
+		if shine then
+			-- a point of light that the haze does not swallow: two pale eyes between the trees, long before the rest of him
+			local b = Instance.new("BillboardGui")
+			b.Name = "Shine"
+			b.Size = UDim2.fromOffset(shine, shine)
+			b.LightInfluence = 0
+			b.MaxDistance = 95
+			b.Adornee = e
+			b.Parent = e
+			local f = Instance.new("Frame")
+			f.Size = UDim2.fromScale(1, 1)
+			f.BorderSizePixel = 0
+			f.BackgroundColor3 = Color3.fromRGB(214, 214, 176)
+			f.Parent = b
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(1, 0)
+			c.Parent = f
+		end
+	end
+end
+
+function Cast.beak(m: Model): string
+	local first
+	for _, c in (ServerStorage :: any).Assets.Undead:GetChildren() do
+		if c.Name == "plague_doctor" and c:FindFirstChild("PlagueMask") and c:FindFirstChild("BodyHat") then
+			first = c
+		end
+	end
+	assert(first, "the Doctor's first body is not in Assets.Undead")
+	local set = Instance.new("Model")
+	set.Name = "HeadGear"
+	local mask, hat = first.PlagueMask.body.body_geom, first.BodyHat
+	gear(m, mask, "Beak", mask.Size * 0.74, CFrame.new(0, -0.34, -0.56), {
+		map = if mask.TextureID ~= "" then mask.TextureID else "rbxassetid://95383084330014",
+		tint = Color3.fromRGB(82, 86, 86),
+	}).Parent = set
+	gear(m, hat, "Hat", hat.Size * 0.55, CFrame.new(0, 0.4, 0.03) * CFrame.Angles(math.rad(-4), 0, 0) * CFrame.Angles(0, 0, -math.pi / 2), {
+		tint = Color3.fromRGB(40, 33, 29),
+	}).Parent = set
+	lights(m, set, { CFrame.new(-0.285, -0.05, -0.69), CFrame.new(0.285, -0.05, -0.69) }, 0.075, Color3.fromRGB(120, 117, 98))
+	set.Parent = m
+	return "beak and hat"
+end
+
+function Cast.stag(m: Model): string
+	local first = (ServerStorage :: any).Assets.Undead.the_huntsman.StagSkullNew
+	local set = Instance.new("Model")
+	set.Name = "HeadGear"
+	local k = 0.74
+	local at = CFrame.new(0, -0.07, -0.57) * CFrame.Angles(math.rad(14), 0, 0)
+	local round = CFrame.Angles(0, math.pi, 0)
+	local skull = gear(m, first.StagSkull, "StagSkull", first.StagSkull.Size * k, at * round, {
+		map = if first.StagSkull.TextureID ~= "" then first.StagSkull.TextureID else "rbxassetid://122687134068698",
+		tint = Color3.fromRGB(132, 130, 120),
+	})
+	skull.Parent = set
+	gear(m, first.Antlers, "Antlers", first.Antlers.Size * k * 0.8, at * CFrame.new(0, 1.31, 0.57) * round, {
+		tint = Color3.fromRGB(58, 44, 33),
+	}).Parent = set
+	lights(m, set, { at * CFrame.new(-0.35, 0.3, 0), at * CFrame.new(0.35, 0.3, 0) }, 0.085, Color3.fromRGB(168, 150, 104), 4)
+	set.Parent = m
+	return "stag skull"
+end
+
+--[[
 	The quill between the thumb's end and the ends of two fingers, leaning back over the root of the thumb, and the key across
 	the open left palm (unseen until it is held out): both lent by the older scribe (tools/BuildScribe made them). The hand has
 	real fingers, so where they meet is asked of the fingers. Leaves the attachment QuillTip (Shared/Anim/ScribeMotion).
@@ -439,7 +542,8 @@ Cast.RECIPE = {
 	-- THE LEADERS (2026-12-26). Nothing in their hands, nothing sticking out of them. The King is a CANDIDATE: the developer has
 	-- not chosen him yet (configs/Enemies still names the old body, which his fight takes apart piece by piece)
 	--======================================================================
-	-- the Doctor: a big man in a grey smock and a butcher's apron, a bare skull. He is blind: no light in his eyes
+	-- the Doctor: a big man in a grey smock and a butcher's apron, the leather beak and the wide hat of his first body
+	-- (2026-12-27)
 	dead_doctor = {
 		from = "dead_doctor_v2",
 		type = "plague_doctor",
@@ -447,6 +551,9 @@ Cast.RECIPE = {
 		scale = 1.15,
 		bake = { blind = true, eyes = { Vector3.new(0.151, 0.116, -0.24), Vector3.new(-0.152, 0.13, -0.24) }, socket = 0.13, keep = 0.55 },
 		wear = { tint = { skin = c(150, 146, 138), cloth = c(134, 134, 132) } },
+		arm = function(m: Model)
+			return Cast.beak(m)
+		end,
 	},
 	dead_king = {
 		from = "dead_king_v3",
@@ -456,8 +563,8 @@ Cast.RECIPE = {
 		bake = { glow = 0.0155, eyes = { Vector3.new(0.137, 0.112, -0.3), Vector3.new(-0.17, 0.126, -0.307) }, socket = 0.1, keep = 0.55, metal = "all" },
 		wear = { tint = { skin = c(150, 148, 144), cloth = c(132, 126, 126), RightUpperLeg = c(172, 132, 128), LeftUpperLeg = c(172, 132, 128), LowerTorso = c(160, 132, 128) }, strength = 3.4 },
 	},
-	-- the Huntsman: tall and thin, a torn leather hood and cape over a wool coat, a skull inside it, long bare hands. The
-	-- antlers, the spear and the horn of the older body are gone (the developer: nothing that sticks out of them)
+	-- the Huntsman: tall and thin, a torn leather hood and cape over a wool coat, long bare hands; in the hood the skull of a
+	-- stag with its antlers (back since 2026-12-27; the spear and the horn of the older body stay gone)
 	dead_huntsman = {
 		from = "dead_huntsman_v3",
 		type = "the_huntsman",
@@ -466,6 +573,9 @@ Cast.RECIPE = {
 		double = { "Head", "UpperTorso" }, -- the inside of his hood
 		bake = { glow = 0.019, eyes = { Vector3.new(0.122, 0.04, -0.37), Vector3.new(-0.16, 0.044, -0.337) }, socket = 0.1, keep = 0.5, keepAll = true },
 		wear = { tint = { skin = c(138, 134, 124), cloth = c(134, 132, 126) }, strength = 3.4 },
+		arm = function(m: Model)
+			return Cast.stag(m)
+		end,
 	},
 	--======================================================================
 	-- THE LIVING: people of the castle who were cured, or never died. (Domain/LivingBody gives each a tone of skin.)

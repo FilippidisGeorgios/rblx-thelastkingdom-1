@@ -96,7 +96,7 @@ return function(t)
 	t.test("a unit's blows go at its own pace, the leaders' at the pace their trial says", function()
 		local timings = ZombieAnims.timings(Enemies, { plague_doctor = { Windup = 0.9, Strike = 0.2, Recover = 1.5 } })
 		assert(timings["shove@undead_shambler"].windup == Enemies.undead_shambler.AI.Windup)
-		assert(timings["maul@plague_doctor"].recover == 1.5, "the Doctor has no pace of his own")
+		assert(timings["seize@plague_doctor"].recover == 1.5, "the Doctor has no pace of his own")
 		assert(timings["draw@cured_villager_bow"], "the cured archer does not draw his bow")
 	end)
 

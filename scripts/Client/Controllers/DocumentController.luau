@@ -1,16 +1,16 @@
 --!strict
 --[[
 	DocumentController
-	Opens a page on this player's screen when the server sends one
-	(`DocumentEvent`): the Kitchens' recipe, and every letter and roll after it.
+	Opens a page on this player's screen when the server sends one (`DocumentEvent`): a letter, a roll, a picture found, or
+	the map of the Catacombs on its pier (`kind = "picture"`: a whole sheet, no words of ours).
 
-	The UI is built on the first page, so the Hub (which never sends one)
-	builds nothing.
+	The UI is built on the first page, so a place that never sends one builds nothing.
 
 	Place: client (boots in both places; active only where the server sends).
 	Phase: Trials.
 ]]
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -22,24 +22,48 @@ DocumentController.Name = "DocumentController"
 
 local ui: DocumentUi.Handle? = nil
 
+local function handle(): DocumentUi.Handle
+	local have = ui
+	if not have then
+		have = DocumentUi.create()
+		ui = have
+	end
+	return have :: DocumentUi.Handle
+end
+
+local function str(v: any): string?
+	return if typeof(v) == "string" then v else nil
+end
+
 function DocumentController.Init() end
 
+-- Opens a page from this client's own code (the album's pictures).
+function DocumentController.open(page: DocumentUi.Page)
+	handle().open(page)
+end
+
 function DocumentController.Start()
+	-- the sheet is there before the first page is taken up
+	task.spawn(function()
+		pcall(function()
+			ContentProvider:PreloadAsync({ DocumentUi.PAPYRUS })
+		end)
+	end)
 	Net.getEvent("DocumentEvent").OnClientEvent:Connect(function(payload)
-		if typeof(payload) ~= "table" or payload.kind ~= "open" then
+		if typeof(payload) ~= "table" then
 			return
 		end
-		local handle = ui
-		if not handle then
-			handle = DocumentUi.create()
-			ui = handle
+		if payload.kind == "open" then
+			handle().open({
+				title = str(payload.title),
+				sign = str(payload.sign),
+				lines = if typeof(payload.lines) == "table" then payload.lines else {},
+				picture = str(payload.picture),
+				pictureAspect = if typeof(payload.pictureAspect) == "number" then payload.pictureAspect else nil,
+			})
+		elseif payload.kind == "picture" and typeof(payload.image) == "string" then
+			handle().show(payload.image, if typeof(payload.aspect) == "number" then payload.aspect else 4 / 3)
 		end
-		handle.open({
-			title = if typeof(payload.title) == "string" then payload.title else nil,
-			sign = if typeof(payload.sign) == "string" then payload.sign else nil,
-			lines = if typeof(payload.lines) == "table" then payload.lines else {},
-			style = if typeof(payload.style) == "string" then payload.style else nil,
-		})
 	end)
 end
 

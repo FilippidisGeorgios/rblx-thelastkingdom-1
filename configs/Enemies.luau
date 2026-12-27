@@ -431,7 +431,7 @@ local Enemies = {
 		Resistances = {},
 		Tier = "Boss",
 		Abilities = {},
-		Body = { "dead_doctor" }, -- (2026-12-26: a bare skull with dark sockets, a grey smock, an apron; no beak, no staff)
+		Body = { "dead_doctor" }, -- (a grey smock, an apron, the leather beak and the wide hat: tools/zombie/Cast; no staff)
 	},
 
 	--[[
@@ -450,7 +450,7 @@ local Enemies = {
 		Resistances = {},
 		Tier = "Boss",
 		Abilities = {},
-		Body = { "dead_huntsman" }, -- (2026-12-26: a hood and a cape over a wool coat, bare hands; no antlers, no spear)
+		Body = { "dead_huntsman" }, -- (a hood and a cape over a wool coat, a stag's skull in the hood; bare hands, no spear)
 	},
 
 	--======================================================================
