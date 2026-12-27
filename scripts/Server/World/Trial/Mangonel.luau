@@ -44,6 +44,12 @@
 	  windSeconds  how long the windlass takes
 	  prize        a configs/Loot table, paid for the first throw
 
+	AS THE TASK OF AREA 8 (2026-12-27, Trial/Breach): four more params, and then it throws at ONE place, its stones go from the
+	heap straight into the sling (nobody carries anything), and what happens where they fall is the caller's:
+	  target       (n) -> Vector3, where stone n is to fall
+	  landed       (n, at, player) -> (), it has fallen
+	  tell         (state, thrown) -> (), a step begins: say what the hands do next
+
 	Place: Forgotten Lands ONLY (Server/World/Trial).
 ]]
 
@@ -106,6 +112,7 @@ function Mangonel.create(ctx: any, def: any)
 	local pivot = Vector3.zero -- the axle
 	local wind = def.windSeconds or 4
 	local prompts: { [string]: ProximityPrompt } = {}
+	local heaped: { BasePart } = {} -- the stones still lying beside it, when they go straight into the sling
 
 	--======================================================================
 	-- The machine
@@ -154,13 +161,16 @@ function Mangonel.create(ctx: any, def: any)
 		m:SetAttribute("EngineAt", Workspace:GetServerTimeNow())
 		m:SetAttribute("Engine", act)
 		refreshPrompts()
+		if def.tell then
+			def.tell(act, thrown)
+		end
 	end
 
 	refreshPrompts = function()
 		for name, when in { seat = "broken", wind = "rest", load = "cocked", fire = "loaded" } do
 			local p = prompts[name]
 			if p then
-				p.Enabled = state == when
+				p.Enabled = state == when and not (def.target and thrown >= def.stones)
 			end
 		end
 	end
@@ -175,6 +185,9 @@ function Mangonel.create(ctx: any, def: any)
 	-- The throw
 	--======================================================================
 	local function targetFor(origin: Vector3): (Vector3, number)
+		if def.target then
+			return def.target(thrown + 1), 0
+		end
 		local minRange, maxRange = def.minRange, def.maxRange
 		local best: Vector3? = nil
 		local bestCount = 0
@@ -253,6 +266,15 @@ function Mangonel.create(ctx: any, def: any)
 		task.spawn(function()
 			task.wait((EngineMotion.RELEASE :: number) + EngineMotion.flightTime(to))
 			impact(base * to, player)
+			if def.landed then
+				thrown += 1
+				if slung then
+					slung:Destroy()
+					slung = nil
+				end
+				def.landed(thrown, base * to, player)
+				return
+			end
 			if cluster > 0 then
 				ctx.note(("The stone falls among %d of them."):format(cluster), 4)
 			else
@@ -291,7 +313,9 @@ function Mangonel.create(ctx: any, def: any)
 		task.wait(EngineMotion.SEAT - EngineMotion.LAND + 0.25)
 		set("rest", 0)
 		begin("rest")
-		ctx.note("The arm is in its axle. Wind it, bring a stone, pull the pin.", 4)
+		if not def.target then
+			ctx.note("The arm is in its axle. Wind it, bring a stone, pull the pin.", 4)
+		end
 	end
 
 	local function draw()
@@ -302,23 +326,35 @@ function Mangonel.create(ctx: any, def: any)
 		task.wait(wind + 0.2)
 		set("cocked", 0)
 		begin("cocked")
-		ctx.note("Cocked. A stone for the sling.", 3)
+		if not def.target then
+			ctx.note("Cocked. A stone for the sling.", 3)
+		end
 	end
 
 	local function load(player: Player)
 		if state ~= "cocked" then
 			return
 		end
-		if BackpackService.count(player, STONE) <= 0 then
-			ctx.note("The sling is empty. There are stones heaped beside the frame.", 3)
-			return
+		if def.target then
+			local next = table.remove(heaped)
+			if next then
+				next.Transparency = 1
+				next.CanCollide = false
+			end
+		else
+			if BackpackService.count(player, STONE) <= 0 then
+				ctx.note("The sling is empty. There are stones heaped beside the frame.", 3)
+				return
+			end
+			BackpackService.remove(player, STONE, 1)
 		end
-		BackpackService.remove(player, STONE, 1)
 		local s = stone("Slung", base * EngineMotion.pose("cocked", 0, wind).stone)
 		s.Parent = model
 		slung = s
 		begin("loaded")
-		ctx.note("Loaded. The pin is by the windlass.", 3)
+		if not def.target then
+			ctx.note("Loaded. The pin is by the windlass.", 3)
+		end
 	end
 
 	--======================================================================
@@ -358,6 +394,10 @@ function Mangonel.create(ctx: any, def: any)
 				local lies = if i == 1 and shot
 					then shot
 					else stone("Stone", CFrame.new(spots[i]) * CFrame.Angles(rng:NextNumber(0, 3), rng:NextNumber(0, 3), 0))
+				if def.target then
+					table.insert(heaped, lies)
+					continue
+				end
 				local prompt = Util.prompt(ctx.folder, lies.Position + Vector3.new(0, 1.6, 0), "TakeStone", "Take", "Stone for the engine", 1.0, 5)
 				table.insert(
 					connections,

@@ -144,8 +144,15 @@ function ObjectiveHud.create(): Handle
 		if want == shownText then
 			return
 		end
+		-- the same line with another number in it ("1 of 3, 6 left"): the number changes where it stands. Written out
+		-- afresh each time, a line that counts was never seen whole
+		local counts = want ~= nil and shownText ~= nil and (want:gsub("%d+", "#")) == ((shownText :: string):gsub("%d+", "#"))
 		shownText = want
-		if want then
+		if want and counts then
+			typeToken += 1
+			label.Text = want
+			label.TextTransparency = 0
+		elseif want then
 			typeOut(want)
 		else
 			fadeOut()

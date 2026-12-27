@@ -29,6 +29,8 @@
 	SOLO-FIRST. One pair of hands can pump and strike; a second player can
 	pump while the first strikes, which makes it faster and never possible.
 
+	SHORT (`rounds = 0`, since 2026-12-27): no bellows and no blows. The three stand by the anvil from the start; one hold (`hold`) each.
+
 	Params (configs/Trials):
 	  hearth, bellows, anvil   dotted scenery paths
 	  rounds, decaySeconds, pump, strikeCost, thresholds
@@ -171,8 +173,11 @@ function Forge.create(ctx: any, def: any)
 		if anvilPrompt then
 			anvilPrompt.Enabled = false
 		end
-		ctx.hint("Finish the blade: choose a temper at the anvil")
-		ctx.note("The iron has taken. How will you finish it?", 5)
+		-- (`rounds = 0`: nobody has worked for it and nothing waits for it; it is simply there)
+		if def.rounds > 0 then
+			ctx.hint("Finish the blade: choose a temper at the anvil")
+			ctx.note("The iron has taken. How will you finish it?", 5)
+		end
 
 		local options = {
 			{ key = "edge", label = "Whetstone", sub = "Edge", offset = Vector3.new(-5, 0, 9.5), size = Vector3.new(2.4, 0.9, 1.1), color = Color3.fromRGB(120, 116, 110), material = Enum.Material.Slate },
@@ -185,7 +190,7 @@ function Forge.create(ctx: any, def: any)
 			local floorY = anvilPos.Y - 1.1
 			local prop = part(ctx.folder, "Temper_" .. o.key, o.size, CFrame.new(at.X, floorY + o.size.Y / 2 + 0.2, at.Z), o.color, o.material)
 			prop.CanCollide = true
-			local prompt = Util.prompt(ctx.folder, Vector3.new(at.X, floorY + 2.2, at.Z), "TemperPrompt_" .. o.key, o.label, tdef.name, 0.9, 6)
+			local prompt = Util.prompt(ctx.folder, Vector3.new(at.X, floorY + 2.2, at.Z), "TemperPrompt_" .. o.key, o.label, tdef.name, def.hold or 0.9, 6)
 			table.insert(stationPrompts, prompt)
 			table.insert(
 				connections,
@@ -200,7 +205,9 @@ function Forge.create(ctx: any, def: any)
 					ctx.note(("%s takes the %s: %s."):format(player.Name, o.label:lower(), tdef.text), 5)
 					if not finished then
 						finished = true
-						ctx.hint(nil)
+						if def.rounds > 0 then
+							ctx.hint(nil)
+						end
 						ctx.done()
 					end
 				end)
@@ -260,6 +267,13 @@ function Forge.create(ctx: any, def: any)
 			anchor.Parent = ctx.folder
 			local f, l = Util.flame(anchor, 3, 22)
 			fire, light = f, l
+
+			if def.rounds == 0 then
+				heat = 0.6
+				paint()
+				openTempers()
+				return
+			end
 
 			bellowsPrompt = Util.prompt(ctx.folder, Util.position(bellows) + Vector3.new(0, 1.4, 0), "BellowsPrompt", "Work the bellows", "The forge", def.pumpHold, 9)
 			anvilPrompt = Util.prompt(ctx.folder, anvilPos + Vector3.new(0, 1.8, 0), "AnvilPrompt", "Strike", "Anvil", def.strikeHold, 9)

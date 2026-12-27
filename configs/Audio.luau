@@ -158,6 +158,20 @@ local Audio = {
 	DoorWood = { Ids = { "rbxassetid://9120829478" }, Volume = 0.6, PitchMin = 0.72, PitchMax = 0.8, RollOffMax = 60, Start = 0.35, Cut = 2.2 },
 	DoorKnock = { Ids = { "rbxassetid://9114543259" }, Volume = 0.45, PitchMin = 0.6, PitchMax = 0.68, RollOffMax = 90, Start = 0.68, Cut = 0.8 },
 	GateRise = { Ids = { "rbxassetid://9119077404" }, Volume = 1.0, PitchMin = 0.9, PitchMax = 0.9, RollOffMax = 220 }, -- a ratchet, tooth by tooth
+	-- the works of the areas (configs/Works; Client/WorksController)
+	SupperBell = { Ids = { "rbxassetid://98776183972329" }, Volume = 0.85, PitchMin = 2.15, PitchMax = 2.2, RollOffMax = 260, Cut = 1.6 }, -- our own bell, a small one
+	ChainPull = { Ids = { "rbxassetid://9113561873" }, Volume = 0.6, PitchMin = 1.05, PitchMax = 1.15, RollOffMax = 60, Cut = 0.8 },
+	FatPour = { Ids = { "rbxassetid://9114463219" }, Volume = 1.7, PitchMin = 0.42, PitchMax = 0.48, RollOffMax = 120, Start = 0.15 },
+	FatBurn = { Ids = { "rbxassetid://86364224123797" }, Volume = 0.45, PitchMin = 1, PitchMax = 1, RollOffMax = 90 }, -- our own (tools/sounds/blaze.js)
+	RamRoll = { Ids = { "rbxassetid://9112778661" }, Volume = 0.7, PitchMin = 0.62, PitchMax = 0.86, RollOffMax = 120 }, -- an old wagon, PSE
+	RamDraw = { Ids = { "rbxassetid://9120829478" }, Volume = 0.9, PitchMin = 0.55, PitchMax = 0.6, RollOffMax = 90, Start = 0.35, Cut = 0.9 },
+	RamBlow = { Ids = { "rbxassetid://9113484814" }, Volume = 1.5, PitchMin = 0.34, PitchMax = 0.38, RollOffMax = 220 },
+	WoodBreak = { Ids = { "rbxassetid://9120800171" }, Volume = 1.0, PitchMin = 0.8, PitchMax = 0.9, RollOffMax = 160, Cut = 2.2 }, -- PSE: heavy wood broken through
+	BoardFall = { Ids = { "rbxassetid://9126260819", "rbxassetid://9120860399" }, Volume = 0.8, PitchMin = 0.55, PitchMax = 0.7, RollOffMax = 110, Start = 0.1 },
+	-- the mother's song, hummed (our own: tools/sounds/lullaby.js): it leads the player across the Rows to the house
+	Lullaby = { Ids = { "rbxassetid://138785903528862" }, Volume = 0.85, PitchMin = 1, PitchMax = 1, RollOffMax = 420, Near = 26 },
+	HeapBreak = { Ids = { "rbxassetid://9113484814" }, Volume = 1.6, PitchMin = 0.28, PitchMax = 0.31, RollOffMax = 300 }, -- a stone as big as a barrel goes into the heap
+	HeapFall = { Ids = { "rbxassetid://9118627392", "rbxassetid://9118627630" }, Volume = 1.4, PitchMin = 0.42, PitchMax = 0.5, RollOffMax = 260 }, -- and what it threw comes down
 	GateStop = { Ids = { "rbxassetid://9113561873" }, Volume = 0.9, PitchMin = 0.5, PitchMax = 0.55, RollOffMax = 220 },
 	-- the lobby's practice yard (Client/Controllers/PracticeController): a blow on a sack of straw, a crossbow's string let
 	-- go, its bolt in wood

@@ -46,100 +46,25 @@ end
 
 local Trials = {
 	--======================================================================
-	-- 3 — Kitchens. The recipe, the pot, the five.
+	-- 3 — Kitchens. The supper bell (2026-12-27; the cook's broth and the villagers it cured are kept in `RetiredTrials`).
 	--
-	-- Read the cook's parchment, fetch what it asks for (four of seven things,
-	-- rolled each run), put it all in the pot in the kitchen hall and MIND it
-	-- while it simmers (the smell draws the dead, and the pot only cooks while
-	-- someone is near it), then take a ladle to each of five penned dead. They
-	-- turn back into villagers and walk with the party through 4 to 6.
+	-- The yard is quiet until somebody rings the supper bell. Then every dead one in it comes to eat, in three courses, and round
+	-- the bell hang four cauldrons of burning fat: pull a chain and it goes over on whoever stands before it. When the last
+	-- course is down the gate opens. Everything stands in one place and nothing is carried (Trial/Supper, configs/Works).
 	--======================================================================
 	[3] = {
-		recipe = {
-			title = "Marta's Broth",
-			sign = "Marta, cook of the keep",
-			intro = "If any of them ever come back from the Hollow, this is the broth that brought my sister round the winter the fever took the village. Do not ask me why it works. Bring me:",
-			outro = "All of it into the great pot in the hall. Mind it until it speaks; they come to the smell, so keep your sword by you. Then a ladle to each, and do not be afraid of their eyes.",
-			pick = 4,
-			pool = {
-				{ id = "flour", name = "Flour", line = "Flour, a good fistful, from the granary where the dry sacks were kept.", where = "Decorations.Area3.Granary", prop = "sack" },
-				{ id = "salted_meat", name = "Salted Meat", line = "Salted meat, the oldest hams in the smokehouse.", where = "Decorations.Area3.Smokehouse", prop = "ham" },
-				{ id = "herbs", name = "Herbs", line = "Thyme and sage, from the kitchen garden.", where = "Decorations.Area3.Garden", prop = "herbs" },
-				{ id = "well_water", name = "Well Water", line = "A bucket from the well. The water there never turned.", where = "Decorations.Area3.Well", prop = "bucket" },
-				{ id = "turnips", name = "Turnips", line = "Turnips from the garden, as many as a hand will hold.", where = "Decorations.Area3.Garden", prop = "crate" },
-				{ id = "ale", name = "Ale", line = "A little ale from the dairy cellar, for body.", where = "Decorations.Area3.Dairy", prop = "cask" },
-				{ id = "salt", name = "Salt", line = "A crock of salt from the store.", where = "Decorations.Area3.Store", prop = "crock" },
-			},
-		},
+		-- the bell calls its own dead
+		ownsWaves = true,
 
 		phases = {
 			{
-				id = "read",
-				hint = "Find the cook's parchment in the kitchen hall",
-				tasks = { { id = "parchment", kind = "read", at = "Decorations.Area3.KitchenHall.Table", title = "Marta's Broth", sign = "Marta, cook of the keep", recipe = true } },
-			},
-			{
-				id = "gather",
-				hint = "Gather what the recipe asks for (%d of %d)",
-				tasks = { { id = "ingredients", kind = "gather" } },
-			},
-			{
-				id = "cook",
-				hint = "Put the ingredients in the pot (%d of %d)",
-				tasks = {
-					{ id = "pot", kind = "cook", pot = "Decorations.Area3.KitchenHall.Cauldron", simmerSeconds = 30, mindRadius = 22, portions = 5 },
-				},
-			},
-			{
-				id = "feed",
-				hint = "Take the broth to the penned (%d of %d)",
-				tasks = {
-					{
-						id = "penned",
-						kind = "feed",
-						near = "Decorations.Area3.Well",
-						radius = 80,
-						gateToward = "Decorations.Area3.KitchenHall.Cauldron",
-						holdSeconds = 2.5,
-						penned = {
-							{ dead = "undead_shambler", cure = "cured_villager" },
-							{ dead = "undead_shambler", cure = "cured_villager" },
-							{ dead = "undead_shambler", cure = "cured_villager" },
-							{ dead = "undead_archer", cure = "cured_villager_bow" },
-							{ dead = "undead_archer", cure = "cured_villager_bow" },
-						},
-						lines = {
-							"\"...Marta? Is that her pot? Gods, the smell of it.\"",
-							"\"I was in the yard. I was in the yard and then I was here.\"",
-							"\"Forty years? That is not possible. My daughter was six.\"",
-							"\"I remember the bell. I remember it did not stop.\"",
-							"\"Give me a bow. I will not stand behind you for this.\"",
-						},
-					},
-				},
+				id = "supper",
+				hint = "Ring the supper bell",
+				tasks = { { id = "supper", kind = "supper", root = "Decorations.Area3.Supper" } },
 			},
 		},
 
-		pressure = {
-			{
-				id = "smell",
-				kind = "tide",
-				from = "signal:simmer",
-				untilPhase = "cook",
-				spawns = {
-					"Battleground.Chamber3.Spawns.North",
-					"Battleground.Chamber3.Spawns.East",
-					"Battleground.Chamber3.Spawns.West",
-				},
-				interval = 7,
-				burst = 2,
-				cap = 8,
-				enemies = {
-					{ id = "undead_shambler", weight = 3 },
-					{ id = "undead_runner", weight = 1 },
-				},
-			},
-		},
+		pressure = {},
 
 		--[[
 			The cellar (BigRun.md, built by tools/BuildCellar.luau; the verb is Trial/Cellar): a stair beside the kitchen
@@ -172,61 +97,42 @@ local Trials = {
 	},
 
 	--======================================================================
-	-- 5 — Smithy. THE SPIKE. The forge, and the door that is burned.
+	-- 5 — Smithy. The ram (2026-12-27; the three blows of the forge and the door that was burned are kept in `RetiredTrials`).
 	--
-	-- Two jobs, in any order, in a yard full of men-at-arms and bows: work the
-	-- forge (three blows at a heat that will not hold, then a temper that
-	-- changes how you fight for the rest of the run), and burn the timber door
-	-- out of the yard (oil from the far west, fire from the forge, the door at
-	-- the far east: the longest carry in the game). Two deeds beside them: the
-	-- woodyard (planks for the Great Hall) and the mine (gold, and the pickaxe
-	-- the Inner Ward will want).
+	-- The way out is a barred timber gate and the smiths' ram stands in the yard on its wheels. Stay by it and it rolls; the dead
+	-- come from the walls and hold it; at the gate, three swings (Trial/Ram, configs/Works). Beside it, for whoever wants them:
+	-- one stop at the anvil, that changes how you fight for the rest of the run, the woodyard, and the mine.
 	--======================================================================
 	[5] = {
+		-- the ram brings its own dead
+		ownsWaves = true,
+
 		phases = {
 			{
-				id = "work",
-				hint = "Temper your blade at the forge, and burn the door",
-				mode = "all",
-				tasks = {
-					{
-						id = "forge",
-						kind = "forge",
-						hearth = "Decorations.Area5.Smithy.ForgeHearth",
-						bellows = "Decorations.Area5.Smithy.ForgeBellows",
-						anvil = "Decorations.Area5.Smithy.ForgeAnvil",
-						rounds = 3,
-						decaySeconds = 55,
-						pump = 0.14,
-						pumpHold = 0.45,
-						strikeHold = 1.0,
-						strikeCost = 0.38,
-						thresholds = { 0.70, 0.76, 0.82 },
-						tempers = {
-							edge = { name = "Edge", damage = 1.18, text = "an edge that bites deeper (+18% damage)" },
-							point = { name = "Point", reach = 3, text = "a point that reaches further (+3 studs)" },
-							weight = { name = "Weight", damage = 1.4, cooldown = 1.35, pierce = 0.6, text = "a weight that breaks things (+40% damage, slower swing, plate does not stop it)" },
-						},
-					},
-					{
-						id = "door",
-						kind = "burn",
-						oilStore = "Decorations.Area5.OilStore",
-						torchRack = "Decorations.Area5.TorchRack",
-						fire = "Decorations.Area5.Smithy.ForgeHearth",
-						jars = 2,
-						torchSeconds = 50,
-						pourHold = 1.2,
-						setHold = 1.4,
-						takeHold = 0.8,
-					},
-				},
+				id = "ram",
+				hint = "Take the ram to the gate",
+				tasks = { { id = "ram", kind = "ram", model = "Decorations.Area5.Ram", gate = "Decorations.Area5.TimberGate" } },
 			},
 		},
 
 		pressure = {},
 
 		deeds = {
+			{
+				-- one hold, one choice, no work before it (`rounds = 0`)
+				id = "forge",
+				kind = "forge",
+				hearth = "Decorations.Area5.Smithy.ForgeHearth",
+				bellows = "Decorations.Area5.Smithy.ForgeBellows",
+				anvil = "Decorations.Area5.Smithy.ForgeAnvil",
+				rounds = 0,
+				hold = 1.2,
+				tempers = {
+					edge = { name = "Sharper: +18% damage", damage = 1.18, text = "a sharper edge" },
+					point = { name = "Longer: +3 reach", reach = 3, text = "a longer point" },
+					weight = { name = "Heavier: +40% damage, slower", damage = 1.4, cooldown = 1.35, pierce = 0.6, text = "a heavier blade" },
+				},
+			},
 			{
 				id = "wood",
 				kind = "chop",
@@ -283,37 +189,21 @@ local Trials = {
 	},
 
 	--======================================================================
-	-- 7 — The Rows. The prisoner.
+	-- 7 — The Rows. Home (2026-12-27; the prisoner who had to be led to the gate is kept in `RetiredTrials`: nobody follows anybody).
 	--
-	-- A villager is tied to a chair in the tavern. Untie him (a held twenty
-	-- seconds, kept if you break off) and bring him to the gate alive, through
-	-- the maze of lanes, with the chamber's waves on you and the dead going for
-	-- him as much as for you. If he dies a second is found, and a third; if he
-	-- lives to the end of the run the whole team earns more gold. Three letters
-	-- in three houses are the deed.
+	-- An empty street, and somebody humming. The voice leads to the house where the player was born: a woman at the window, gone
+	-- like smoke when you come near; a wooden horse on a child's bed. Then the bells ring, the houses wake, and the gate goes up
+	-- slowly with the dead before it (Trial/Home, configs/Works). Two papers in two houses are the deed.
 	--======================================================================
 	[7] = {
+		-- the street is empty until the bells
+		ownsWaves = true,
+
 		phases = {
 			{
-				id = "rescue",
-				hint = "Free the prisoner in the tavern, and bring him to the gate",
-				tasks = {
-					{
-						id = "prisoner",
-						kind = "rescue",
-						chair = "Decorations.Area7.Tavern.PrisonerChair",
-						enemy = "prisoner_villager",
-						seconds = 20,
-						reach = 28,
-						retries = 2,
-						respawnDelay = 18,
-						lines = {
-							"\"The gate road. Is it still there? Take me to it. Please.\"",
-							"\"They kept me for the bell. I never learned what the bell wanted.\"",
-							"\"Keep walking. I will be behind you and I will not stop.\"",
-						},
-					},
-				},
+				id = "home",
+				hint = "Somebody is humming. Follow the voice",
+				tasks = { { id = "home", kind = "home", mother = "Decorations.Area7.Home.Mother", horse = "Decorations.Area7.Home.Horse" } },
 			},
 		},
 
@@ -326,35 +216,23 @@ local Trials = {
 				prize = "deed_rows_letters",
 				letters = {
 					{
-						at = "Decorations.Area7.ClerksHouse.Table",
-						title = "The Clerk's Last Entry",
-						sign = "Hobb Tarrow, clerk of the Rows",
-						lines = {
-							"Muster of the Rows, the fourth winter after the Company marched. Households answering: nineteen of sixty-one.",
-							"The king's heralds still ride the road each new moon, reading the names of the absent out of the great book. They read them very loud. I think he believes they can hear.",
-							"No grain from the keep since Candlemas. The bells ring the hours and the hours are wrong.",
-							"If this is found: the Company's names are in the third drawer, under the star. Whoever comes home should have them back.",
-						},
-					},
-					{
 						at = "Decorations.Area7.WidowsHouse.Table",
 						title = "To Edric, in the north",
-						sign = "Your Maud",
+						sign = "your Maud",
 						lines = {
-							"The boy asks every night whether the road is open. I say it is, and he sleeps.",
-							"They say the king went down under the keep to bring something up. They say the bells did not stop for nine days. I have shut the south shutters and I do not look at the keep any more.",
-							"The dead stand in the lane in the mornings now and they do not seem to know why. Old Pell is among them. I put out his boots.",
-							"Come home. Come home before the winter, if there is still a home.",
+							"- Every night the little one asks if the road is open.",
+							"- I say yes, and I leave a candle in the window.",
+							"- Come home before the winter.",
 						},
 					},
 					{
-						at = "Decorations.Area7.Cottage.Table",
-						title = "A Child's Drawing",
-						sign = "charcoal, on the back of a bill of lading",
+						at = "Decorations.Area7.ClerksHouse.Table",
+						title = "The Company of the North",
+						sign = "Hobb Tarrow, clerk",
 						lines = {
-							"A tall house with a red light at the top. A great star falling on it, gold where the child had a gold stub to use.",
-							"Under it a stick figure in a crown, and a smaller figure holding its hand. Letters, uneven: PAPA SAYS THE KING IS SAD.",
-							"At the bottom, in a grown hand: Do not let her draw it again.",
+							"- Gone north: sixty-one.",
+							"- And one child, hidden in the last wagon.",
+							"- Come home: none.",
 						},
 					},
 				},
@@ -363,83 +241,27 @@ local Trials = {
 	},
 
 	--======================================================================
-	-- 8 — The Inner Ward. The line, and the way out under the arch.
+	-- 8 — The Inner Ward. The breach (2026-12-27; the trench dug by hand is kept in `RetiredTrials`).
 	--
-	-- The tower fell across the ward and the arch over the passage came down
-	-- with it. The only way on is to cut a trench through the heap: a held pick,
-	-- five lengths of it, a timber frame at the end of each. Hands off and it
-	-- slips back, as far as the last frame. Every frame set is noise, and the
-	-- noise carries to the far end of the ward: a surge for each, the last of
-	-- them the line's own guard in plate. The fallen tower is the one high
-	-- ground; the two slopes of rubble up to it are the only way up. Three
-	-- papers in the camp, and the broken mangonel, are the deeds.
+	-- The arch fell over the way out and buried it. The siege engine stands before the heap: lift its arm, then three times wind,
+	-- load and pull the pin, and the heap goes into the yard a third at a time. The first two stones wake the ward (Trial/Breach,
+	-- configs/Works). Two papers in the camp are the deed.
 	--======================================================================
 	[8] = {
+		-- the engine's noise calls them
+		ownsWaves = true,
+
 		phases = {
 			{
-				id = "dig",
-				hint = "Dig out the buried passage: frames set %d of %d",
+				id = "breach",
+				hint = "The way out is buried. Lift the arm of the siege engine",
 				tasks = {
-					{
-						id = "passage",
-						kind = "dig",
-						seconds = 26,
-						bare = 0.45,
-						fall = 0.8,
-						hands = 0.5,
-					},
+					{ id = "breach", kind = "breach", model = "Decorations.Area8.Camp.Mangonel", heap = "Decorations.Area8.Breach", prize = "deed_ward_mangonel" },
 				},
 			},
 		},
 
-		pressure = {
-			{
-				id = "surge1",
-				kind = "surge",
-				from = "signal:shore1",
-				warn = "A drum, far off in the ward. They heard the picks.",
-				delay = 12,
-				groups = {
-					{ id = "undead_shambler", count = 3, spawn = "Battleground.Chamber8.Spawns.East", spread = 14 },
-					{ id = "undead_runner", count = 2, spawn = "Battleground.Chamber8.Spawns.West", spread = 12 },
-				},
-			},
-			{
-				id = "surge2",
-				kind = "surge",
-				from = "signal:shore2",
-				warn = "Horns on the east wall. Men-at-arms are coming along the line.",
-				delay = 12,
-				groups = {
-					{ id = "undead_spearman", count = 3, spawn = "Battleground.Chamber8.Spawns.West", spread = 12 },
-					{ id = "undead_archer", count = 2, spawn = "Battleground.Chamber8.Spawns.East", spread = 12 },
-				},
-			},
-			{
-				id = "surge3",
-				kind = "surge",
-				from = "signal:shore3",
-				warn = "Plate on stone, from the far side of the ward. Something heavy is walking.",
-				delay = 10,
-				groups = {
-					{ id = "undead_knight", count = 1, spawn = "Battleground.Chamber8.Spawns.East", spread = 4, flat = true },
-					{ id = "undead_shambler", count = 3, spawn = "Battleground.Chamber8.Spawns.West", spread = 14 },
-				},
-			},
-			{
-				id = "surge4",
-				kind = "surge",
-				from = "signal:shore4",
-				warn = "The bells have stopped. The line's own guard has begun to march.",
-				delay = 10,
-				groups = {
-					{ id = "undead_knight", count = 1, spawn = "Battleground.Chamber8.Spawns.West", spread = 4, flat = true },
-					{ id = "undead_knight", count = 1, spawn = "Battleground.Chamber8.Spawns.East", spread = 4, flat = true },
-					{ id = "undead_brute_heavy", count = 1, spawn = "Battleground.Chamber8.Spawns.East", spread = 6, flat = true },
-					{ id = "undead_runner", count = 3, spawn = "Battleground.Chamber8.Spawns.West", spread = 14 },
-				},
-			},
-		},
+		pressure = {},
 
 		deeds = {
 			{
@@ -449,47 +271,25 @@ local Trials = {
 				letters = {
 					{
 						at = "Decorations.Area8.Camp.Trestle",
-						title = "Order of the Day",
-						sign = "Marshal Aldous Venn, under the Company's star",
+						title = "Order of the day",
+						sign = "Aldous Venn, marshal",
 						lines = {
-							"The line holds at the palisade. The tower holds at the line. Nobody leaves the ward by the arch; the arch is the king's, and it is shut.",
-							"The sappers will mine the keep road by night in case the hollow comes up that way. They will say nothing to the families. The hospital will say nothing to the families.",
-							"If the bells begin again, we do not answer them. That is an order. I do not wish to hear that any man has answered them.",
-						},
-					},
-					{
-						at = "Decorations.Area8.Camp.Table",
-						title = "The Surgeon's Tally",
-						sign = "Ilse Marrow, field surgeon",
-						lines = {
-							"Cots: 31. Linen: for nine. Bone-saws: two, one bent. Poppy: none since the fourth week.",
-							"Cause of death, this week. Fever: 3. The line: 11. Not the line, not the fever: 17. These are men who lie down quietly in the morning and are still lying down at noon, and I have stopped writing why.",
-							"The cold comes up the ward from the keep. It is not the winter's cold. The candles lean toward it.",
+							"- Nobody leaves by the arch.",
+							"- If the bells ring, do not answer.",
+							"- Say nothing to the families.",
 						},
 					},
 					{
 						at = "Decorations.Area8.MarshalsHouse.Table",
-						title = "Unsent: to the King",
-						sign = "A. Venn, never sealed",
+						title = "To the King, never sent",
+						sign = "A. Venn",
 						lines = {
-							"Majesty. I have held the line forty days and forty nights and on the forty-first the tower fell on its own, with no hand near it and no gun, as if the stone had grown tired.",
-							"My sappers dig toward the keep and are met, I will not say by what. They come back, those that come back, and ask me when you will come out.",
-							"If you can hear me down there: the Company is not coming. They went north the winter before the star fell. It is only us. Come out, my king, and let the bells be.",
+							"- I held the line for forty days.",
+							"- The Company is not coming back.",
+							"- Come out, my king. Let the bells be.",
 						},
 					},
 				},
-			},
-			{
-				id = "mangonel",
-				kind = "mangonel",
-				model = "Decorations.Area8.Camp.Mangonel",
-				stones = 4,
-				splash = 15,
-				damage = 190,
-				minRange = 40,
-				maxRange = 150,
-				windSeconds = 4,
-				prize = "deed_ward_mangonel",
 			},
 		},
 	},

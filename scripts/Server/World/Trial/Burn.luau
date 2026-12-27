@@ -81,7 +81,6 @@ local function buildDoor(parent: Instance, centre: Vector3): (Model, { Part })
 	model.Name = "TimberDoor"
 	model.Parent = parent
 	local planks: { Part } = {}
-	local doorModel: Model? = nil
 	local w = GAP_W / PLANKS
 	for i = 1, PLANKS do
 		local h = DOOR_H + rng:NextNumber(-1.2, 0.4)
@@ -141,6 +140,7 @@ function Burn.create(ctx: any, def: any)
 	local burning = false
 	local active = true
 	local planks: { Part } = {}
+	local doorModel: Model? = nil
 	local doorPrompt: ProximityPrompt? = nil
 	local doorCentre = Vector3.zero
 	local expiredConnection: any = nil

@@ -85,6 +85,10 @@ local TASKS: { [string]: any } = {
 	cellar = require(script.Parent.Trial.Cellar),
 	catacombs = require(script.Parent.Trial.Catacombs),
 	forest = require(script.Parent.Trial.Forest),
+	supper = require(script.Parent.Trial.Supper),
+	home = require(script.Parent.Trial.Home),
+	breach = require(script.Parent.Trial.Breach),
+	ram = require(script.Parent.Trial.Ram),
 }
 
 local PRESSURE: { [string]: any } = {
