@@ -27,6 +27,11 @@ These are the **per-system design documents**. Responsibilities are split three 
 | `Lobby.md` | The Kingdom Hub: what stands where, what works, the order of its tools, its light and its cost | §1.2 Pillars 1, 5 | **Built (0.56.0)** |
 | `Opening.md` | The film of the first join: what it tells, who does what, how its stage is made | §1.2 Pillar 1 | **Built (0.57.0)**; not tried on a real first join |
 | `ZombieLooks.md` | The dead as people of one skin: which body is whose, how one is made, what is left | §1.2 Pillar 1 | **Seven bodies built (0.58.0)**; the rest and the bosses still to come |
+| `Album.md` | The player's own story in twelve old pictures, found in the castle, watched in the lobby | §3 · §1.2 Pillar 3 | **Built (0.65.0)** |
+| `Works.md` | The supper bell, the ram, home, the breach: areas 3, 5, 7 and 8 | §1.2 Pillars 3, 4 | **Built (0.65.0)**; not tried by several people |
+| `Catacombs.md` | Area 4: tunnels in the earth, a map, a Doctor who hears | §1.2 Pillar 1 | **Built again (0.65.0)** |
+| `Forest.md` | Area 6: three fires and a Huntsman who moves when nobody looks | §1.2 Pillar 1 | **Changed (0.65.0)** |
+| `Papers.md` | How letters look and how long they may be; when the "E" shows | §1.2 Pillar 1 | **Built (0.65.0)** |
 | `Trials.md` | What each chamber asks: tasks, pressure, deeds, the camp | §1.2 Pillars 3, 5 | **Design (2026-10-21)** — engine + chamber 4 built |
 | `Spoils.md` | What the dead leave: ranks, items, the backpack, co-op loot | §2 · §5 | **Design (2026-10-21)** — roll, pack and pickups built |
 | `ItemArt.md` | The picture of every item: AI meshes, the card, the prompts | §2 | **Built (0.35.0)** |

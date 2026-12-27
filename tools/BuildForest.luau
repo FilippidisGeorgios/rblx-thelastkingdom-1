@@ -1099,8 +1099,9 @@ local function buildPlaces()
 		end
 	end
 
-	-- THE STAG STONES: a ring of standing stones round the fourth fire, the hunt's old shrine, a stag's skull on the tallest
-	do
+	-- THE STAG STONES: a ring of standing stones round the fourth fire, the hunt's old shrine, a stag's skull on the tallest.
+	-- (the wood has three fires since 0.65, and the ring is not in it; it comes back with a fourth)
+	if cfg.Fires[4] then
 		local m = Instance.new("Model")
 		m.Name = "StagStones"
 		m.Parent = f

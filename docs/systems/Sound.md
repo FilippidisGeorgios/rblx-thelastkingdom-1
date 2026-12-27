@@ -54,6 +54,19 @@ The voices were made with ElevenLabs and cut by `tools/sounds/dead_voices.sh`; t
 `assets/Audio/Dead`. **ElevenLabs' free plan normally does not allow use in a game that earns money** (the Storyteller's voices too): settle it before
 anything is sold. Nobody has listened to them yet.
 
+## 3c. The works, and the axe (0.65.0)
+
+| What | Loudness measured (peak x volume) |
+|---|---|
+| The supper bell and the bells of the Rows | 0.62 |
+| Fat going over, a watch-fire catching | 0.46, 0.56 |
+| A gate rising | 0.48 |
+| The mother's song, at 26 studs (`assets/Audio/lullaby_hum.ogg`, and `lullaby_lute.ogg` for the album, `node tools/sounds/lullaby.js`: ours) | 0.47 |
+| The hunting horn | 0.56 |
+| The Doctor's step | 0.68 (the developer likes that it is heard) |
+
+**The axe on a tree is 30% quieter** (`Trial/Chop`, 0.7 of the blow), as asked.
+
 ## 4. Not done
 
 - **No person has listened to all of it yet.** The numbers are measured; the taste is not.

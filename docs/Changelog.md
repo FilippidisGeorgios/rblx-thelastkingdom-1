@@ -1,3 +1,24 @@
+## Version 0.65.0 — Something happens: four new trials, the Catacombs dug again, and the player's own story in an album
+
+What the developer asked for (2026-12-27): movement and feeling in the game, no dull errands; the Catacombs smaller, darker, of real earth, with a map; bosses that kill at once and never
+die; a device of his own for the Huntsman; an album of pictures and a story of the player as a child; short, large, readable letters; an E that works from near and never through a
+wall; nothing in the air and nothing inside something else; the axe quieter.
+
+- **The Catacombs** (`docs/systems/Catacombs.md`): 62 cells instead of 396, dug in terrain; the hall in the middle with the map; three levers and a run to the stair; five round holes
+  with a small room; about seven dead; the lantern 20% weaker. The whole yard above is a hill: the only way is through.
+- **The Doctor**: hears a crouched step only from 5 studs, nothing of a body that stands still; his touch is the end. **The Huntsman** (`Forest.md`): moves only when nobody looks. Neither
+  can be hurt, by the test bow either. Both look more like they first did, in the skin of the rest.
+- **Four new trials** (`Works.md`): the supper bell (3), the ram (5), home (7), the breach (8). Cooking, the five who followed, the prisoner and the burned door are out.
+- **The album** (`Album.md`): twelve old pictures, at most two in a run, each player their own, kept for good; a book in the lobby where a whole chapter comes alive.
+- **Papers and the E** (`Papers.md`).
+- **The castle** (`SeamAudit.md`): what hung in the air or was built of loose blocks is mended or modelled (tower, arches, carts, portcullis, winch, grindstone); camps placed by measure;
+  lamps 38% weaker, so that walls beside them are stone again and not white.
+- **Found and mended on the way:** a gate raised by a winch fell at the last moment for one who held the key to the end; a tree showed its E from one side only; the scribe could not be spoken
+  to from the corner of his desk; on Medium quality the whole wood stood white.
+- 425 of 425 tests pass in both places; both builds are clean; FL saved v448, Hub saved v409 (**not published**). Played in Studio by one body: every area from the first rope to the ending title,
+  without an error; the Huntsman held by a look at 8 studs for five seconds and then the kill; three papers of area 9; a picture found and kept; the whole story in the lobby to its end.
+- **Not tried:** a person walking it without help; several real players; a phone; nobody has listened to the new sounds (only their loudness was measured).
+
 ## Version 0.64.0 — Test mode, the voices of the dead, a way to the end that can be walked
 
 What the developer asked for (2026-12-27): a bow that kills anything, the great ones at once too, and no trouble when they die, so that they can

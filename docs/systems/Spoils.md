@@ -112,6 +112,9 @@ Crafting at the camp bench, instant, no UI beyond four buttons (the panel `CampU
 | Oil pot | 2 Tallow + 1 Rusted Iron | `oil_pot` |
 | Torch | 1 Tallow + 1 Grave Cloth | `torch` |
 
+Since 0.65.0 the camp is **placed by measuring** the gate's wall and the ground (its bench and chest had stood inside the wall in four areas), and its chests are models whose lid opens
+(`World/CampService`, `Domain/PropModels`).
+
 Nothing else needs a menu. The point is that after chamber 3 a player *wants* cloth, and after chamber 5
 wants iron.
 

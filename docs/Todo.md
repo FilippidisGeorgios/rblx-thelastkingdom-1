@@ -10,7 +10,7 @@
 - [x] Phase 2 core systems implemented (see `docs/Changelog.md` 0.2.0)
 
 ## Before the game is published
-- [ ] **Turn the test mode off:** `configs/Testing -> On = false` (0.64.0)
+- [ ] **Turn the test mode off:** `configs/Testing -> On = false` and `WholeAlbum = false` (0.64.0, 0.65.0)
 - [ ] The voices made with ElevenLabs (the Storyteller's, the film's, the dead's) came from its free plan, which normally does not allow use in a game that earns
       money: a paid plan, or voices from elsewhere, before anything is sold
 
@@ -28,6 +28,18 @@
 - [ ] The developer has not yet seen the areas or the mechanics of the castle: their first walk through it decides what comes next there
 - [x] The lobby can be changed by hand (0.61.0, `docs/systems/Lobby.md` 3b); what to take out is theirs to choose
 - [x] No spear on the player (0.61.0)
+
+## The run made alive (0.65.0: `Catacombs.md`, `Forest.md`, `Works.md`, `Album.md`, `Papers.md`)
+- [x] Catacombs dug again in real earth: small, darker, a hall with a map, round holes with a small room, few dead, a Doctor who kills at a touch and never dies
+- [x] The Huntsman moves only when nobody looks; three fires; green trees; nobody leaves the wood
+- [x] Areas 3, 5, 7, 8: the supper bell, the ram, home, the breach; no cooking, no bodyguards
+- [x] The album: twelve pictures, each player their own, a book in the lobby that plays the story
+- [x] Letters of three short lines, large and black on cream; the E near, in front, never through a wall; the axe 30% quieter
+- [x] What hung in the air or stood in a wall; ruins, carts, arches, gate, winch and grindstone modelled; the yards' lamps a third weaker
+- [ ] **The developer walks it from start to end** and says: how long the Catacombs take, whether the Doctor and the Huntsman frighten, whether there are too many or too few dead
+- [ ] Two or more real players: the album's places, the Huntsman with four eyes on him, the ram with several round it
+- [ ] The developer listens to the mother's song and the bells
+- [ ] Optional: the old mangonel at (104, -1872) and the royal carriage of area 9 are still blocks; the base under the pyre is a black slab
 
 ## The dead as people (0.58.0, 0.59.0, `docs/systems/ZombieLooks.md`)
 - [x] Soldier, buried, villager, scullion, starved (runner), spearman, archer

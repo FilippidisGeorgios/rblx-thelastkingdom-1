@@ -124,7 +124,7 @@ local Works = {
 			{ at = 11, groups = { { id = "undead_runner", count = 1, from = "West" }, { id = "undead_spearman", count = 1, from = "East" } } },
 			{ at = 21, groups = { { id = "undead_runner", count = 1, from = "North" }, { id = "undead_shambler", count = 1, from = "West" } } },
 		},
-		Bell = { Id = "rbxassetid://98776183972329", Speed = 0.8, Volume = 1.1, Reach = 700 },
+		Bell = { Id = "rbxassetid://98776183972329", Speed = 0.8, Volume = 0.7, Reach = 700 },
 		Gate = { Id = "rbxassetid://9119077404", Speed = 0.9, Volume = 0.8, Reach = 260 }, -- a ratchet, tooth by tooth
 	},
 
@@ -152,7 +152,7 @@ local Works = {
 	},
 
 	Sounds = {
-		Pour = { Id = "rbxassetid://9114463219", Speed = 0.5, Volume = 1.6, Reach = 110 },
+		Pour = { Id = "rbxassetid://9114463219", Speed = 0.5, Volume = 0.9, Reach = 110 },
 	},
 }
 

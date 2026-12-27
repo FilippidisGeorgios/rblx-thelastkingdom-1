@@ -29,4 +29,16 @@ before the rule existed; those were not undone: 0.3 stud, under the step height)
 What is left: pairs held by the top-face rule (a wall standing 0.3 into a floor: invisible), and 148 arrow-slits in the shell
 that stop 0.34 short of the string course above them (a dark inset in a wall: the wall shows in the gap, no crack).
 
+## What hangs in the air, and what was only boxes (0.65.0, 2026-12-27)
+
+The developer: "in the inner area many things, a cart and the like, are in the air", and houses and walls go into one another.
+
+- **`tools/FloatAudit`** joins every visible part to what it touches; whatever is not joined, by however many steps, to the ground or a wall, floats.
+- **`tools/MendStone`** mends what it found and what was built of loose blocks. **It must be run again after `BuildWards` or `BuildBattleground`** (`MendStone("all")`; each step is safe to
+  repeat): `kit winch temper arches stones tower skirts wagons arms stairs hung houses bars lamps`. The models are ours: `make_ruin.py`, `make_winch.py`, `make_temper.py`,
+  `make_wagon.py` in `tools/blender`, kept in `ServerStorage.Assets.RuinKit`.
+- Now modelled: the fallen tower and the slopes one climbs, the arches of gates and windows, a real portcullis, the Stables winch, every cart, the smithy's grindstone.
+- `lamps`: the lamps and torches of the yards give 38% less light (226 of them): the walls beside them were white sheets. `bars`: the lit tower windows stand behind iron and
+  are amber.
+
 Run it again after every build tool (`BuildWards`, `BuildKeepInterior`...): scan, mend, scan, then compare the heights.

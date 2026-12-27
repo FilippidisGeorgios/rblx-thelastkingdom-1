@@ -88,9 +88,13 @@ model. Everybody carries it: on the left arm, or on the back while a bow is in h
 
 ## The lantern's belt (`World/LanternService`, `Controllers/LanternController`)
 
+**Since 0.65.0:** it gives 20% less light and reaches 23.6 studs; its shutter (G) is gone, because the Huntsman no longer hunts light; and where there is other light (yards,
+houses) each player's own eyes see only 30% of it (`configs/Catacombs.Lantern.Outside`): held 2 studs from a pale wall it washed the wall white. The glow of one's own blade is
+seen at a third for the same reason (`LanternShadeController`); friends see it as before.
+
 With the mouse free: "Hang the lantern on your belt" (it hangs at the left hip and burns the same) and "Take the
 lantern in your hand". Taking a bow or the shield in hand hangs it up by itself. In the hand, the
-left arm holds it up and the hand is kept level so it hangs straight. The shutter is **G** (F is the shield's).
+left arm holds it up and the hand is kept level so it hangs straight.
 
 ## Still to do
 

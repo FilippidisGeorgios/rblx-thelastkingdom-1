@@ -65,7 +65,7 @@ local Loot = {
 		PickupSeconds = 90,
 		MaxPickups = 90,
 		WipeKeepsGold = 0.25,
-		PrisonerGoldBonus = 0.05, -- of the gold carried out, for the whole team, if the prisoner of the Rows is alive at the end of a won run
+		PrisonerGoldBonus = 0.05, -- of the gold carried out, for the whole team, if a prisoner is alive at the end of a won run (nobody has to be led anywhere since 0.65: kept for the day it is wanted)
 		BackpackSlots = 16,
 	},
 
@@ -222,7 +222,7 @@ local Loot = {
 			},
 		},
 
-		-- The Doctor of the Catacombs: killing him is a long, loud, hard thing and he pays for it.
+		-- The Doctor of the Catacombs. Nothing can kill him since 0.65, so nobody is paid this; it waits with the rest of the drops.
 		plague_doctor = {
 			Gold = { Chance = 1.0, Min = 60, Max = 90 },
 			Always = {
@@ -338,7 +338,7 @@ local Loot = {
 			Always = { { Item = "grave_silver", Min = 3, Max = 4 }, { Item = "hollow_ember", Min = 1, Max = 1 } },
 			Sound = { Chance = 0.5, Pool = { { Item = "oil_pot", Weight = 1, Min = 1, Max = 2 } } },
 		},
-		-- The nine pages of the Catacombs, all read.
+		-- The four pages of the Catacombs, all read.
 		deed_catacomb_pages = {
 			Always = { { Item = "grave_silver", Min = 3, Max = 4 }, { Item = "saints_medal", Min = 1, Max = 1 } },
 		},
@@ -346,7 +346,7 @@ local Loot = {
 		deed_forest_pages = {
 			Always = { { Item = "grave_silver", Min = 3, Max = 4 }, { Item = "star_shard", Min = 1, Max = 1 } },
 		},
-		-- A cache in a crawl pocket: a refuge with a little in it.
+		-- The chest in one of the five small rooms behind a hole in the wall.
 		catacomb_pocket = {
 			Gold = { Chance = 0.7, Min = 3, Max = 8 },
 			Drops = {

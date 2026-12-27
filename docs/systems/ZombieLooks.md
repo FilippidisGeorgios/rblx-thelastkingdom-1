@@ -23,8 +23,8 @@ description in words. No plugin, nothing bought.
 | `dead_archer` | the archer | quilted jack, bow, string, arrow and quiver: the one of the dead who holds something |
 | `dead_gravedigger` | the gravedigger | a head over the rest, leather apron, rolled sleeves, great hands |
 | `dead_knight` | the Hollow Knight | breast-plate, iron sleeves and leggings, open helm, iron fists |
-| `dead_doctor` | the Doctor (area 4) | bare skull with empty sockets, grey smock, apron |
-| `dead_huntsman` | the Huntsman (area 6) | hood and cape over a wool coat, long hands |
+| `dead_doctor` | the Doctor (area 4) | **0.65.0: nearer to what he was**, in the same one skin: his leather beak with its glasses and his wide hat are back, a dim light behind the glass; the same grey smock and apron, empty hands |
+| `dead_huntsman` | the Huntsman (area 6) | **0.65.0: nearer to what he was**, in the same one skin: the stag's skull is back, set into the hood he wears, with smaller antlers; two pale eyes seen from far; empty hands |
 | `living_man`, `living_woman` | the cured, the prisoner | living skin, a face, clean clothes |
 | `living_archer` | the cured with a bow | the same, and he draws before he shoots |
 | `living_scribe` | the scribe of the keep | an old man at his desk, the quill in his hand |

@@ -33,7 +33,7 @@ local INK_SOFT = Color3.fromRGB(74, 58, 42)
 local PAGE = Vector2.new(640, 800)
 local SHARE = 0.9
 
-local TITLE, BODY, SIGN = 54, 37, 30
+local TITLE, BODY, SIGN = 62, 46, 36
 
 export type Page = {
 	title: string?,
@@ -256,7 +256,7 @@ function DocumentUi.create(): Handle
 						dot.Name = "Point"
 						dot.AnchorPoint = Vector2.new(0.5, 0.5)
 						dot.Position = UDim2.fromOffset(12, math.floor(BODY * 0.72))
-						dot.Size = UDim2.fromOffset(10, 10)
+						dot.Size = UDim2.fromOffset(12, 12)
 						dot.BackgroundColor3 = INK
 						dot.BorderSizePixel = 0
 						dot.ZIndex = 6

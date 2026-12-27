@@ -3,6 +3,9 @@
 The decisions, as taken. `ChamberThemes.md` says what each chamber *is*;
 this says what the player *does* there.
 
+> **2026-12-27 (0.65.0): areas 3, 5, 6, 7 and 8 were changed at the developer's word.** What happens there now is in `Works.md` (3 the supper bell, 5 the ram, 7 home, 8 the breach),
+> `Forest.md` (6) and `Catacombs.md` (4). Below, those areas are the first plans, kept as history. Nobody has to be led, guarded or cooked for any more.
+
 ## The law every mechanic obeys
 
 **Solo-first.** The game must be completable by one player. Never a task that
@@ -102,7 +105,9 @@ A ProximityPrompt is held per-player, so two people on the same winch make two
 turns where one made one — faster, never the difference between possible and
 not.
 
-## 3 — Μαγειρεία · The recipe, and the five
+## 3 — Μαγειρεία · The supper bell (`Works.md` 1)
+
+#### Old: the recipe, and the five
 
 Not just oil and fire. A real kitchen, built as a **house** with a cauldron and
 heavy detail, and inside it a **papyrus**.
@@ -138,7 +143,9 @@ two in the new field (north, south by the pit). Each is
 and `Lit` (false), and a `FirePoint` part where its flame belongs. Open graves
 are scattered through every section; the mechanic can raise the dead from them.
 
-## 5 — Σιδηρουργείο · The spike
+## 5 — Σιδηρουργείο · The ram (`Works.md` 2)
+
+#### Old: the spike
 
 The sharpest jump in the game, and the richest.
 
@@ -179,7 +186,9 @@ stands by the saw pit. The mine is in the south-west corner: the adit runs 30
 in from x -124, z -1170 toward the corner, with `GoldVein` parts in its walls.
 Which door "burns open" is still to be decided; nothing blocks the passage yet.
 
-## 6 — Μεγάλη Αίθουσα · The siege
+## 6 — The King's Wood (it took the Great Hall's place: `Forest.md`)
+
+#### Old: Μεγάλη Αίθουσα · The siege
 
 **Roof the hall.** The castle currently has no ceiling anywhere; this room gets
 one, so it reads as interior.
@@ -198,7 +207,9 @@ doorways, each eight wide and thirteen high, and each holds an invisible
 opening: 1 south screens door, 2 north screens door, 3 south side door,
 4 west door by the dais. The minstrels' gallery over the passage is climbable.
 
-## 7 — Τα Σοκάκια · The prisoner
+## 7 — Τα Σοκάκια · Home (`Works.md` 3)
+
+#### Old: the prisoner
 
 Very hard.
 
@@ -212,7 +223,9 @@ middle of its ground floor where both doors see it:
 `Decorations.Area7.Tavern.PrisonerChair` (attribute `Prisoner`), with the ropes
 on it and a `SeatPoint` part where the villager sits. Reachable from both sides.
 
-## 8 — Έσω Περίβολος · The line
+## 8 — Έσω Περίβολος · The breach (`Works.md` 4)
+
+#### Old: the line
 
 The passage is buried; clear it under heavy pressure. The fallen tower is the
 only high ground and the dead have to funnel up to it.

@@ -93,6 +93,8 @@ are. A task that has pressure on it and a task that has none may share a phase: 
 
 ## 5. The nine, designed together
 
+> **Since 0.65.0 (2026-12-27)** areas 3, 5, 7 and 8 have new trials (`Works.md`), 4 and 6 new rules (`Catacombs.md`, `Forest.md`). What follows for them is the older design.
+
 Each entry: **Asks · Pressure · Carries · Deeds · Rolled**. Chambers 1 and 2 are built; the rest are the
 plan, in the order they will be written. Numbers are provisional.
 

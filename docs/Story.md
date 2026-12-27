@@ -100,6 +100,12 @@ survivors, and the realization that Asterfall has fallen.
 
 ---
 
+**Who the player is (0.65.0, 2026-12-27, the developer's wish; names are working names).** Not one of the Company: **their child.** They were eight when the Company marched. Their
+mother Maud, their father Edric, a soldier. They hid in the last wagon; on the third night Edric found them, gave them his sword and sent them home. They looked for the road back for
+forty winters. Told in twelve old pictures (`systems/Album.md`), in the house of area 7 and by the King's scribe. The Company was sixty-one names, "and one child without one".
+
+---
+
 ## 8. The Antagonist — The Fallen King
 
 - The final enemy is **not a random monster** (GDD §3.3). He is **the last ruler of Asterfall**,
@@ -180,8 +186,7 @@ Book One resolves Asterfall's curse but leaves the **larger thread open**:
 
 ## 13. Open story questions (lock before Chapter content is built)
 
-1. Do the **player characters have named identities / backstories**, or are they blank-slate
-   returning warriors?
+1. ~~Do the player characters have backstories?~~ **Answered 2026-12-27:** yes, one, the same for each player: the child of the last wagon (section 7). They have no name.
 2. How much of the fall is **shown vs. discovered** — and in what order across Chapters 1–4?
 3. What is the **emotional through-line** of the co-op fantasy (brothers-in-arms returning
    together)?
