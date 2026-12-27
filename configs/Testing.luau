@@ -7,7 +7,7 @@
 	  !! TURN IT OFF BEFORE THE GAME IS PUBLISHED FOR PLAYERS: On = false.
 
 	Even while it is on it is only for whoever plays in Studio and, in the real game, for the owner of the experience
-	(World/TestModeService.isTester). Nobody else ever has it.
+	(World/TestModeService.isTester, Hub/AlbumStandService). Nobody else ever has it.
 
 	Read via: Config.get("Testing")
 ]]
@@ -24,6 +24,9 @@ local Testing = {
 	GetUp = true,
 	GetUpAfter = 2, -- seconds on the ground
 	SafeSeconds = 4, -- seconds nothing can hurt them once they stand (whoever felled them is still there)
+
+	-- the album in the lobby is full, so that every scene of the story can be watched. The real album is not touched
+	WholeAlbum = true,
 }
 
 return table.freeze(Testing)

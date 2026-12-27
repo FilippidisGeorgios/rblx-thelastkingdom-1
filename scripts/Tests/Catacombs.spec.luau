@@ -166,7 +166,7 @@ return function(t: any)
 
 	t.test("a touch is the end: one catch, then he stands over them, then he goes home", function()
 		local b = newBrain()
-		local a = b:update(0.1, 0, { c = 7, r = 4 }, { { id = "2", distance = 9 }, { id = "1", distance = 3 } })
+		local a = b:update(0.1, 0, { c = 7, r = 4 }, { { id = "2", distance = 9 }, { id = "1", distance = D.KillReach - 0.2 } })
 		assert(a.catch == "1" and a.state == "Hold" and a.walk == nil)
 		b:hear({ c = 11, r = 1, loudness = N.Bell, heard = 300, kind = "bell" }, 0.2)
 		a = b:update(0.1, 0.2, { c = 7, r = 4 }, { { id = "1", distance = 1 } })

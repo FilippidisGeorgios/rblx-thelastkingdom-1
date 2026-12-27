@@ -11,7 +11,7 @@
 
 	The film has its own clock, which never jumps: a frame that takes long makes the film wait, it does not skip.
 	Everything else is put away meanwhile (the other screens, Roblox's own, the keys, the mouse, "press E") and given back
-	exactly as it was. Whatever goes wrong, the end is the same: the stage is taken away and the player is in the game.
+	exactly as it was (UI/PutAway). Whatever goes wrong, the end is the same: the stage is taken away and the player is in the game.
 
 	The attributes on ReplicatedFirst, between this and ReplicatedFirst.Loading:
 	  TLKOpening     "building", "ready", "playing", "over" (written here)
@@ -21,15 +21,11 @@
 	Location: StarterPlayer.StarterPlayerScripts.Client.Controllers.OpeningController
 ]]
 
-local ContentProvider = game:GetService("ContentProvider")
-local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
-local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -37,7 +33,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
 local Stage = require(ReplicatedStorage.Shared.Opening.Stage)
+local Fetch = require(script.Parent.Parent.UI.Fetch)
 local OpeningUI = require(script.Parent.Parent.UI.OpeningUI)
+local PutAway = require(script.Parent.Parent.UI.PutAway)
 local ViewController = require(script.Parent.ViewController)
 
 local OpeningController = {}
@@ -51,95 +49,6 @@ local STEP = "TLK_OpeningFilm"
 local SINK = "TLK_OpeningKeys"
 local ARRIVE_SECONDS = 60 -- the longest the stage may take to come over the network
 local KEEP = { OpeningUI = true, TLK_TitleScreen = true, MouseFree = true }
-
---==========================================================================
--- PUT AWAY AND GIVE BACK
---==========================================================================
-local function putAway(): () -> ()
-	local hidden: { ScreenGui } = {}
-	local running = true
-	local gui = player:WaitForChild("PlayerGui")
-	-- (looked at again and again: the play screen is still being built while the film is made ready)
-	task.spawn(function()
-		while running do
-			for _, screen in gui:GetChildren() do
-				if screen:IsA("ScreenGui") and screen.Enabled and not KEEP[screen.Name] then
-					screen.Enabled = false
-					table.insert(hidden, screen)
-				end
-			end
-			task.wait(0.15)
-		end
-	end)
-
-	-- Roblox's own (it refuses while its screens are still starting: asked until it says yes)
-	local core: { [Enum.CoreGuiType]: boolean } = {}
-	task.spawn(function()
-		for _ = 1, 40 do
-			local ok = pcall(function()
-				for _, kind in { Enum.CoreGuiType.Chat, Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.EmotesMenu, Enum.CoreGuiType.Backpack, Enum.CoreGuiType.Health } do
-					if core[kind] == nil then
-						core[kind] = StarterGui:GetCoreGuiEnabled(kind)
-					end
-					if running then
-						StarterGui:SetCoreGuiEnabled(kind, false)
-					end
-				end
-			end)
-			if ok or not running then
-				break
-			end
-			task.wait(0.25)
-		end
-	end)
-
-	local prompts = ProximityPromptService.Enabled
-	ProximityPromptService.Enabled = false
-	local icon = UserInputService.MouseIconEnabled
-	UserInputService.MouseIconEnabled = false
-
-	-- the keys: none of them does anything until the end
-	local keys: { any } = { Enum.UserInputType.MouseButton1, Enum.UserInputType.MouseButton2, Enum.UserInputType.MouseButton3, Enum.UserInputType.MouseWheel }
-	for _, key in Enum.KeyCode:GetEnumItems() do
-		if key.Value ~= 0 and key ~= Enum.KeyCode.Escape then
-			table.insert(keys, key)
-		end
-	end
-	ContextActionService:BindActionAtPriority(SINK, function()
-		return Enum.ContextActionResult.Sink
-	end, false, 9000, table.unpack(keys))
-	local controls: any = nil
-	task.spawn(function()
-		local ok, got = pcall(function()
-			local module = player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 10)
-			return (require(module) :: any):GetControls()
-		end)
-		if ok and got and running then
-			controls = got
-			controls:Disable()
-		end
-	end)
-
-	return function()
-		running = false
-		for _, screen in hidden do
-			if screen.Parent then
-				screen.Enabled = true
-			end
-		end
-		pcall(function()
-			for kind, on in core do
-				StarterGui:SetCoreGuiEnabled(kind, on)
-			end
-		end)
-		ProximityPromptService.Enabled = prompts
-		UserInputService.MouseIconEnabled = icon
-		ContextActionService:UnbindAction(SINK)
-		if controls then
-			controls:Enable()
-		end
-	end
-end
 
 --==========================================================================
 -- WHAT IS HEARD
@@ -235,62 +144,6 @@ end
 --==========================================================================
 -- MADE READY
 --==========================================================================
-
--- Every file the stage uses, each once, fetched before the film begins.
-local function fetch(roots: { Instance }, sounds: { Sound })
-	local seen: { [string]: boolean } = {}
-	local want: { Instance } = {}
-	local function take(thing: Instance, key: string)
-		if key ~= "" and not seen[key] then
-			seen[key] = true
-			table.insert(want, thing)
-		end
-	end
-	for _, root in roots do
-		for i, d in root:GetDescendants() do
-			if d:IsA("MeshPart") then
-				take(d, d.MeshId .. "|" .. d.TextureID)
-			elseif d:IsA("SurfaceAppearance") then
-				-- (a game script may not read which pictures these are: once for each mesh and name)
-				local on = d.Parent
-				take(d, "look " .. (if on and on:IsA("MeshPart") then on.MeshId .. "|" .. on.Name else d.Name))
-			elseif d:IsA("SpecialMesh") then
-				take(d, d.MeshId .. "|" .. d.TextureId)
-			elseif d:IsA("Decal") or d:IsA("Beam") or d:IsA("ParticleEmitter") then
-				take(d, (d :: any).Texture)
-			elseif d:IsA("Shirt") then
-				take(d, d.ShirtTemplate)
-			elseif d:IsA("Pants") then
-				take(d, d.PantsTemplate)
-			end
-			if i % 3000 == 0 then
-				task.wait()
-			end
-		end
-	end
-	for _, s in sounds do
-		take(s, s.SoundId)
-	end
-	local nextOne, running, last = 1, 0, os.clock()
-	for _ = 1, 6 do
-		running += 1
-		task.spawn(function()
-			while nextOne <= #want do
-				local first = nextOne
-				nextOne += 16
-				pcall(function()
-					ContentProvider:PreloadAsync(table.move(want, first, math.min(first + 15, #want), 1, {}))
-				end)
-				last = os.clock()
-			end
-			running -= 1
-		end)
-	end
-	while running > 0 and os.clock() - last < 20 do
-		task.wait(0.05)
-	end
-end
-
 local function bodyReady()
 	local waited = 0
 	while waited < 15 do
@@ -372,7 +225,7 @@ end
 local function film(cfg: any, clean: { () -> () }): boolean
 	local ui = OpeningUI.create(cfg)
 	table.insert(clean, ui.destroy)
-	table.insert(clean, putAway())
+	table.insert(clean, PutAway.begin({ keep = KEEP, sink = SINK }))
 	ViewController.sceneBegan()
 
 	local set = arrive()
@@ -387,7 +240,7 @@ local function film(cfg: any, clean: { () -> () }): boolean
 	local heard = hear(cfg)
 	table.insert(clean, heard.destroy)
 	stage.sound(heard.boot)
-	fetch(stage.assets(), heard.sounds)
+	Fetch.all(stage.assets(), heard.sounds :: any)
 
 	-- each picture once, behind the loading screen: what is drawn for the first time costs a hitch
 	local muted = cfg.BootsVolume

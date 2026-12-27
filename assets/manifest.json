@@ -9869,6 +9869,481 @@
         "tools/ForestDress.luau"
       ],
       "note": "plain white: the roughness of leaves, so that a lantern does not make them shine"
+    },
+    {
+      "name": "works_v1",
+      "class": "model",
+      "id": "rbxassetid://88556652058199",
+      "source": {
+        "tool": "blender",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/Models/works/works.glb",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/BuildWorks.luau"
+      ],
+      "note": "the ram, the bell, the cauldrons, the siege engine, the bed and the horse (tools/blender/make_works.py)"
+    },
+    {
+      "name": "burn_char",
+      "class": "image",
+      "id": "rbxassetid://110681251094979",
+      "source": {
+        "tool": "ffmpeg",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/Images/World/burn_char.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Client/Controllers/WorksController.luau"
+      ],
+      "note": "a burnt ground, tools/fx/burn.js"
+    },
+    {
+      "name": "burn_glow",
+      "class": "image",
+      "id": "rbxassetid://108917847925581",
+      "source": {
+        "tool": "ffmpeg",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/Images/World/burn_glow.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Client/Controllers/WorksController.luau"
+      ],
+      "note": "the embers of a burnt ground, tools/fx/burn.js"
+    },
+    {
+      "name": "blaze_loop",
+      "class": "audio",
+      "id": "rbxassetid://86364224123797",
+      "source": {
+        "tool": "ffmpeg",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/Audio/blaze_loop.ogg",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "burning fat, tools/sounds/blaze.js"
+    },
+    {
+      "name": "lullaby_hum",
+      "class": "audio",
+      "id": "rbxassetid://138785903528862",
+      "source": {
+        "tool": "ffmpeg",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/Audio/lullaby_hum.ogg",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "the mother humming, our own tune, tools/sounds/lullaby.js"
+    },
+    {
+      "name": "lullaby_lute",
+      "class": "audio",
+      "id": "rbxassetid://82326405271273",
+      "source": {
+        "tool": "ffmpeg",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/Audio/lullaby_lute.ogg",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "the same tune on a lute, tools/sounds/lullaby.js"
+    },
+    {
+      "name": "album_pieces",
+      "class": "model",
+      "id": "rbxassetid://79423608112662",
+      "source": {
+        "tool": "studio",
+        "author": "own work"
+      },
+      "licence": "own",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadAlbum.luau"
+      ],
+      "note": "the pieces of the sets of the story, out of our own Forgotten Lands (tools/PackAlbum.luau)"
+    },
+    {
+      "name": "snow_land",
+      "class": "model",
+      "id": "rbxassetid://94743296690616",
+      "source": {
+        "tool": "blender",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/Models/album/snow_land.glb",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadAlbum.luau"
+      ],
+      "note": "tools/blender/make_snow.py"
+    },
+    {
+      "name": "country_wagon",
+      "class": "model",
+      "id": "rbxassetid://77307853260781",
+      "source": {
+        "tool": "blender",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/Models/wagon/wagon.glb",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadAlbum.luau"
+      ],
+      "note": "a country wagon and its hood, tools/blender/make_wagon.py"
+    },
+    {
+      "name": "picture_frame",
+      "class": "model",
+      "id": "rbxassetid://111623135868200",
+      "source": {
+        "tool": "blender",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/Models/album/frame.glb",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/BuildWorks.luau"
+      ],
+      "note": "a small carved frame, tools/blender/make_frame.py"
+    },
+    {
+      "name": "album_open",
+      "class": "image",
+      "id": "rbxassetid://129016761640074",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/open.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Client/UI/AlbumUi.luau"
+      ],
+      "note": "the open book"
+    },
+    {
+      "name": "album_empty",
+      "class": "image",
+      "id": "rbxassetid://128229828546081",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/empty.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Client/UI/AlbumUi.luau"
+      ],
+      "note": "a place with no picture yet"
+    },
+    {
+      "name": "album_corners",
+      "class": "image",
+      "id": "rbxassetid://133609534876522",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/corners.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Client/UI/AlbumUi.luau"
+      ],
+      "note": "the corners that hold a picture"
+    },
+    {
+      "name": "album_glow",
+      "class": "image",
+      "id": "rbxassetid://114024852373010",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/glow.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/AlbumFilm.luau"
+      ],
+      "note": "the soft light of the story"
+    },
+    {
+      "name": "sky_overcast_side",
+      "class": "image",
+      "id": "rbxassetid://101447904058823",
+      "source": {
+        "tool": "ffmpeg",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/Images/World/sky_overcast_side.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/AlbumFilm.luau"
+      ],
+      "note": "a grey winter sky"
+    },
+    {
+      "name": "sky_overcast_up",
+      "class": "image",
+      "id": "rbxassetid://80951134151379",
+      "source": {
+        "tool": "ffmpeg",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/Images/World/sky_overcast_up.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/AlbumFilm.luau"
+      ],
+      "note": "a grey winter sky, overhead"
+    },
+    {
+      "name": "album_print_supper",
+      "class": "image",
+      "id": "rbxassetid://137444887361772",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/supper.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_horse",
+      "class": "image",
+      "id": "rbxassetid://72069889683566",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/horse.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_song",
+      "class": "image",
+      "id": "rbxassetid://121170280648146",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/song.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_king",
+      "class": "image",
+      "id": "rbxassetid://135674127061774",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/king.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_well",
+      "class": "image",
+      "id": "rbxassetid://103394739750387",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/well.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_bells",
+      "class": "image",
+      "id": "rbxassetid://95929420562432",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/bells.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_goodbye",
+      "class": "image",
+      "id": "rbxassetid://105597541312001",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/goodbye.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_wagon",
+      "class": "image",
+      "id": "rbxassetid://122899908298903",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/wagon.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_fire",
+      "class": "image",
+      "id": "rbxassetid://73659408426908",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/fire.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_sword",
+      "class": "image",
+      "id": "rbxassetid://72519392651842",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/sword.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_winters",
+      "class": "image",
+      "id": "rbxassetid://125642939322304",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/winters.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_light",
+      "class": "image",
+      "id": "rbxassetid://108922008107400",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/light.png",
+      "uploadedAt": "2026-12-27",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
     }
   ]
 }

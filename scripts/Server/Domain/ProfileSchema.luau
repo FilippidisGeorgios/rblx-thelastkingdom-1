@@ -24,9 +24,13 @@
 	v8 adds `skins` (the looks this player has found and the one each weapon wears, Domain/Skins), `pass` (how far along the
 	battle pass, Domain/Pass) and `prizes.worn` (the title shown under the name).
 
+	v9 adds `album`: the old pictures of the player's own story that were found, and which scenes they have watched
+	(Domain/Album).
+
 	Location: ServerScriptService.Server.Domain.ProfileSchema
 ]]
 
+local Album = require(script.Parent.Album)
 local Opening = require(script.Parent.Opening)
 local PlayerId = require(script.Parent.PlayerId)
 
@@ -60,11 +64,12 @@ export type Profile = {
 	opening: Opening.Record,
 	skins: { owned: { [string]: any }, worn: { [string]: string } },
 	pass: { season: string, xp: number, claimed: { [string]: any } },
+	album: Album.Record,
 }
 
 local ProfileSchema = {}
 
-ProfileSchema.VERSION = 8
+ProfileSchema.VERSION = 9
 
 -- Returns a fresh default profile for a brand-new player.
 function ProfileSchema.default(): Profile
@@ -87,6 +92,7 @@ function ProfileSchema.default(): Profile
 		opening = Opening.new(),
 		skins = { owned = {}, worn = {} },
 		pass = { season = "", xp = 0, claimed = {} },
+		album = Album.new(),
 	}
 end
 
@@ -120,6 +126,9 @@ function ProfileSchema.migrate(profile: Profile): Profile
 	profile.skins.worn = profile.skins.worn or {}
 	-- (no season yet: Domain/Pass begins the one that is running)
 	profile.pass = profile.pass or { season = "", xp = 0, claimed = {} }
+	profile.album = profile.album or Album.new()
+	profile.album.found = profile.album.found or {}
+	profile.album.seen = profile.album.seen or {}
 	profile.version = ProfileSchema.VERSION
 	return profile
 end

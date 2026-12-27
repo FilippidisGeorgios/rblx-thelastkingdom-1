@@ -41,6 +41,7 @@ export type Page = {
 	lines: { string }?,
 	picture: string?, -- an image id, laid above the words
 	pictureAspect: number?,
+	keep: boolean?, -- it goes with the reader (an old picture): the words under it say so
 }
 
 export type Handle = {
@@ -280,7 +281,8 @@ function DocumentUi.create(): Handle
 				row(t)
 			end
 			fold.Position = UDim2.new(0.5, 0, 1, 6)
-			fold.TextColor3 = Theme.Color.BordeauxLight
+			fold.Text = if what.keep then "Keep it" else "Put it back"
+			fold.TextColor3 = if what.keep then Theme.Color.GreenTop else Theme.Color.BordeauxLight
 			rise((math.random() - 0.5) * 1.6)
 		end,
 
@@ -291,6 +293,7 @@ function DocumentUi.create(): Handle
 			page.Size = UDim2.fromOffset(PAGE.Y * aspect, PAGE.Y)
 			-- under the sheet: nothing may lie on what is drawn
 			fold.Position = UDim2.new(0.5, 0, 1, 86)
+			fold.Text = "Put it back"
 			fold.TextColor3 = Theme.Color.Parchment
 			rise(0)
 		end,

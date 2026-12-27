@@ -75,6 +75,8 @@ local EVENT_NAMES: { string } = {
 	"RequestPractice", -- client -> server: the Hub's practice yard: ("use", look) with what you took off the rack, or ("back")
 	"PracticeEvent", -- server -> client: { kind = "hit", by, man, at, way, weight } or { kind = "bolt", by, from, to, way, stuck, man? }
 	"OpeningOver", -- client -> server: the opening film is over (true: seen to its end), the stage can be taken away (Hub/OpeningService)
+	"AlbumEvent", -- server -> client: { kind = "places", image, places } the pictures of this run (yours only) / { kind = "found", place, picture } / { kind = "open", view } the album in the lobby
+	"RequestAlbum", -- client -> server: { action = "take", place = number } (castle) / { action = "ready" } or { action = "watch", id } / { action = "over", id } / { action = "close" } (lobby)
 	"CaughtEvent", -- server -> client: { kind = "doctor"|"huntsman", by = Model, seconds } one of the two that cannot be killed has you
 	"RequestLanternBelt", -- client -> server: a boolean, hang the lantern on the belt (true) or take it in the hand (false)
 }

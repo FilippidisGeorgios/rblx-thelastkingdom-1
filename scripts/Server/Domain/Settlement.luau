@@ -40,6 +40,7 @@ export type Ledger = {
 	xp: number?,
 	level: number?, -- the level they are at now
 	levelsGained: number?,
+	pictures: number?, -- old pictures found in this run (World/AlbumService); they are in the album already
 }
 
 export type Profile = {

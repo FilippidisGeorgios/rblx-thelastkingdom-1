@@ -8,8 +8,9 @@
 
 	  WON    (Trial/Exit, when the whole party stands in the light at the top of the
 	         keep) every banked thing in the pack goes to the profile: gold becomes
-	         currency, the rest the stash; the prisoner of the Rows, if he is still
-	         alive, pays the whole team 5% of their gold on top.
+	         currency, the rest the stash. (The prisoner who paid 5% on top is retired
+	         since 2026-12-27, configs/RetiredTrials; the rule stays for whoever is
+	         one day brought home alive.)
 	  WIPED  (DeathService.onRunOver, nobody left standing) the castle keeps three
 	         quarters of the gold; the star shards and the pages come home all the
 	         same; no bonus.
@@ -54,6 +55,7 @@ local RewardService = require(Server.Services.RewardService)
 local BackpackService = require(script.Parent.BackpackService)
 local RunStatsService = require(script.Parent.RunStatsService)
 local RunDifficultyService = require(script.Parent.RunDifficultyService)
+local AlbumService = require(script.Parent.AlbumService)
 local DeathService = require(script.Parent.DeathService)
 local RunModService = require(script.Parent.RunModService)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -98,6 +100,10 @@ local function ledgerLines(ledger: Settlement.Ledger, prisonerAlive: boolean): {
 			text ..= ("  (level %d, %s)"):format(ledger.level, PlayerCard.titleFor(ledger.level, titles))
 		end
 		table.insert(lines, text)
+	end
+	local pictures = ledger.pictures or 0
+	if pictures > 0 then
+		table.insert(lines, if pictures == 1 then "One old picture, for your album in the lobby" else ("%d old pictures, for your album in the lobby"):format(pictures))
 	end
 	-- how hard the run was, when it was harder than the bare numbers (the train showed the same figure)
 	local run = RunDifficultyService.get()
@@ -240,6 +246,7 @@ local function bank(player: Player, outcome: Settlement.Outcome): Settlement.Led
 	else
 		log:warn(player.Name .. " has no profile: nothing was banked")
 	end
+	ledger.pictures = AlbumService.found(player)
 	BackpackService.reset(player)
 	local kinds = 0
 	for _ in ledger.items do

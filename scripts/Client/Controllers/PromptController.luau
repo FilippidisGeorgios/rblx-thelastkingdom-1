@@ -48,16 +48,13 @@ type Known = {
 
 local known: { [ProximityPrompt]: Known } = {}
 local open: Known? = nil
-local writing = false -- (our own change of a reach is not the server's)
 
 local function ours(prompt: ProximityPrompt): boolean
 	return prompt.Style == Enum.ProximityPromptStyle.Custom
 end
 
 local function setReach(prompt: ProximityPrompt, studs: number)
-	writing = true
 	prompt.MaxActivationDistance = studs
-	writing = false
 end
 
 -- the unseen part a prompt hangs on, when it has nothing else on it: only that may be carried about
@@ -125,8 +122,11 @@ local function adopt(thing: Instance)
 	local k: Known = { prompt = prompt, own = prompt.MaxActivationDistance, home = nil, links = {} }
 	known[prompt] = k
 	table.insert(k.links, prompt:GetPropertyChangedSignal("MaxActivationDistance"):Connect(function()
-		if not writing then
-			k.own = prompt.MaxActivationDistance -- the server's word
+		-- 0 and OPEN are what we write ourselves; anything else is the server's word. (Told by the value, not by a flag: in the
+		-- lobby this comes a moment after the change, when a flag would long be down: every prompt there was dead.)
+		local now = prompt.MaxActivationDistance
+		if now ~= 0 and now ~= OPEN then
+			k.own = now
 			setReach(prompt, if open == k then OPEN else 0)
 		end
 	end))
