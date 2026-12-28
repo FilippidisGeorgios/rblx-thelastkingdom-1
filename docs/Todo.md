@@ -10,7 +10,7 @@
 - [x] Phase 2 core systems implemented (see `docs/Changelog.md` 0.2.0)
 
 ## Before the game is published
-- [ ] **Turn the test mode off:** `configs/Testing -> On = false` and `WholeAlbum = false` (0.64.0, 0.65.0)
+- [ ] **Turn the test mode off:** `configs/Testing -> On = false` (with it `WholeAlbum` and `WholeAlbumForAll` go off too) (0.64.0 to 0.66.0)
 - [ ] The voices made with ElevenLabs (the Storyteller's, the film's, the dead's) came from its free plan, which normally does not allow use in a game that earns
       money: a paid plan, or voices from elsewhere, before anything is sold
 

@@ -1,18 +1,21 @@
-# The opening: the film of the first join (2026-12-25)
+# The opening: the film of the first join (2026-12-25; made again 2026-12-28)
 
 What the developer asked for: every player who joins for the FIRST time sees a film before the game, 20 to 40 seconds, that cannot be
 skipped. It begins two seconds after everything has loaded; until then the screen is black or a loading screen.
 
-**What it tells** (39.4 seconds, seven spoken lines): Asterfall at its best; the company marching out, the player among them with their own
-body; the King who goes down to the well under his castle; the night the dead rose; the road back; the lobby, from over the camp down to the
-player's own back. Black, and their eyes open.
+**What it tells** (39.4 seconds, seven spoken lines): Asterfall at its best, in the last light; the company marching out against the sun, the player
+among them with their own body; black ("You did not come back"); the King who goes down to the well under his castle and reaches into its light; a
+pillar out of the castle and a wave of light that kills the wheat and puts out every window; a hand out of the earth, and the dead on the bridge with the
+light behind them; "Forty years later"; the lobby, from over its roofs down to the player's own back, and the name. Black, and their eyes open.
+
+How it is filmed (lens, faces, light, what the engine does late): `Films.md`.
 
 ## Who does what
 
 | Part | Where | What it does |
 |---|---|---|
 | The content | `configs/Opening` | every shot (time, camera, light, who is in it), every line, sound and word on the screen |
-| Who sees it | `Server/Domain/Opening`, `ProfileSchema` (version 7) | `shouldPlay`, `begin`, `finish`; three tries at most, then never again |
+| Who sees it | `Server/Domain/Opening`, `ProfileSchema` (version 7) | `shouldPlay`, `begin`, `finish`; three tries at most, then never again. A new film (`configs/Opening.Version`, now 2) is shown to everybody once more |
 | The server | `Server/Hub/OpeningService` | says "play" or "none" to the player, hands over the stage in their own `PlayerGui`, writes it down |
 | The stage | `Shared/Opening/Stage`, `Walkers` | castle, ground, wheat, crows, flags, light, people; `restore` and `destroy` leave nothing behind |
 | The player's machine | `Client/Controllers/OpeningController`, `UI/OpeningUI` | builds behind the loading screen, plays, gives everything back |

@@ -53,7 +53,7 @@ function OpeningUI.blackAt(cfg: any, t: number): number
 		return 1
 	end
 	local function of(shot: any): number
-		local into = if shot.dip[1] > 0 then 1 - smooth((t - shot.at) / shot.dip[1]) else 0
+		local into = if shot.dip[1] > 0 then 1 - smooth((t - shot.at - (shot.hold or 0)) / shot.dip[1]) else 0
 		local out = if shot.dip[2] > 0 then 1 - smooth((shot.to - t) / shot.dip[2]) else 0
 		return math.max(into, out)
 	end

@@ -3,8 +3,13 @@
 - The twelve scenes of the album and "The whole story" made again (lens, faces, hands, skies, music); the opening film made again (version 2: everybody sees it once more).
 - Test mode in the real game: the owner writes /test in the chat; the album is whole for everybody while it is tested (`Testing.WholeAlbumForAll`). Off before the public opening.
 - Tests pass, both builds are clean. Hub saved v436, FL v451; both published with the game still private (28 December 2026).
-- **Not tried:** the last small changes to the opening film were not watched; no live join; no second player.
-- **Still to write:** docs/systems/Films.md, the new picture ids in assets/manifest.json. **Part two:** every area's mechanism.
+- **Afterwards (the same day):** the opening was watched again twice from its recording. The King's room is now black for its first second ("You did not come back" is heard over it)
+  and its lamp wakes slowly: before, the room stood white for a moment and then fell dark, because the engine works out its lights late. The lobby's lamps burn from the first
+  moment of the last picture, and nothing is left standing on the fields behind the wave. "The way back" and the end of "The King" were watched too: right as they are.
+- Written down: `docs/systems/Films.md`; 42 new pictures in `assets/manifest.json`; every sound the game asks for is ours or free for everybody to use.
+- Tests pass in both places, both builds are clean. Hub saved v441, FL v453: **saved, not published** (live: Hub v436, FL v451, without the mended King's room).
+- **Not tried:** a live join; a second player; a phone; nobody has listened to the music.
+- **Part two, not begun:** every area's mechanism.
 
 ## Version 0.65.0 — Something happens: four new trials, the Catacombs dug again, and the player's own story in an album
 

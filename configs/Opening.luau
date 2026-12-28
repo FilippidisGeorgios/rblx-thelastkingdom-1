@@ -48,6 +48,7 @@ local Opening = {
 		ease       a pace of Lens.EASE: "both", "in", "out", "none", "float"
 		shake      how much the hand that holds the camera moves
 		dip        seconds of black at the start and at the end (a cut is 0)
+		hold       seconds of full black before the first of them begins to lift (may be left out)
 		who        what is on the stage: wheat, crows, flags, company, dead, king, mist, wave, hand
 		dark       the night's own things: lightning, dead wheat
 	]]
@@ -88,7 +89,8 @@ local Opening = {
 			},
 		},
 		{
-			name = "well", at = 14.6, to = 20.4, light = "deep", ease = "out", shake = 0.25, dip = { 0.7, 0 },
+			name = "well", at = 14.6, to = 20.4, light = "deep", ease = "out", shake = 0.25, dip = { 0.8, 0 },
+			hold = 0.95, -- black this long first: "You did not come back" (and the light down there needs the time to come)
 			who = { "king" }, deep = true,
 			cam = {
 				{ share = 0, eye = V(6.4, 2.3, 27.5), aim = V(-0.6, 6.6, -4), fov = 58 },

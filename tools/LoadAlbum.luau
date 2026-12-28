@@ -13,7 +13,10 @@
 	          Deep   the room of the well under the castle, from the opening film
 	  Things  the small pieces, one Model each, zero at the ground under its middle, front toward -Z
 	  Folk    the people: Father, Mother, Boy, Wanderer (generated with Roblox's own avatar tool; brought in from Workspace
-	          the first time, by name "Living Father" ...), King (the opening film's), and three soldiers
+	          the first time, by name "Living Father" ...), King (the opening film's), and three soldiers.
+	          The Boy is "Living Boy v2" since 2026-12-28: his face can move, and his skin and clothes were retouched (the ids are
+	          in assets/manifest.json, album_boy_*). It lies untouched in ServerStorage.Assets.Retired, beside the first one
+	(The few pieces of 2026-12-28, the crown, the drawing, the torch ..., are made by tools/LoadFilmThings, after this one.)
 
 	NOTE: a tool, not game code. Not synced by Rojo.
 ]]
@@ -389,7 +392,7 @@ local function light(m: Model)
 	end
 end
 for name, def in {
-	Father = { "Living Father", 1 }, Mother = { "Living Mother", 0.95 }, Boy = { "Living Boy v1", 0.7 }, Wanderer = { "Living Wanderer", 1.02 },
+	Father = { "Living Father", 1 }, Mother = { "Living Mother", 0.95 }, Boy = { "Living Boy v2", 0.7 }, Wanderer = { "Living Wanderer", 1.02 },
 } :: { [string]: { any } } do
 	local found = workspace:FindFirstChild(def[1])
 	if found then

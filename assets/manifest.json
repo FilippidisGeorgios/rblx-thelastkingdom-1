@@ -10143,7 +10143,7 @@
       "note": "a grey winter sky, overhead"
     },
     {
-      "name": "album_print_supper",
+      "name": "album_print_supper_first",
       "class": "image",
       "id": "rbxassetid://137444887361772",
       "source": {
@@ -10151,16 +10151,13 @@
         "author": "own work"
       },
       "licence": "own",
-      "file": "assets/UI/album/pictures/supper.png",
       "uploadedAt": "2026-12-27",
       "owner": "group:32361153",
-      "usedBy": [
-        "configs/Album.luau"
-      ],
-      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+      "usedBy": [],
+      "note": "the first print of this picture (0.65.0); a new one took its place on 2026-12-28 with the new scenes. Not used any more"
     },
     {
-      "name": "album_print_horse",
+      "name": "album_print_horse_first",
       "class": "image",
       "id": "rbxassetid://72069889683566",
       "source": {
@@ -10168,16 +10165,13 @@
         "author": "own work"
       },
       "licence": "own",
-      "file": "assets/UI/album/pictures/horse.png",
       "uploadedAt": "2026-12-27",
       "owner": "group:32361153",
-      "usedBy": [
-        "configs/Album.luau"
-      ],
-      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+      "usedBy": [],
+      "note": "the first print of this picture (0.65.0); a new one took its place on 2026-12-28 with the new scenes. Not used any more"
     },
     {
-      "name": "album_print_song",
+      "name": "album_print_song_first",
       "class": "image",
       "id": "rbxassetid://121170280648146",
       "source": {
@@ -10185,16 +10179,13 @@
         "author": "own work"
       },
       "licence": "own",
-      "file": "assets/UI/album/pictures/song.png",
       "uploadedAt": "2026-12-27",
       "owner": "group:32361153",
-      "usedBy": [
-        "configs/Album.luau"
-      ],
-      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+      "usedBy": [],
+      "note": "the first print of this picture (0.65.0); a new one took its place on 2026-12-28 with the new scenes. Not used any more"
     },
     {
-      "name": "album_print_king",
+      "name": "album_print_king_first",
       "class": "image",
       "id": "rbxassetid://135674127061774",
       "source": {
@@ -10202,16 +10193,13 @@
         "author": "own work"
       },
       "licence": "own",
-      "file": "assets/UI/album/pictures/king.png",
       "uploadedAt": "2026-12-27",
       "owner": "group:32361153",
-      "usedBy": [
-        "configs/Album.luau"
-      ],
-      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+      "usedBy": [],
+      "note": "the first print of this picture (0.65.0); a new one took its place on 2026-12-28 with the new scenes. Not used any more"
     },
     {
-      "name": "album_print_well",
+      "name": "album_print_well_first",
       "class": "image",
       "id": "rbxassetid://103394739750387",
       "source": {
@@ -10219,16 +10207,13 @@
         "author": "own work"
       },
       "licence": "own",
-      "file": "assets/UI/album/pictures/well.png",
       "uploadedAt": "2026-12-27",
       "owner": "group:32361153",
-      "usedBy": [
-        "configs/Album.luau"
-      ],
-      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+      "usedBy": [],
+      "note": "the first print of this picture (0.65.0); a new one took its place on 2026-12-28 with the new scenes. Not used any more"
     },
     {
-      "name": "album_print_bells",
+      "name": "album_print_bells_first",
       "class": "image",
       "id": "rbxassetid://95929420562432",
       "source": {
@@ -10236,16 +10221,13 @@
         "author": "own work"
       },
       "licence": "own",
-      "file": "assets/UI/album/pictures/bells.png",
       "uploadedAt": "2026-12-27",
       "owner": "group:32361153",
-      "usedBy": [
-        "configs/Album.luau"
-      ],
-      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+      "usedBy": [],
+      "note": "the first print of this picture (0.65.0); a new one took its place on 2026-12-28 with the new scenes. Not used any more"
     },
     {
-      "name": "album_print_goodbye",
+      "name": "album_print_goodbye_first",
       "class": "image",
       "id": "rbxassetid://105597541312001",
       "source": {
@@ -10253,16 +10235,13 @@
         "author": "own work"
       },
       "licence": "own",
-      "file": "assets/UI/album/pictures/goodbye.png",
       "uploadedAt": "2026-12-27",
       "owner": "group:32361153",
-      "usedBy": [
-        "configs/Album.luau"
-      ],
-      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+      "usedBy": [],
+      "note": "the first print of this picture (0.65.0); a new one took its place on 2026-12-28 with the new scenes. Not used any more"
     },
     {
-      "name": "album_print_wagon",
+      "name": "album_print_wagon_first",
       "class": "image",
       "id": "rbxassetid://122899908298903",
       "source": {
@@ -10270,16 +10249,13 @@
         "author": "own work"
       },
       "licence": "own",
-      "file": "assets/UI/album/pictures/wagon.png",
       "uploadedAt": "2026-12-27",
       "owner": "group:32361153",
-      "usedBy": [
-        "configs/Album.luau"
-      ],
-      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+      "usedBy": [],
+      "note": "the first print of this picture (0.65.0); a new one took its place on 2026-12-28 with the new scenes. Not used any more"
     },
     {
-      "name": "album_print_fire",
+      "name": "album_print_fire_first",
       "class": "image",
       "id": "rbxassetid://73659408426908",
       "source": {
@@ -10287,16 +10263,13 @@
         "author": "own work"
       },
       "licence": "own",
-      "file": "assets/UI/album/pictures/fire.png",
       "uploadedAt": "2026-12-27",
       "owner": "group:32361153",
-      "usedBy": [
-        "configs/Album.luau"
-      ],
-      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+      "usedBy": [],
+      "note": "the first print of this picture (0.65.0); a new one took its place on 2026-12-28 with the new scenes. Not used any more"
     },
     {
-      "name": "album_print_sword",
+      "name": "album_print_sword_first",
       "class": "image",
       "id": "rbxassetid://72519392651842",
       "source": {
@@ -10304,16 +10277,13 @@
         "author": "own work"
       },
       "licence": "own",
-      "file": "assets/UI/album/pictures/sword.png",
       "uploadedAt": "2026-12-27",
       "owner": "group:32361153",
-      "usedBy": [
-        "configs/Album.luau"
-      ],
-      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+      "usedBy": [],
+      "note": "the first print of this picture (0.65.0); a new one took its place on 2026-12-28 with the new scenes. Not used any more"
     },
     {
-      "name": "album_print_winters",
+      "name": "album_print_winters_first",
       "class": "image",
       "id": "rbxassetid://125642939322304",
       "source": {
@@ -10321,16 +10291,13 @@
         "author": "own work"
       },
       "licence": "own",
-      "file": "assets/UI/album/pictures/winters.png",
       "uploadedAt": "2026-12-27",
       "owner": "group:32361153",
-      "usedBy": [
-        "configs/Album.luau"
-      ],
-      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+      "usedBy": [],
+      "note": "the first print of this picture (0.65.0); a new one took its place on 2026-12-28 with the new scenes. Not used any more"
     },
     {
-      "name": "album_print_light",
+      "name": "album_print_light_first",
       "class": "image",
       "id": "rbxassetid://108922008107400",
       "source": {
@@ -10338,13 +10305,10 @@
         "author": "own work"
       },
       "licence": "own",
-      "file": "assets/UI/album/pictures/light.png",
       "uploadedAt": "2026-12-27",
       "owner": "group:32361153",
-      "usedBy": [
-        "configs/Album.luau"
-      ],
-      "note": "one of the twelve old pictures (a view of our own set, tools/ui/album.js)"
+      "usedBy": [],
+      "note": "the first print of this picture (0.65.0); a new one took its place on 2026-12-28 with the new scenes. Not used any more"
     },
     {
       "name": "ruin_kit",
@@ -10399,6 +10363,708 @@
         "scripts/Server/World/Trial/Forge.luau"
       ],
       "note": "grindstone, block with a file, block with a pommel, tools/blender/make_temper.py"
+    },
+    {
+      "name": "album_print_supper",
+      "class": "image",
+      "id": "rbxassetid://129533421404999",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/supper.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own scene, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_horse",
+      "class": "image",
+      "id": "rbxassetid://84311547679842",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/horse.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own scene, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_song",
+      "class": "image",
+      "id": "rbxassetid://127116719577838",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/song.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own scene, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_king",
+      "class": "image",
+      "id": "rbxassetid://77686960611350",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/king.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own scene, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_well",
+      "class": "image",
+      "id": "rbxassetid://99278521905671",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/well.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own scene, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_bells",
+      "class": "image",
+      "id": "rbxassetid://80309777916214",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/bells.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own scene, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_goodbye",
+      "class": "image",
+      "id": "rbxassetid://128582120590065",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/goodbye.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own scene, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_wagon",
+      "class": "image",
+      "id": "rbxassetid://128684770980465",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/wagon.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own scene, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_fire",
+      "class": "image",
+      "id": "rbxassetid://121910529793059",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/fire.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own scene, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_sword",
+      "class": "image",
+      "id": "rbxassetid://79724296601988",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/sword.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own scene, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_winters",
+      "class": "image",
+      "id": "rbxassetid://73048124511151",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/winters.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own scene, tools/ui/album.js)"
+    },
+    {
+      "name": "album_print_light",
+      "class": "image",
+      "id": "rbxassetid://114680610834450",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/pictures/light.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Album.luau"
+      ],
+      "note": "one of the twelve old pictures (a view of our own scene, tools/ui/album.js)"
+    },
+    {
+      "name": "film_aurora",
+      "class": "image",
+      "id": "rbxassetid://79611949917327",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/film/aurora.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Shared/Film/Air.luau"
+      ],
+      "note": "the northern lights over the snow, tools/fx/film.js"
+    },
+    {
+      "name": "film_curtain",
+      "class": "image",
+      "id": "rbxassetid://129110272962154",
+      "source": {
+        "tool": "ffmpeg",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/film/curtain.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Opening.luau"
+      ],
+      "note": "the ring of light round the castle: the northern lights without their colour"
+    },
+    {
+      "name": "film_veil",
+      "class": "image",
+      "id": "rbxassetid://115318178844462",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/film/veil.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/AlbumFilm.luau",
+        "configs/Opening.luau"
+      ],
+      "note": "dark towards the edges of every picture, tools/fx/film.js"
+    },
+    {
+      "name": "film_grain",
+      "class": "image",
+      "id": "rbxassetid://85630413328038",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/film/grain.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/AlbumFilm.luau",
+        "configs/Opening.luau"
+      ],
+      "note": "the grain of old film, tools/fx/film.js"
+    },
+    {
+      "name": "film_dust",
+      "class": "image",
+      "id": "rbxassetid://105523737997864",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/film/dust.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/AlbumFilm.luau"
+      ],
+      "note": "hairs and scratches of old film, tools/fx/film.js"
+    },
+    {
+      "name": "film_soft",
+      "class": "image",
+      "id": "rbxassetid://87270635081853",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/film/soft.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Shared/Film/Air.luau"
+      ],
+      "note": "a soft round speck: dust in the light, tools/fx/film.js"
+    },
+    {
+      "name": "film_glow",
+      "class": "image",
+      "id": "rbxassetid://91771323998821",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/film/glow.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/AlbumFilm.luau",
+        "configs/Opening.luau"
+      ],
+      "note": "a round glow: the candle, and behind the name of the game, tools/fx/film.js"
+    },
+    {
+      "name": "film_candle",
+      "class": "image",
+      "id": "rbxassetid://95524140207224",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/film/candle.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/AlbumFilm.luau",
+        "scripts/Shared/Film/Air.luau"
+      ],
+      "note": "the flame of a candle, tools/fx/film.js"
+    },
+    {
+      "name": "film_leaf",
+      "class": "image",
+      "id": "rbxassetid://133985543378203",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/film/leaf.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Shared/Film/Air.luau"
+      ],
+      "note": "a leaf of autumn, tools/fx/film.js"
+    },
+    {
+      "name": "film_fire_torch",
+      "class": "image",
+      "id": "rbxassetid://73040378268502",
+      "source": {
+        "tool": "blender",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/film/fire_torch.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Shared/Film/Air.luau"
+      ],
+      "note": "64 pictures of a torch burning, tools/blender/make_fire.py + tools/fx/flipbook.js"
+    },
+    {
+      "name": "film_fire_camp",
+      "class": "image",
+      "id": "rbxassetid://88836544270345",
+      "source": {
+        "tool": "blender",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/film/fire_camp.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "scripts/Shared/Film/Air.luau"
+      ],
+      "note": "64 pictures of a camp fire burning, tools/blender/make_fire.py + tools/fx/flipbook.js"
+    },
+    {
+      "name": "film_sky_night_side",
+      "class": "image",
+      "id": "rbxassetid://129299637553560",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/film/sky_night_side.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/AlbumFilm.luau",
+        "configs/Opening.luau"
+      ],
+      "note": "the painted night, tools/fx/skies.js"
+    },
+    {
+      "name": "film_sky_night_up",
+      "class": "image",
+      "id": "rbxassetid://132705839773868",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/film/sky_night_up.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/AlbumFilm.luau",
+        "configs/Opening.luau"
+      ],
+      "note": "the painted night, overhead, tools/fx/skies.js"
+    },
+    {
+      "name": "film_sky_dusk_side",
+      "class": "image",
+      "id": "rbxassetid://131356525618271",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/film/sky_dusk_side.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/AlbumFilm.luau",
+        "configs/Opening.luau"
+      ],
+      "note": "the painted evening, tools/fx/skies.js"
+    },
+    {
+      "name": "film_sky_dusk_up",
+      "class": "image",
+      "id": "rbxassetid://140092234508074",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/film/sky_dusk_up.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/AlbumFilm.luau",
+        "configs/Opening.luau"
+      ],
+      "note": "the painted evening, overhead, tools/fx/skies.js"
+    },
+    {
+      "name": "film_child_drawing",
+      "class": "image",
+      "id": "rbxassetid://82283309030462",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "file": "assets/UI/album/drawing.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadFilmThings.luau"
+      ],
+      "note": "what the child drew for the King, node tools/ui/album.js drawing"
+    },
+    {
+      "name": "film_aurora_first",
+      "class": "image",
+      "id": "rbxassetid://97727953888816",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [],
+      "note": "a first try, not used"
+    },
+    {
+      "name": "film_sky_night_up_first",
+      "class": "image",
+      "id": "rbxassetid://117554242785028",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [],
+      "note": "a first try, not used"
+    },
+    {
+      "name": "film_sky_dusk_up_first",
+      "class": "image",
+      "id": "rbxassetid://113210357625614",
+      "source": {
+        "tool": "chrome",
+        "author": "own work"
+      },
+      "licence": "own",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [],
+      "note": "a first try, not used"
+    },
+    {
+      "name": "album_boy_Head_color",
+      "class": "image",
+      "id": "rbxassetid://79305413880863",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, retouched by hand",
+        "url": "docs/systems/Films.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadAlbum.luau"
+      ],
+      "note": "the child's skin and clothes (ServerStorage.Assets.Album.Folk.Boy)"
+    },
+    {
+      "name": "album_boy_UpperTorso_color",
+      "class": "image",
+      "id": "rbxassetid://91358395258620",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, retouched by hand",
+        "url": "docs/systems/Films.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadAlbum.luau"
+      ],
+      "note": "the child's skin and clothes (ServerStorage.Assets.Album.Folk.Boy)"
+    },
+    {
+      "name": "album_boy_LowerTorso_color",
+      "class": "image",
+      "id": "rbxassetid://132717043411189",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, retouched by hand",
+        "url": "docs/systems/Films.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadAlbum.luau"
+      ],
+      "note": "the child's skin and clothes (ServerStorage.Assets.Album.Folk.Boy)"
+    },
+    {
+      "name": "album_boy_RightHand_color",
+      "class": "image",
+      "id": "rbxassetid://133727317256017",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, retouched by hand",
+        "url": "docs/systems/Films.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadAlbum.luau"
+      ],
+      "note": "the child's skin and clothes (ServerStorage.Assets.Album.Folk.Boy)"
+    },
+    {
+      "name": "album_boy_LeftHand_color",
+      "class": "image",
+      "id": "rbxassetid://92005459831657",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, retouched by hand",
+        "url": "docs/systems/Films.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadAlbum.luau"
+      ],
+      "note": "the child's skin and clothes (ServerStorage.Assets.Album.Folk.Boy)"
+    },
+    {
+      "name": "album_boy_LeftUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://77650151922655",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, retouched by hand",
+        "url": "docs/systems/Films.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadAlbum.luau"
+      ],
+      "note": "the child's skin and clothes (ServerStorage.Assets.Album.Folk.Boy)"
+    },
+    {
+      "name": "album_boy_RightUpperArm_color",
+      "class": "image",
+      "id": "rbxassetid://79413244841836",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, retouched by hand",
+        "url": "docs/systems/Films.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadAlbum.luau"
+      ],
+      "note": "the child's skin and clothes (ServerStorage.Assets.Album.Folk.Boy)"
+    },
+    {
+      "name": "album_boy_LeftLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://135880907375011",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, retouched by hand",
+        "url": "docs/systems/Films.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadAlbum.luau"
+      ],
+      "note": "the child's skin and clothes (ServerStorage.Assets.Album.Folk.Boy)"
+    },
+    {
+      "name": "album_boy_RightLowerArm_color",
+      "class": "image",
+      "id": "rbxassetid://108211178468763",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, retouched by hand",
+        "url": "docs/systems/Films.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadAlbum.luau"
+      ],
+      "note": "the child's skin and clothes (ServerStorage.Assets.Album.Folk.Boy)"
+    },
+    {
+      "name": "album_boy_LeftUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://126751444286230",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, retouched by hand",
+        "url": "docs/systems/Films.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadAlbum.luau"
+      ],
+      "note": "the child's skin and clothes (ServerStorage.Assets.Album.Folk.Boy)"
+    },
+    {
+      "name": "album_boy_RightUpperLeg_color",
+      "class": "image",
+      "id": "rbxassetid://124223024602778",
+      "source": {
+        "tool": "Roblox Studio generate_avatar, retouched by hand",
+        "url": "docs/systems/Films.md"
+      },
+      "licence": "generated",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "tools/LoadAlbum.luau"
+      ],
+      "note": "the child's skin and clothes (ServerStorage.Assets.Album.Folk.Boy)"
     }
   ]
 }

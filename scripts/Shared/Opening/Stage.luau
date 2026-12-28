@@ -1055,16 +1055,19 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 	end
 	local function swell(t: number)
 		-- it wakes as he comes near, and leaps when his fingers open over it
+		-- (the engine works out a light's shadows only after the camera has jumped here, up to two seconds late, and until then
+		-- the light goes through every pillar: so it is almost out at first, and only the pale shaft over the well is seen)
+		local lit = 0.12 + 0.88 * Springs.smooth((t - 16.6) / 1.6)
 		local near = Springs.smooth((t - 15.2) / 5)
 		local wake = Springs.smooth((t - 21.3) / 2.2)
 		local beat = 1 + 0.06 * math.sin(t * 7.3) + 0.05 * math.sin(t * 11.9)
-		glow.Brightness = (0.6 + 1.8 * near + 3.4 * wake) * beat
+		glow.Brightness = (0.6 + 1.8 * near + 3.4 * wake) * beat * lit
 		glow.Range = 34 + 20 * near + 6 * wake
-		fill.Brightness = (0.12 + 0.45 * near + 0.45 * wake) * beat
+		fill.Brightness = (0.12 + 0.45 * near + 0.45 * wake) * beat * lit
 		rim.Brightness = 1.15 * (1 + 0.09 * math.sin(t * 9.1) + 0.06 * math.sin(t * 15.7))
 		rune.Color = Color3.fromRGB(20, 25, 34):Lerp(Color3.fromRGB(150, 186, 236), math.clamp(0.12 + 0.75 * near + wake, 0, 1) * math.min(1, beat))
 		for i, beam in shafts do
-			beam.Transparency = NumberSequence.new(1 - math.clamp((0.10 + 0.32 * near + 0.5 * wake) * beat / (0.7 + 0.5 * i), 0, 1))
+			beam.Transparency = NumberSequence.new(1 - math.clamp((0.16 + 0.26 * near + 0.5 * wake) * beat / (0.7 + 0.5 * i), 0, 1))
 		end
 	end
 

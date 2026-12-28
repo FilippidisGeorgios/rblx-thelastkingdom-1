@@ -34,7 +34,9 @@ A lectern with the open book and a candle on a cask beside it, at (36, 2, -43). 
 - A page for each chapter: what is not found yet is an empty place with four corners. A click on a picture holds it up large.
 - **A chapter whose three pictures are found can be watched** (green "Watch"): each picture is shown with its line, and then **comes alive**: the same
   place, in brown and then in colour, with the people doing what they did.
-- When all twelve are found, "The whole story" plays all of it, about three minutes.
+- **Since 0.66.0 each picture is a small film of three or four shots** (`Films.md`): faces that feel, hands that touch, snow, fire, music. The twelve prints
+  were taken again from the new scenes.
+- When all twelve are found, "The whole story" plays all of it, a little over four minutes.
 - Only the player who opened the book sees it. Walking 16 studs away closes it.
 
 ## 4. Built where
@@ -47,12 +49,13 @@ A lectern with the open book and a candle on a cask beside it, at (36, 2, -43). 
 | Dealing and taking | `Server/World/AlbumService.luau` |
 | The lectern | `Server/Hub/AlbumStandService.luau`, `tools/BuildAlbumStand.luau` |
 | What is seen | `Client/Controllers/AlbumController`, `Client/UI/AlbumUi`, `Client/UI/AlbumFilm` |
-| The stage | `tools/PackAlbum.luau` (castle), `tools/LoadAlbum.luau` (lobby) -> `ServerStorage.Assets.Album` |
+| The lens, faces, hands, what is in the air | `Shared/Film/*` (`Films.md`) |
+| The stage | `tools/PackAlbum.luau` (castle), `tools/LoadAlbum.luau`, then `tools/LoadFilmThings.luau` (lobby) -> `ServerStorage.Assets.Album` |
 | The book's pages and the prints | `node tools/ui/album.js` |
 
 The picture's `id` is what is saved: never change one.
 
 ## 5. For testing
 
-`configs/Testing.WholeAlbum = true` gives a tester a full book in the lobby. Their real album is not touched. **It goes off with the rest of the test mode before the game
-is published.**
+`configs/Testing.WholeAlbum = true` gives a tester a full book in the lobby. Their real album is not touched. While the game is tested with friends
+`WholeAlbumForAll = true` gives it to everybody. **Both go off with the rest of the test mode before the game is opened to the public.**

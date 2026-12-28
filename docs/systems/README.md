@@ -26,6 +26,7 @@ These are the **per-system design documents**. Responsibilities are split three 
 | `Dressing.md` | Which model stands where, which tool puts it there, in what order | §1.2 Pillar 1 | **Built (0.55.0)** |
 | `Lobby.md` | The Kingdom Hub: what stands where, what works, the order of its tools, its light and its cost | §1.2 Pillars 1, 5 | **Built (0.56.0)** |
 | `Opening.md` | The film of the first join: what it tells, who does what, how its stage is made | §1.2 Pillar 1 | **Built (0.57.0)**; not tried on a real first join |
+| `Films.md` | How our scenes are filmed: the lens, faces, hands, the air, light, music, and what the engine does late | §1.2 Pillar 1 | **Built (0.66.0)**; not seen on a phone |
 | `ZombieLooks.md` | The dead as people of one skin: which body is whose, how one is made, what is left | §1.2 Pillar 1 | **Seven bodies built (0.58.0)**; the rest and the bosses still to come |
 | `Album.md` | The player's own story in twelve old pictures, found in the castle, watched in the lobby | §3 · §1.2 Pillar 3 | **Built (0.65.0)** |
 | `Works.md` | The supper bell, the ram, home, the breach: areas 3, 5, 7 and 8 | §1.2 Pillars 3, 4 | **Built (0.65.0)**; not tried by several people |
