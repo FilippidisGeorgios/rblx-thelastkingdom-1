@@ -4,8 +4,9 @@
 	Who is a tester (configs/Testing), asked by the few places that treat one differently: World/RangedCombatService (the
 	arrow that ends anything, the quiver that never empties) and World/DeathService (getting up where they fell).
 
-	A tester is whoever plays in Studio, or the owner of the experience in the real game; and only while Testing.On is
-	true. A client can neither ask for it nor change it: it is worked out here, on the server.
+	A tester is whoever plays in Studio, or the owner of the experience in the real game once they have written /test in the
+	chat (again: off); and only while Testing.On is true. The command does nothing for anybody else: who the owner is, is
+	worked out here, on the server. While it is on, a small line at the top of their own screen says so.
 
 	Place: Forgotten Lands ONLY (Server/World). Phase: Testing. Turn it off (Testing.On = false) before publishing.
 ]]
@@ -14,6 +15,7 @@ local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextChatService = game:GetService("TextChatService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
@@ -25,6 +27,7 @@ TestModeService.Name = "TestModeService"
 local log = Logger.new("TestModeService")
 
 local known: { [Player]: boolean } = {}
+local owners: { [Player]: boolean } = {}
 
 local function owns(player: Player): boolean
 	if game.CreatorType == Enum.CreatorType.User then
@@ -44,12 +47,56 @@ function TestModeService.has(player: Player, switch: string): boolean
 	return known[player] == true and Config.get("Testing")[switch] == true
 end
 
+-- the line on the tester's own screen
+local function tell(player: Player, on: boolean)
+	local gui = player:FindFirstChildOfClass("PlayerGui")
+	local old = gui and gui:FindFirstChild("TLK_TestMode")
+	if old then
+		old:Destroy()
+	end
+	if not gui or not on then
+		return
+	end
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "TLK_TestMode"
+	screen.ResetOnSpawn = false
+	local line = Instance.new("TextLabel")
+	line.AnchorPoint = Vector2.new(0.5, 0)
+	line.Position = UDim2.new(0.5, 0, 0, 4)
+	line.Size = UDim2.fromOffset(420, 18)
+	line.BackgroundTransparency = 1
+	line.Font = Enum.Font.Merriweather
+	line.TextSize = 13
+	line.TextColor3 = Color3.fromRGB(214, 190, 140)
+	line.TextStrokeTransparency = 0.5
+	line.Text = "Test: one arrow ends anything, you get up again  (/test: off)"
+	line.Parent = screen
+	screen.Parent = gui
+end
+
 local function onPlayer(player: Player)
-	local tester = RunService:IsStudio() or owns(player)
-	if tester and player.Parent then
+	if RunService:IsStudio() then
 		known[player] = true
 		log:warn(("TEST MODE is on for %s (configs/Testing: turn it off before publishing)"):format(player.Name))
+	elseif owns(player) and player.Parent then
+		owners[player] = true
+		log:info(("%s may write /test"):format(player.Name))
 	end
+end
+
+local function command()
+	local c = Instance.new("TextChatCommand")
+	c.Name = "TLK_Test"
+	c.PrimaryAlias = "/test"
+	c.Triggered:Connect(function(source: TextSource)
+		local player = Players:GetPlayerByUserId(source.UserId)
+		if player and owners[player] then
+			known[player] = not known[player]
+			tell(player, known[player])
+			log:warn(("TEST MODE is %s for %s"):format(if known[player] then "on" else "off", player.Name))
+		end
+	end)
+	c.Parent = TextChatService
 end
 
 function TestModeService.Init() end
@@ -58,9 +105,11 @@ function TestModeService.Start()
 	if not Config.get("Testing").On then
 		return
 	end
+	command()
 	Players.PlayerAdded:Connect(onPlayer)
 	Players.PlayerRemoving:Connect(function(player)
 		known[player] = nil
+		owners[player] = nil
 	end)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayer, player)

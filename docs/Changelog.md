@@ -1,3 +1,11 @@
+## Version 0.66.0 — The films (part one of two)
+
+- The twelve scenes of the album and "The whole story" made again (lens, faces, hands, skies, music); the opening film made again (version 2: everybody sees it once more).
+- Test mode in the real game: the owner writes /test in the chat; the album is whole for everybody while it is tested (`Testing.WholeAlbumForAll`). Off before the public opening.
+- Tests pass, both builds are clean. Hub saved v436, FL v451; both published with the game still private (28 December 2026).
+- **Not tried:** the last small changes to the opening film were not watched; no live join; no second player.
+- **Still to write:** docs/systems/Films.md, the new picture ids in assets/manifest.json. **Part two:** every area's mechanism.
+
 ## Version 0.65.0 — Something happens: four new trials, the Catacombs dug again, and the player's own story in an album
 
 What the developer asked for (2026-12-27): movement and feeling in the game, no dull errands; the Catacombs smaller, darker, of real earth, with a map; bosses that kill at once and never

@@ -5,12 +5,13 @@
 
 	A player sees it once: the first time they ever join. `seen` is when they saw it to its end (os.time; 1 = a player from
 	before the film was made, who is not new). `tries` counts how often it was begun: a machine that stops in the middle of
-	it is not shown it for ever.
+	it is not shown it for ever. `version` is the number of the film these two speak of (none = the first one): when a new
+	film is made (configs/Opening.Version), everybody sees that one once.
 
 	Location: ServerScriptService.Server.Domain.Opening (pure: no Roblox services, tested in Tests/Opening.spec)
 ]]
 
-export type Record = { seen: number, tries: number }
+export type Record = { seen: number, tries: number, version: number? }
 
 local Opening = {}
 
@@ -23,11 +24,20 @@ function Opening.veteran(): Record
 	return { seen = 1, tries = 0 }
 end
 
-function Opening.shouldPlay(record: Record?, most: number): boolean
-	return record ~= nil and record.seen == 0 and record.tries < most
+function Opening.shouldPlay(record: Record?, most: number, version: number?): boolean
+	if not record then
+		return false
+	end
+	if (record.version or 1) < (version or 1) then
+		return true
+	end
+	return record.seen == 0 and record.tries < most
 end
 
-function Opening.begin(record: Record)
+function Opening.begin(record: Record, version: number?)
+	if (record.version or 1) < (version or 1) then
+		record.version, record.seen, record.tries = version, 0, 0
+	end
 	record.tries += 1
 end
 

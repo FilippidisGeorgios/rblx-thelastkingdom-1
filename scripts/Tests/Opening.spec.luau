@@ -42,6 +42,20 @@ return function(t: any)
 		assert(Opening.shouldPlay(ProfileSchema.migrate(ProfileSchema.default()).opening, 3), "a new profile, loaded again")
 	end)
 
+	t.test("a new film is seen once by everybody, whatever they saw before", function()
+		local record = Opening.new()
+		Opening.begin(record)
+		Opening.finish(record, 1000)
+		assert(Opening.shouldPlay(record, 3, 2), "the second film is new to them")
+		for _ = 1, 3 do
+			Opening.begin(record, 2)
+		end
+		assert(not Opening.shouldPlay(record, 3, 2), "but not for ever")
+		assert(Opening.shouldPlay(Opening.veteran(), 3, 2), "an old player too")
+		Opening.finish(record, 2000)
+		assert(not Opening.shouldPlay(record, 3, 2) and record.version == 2, "seen: never again")
+	end)
+
 	t.test("the pictures follow one another without a hole, and the whole is 20 to 40 seconds", function()
 		local at = 0
 		for _, shot in Film.Shots do

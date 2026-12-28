@@ -53,6 +53,7 @@ local FX_RANGE = 150
 local HYSTERESIS = 15
 local PHONE_SCALE = 0.7
 local STEP_SECONDS = 0.25
+local FILMS = { "TLK_Opening", "TLK_AlbumScene" }
 
 type Entry = {
 	instance: Instance, -- a Light or a ParticleEmitter
@@ -71,6 +72,7 @@ local entries: { [Instance]: Entry } = {}
 -- fires stay lit, and on Ultra lets the lights near the camera cast shadows. Neither changes how bright a
 -- lit light is: only how far away it is still drawn.
 local rangeScale = 1
+local filmScale = 1 -- while a film looks at the place from farther away than a player ever does
 -- How many lights cast shadows: the NEAREST ones. Without a shadow a candle in a house lights the ground outside its
 -- wall. One that casts keeps its place until another is nearer by SHADOW_STAY, so two at the same distance do not swap.
 local shadowLights = 0
@@ -138,6 +140,11 @@ local function registerHub(instance: Instance)
 	if model and model:FindFirstChildOfClass("Humanoid") then
 		return
 	end
+	for _, film in FILMS do
+		if instance:FindFirstAncestor(film) then
+			return -- a film lights its own lamps, to the frame (Shared/Opening/Stage, Shared/Album/Scene)
+		end
+	end
 	register(instance, true)
 end
 
@@ -174,7 +181,7 @@ local function step()
 			end
 		end
 		local distance = (entry.position - eye).Magnitude
-		local range = entry.range * rangeScale
+		local range = entry.range * rangeScale * filmScale
 		if entry.cut then
 			if distance <= range then
 				entry.cut = false
@@ -210,6 +217,11 @@ end
 -- How far lights and fires stay lit, as a share of the authored distance (Graphics.Tiers.*.LodScale).
 function DetailLodController.setScale(scale: number)
 	rangeScale = math.clamp(scale, 0.3, 3)
+end
+
+-- A film that sees the whole place at once (the opening's last picture): nil gives it back.
+function DetailLodController.setFilm(scale: number?)
+	filmScale = scale or 1
 end
 
 -- How many of the lights nearest the camera cast shadows (Graphics.Tiers.*.LightShadows; 0 while the player's shadows

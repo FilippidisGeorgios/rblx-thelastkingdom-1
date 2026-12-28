@@ -22,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Springs = require(ReplicatedStorage.Shared.Anim.Springs)
+local Lens = require(ReplicatedStorage.Shared.Film.Lens)
 local Walkers = require(script.Parent.Walkers)
 
 local Stage = {}
@@ -44,22 +45,6 @@ export type Stage = {
 --==========================================================================
 -- LITTLE THINGS
 --==========================================================================
-local function mix(a: any, b: any, k: number): any
-	return if typeof(a) == "number" then a + (b - a) * k else a:Lerp(b, k)
-end
-
-local EASE: { [string]: (number) -> number } = {
-	none = function(x)
-		return x
-	end,
-	both = function(x)
-		return x * x * (3 - 2 * x)
-	end,
-	out = function(x)
-		return 1 - (1 - x) ^ 1.8
-	end,
-}
-
 -- keys { { at, value } } at `t`, straight between them
 function Stage.keyed(keys: { { number } }, t: number): number
 	local last = keys[1]
@@ -149,7 +134,8 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 		return a.p.Position.Y > b.p.Position.Y
 	end)
 	for i, w in windows do
-		w.out = 24.7 + (i - 1) / math.max(1, #windows - 1) * 1.7 + random:NextNumber(-0.12, 0.12)
+		local first, last = cfg.Wave.Windows[1], cfg.Wave.Windows[2]
+		w.out = first + (i - 1) / math.max(1, #windows - 1) * (last - first) + random:NextNumber(-0.12, 0.12)
 	end
 
 	-- the ground: three letters for each column of voxels (tools/PackOpening tells how)
@@ -254,7 +240,10 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 	--======================================================================
 	-- THE WHEAT
 	--======================================================================
-	type Clump = { p: MeshPart, base: CFrame, off: CFrame, lean: Vector3, phase: number, near: boolean }
+	type Clump = {
+		p: MeshPart, base: CFrame, off: CFrame, lean: Vector3, phase: number, near: boolean,
+		alive: Color3, dead: Color3, far: number, away: Vector3, withered: boolean, -- far, away: from where the wave starts
+	}
 	local clumps: { Clump } = {}
 	local field = Instance.new("Folder")
 	field.Name = "Wheat"
@@ -262,6 +251,7 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 	local a, b = path[1].eye :: Vector3, path[2].eye :: Vector3
 	local many = if few then cfg.Wheat.Few else cfg.Wheat.Many
 	local tries = 0
+	local waveFrom: Vector3 = cfg.Wave.From
 	local function plant(x: number, z: number, near: boolean, shadow: boolean)
 		local source = kit:FindFirstChild(if #clumps % 2 == 0 then "Wheat_1" else "Wheat_2") :: MeshPart
 		local p = source:Clone()
@@ -274,7 +264,12 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 		local base = CFrame.new(O + V(x, groundAt(V(x, 0, z)) - 0.25, z)) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
 		p.CFrame = base * off
 		p.Parent = field
-		table.insert(clumps, { p = p, base = base, off = off, lean = base:VectorToObjectSpace(V(0.8, 0, 0.35)), phase = (x + z * 0.6) / 17, near = near })
+		local out = V(x - waveFrom.X, 0, z - waveFrom.Z)
+		table.insert(clumps, {
+			p = p, base = base, off = off, lean = base:VectorToObjectSpace(V(0.8, 0, 0.35)), phase = (x + z * 0.6) / 17, near = near,
+			alive = p.Color, dead = cfg.Wave.Dead:Lerp(Color3.fromRGB(64, 62, 66), random:NextNumber(0, 0.7)),
+			far = out.Magnitude, away = base:VectorToObjectSpace(out.Unit), withered = false,
+		})
 		if #clumps % 80 == 0 then
 			task.wait()
 		end
@@ -304,7 +299,16 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 	end
 	for i = 1, side.Many do
 		local s = if i % 2 == 0 then 1 else -1
-		plant(s * random:NextNumber(side.From.X + 1, side.To.X), random:NextNumber(side.From.Z, side.To.Z), false, true)
+		local x, z = s * random:NextNumber(side.From.X + 1, side.To.X), random:NextNumber(side.From.Z, side.To.Z)
+		local first = cfg.Risers[1].at
+		if x < -5 and z > first.Z - 3.5 then
+			z = first.Z + (if random:NextNumber() < 0.55 then random:NextNumber(22, 34) else -random:NextNumber(6, 20)) -- (nothing before the hand that comes out of the earth)
+		end
+		local no = side.Clear
+		if x > no[1].X and x < no[2].X and z > no[1].Z and z < no[2].Z then
+			z = no[2].Z + random:NextNumber(0, 12) -- (the camera walks there)
+		end
+		plant(x, z, false, true)
 	end
 	field.Parent = world
 	local swayed: { BasePart } = {}
@@ -315,7 +319,21 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 	end
 	local swayTo: { CFrame } = table.create(#swayed)
 
-	local function wheat(t: number)
+	-- how far the wave has run at `t`
+	local function ring(t: number): number
+		return math.max(0, t - cfg.Wave.At) * cfg.Wave.Speed
+	end
+	-- what it has passed is dead (0: nothing yet)
+	local function wither(reach: number)
+		for _, c in clumps do
+			local now = c.far < reach
+			if now ~= c.withered then
+				c.withered = now
+				c.p.Color = if now then c.dead else c.alive
+			end
+		end
+	end
+	local function wheat(t: number, reach: number)
 		local i = 0
 		for _, c in clumps do
 			if c.near then
@@ -323,10 +341,153 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 				-- gusts that run over the field, and each clump's own trembling
 				local gust = math.noise(t * 0.55 - c.phase * 0.35, c.phase * 0.11, 3) + 0.35
 				local lean = 0.05 + 0.17 * gust + 0.018 * math.sin(t * 3.1 + c.phase * 7)
-				swayTo[i] = c.base * CFrame.fromAxisAngle(V(c.lean.Z, 0, -c.lean.X).Unit, lean) * c.off
+				local bent = c.base * CFrame.fromAxisAngle(V(c.lean.Z, 0, -c.lean.X).Unit, lean)
+				if reach > 0 then
+					-- laid flat as it goes over, and never quite up again
+					local over = (reach - c.far) / 26
+					local down = if over < 0 then math.exp(-over * over * 6) else 0.34 + 0.66 * math.exp(-over * 0.9)
+					bent *= CFrame.fromAxisAngle(V(c.away.Z, 0, -c.away.X).Unit, 0.95 * down)
+				end
+				swayTo[i] = bent * c.off
 			end
 		end
 		Workspace:BulkMoveTo(swayed, swayTo, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+
+	--======================================================================
+	-- THE WAVE OF LIGHT, AND THE PILLAR IT CAME FROM
+	--======================================================================
+	local W = cfg.Wave
+	local WAYS = 20 -- the ring is this many pieces of cloth of light, standing on the ground
+	type Cloth = { m: Beam, tall: number, power: number }
+	local waveAt = point(world, O + W.From)
+	local joints: { { Attachment } } = {}
+	local cloths: { Cloth } = {}
+	for layer, l in { { tall = W.Tall, power = 1 }, { tall = W.Tall * 3.4, power = 0.42 } } do
+		local ends: { Attachment } = {}
+		for i = 1, WAYS do
+			local a = Instance.new("Attachment")
+			a.Parent = waveAt
+			ends[i] = a
+		end
+		joints[layer] = ends
+		for i = 1, WAYS do
+			local m = Instance.new("Beam")
+			m.Attachment0, m.Attachment1 = ends[i], ends[i % WAYS + 1]
+			m.Texture = cfg.ClothImage
+			m.TextureMode = Enum.TextureMode.Stretch
+			m.TextureLength = 1
+			m.TextureSpeed = 0
+			m.LightEmission, m.LightInfluence = 1, 0
+			m.Segments = 6
+			m.FaceCamera = false
+			m.Width0, m.Width1 = l.tall, l.tall
+			m.Color = ColorSequence.new(Color3.fromRGB(190, 226, 255))
+			m.Brightness = 2.4 * l.power
+			m.Enabled = false
+			m.Parent = waveAt
+			table.insert(cloths, { m = m, tall = l.tall, power = l.power })
+		end
+	end
+	local columns: { { m: Beam, wide: number, power: number } } = {}
+	do
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Position = V(0, W.Up, 0) -- (the picture of a shaft is bright at its foot)
+		a0.Parent, a1.Parent = waveAt, waveAt
+		for _, l in W.Pillar do
+			local m = Instance.new("Beam")
+			m.Attachment0, m.Attachment1 = a0, a1
+			m.Texture = cfg.ShaftImage
+			m.TextureMode = Enum.TextureMode.Stretch
+			m.TextureLength = 1
+			m.TextureSpeed = 0
+			m.LightEmission, m.LightInfluence = 1, 0
+			m.Segments = 1
+			m.FaceCamera = true
+			m.Color = ColorSequence.new(Color3.fromRGB(196, 226, 255))
+			m.Brightness = 2
+			m.Enabled = false
+			m.Parent = waveAt
+			table.insert(columns, { m = m, wide = l.wide, power = l.power })
+		end
+	end
+	local function lamp(at: Vector3, range: number): PointLight
+		local l = Instance.new("PointLight")
+		l.Color = Color3.fromRGB(176, 214, 255)
+		l.Range = range
+		l.Shadows = false
+		l.Enabled = false
+		l.Parent = point(world, O + at)
+		return l
+	end
+	local runners: { { l: PointLight, turn: number } } = {} -- lights that run with the ring, on the side the camera is
+	for i = -1, 1 do
+		table.insert(runners, { l = lamp(W.From, 60), turn = rad(i * 7) })
+	end
+	local keeps = { lamp(V(0, 70, 0), 60), lamp(V(-30, 128, 0), 60), lamp(V(30, 128, 0), 60) }
+
+	local function blaze(t: number, eye: Vector3)
+		local since = t - W.At
+		-- the pillar trembles, and falls in on itself
+		local left = W.Till - t
+		local on = math.clamp(left / 0.4, 0, 1)
+		local strong = on * (1 + 0.16 * math.noise(t * 11, 4)) * (0.72 + 0.28 * math.exp(-math.max(0, since) * 1.4))
+		for _, c in columns do
+			c.m.Enabled = on > 0
+			local w = c.wide * (0.25 + 0.75 * on) * (1 + 0.08 * math.noise(t * 6, c.wide))
+			c.m.Width0, c.m.Width1 = w * 1.7, w
+			c.m.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.65, 1 - math.clamp(0.8 * c.power * strong, 0, 1)),
+				NumberSequenceKeypoint.new(1, 1 - math.clamp(c.power * strong, 0, 1)),
+			})
+		end
+		for i, l in keeps do
+			l.Enabled = on > 0
+			l.Brightness = 5 * strong * (1 + 0.3 * math.noise(t * 9, i * 3.1))
+		end
+		-- the ring
+		local reach = ring(t)
+		local shown = math.clamp(since / 0.15, 0, 1) * math.clamp((430 - reach) / 90, 0, 1)
+		for layer, ends in joints do
+			local tall = cloths[(layer - 1) * WAYS + 1].tall
+			for i, a in ends do
+				local e = (i / WAYS) * 2 * math.pi
+				local out = V(math.cos(e), 0, math.sin(e))
+				local way = V(-out.Z, 0, out.X)
+				a.CFrame = CFrame.fromMatrix(out * math.max(2, reach) + V(0, tall * 0.46 - 6, 0), way, -Vector3.yAxis)
+			end
+		end
+		local bulge = 4 / 3 * math.tan(math.pi / 2 / WAYS) * reach
+		for i, c in cloths do
+			c.m.Enabled = shown > 0.01
+			c.m.CurveSize0, c.m.CurveSize1 = bulge, bulge
+			c.m.Transparency = NumberSequence.new(1 - math.clamp(shown * c.power * (0.8 + 0.35 * math.noise(t * 5, i * 1.7)), 0, 1))
+		end
+		local way = V(eye.X - O.X - W.From.X, 0, eye.Z - O.Z - W.From.Z).Unit
+		-- (only near the eye: a light that has passed far away is left standing there for some seconds)
+		local gone = reach - V(eye.X - O.X - W.From.X, 0, eye.Z - O.Z - W.From.Z).Magnitude
+		local close = math.clamp((gone + 60) / 30, 0, 1) * math.clamp((40 - gone) / 40, 0, 1)
+		for _, r in runners do
+			local at = CFrame.fromAxisAngle(Vector3.yAxis, r.turn):VectorToWorldSpace(way) * reach
+			r.l.Enabled = close > 0.01
+			r.l.Brightness = 7 * close;
+			(r.l.Parent :: BasePart).Position = O + V(W.From.X + at.X, 10, W.From.Z + at.Z)
+		end
+	end
+	local function unblaze()
+		for _, c in cloths do
+			c.m.Enabled = false
+		end
+		for _, c in columns do
+			c.m.Enabled = false
+		end
+		for _, r in runners do
+			r.l.Enabled = false
+		end
+		for _, l in keeps do
+			l.Enabled = false
+		end
 	end
 
 	--======================================================================
@@ -411,11 +572,12 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 			table.insert(birds, p)
 		end
 	end
-	local function fly(t: number)
+	local function fly(t: number, driven: number) -- driven: 0..1, how far the wave has thrown them out
 		for i, c in crows do
 			local e = c.phase + t * c.w
 			local d = math.sign(c.w)
-			local p = c.mid + V(math.cos(e) * c.r, c.h + 3 * math.sin(t * 0.5 + c.phase), math.sin(e) * c.r)
+			local r = c.r + cfg.Wave.Crows[1] * driven
+			local p = c.mid + V(math.cos(e) * r, c.h + cfg.Wave.Crows[2] * driven + 3 * math.sin(t * 0.5 + c.phase), math.sin(e) * r)
 			local ahead = V(-math.sin(e) * d, 0.08 * math.cos(t * 0.5 + c.phase), math.cos(e) * d)
 			local body = CFrame.lookAlong(p, ahead) * CFrame.Angles(0, 0, 0.35 * d)
 			-- some strokes, then a glide
@@ -592,6 +754,125 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 	end
 
 	--======================================================================
+	-- A HAND OUT OF THE EARTH
+	--======================================================================
+	type Clod = { p: Part, from: Vector3, v: Vector3, spin: Vector3, rest: number }
+	type Riser = { w: Walkers.Walker, at: Vector3, side: string, when: number, turn: number, crown: number, clods: { Clod }, dust: ParticleEmitter, broke: boolean, on: boolean }
+	local risers: { Riser } = {}
+	for i, r in cfg.Risers :: { any } do
+		local source = graves:FindFirstChild(r.body)
+		local w = if source and source:IsA("Model") then enlist(source, "undead_shambler", "none", 40 + i) else nil
+		if w then
+			local head = w.model:FindFirstChild("Head") :: BasePart
+			local at = V(r.at.X, groundAt(r.at), r.at.Z)
+			-- how high its hair is as it stands: bent, not as it was built
+			w.bow = -12
+			local there = w.root.CFrame
+			for _ = 1, 3 do
+				Walkers.step(w, 1 / 30, there, nil)
+				task.wait()
+			end
+			local clods: { Clod } = {}
+			for _ = 1, if i == 1 then 44 else 20 do
+				local p = Instance.new("Part")
+				p.Name = "Clod"
+				local s = random:NextNumber(0.4, 1) ^ 2 * 0.2
+				p.Size = V(s * random:NextNumber(0.8, 1.5), s * 0.8, s * random:NextNumber(0.7, 1.3))
+				p.Material = Enum.Material.Ground
+				p.Color = Color3.fromRGB(58, 46, 36):Lerp(Color3.fromRGB(92, 74, 54), random:NextNumber())
+				still(p)
+				p.Position = O + PARK
+				p.Parent = world
+				local e = random:NextNumber(0, 6.28)
+				local out = random:NextNumber(0.6, 3.4)
+				table.insert(clods, {
+					p = p, from = at + V(math.cos(e) * 0.25, -0.1, math.sin(e) * 0.25),
+					v = V(math.cos(e) * out, random:NextNumber(3, 9.5), math.sin(e) * out),
+					spin = V(random:NextNumber(-9, 9), random:NextNumber(-9, 9), random:NextNumber(-9, 9)), rest = at.Y + s * 0.25,
+				})
+			end
+			table.insert(risers, {
+				w = w, at = at, side = r.side, when = r.when, turn = rad(r.turn),
+				crown = head.Position.Y + head.Size.Y / 2 - w.root.Position.Y,
+				clods = clods, broke = false, on = false,
+				dust = emitter(point(world, O + at + V(0, 0.2, 0), V(0.8, 0.2, 0.8)), {
+					Texture = SMOKE, Color = ColorSequence.new(Color3.fromRGB(88, 78, 70)), LightInfluence = 1, Rate = 0, Enabled = false,
+					Lifetime = NumberRange.new(0.7, 1.5), Speed = NumberRange.new(2, 6), SpreadAngle = Vector2.new(38, 38), Drag = 3,
+					Acceleration = V(0, -3, 0), EmissionDirection = Enum.NormalId.Top, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40),
+					Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 3) }),
+					Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) }),
+				}),
+			})
+		end
+	end
+	-- (a little moon of their own: what is told here is told by one hand)
+	local grave = lamp(cfg.Risers[1].at + V(2.6, 6.4, 3.6), 15)
+	grave.Shadows = true
+	grave.Brightness = 3.2
+	local function rise(t: number, dt: number, fresh: boolean)
+		grave.Enabled = true
+		for i, r in risers do
+			local since = t - r.when
+			if since < 0 then
+				r.broke = false
+			elseif not r.broke then
+				r.broke = true
+				r.dust:Emit(if i == 1 then 16 else 9)
+			end
+			for _, c in r.clods do
+				local s = math.max(0, since)
+				local p = c.from + c.v * s + V(0, -16 * s * s, 0)
+				if p.Y < c.rest and s > 0.05 then
+					local land = (c.v.Y + math.sqrt(c.v.Y ^ 2 + 64 * math.max(0, c.from.Y - c.rest + 0.2))) / 32
+					local flat = c.from + c.v * land
+					p = V(flat.X, c.rest, flat.Z)
+					s = land
+				end
+				c.p.CFrame = CFrame.new(O + (if since < 0 then PARK else p)) * CFrame.Angles(c.spin.X * s, c.spin.Y * s, c.spin.Z * s)
+			end
+			-- the body stands in the earth up to its hair; the hand goes first, and pulls the rest after it
+			local up = 1.5 * Springs.smooth((since - 0.28) / 1.1)
+			local y = r.at.Y - r.crown - 0.12 + up
+			local root = CFrame.new(O + V(r.at.X, y, r.at.Z)) * CFrame.Angles(0, r.turn, 0)
+			local s = if r.side == "Right" then 1 else -1
+			local shot = 1 - math.exp(-math.max(0, since) * 16)
+			local down = Springs.smooth((since - 0.62) / 0.4)
+			local shiver = 0.06 * math.exp(-math.max(0, since - 0.1) * 2)
+			local h = (-1.5 + 2.35 * shot) * (1 - down) + 0.24 * down
+			local reach = V(s * (0.25 + 0.35 * down) + shiver * math.noise(t * 17, i), 0, -(0.1 + 1.15 * down))
+			local flat = root:VectorToWorldSpace(reach)
+			r.w.hands[r.side] = {
+				at = O + V(r.at.X + flat.X, r.at.Y + h + shiver * math.noise(t * 19, i + 5), r.at.Z + flat.Z),
+				fingers = root:VectorToWorldSpace(V(0.12 * s, 1 - 1.1 * down, -0.12 - 0.9 * down)),
+				palm = root:VectorToWorldSpace(V(0, -0.1 - 0.9 * down, -1 + 0.9 * down)),
+				weight = 1,
+			}
+			r.w.open = { [r.side] = -1 + 1.5 * Springs.smooth((since - 0.16) / 0.3) - 0.9 * down }
+			r.w.look = Workspace.CurrentCamera.CFrame.Position
+			if fresh then
+				r.w.motion.last = nil
+			end
+			Walkers.step(r.w, dt, root, function()
+				return root.Position.Y - r.w.sole
+			end)
+			r.on = true
+		end
+	end
+	local function bury()
+		grave.Enabled = false
+		for i, r in risers do
+			if r.on then
+				r.on = false
+				Walkers.park(r.w, CFrame.new(O + PARK + V((40 + i) * 3, 0, 0)))
+				for _, c in r.clods do
+					c.p.Position = O + PARK
+				end
+				r.dust:Clear()
+			end
+		end
+	end
+
+	--======================================================================
 	-- THE DEEP ROOM AND THE KING
 	--======================================================================
 	local deep = part("Deep") :: Model
@@ -603,7 +884,7 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 	glow.Color = Color3.fromRGB(176, 214, 236)
 	glow.Range = 46
 	glow.Shadows = true
-	glow.Brightness = 0
+	glow.Brightness = 0.05 -- (never quite out: what it lights is worked out before the picture comes)
 	glow.Parent = well
 	local fill = Instance.new("PointLight") -- what the walls give back
 	fill.Color = Color3.fromRGB(120, 150, 180)
@@ -777,7 +1058,7 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 		local near = Springs.smooth((t - 15.2) / 5)
 		local wake = Springs.smooth((t - 21.3) / 2.2)
 		local beat = 1 + 0.06 * math.sin(t * 7.3) + 0.05 * math.sin(t * 11.9)
-		glow.Brightness = (0.5 + 1.9 * near + 3.4 * wake) * beat
+		glow.Brightness = (0.6 + 1.8 * near + 3.4 * wake) * beat
 		glow.Range = 34 + 20 * near + 6 * wake
 		fill.Brightness = (0.12 + 0.45 * near + 0.45 * wake) * beat
 		rim.Brightness = 1.15 * (1 + 0.09 * math.sin(t * 9.1) + 0.06 * math.sin(t * 15.7))
@@ -808,11 +1089,21 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 	local cold = Instance.new("PointLight")
 	cold.Color = Color3.fromRGB(150, 176, 220)
 	cold.Range = 40
-	cold.Brightness = 1.1
+	cold.Brightness = 0.6
 	cold.Shadows = true
 	cold.Enabled = false
 	local coldAt = point(world, O + V(9, 11, 157))
 	cold.Parent = coldAt
+	-- and one behind them, under the gate: they come out of it as shapes, with their shadows before them
+	local behind = Instance.new("SpotLight")
+	behind.Color = Color3.fromRGB(178, 208, 246)
+	behind.Range = 60
+	behind.Angle = 100
+	behind.Brightness = 9
+	behind.Face = Enum.NormalId.Back
+	behind.Shadows = true
+	behind.Enabled = false
+	behind.Parent = point(world, O + V(1, 13, 101))
 
 	--======================================================================
 	-- THE LIGHT
@@ -863,9 +1154,8 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 			cloudsWere = { Enabled = clouds.Enabled, Cover = clouds.Cover, Density = clouds.Density, Color = clouds.Color }
 		end
 		sky = make("Sky", "OpeningSky")
-		sky.StarCount = 4000
-		sky.MoonAngularSize = 7
-		sky.SunAngularSize = 13
+		sky.StarCount = 0 -- (they are painted)
+		sky.MoonAngularSize = 0
 		air = make("Atmosphere", "OpeningAir")
 		tone = make("ColorCorrectionEffect", "OpeningTone")
 		bloom = make("BloomEffect", "OpeningBloom")
@@ -878,12 +1168,22 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 			target[k] = v
 		end
 	end
+	local LIT = Color3.fromRGB(226, 112, 42)
 	local function light(name: string)
 		if lit == name then
 			return
 		end
 		lit = name
 		look = cfg.Light[name]
+		local painted = cfg.Skies[look.Sky]
+		if painted and sky.SkyboxUp ~= painted.up then
+			for _, face in { "SkyboxBk", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxDn" } do
+				(sky :: any)[face] = painted.side
+			end
+			sky.SkyboxUp = painted.up
+		end
+		sky.SunAngularSize = look.Sun
+		sky.CelestialBodiesShown = look.Sun > 0
 		set_(Lighting, look.Lighting)
 		set_(air, look.Air)
 		set_(tone, look.Tone)
@@ -895,11 +1195,11 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 			set_(clouds, look.Clouds or {})
 		end
 		for _, w in windows do
-			w.p.Material = if look.Windows == "night" then Enum.Material.Neon else Enum.Material.Slate
-			w.p.Color = if look.Windows == "night" then Color3.fromRGB(255, 158, 74) else Color3.fromRGB(30, 26, 26)
+			w.p.Material = if look.Windows == "lit" then Enum.Material.Neon else Enum.Material.Slate
+			w.p.Color = if look.Windows == "lit" then LIT else Color3.fromRGB(30, 26, 26)
 		end
 	end
-	local function flash(t: number)
+	local function flash(t: number, wave: boolean)
 		local f = 0
 		for _, at_ in cfg.Flashes :: { number } do
 			local d = t - at_
@@ -907,7 +1207,9 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 				f = math.max(f, math.exp(-d * 9))
 			end
 		end
-		Lighting.ExposureCompensation = look.Lighting.ExposureCompensation + 1.5 * f
+		-- (and the wave, as it goes over whoever is watching)
+		local over = if wave then math.exp(-((t - cfg.Jolts[2][1]) / 0.22) ^ 2) else 0
+		Lighting.ExposureCompensation = look.Lighting.ExposureCompensation + 1.5 * f + 0.9 * over
 		Lighting.OutdoorAmbient = look.Lighting.OutdoorAmbient:Lerp(Color3.fromRGB(196, 210, 236), f * 0.85)
 		tone.Brightness = look.Tone.Brightness + 0.10 * f
 	end
@@ -920,7 +1222,7 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 					w.p.Color = Color3.fromRGB(16, 16, 20)
 				end
 			elseif left < 0.35 then
-				w.p.Color = Color3.fromRGB(16, 16, 20):Lerp(Color3.fromRGB(255, 158, 74), if math.noise(t * 23, w.out * 9) > -0.1 then left / 0.35 else 0.15)
+				w.p.Color = Color3.fromRGB(16, 16, 20):Lerp(LIT, if math.noise(t * 23, w.out * 9) > -0.1 then left / 0.35 else 0.15)
 			end
 		end
 	end
@@ -942,23 +1244,23 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 		return shots[1]
 	end
 
+	local broad = 1
 	local function film(shot: any, t: number)
-		local x = math.clamp((t - shot.at) / (shot.to - shot.at), 0, 1)
-		local e = EASE[shot.ease](x)
-		local cam = shot.cam
-		local i = 1
-		while i < #cam - 1 and e > cam[i + 1].share do
-			i += 1
-		end
-		local from, to = cam[i], cam[i + 1]
-		local k = math.clamp((e - from.share) / math.max(1e-3, to.share - from.share), 0, 1)
+		broad = Lens.broad(camera.ViewportSize)
+		local x = Lens.ease(shot.ease, (t - shot.at) / (shot.to - shot.at))
 		local home = if shot.deep then DEEP elseif shot.follow and hero then hero.w.root.Position else O
-		local eye, aim = home + mix(from.eye, to.eye, k), home + mix(from.aim, to.aim, k)
-		local s = shot.shake
-		local hand = CFrame.Angles(rad(0.55 * s * math.noise(t * 0.9, 1.3)), rad(0.6 * s * math.noise(t * 0.8, 7.1)), rad(0.5 * s * math.noise(t * 0.6, 4.7)))
+		local eye, aim, fov = Lens.path(shot.cam, x)
+		eye, aim = home + eye, home + aim
+		local unrest = shot.shake
+		for _, j in cfg.Jolts :: { { number } } do
+			if t >= j[1] then
+				unrest += j[2] * 2.4 * math.exp(-(t - j[1]) / j[3])
+			end
+		end
 		camera.CameraType = Enum.CameraType.Scriptable
-		camera.CFrame = CFrame.lookAt(eye, aim) * hand
-		camera.FieldOfView = mix(from.fov, to.fov, k)
+		-- (a knock is quicker than a hand)
+		camera.CFrame = CFrame.lookAt(eye, aim) * Lens.hand(t, shot.shake) * Lens.hand(t * 9, unrest - shot.shake, 50)
+		camera.FieldOfView = Lens.open(fov, broad)
 		if shot.focus then
 			lens.Enabled = true
 			lens.FocusDistance = (aim - eye).Magnitude
@@ -982,15 +1284,21 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 			who[name] = true
 		end
 		light(shot.light)
-		if shot.light == "night" then
-			flash(t)
-			gutter(t)
+		if shot.dark then
+			flash(t, who.wave == true)
+			if look.Windows == "lit" then
+				gutter(t)
+			end
 		end
 		if fresh then
 			furl(who.flags == true)
 			dust.Enabled, mist.Enabled = who.dust == true, who.mist == true
 			motes.Enabled, vapour.Enabled = who.king == true, who.king == true
-			cold.Enabled = who.dead == true
+			cold.Enabled, behind.Enabled = who.dead == true, who.dead == true
+			wither(if shot.dark and not who.wave then math.huge else 0)
+			if not who.wave then
+				unblaze()
+			end
 			for _, e in { { dust, who.dust }, { mist, who.mist }, { motes, who.king }, { vapour, who.king } } :: { any } do
 				if not e[2] then
 					e[1]:Clear() -- (what was let out in another picture is not carried into this one)
@@ -1004,14 +1312,19 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 				vapour:Emit(8)
 			end
 		end
+		local reach = if who.wave then ring(t) else 0
+		if who.wave then
+			wither(reach)
+			blaze(t, camera.CFrame.Position)
+		end
 		if who.wheat then
-			wheat(t)
+			wheat(t, reach)
 		end
 		if who.flags then
 			flutter(t)
 		end
 		if who.crows then
-			fly(t)
+			fly(t, if who.wave then 1 - math.exp(-math.max(0, t - cfg.Wave.At) * 0.8) else 0)
 		end
 		if who.company then
 			march(company, t - 8.6, dt, 0.16, fresh and not (before and table.find(before.who, "company")))
@@ -1030,6 +1343,11 @@ function Stage.new(set: Instance, cfg: any, few: boolean): Stage
 			coldAt.Position = O + V(9, 11, 157 + cfg.DeadSpeed * (t - 27))
 		else
 			dismiss(dead)
+		end
+		if who.hand then
+			rise(t, dt, fresh)
+		else
+			bury()
 		end
 		if who.king then
 			crown(t, dt, fresh and not (before and table.find(before.who, "king")))

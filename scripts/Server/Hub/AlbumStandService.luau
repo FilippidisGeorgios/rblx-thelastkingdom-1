@@ -134,7 +134,7 @@ end
 
 local function onPlayer(player: Player)
 	local testing = Config.get("Testing")
-	if testing.On and testing.WholeAlbum and (RunService:IsStudio() or owns(player)) and player.Parent then
+	if testing.On and testing.WholeAlbum and (testing.WholeAlbumForAll or RunService:IsStudio() or owns(player)) and player.Parent then
 		testers[player] = true
 	end
 end

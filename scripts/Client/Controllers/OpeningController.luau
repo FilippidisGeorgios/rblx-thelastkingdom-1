@@ -32,10 +32,12 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
+local Lens = require(ReplicatedStorage.Shared.Film.Lens)
 local Stage = require(ReplicatedStorage.Shared.Opening.Stage)
 local Fetch = require(script.Parent.Parent.UI.Fetch)
 local OpeningUI = require(script.Parent.Parent.UI.OpeningUI)
 local PutAway = require(script.Parent.Parent.UI.PutAway)
+local DetailLodController = require(script.Parent.DetailLodController)
 local ViewController = require(script.Parent.ViewController)
 
 local OpeningController = {}
@@ -205,7 +207,7 @@ local function homeward(cfg: any): (t: number) -> ()
 		local hand = CFrame.Angles(math.rad(0.18 * math.noise(t * 0.8, 1.3)), math.rad(0.2 * math.noise(t * 0.7, 7.1)), math.rad(0.15 * math.noise(t * 0.5, 4.7)))
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = CFrame.lookAt(eye, aim) * hand
-		camera.FieldOfView = Home.fov[1] + (Home.fov[2] - Home.fov[1]) * k
+		camera.FieldOfView = Lens.open(Home.fov[1] + (Home.fov[2] - Home.fov[1]) * k, Lens.broad(camera.ViewportSize))
 		for _, d in own do
 			if d.LocalTransparencyModifier ~= 0 then
 				d.LocalTransparencyModifier = 0
@@ -227,6 +229,10 @@ local function film(cfg: any, clean: { () -> () }): boolean
 	table.insert(clean, ui.destroy)
 	table.insert(clean, PutAway.begin({ keep = KEEP, sink = SINK }))
 	ViewController.sceneBegan()
+	DetailLodController.setFilm(3) -- (the lobby is seen from over its roofs: every lamp of it burns)
+	table.insert(clean, function()
+		DetailLodController.setFilm(nil)
+	end)
 
 	local set = arrive()
 	if not set then

@@ -19,6 +19,8 @@ local V = Vector3.new
 
 local Opening = {
 	Enabled = true,
+	-- The film's number. Whoever saw an older one sees the new one, once (Server/Domain/Opening).
+	Version = 2,
 
 	-- Seconds of black between "everything is loaded" and the first picture (the developer: two).
 	AfterLoading = 2,
@@ -29,7 +31,9 @@ local Opening = {
 	Tries = 3,
 
 	Origin = V(0, 0, -7000),
-	Deep = V(2600, 0, 0),
+	-- just under the road: near enough for its lights to be worked out while the pictures above it run (from far away they
+	-- came two and a half seconds after the cut)
+	Deep = V(0, -84, 150),
 	Ground = 2, -- the road's height
 	Bridge = { Top = 1.35, From = 80, To = 145 },
 
@@ -39,39 +43,42 @@ local Opening = {
 	--[[
 		at, to     seconds of the scene
 		light      a key of Light
-		cam        the camera's way: at which share of the shot, where it stands, what it looks at, its field of view
-		ease       "both" (starts and stops softly), "out" (already moving, stops softly), "none" (an even pace)
+		cam        the camera's way (Shared/Film/Lens.path): at which share of the shot, where it stands, what it looks at,
+		           its field of view
+		ease       a pace of Lens.EASE: "both", "in", "out", "none", "float"
 		shake      how much the hand that holds the camera moves
 		dip        seconds of black at the start and at the end (a cut is 0)
-		who        what is on the stage: wheat, crows, flags, company, dead, king, mist
+		who        what is on the stage: wheat, crows, flags, company, dead, king, mist, wave, hand
+		dark       the night's own things: lightning, dead wheat
 	]]
 	Shots = {
 		{
-			name = "castle", at = 0, to = 5.2, light = "gold", ease = "both", shake = 0.25, dip = { 1.4, 0 },
+			name = "castle", at = 0, to = 5.2, light = "gold", ease = "in", shake = 0.25, dip = { 1.4, 0 },
 			who = { "wheat", "crows", "flags" },
 			cam = {
-				{ share = 0, eye = V(-96, 6.2, 330), aim = V(-34, 30, 60), fov = 52 },
-				{ share = 1, eye = V(-84, 24, 296), aim = V(-8, 58, 20), fov = 56 },
+				{ share = 0, eye = V(-96, 7.6, 332), aim = V(-44, 28, 60), fov = 50 },
+				{ share = 0.45, eye = V(-92, 10.5, 318), aim = V(-28, 40, 40), fov = 52 },
+				{ share = 1, eye = V(-84, 24, 296), aim = V(-10, 60, 20), fov = 56 },
 			},
 		},
 		{
 			name = "towers", at = 5.2, to = 8.6, light = "gold", ease = "none", shake = 0.3, dip = { 0, 0 },
 			who = { "crows", "flags" },
 			cam = {
-				{ share = 0, eye = V(-250, 176, 128), aim = V(-150, 160, 6), fov = 46 },
-				{ share = 1, eye = V(-196, 184, 118), aim = V(-90, 150, 4), fov = 46 },
+				{ share = 0, eye = V(-122, 164, 168), aim = V(-158, 174, 20), fov = 42 },
+				{ share = 1, eye = V(-104, 179, 142), aim = V(-146, 180, 20), fov = 40 },
 			},
 		},
 		{
-			name = "company", at = 8.6, to = 12, light = "gold", ease = "out", shake = 0.6, dip = { 0, 0 },
+			name = "company", at = 8.6, to = 12, light = "march", ease = "none", shake = 0.6, dip = { 0, 0 }, -- against the sun, from the side of the road
 			who = { "company", "flags", "dust" },
 			cam = {
-				{ share = 0, eye = V(6.2, 3.0, 159), aim = V(-0.8, 7.6, 130), fov = 47 },
-				{ share = 1, eye = V(5.4, 3.3, 172.5), aim = V(-0.6, 6.8, 146), fov = 45 },
+				{ share = 0, eye = V(14.4, 2.6, 152.5), aim = V(0, 6.8, 144), fov = 46 },
+				{ share = 1, eye = V(12.4, 2.8, 160), aim = V(0, 6.6, 152), fov = 44 },
 			},
 		},
 		{
-			name = "you", at = 12, to = 14.6, light = "gold", ease = "none", shake = 0.7, dip = { 0, 0.5 },
+			name = "you", at = 12, to = 14.6, light = "you", ease = "none", shake = 0.7, dip = { 0, 0.5 },
 			who = { "company", "dust" },
 			follow = "hero", -- the camera's places are measured from the player's own body
 			focus = { 5, 0.35, 0.1 }, -- in focus round them; how soft what is far and near is
@@ -98,19 +105,30 @@ local Opening = {
 			},
 		},
 		{
-			name = "night", at = 23.6, to = 27, light = "night", ease = "none", shake = 0.3, dip = { 0, 0 },
-			who = { "crows", "mist" },
+			-- the same place as the first picture: a pillar of light over the keep, a ring of it that runs over the land, and
+			-- whatever it passes dies
+			name = "night", at = 23.6, to = 27, light = "night", ease = "none", shake = 0.3, dip = { 0, 0 }, dark = true,
+			who = { "wheat", "crows", "wave" },
 			cam = {
-				{ share = 0, eye = V(-84, 24, 296), aim = V(-8, 58, 20), fov = 56 },
-				{ share = 1, eye = V(-78, 26, 284), aim = V(-6, 60, 20), fov = 54 },
+				{ share = 0, eye = V(-84, 20, 298), aim = V(-10, 66, 20), fov = 58 },
+				{ share = 1, eye = V(-88, 14, 304), aim = V(-14, 56, 20), fov = 56 },
 			},
 		},
 		{
-			name = "dead", at = 27, to = 31, light = "night", ease = "out", shake = 0.6, dip = { 0, 0.35 },
+			name = "hand", at = 27, to = 28.5, light = "grave", ease = "out", shake = 0.5, dip = { 0, 0 }, dark = true,
+			who = { "hand" },
+			focus = { 3, 0.35, 0.2 },
+			cam = {
+				{ share = 0, eye = V(-9.9, 2.9, 174.4), aim = V(-11.6, 2.75, 170), fov = 42 },
+				{ share = 1, eye = V(-10.3, 3.1, 173.6), aim = V(-11.6, 2.95, 170), fov = 38 },
+			},
+		},
+		{
+			name = "dead", at = 28.5, to = 31, light = "dead", ease = "out", shake = 0.6, dip = { 0, 0.35 }, dark = true,
 			who = { "dead", "mist" },
 			cam = {
-				{ share = 0, eye = V(5.8, 3.0, 161), aim = V(-0.6, 6.4, 139), fov = 47 },
-				{ share = 1, eye = V(5.0, 3.1, 165), aim = V(-0.6, 6.0, 148), fov = 44 },
+				{ share = 0, eye = V(5.4, 2.7, 164), aim = V(-0.4, 6.6, 144), fov = 46 },
+				{ share = 1, eye = V(4.4, 2.9, 167.5), aim = V(-0.4, 6.2, 150), fov = 42 },
 			},
 		},
 	},
@@ -123,8 +141,9 @@ local Opening = {
 		face: which way the player stands meanwhile
 	]]
 	Home = {
-		at = 31.6, to = 39.4, dip = { 1.2, 0.9 },
-		way = { V(-4, 66, 190), V(-34, 46, 130), V(-30, 12, 88) },
+		-- (black from 31, with the Card on it: and the lobby's lights have the time to come)
+		at = 32.8, to = 39.4, dip = { 1.7, 0.9 },
+		way = { V(-14, 46, 134), V(-36, 34, 108), V(-30, 11, 82) }, -- (no farther: the engine leaves out lamps that are far from the eye)
 		behind = V(0.5, 2.6, 9), aim = { V(4, 18, -60), V(1.2, 1.2, -24) }, fov = { 62, 56 }, face = V(0, 0, -1),
 	},
 
@@ -132,21 +151,23 @@ local Opening = {
 	-- THE LIGHT
 	--======================================================================
 	Light = {
+		-- the last hour of the day, the sun going down behind the castle (Sky: a key of Skies; Sun: how large it is)
 		gold = {
+			Sky = "dusk", Sun = 13,
 			Lighting = {
-				ClockTime = 17, GeographicLatitude = 63, Brightness = 3.1, ExposureCompensation = 0.08,
-				Ambient = Color3.fromRGB(58, 54, 62), OutdoorAmbient = Color3.fromRGB(98, 92, 100),
-				ColorShift_Top = Color3.fromRGB(255, 172, 96), ColorShift_Bottom = Color3.fromRGB(40, 30, 26),
-				EnvironmentDiffuseScale = 0.6, EnvironmentSpecularScale = 0.5, ShadowSoftness = 0.25,
+				ClockTime = 17.52, GeographicLatitude = -42, Brightness = 3.6, ExposureCompensation = 0.3,
+				Ambient = Color3.fromRGB(84, 74, 88), OutdoorAmbient = Color3.fromRGB(142, 122, 136),
+				ColorShift_Top = Color3.fromRGB(255, 168, 104), ColorShift_Bottom = Color3.new(),
+				EnvironmentDiffuseScale = 0.55, EnvironmentSpecularScale = 0.5, ShadowSoftness = 0.25,
 			},
-			Air = { Density = 0.27, Offset = 0.02, Color = Color3.fromRGB(230, 208, 184), Decay = Color3.fromRGB(196, 134, 86), Glare = 0.7, Haze = 1.8 },
-			Tone = { Brightness = 0, Contrast = 0.18, Saturation = -0.2, TintColor = Color3.fromRGB(255, 238, 214) },
-			Bloom = { Intensity = 0.35, Size = 40, Threshold = 1.5 },
-			Rays = { Intensity = 0.09, Spread = 0.7 },
-			Clouds = { Cover = 0.8, Density = 0.42, Color = Color3.fromRGB(255, 214, 178) },
-			Windows = "day",
+			Air = { Density = 0.26, Offset = 0.1, Color = Color3.fromRGB(214, 178, 166), Decay = Color3.fromRGB(120, 92, 112), Glare = 0.5, Haze = 1.5 },
+			Tone = { Brightness = 0, Contrast = 0.16, Saturation = -0.1, TintColor = Color3.fromRGB(255, 244, 232) },
+			Bloom = { Intensity = 0.5, Size = 44, Threshold = 1.3 },
+			Rays = { Intensity = 0.14, Spread = 0.8 },
+			Windows = "lit",
 		},
 		deep = {
+			Sky = "night", Sun = 0, -- (not seen from down there: it is made ready for the night)
 			Lighting = {
 				ClockTime = 0, GeographicLatitude = 45, Brightness = 0, ExposureCompensation = 0.35,
 				Ambient = Color3.fromRGB(15, 17, 23), OutdoorAmbient = Color3.fromRGB(15, 17, 23),
@@ -159,19 +180,26 @@ local Opening = {
 			Rays = { Intensity = 0, Spread = 0 },
 			Windows = "day",
 		},
+		-- (a sky of our own goes black when the clock says night: this night has the clock of a morning)
 		night = {
+			Sky = "night", Sun = 0,
 			Lighting = {
-				ClockTime = 4.2, GeographicLatitude = 63, Brightness = 8, ExposureCompensation = 0.55, -- (the moon stands where the evening sun stood)
-				Ambient = Color3.fromRGB(40, 46, 62), OutdoorAmbient = Color3.fromRGB(96, 110, 144),
-				ColorShift_Top = Color3.new(), ColorShift_Bottom = Color3.new(),
-				EnvironmentDiffuseScale = 0.3, EnvironmentSpecularScale = 0.3, ShadowSoftness = 0.3,
+				ClockTime = 9.4, GeographicLatitude = 58, Brightness = 0.7, ExposureCompensation = 0.4,
+				Ambient = Color3.fromRGB(34, 42, 60), OutdoorAmbient = Color3.fromRGB(62, 78, 112),
+				ColorShift_Top = Color3.fromRGB(0, 20, 70), ColorShift_Bottom = Color3.new(),
+				EnvironmentDiffuseScale = 0.25, EnvironmentSpecularScale = 0.2, ShadowSoftness = 0.4,
 			},
-			Air = { Density = 0.33, Offset = 0.1, Color = Color3.fromRGB(120, 136, 166), Decay = Color3.fromRGB(60, 70, 96), Glare = 0, Haze = 1.6 },
-			Tone = { Brightness = 0, Contrast = 0.07, Saturation = -0.25, TintColor = Color3.fromRGB(222, 232, 255) },
-			Bloom = { Intensity = 0.6, Size = 30, Threshold = 1.2 },
+			Air = { Density = 0.3, Offset = 0.05, Color = Color3.fromRGB(44, 62, 98), Decay = Color3.fromRGB(26, 38, 64), Glare = 0, Haze = 0 },
+			Tone = { Brightness = 0, Contrast = 0.16, Saturation = -0.4, TintColor = Color3.fromRGB(216, 230, 255) },
+			Bloom = { Intensity = 0.8, Size = 40, Threshold = 1.1 },
 			Rays = { Intensity = 0, Spread = 0 },
-			Windows = "night",
+			Windows = "lit",
 		},
+	},
+	-- The skies (side, up): painted ones, the same as in the album's scenes.
+	Skies = {
+		night = { side = "rbxassetid://129299637553560", up = "rbxassetid://132705839773868" },
+		dusk = { side = "rbxassetid://131356525618271", up = "rbxassetid://140092234508074" },
 	},
 	-- The ground's own colours while the scene lasts: ripe fields and trodden earth. (One set for day and night: a new
 	-- colour makes the terrain be built again, and that would be seen in the middle of the scene.)
@@ -191,10 +219,14 @@ local Opening = {
 			{ at = 14.85, seconds = 5.5, id = "rbxassetid://100166530712890", text = "You did not come back. So the king reached for the power beneath his castle." },
 			{ at = 20.55, seconds = 2.7, id = "rbxassetid://92301921693864", text = "It was never meant for human hands." },
 			{ at = 27.6, seconds = 2.15, id = "rbxassetid://102806221901314", text = "And the dead rose." },
-			{ at = 31.7, seconds = 6.2, id = "rbxassetid://122849959380929", text = "Forty years have passed. Tonight, at last, you come home." },
+			{ at = 31.7, seconds = 6.2, shown = 33.4, id = "rbxassetid://122849959380929", text = "Forty years have passed. Tonight, at last, you come home." },
 		},
 	},
-	Title = { at = 35.4, to = 38.6, text = "THE LAST KINGDOM", sub = "The road back begins here" },
+	-- What lies over every picture: dark (0 dark .. 1 nothing), rough (the grain, the same way), the glow behind the name.
+	Look = { veil = "rbxassetid://115318178844462", dark = 0.45, grain = "rbxassetid://85630413328038", rough = 0.955, glow = "rbxassetid://91771323998821" },
+	-- The words on the black before the last picture (the line under it is written from `shown` on, after them).
+	Card = { at = 31.3, to = 33.2, text = "Forty years later" },
+	Title = { at = 35.6, to = 38.7, text = "THE LAST KINGDOM", sub = "The road back begins here" },
 
 	--======================================================================
 	-- WHAT IS HEARD
@@ -208,17 +240,20 @@ local Opening = {
 	Hits = {
 		{ at = 0.2, id = "rbxassetid://9119388384", from = 0.2, volume = 0.9, speed = 0.7, cut = 9 }, -- a deep far blow, under the first picture
 		{ at = 14.7, id = "rbxassetid://9116799404", from = 0, volume = 1.1, speed = 0.5, cut = 3 }, -- an iron door, far above
-		{ at = 23.3, id = "rbxassetid://9119388384", from = 0.2, volume = 2.0, speed = 0.55, cut = 9 },
+		{ at = 23.3, id = "rbxassetid://9119388384", from = 0.2, volume = 1.6, speed = 0.55, cut = 9 },
 		{ at = 23.7, id = "rbxassetid://9116282875", from = 1.3, volume = 0.9, speed = 1, cut = 9 }, -- the sky cracks with the white
-		{ at = 24.1, id = "rbxassetid://9113169432", from = 0, volume = 1.8, speed = 0.85, cut = 9 },
-		{ at = 26.2, id = "rbxassetid://9116282875", from = 1.3, volume = 0.6, speed = 0.9, cut = 9 },
-		{ at = 26.5, id = "rbxassetid://9113169432", from = 0, volume = 1.4, speed = 0.75, cut = 9 },
-		{ at = 28.75, id = "rbxassetid://9116282875", from = 1.3, volume = 0.7, speed = 0.95, cut = 9 }, -- and shows who comes over the bridge
-		{ at = 29.05, id = "rbxassetid://9113169432", from = 0, volume = 1.4, speed = 0.8, cut = 9 },
-		{ at = 35.4, id = "rbxassetid://98776183972329", from = 0, volume = 1.0, speed = 0.9, cut = 9 }, -- our own bell, with the name
+		{ at = 24.1, id = "rbxassetid://9113169432", from = 0, volume = 1.3, speed = 0.85, cut = 9 },
+		{ at = 25.65, id = "rbxassetid://9119388384", from = 0.2, volume = 1.2, speed = 0.8, cut = 4 }, -- the wave goes over us
+		{ at = 26.45, id = "rbxassetid://9116282875", from = 1.3, volume = 0.6, speed = 0.9, cut = 9 },
+		{ at = 27.3, id = "rbxassetid://9119388384", from = 0.2, volume = 1.6, speed = 1.15, cut = 2 }, -- a hand, out of the earth
+		{ at = 28.6, id = "rbxassetid://9116282875", from = 1.3, volume = 0.7, speed = 0.95, cut = 9 }, -- and shows who comes over the bridge
+		{ at = 28.9, id = "rbxassetid://9113169432", from = 0, volume = 1.1, speed = 0.8, cut = 9 },
+		{ at = 35.6, id = "rbxassetid://98776183972329", from = 0, volume = 0.75, speed = 0.9, cut = 9 }, -- our own bell, with the name
 	},
 	White = { 23.15, 23.6, 24.1 }, -- the light out of the well fills the picture: it begins, is whole, is gone
-	Flashes = { 23.75, 24.05, 26.25, 26.4, 28.75, 28.95 }, -- lightning (a flash of the whole sky)
+	Flashes = { 23.75, 24.05, 26.45, 26.6, 27.36, 28.6, 28.8, 30.1 }, -- lightning (a flash of the whole sky)
+	-- How the picture is knocked: { second, degrees, how long it dies away }
+	Jolts = { { 23.6, 1.6, 0.5 }, { 25.85, 2.6, 0.5 }, { 27.36, 2.2, 0.3 }, { 28.6, 0.8, 0.3 } },
 	Boots = { "rbxassetid://9114523345", "rbxassetid://9114523358" },
 	BootsVolume = 0.3,
 
@@ -284,15 +319,63 @@ local Opening = {
 			{ side = "Left", finger = "Index3", from = V(-0.2, 2.3, 3.2), late = 0.5 },
 		},
 	},
+	--[[
+		The wave of light out of the well: where it starts, when, how fast it runs (studs a second); the pillar over the keep
+		(how wide, how strong), which dies at `Till`; the windows go out behind it, from the top of the towers down.
+	]]
+	Wave = {
+		From = V(0, 5, -40), At = 23.8, Speed = 165, Tall = 34,
+		Pillar = { { wide = 16, power = 1 }, { wide = 60, power = 0.62 }, { wide = 190, power = 0.26 } }, Up = 1500, Till = 26.7,
+		Windows = { 25.3, 26.5 },
+		Dead = Color3.fromRGB(104, 100, 98), -- wheat that it has passed
+		Crows = { 150, 70 }, -- how far out, and up, it drives them
+	},
+	--[[
+		Who comes out of the earth: whose body, where, which hand, when it breaks through, how the hands stand. `up`: how far the
+		body has risen by then.
+	]]
+	Risers = {
+		{ body = "dead_soldier", at = V(-11.6, 0, 170), side = "Right", when = 27.36, turn = 200 },
+		{ body = "dead_burned", at = V(-14.8, 0, 165.6), side = "Left", when = 27.75, turn = 170 },
+		{ body = "dead_starved", at = V(-9.0, 0, 164.4), side = "Right", when = 27.95, turn = 190 },
+	},
 	Wheat = { Many = 330, Few = 130, From = V(-138, 0, 214), To = V(-18, 0, 326) },
 	-- the two sides of the road past the bridge: no blades of grass before the camera there, but ripe wheat
-	Roadside = { From = V(9, 0, 148), To = V(20, 0, 186), Many = 80 },
+	Roadside = { From = V(9, 0, 148), To = V(20, 0, 186), Many = 80, Clear = { V(9, 0, 130), V(20, 0, 172) } }, -- Clear: where the camera walks beside the march
 	Crows = 9,
 	-- the poles on the towers that carry a flag: their tops
 	Flags = { V(-54, 170, 20), V(-74, 155, 20), V(74, 148, 20), V(54, 164, 20), V(-187, 176, 20), V(188, 170, 20) },
 	FlagImage = "rbxassetid://78107241005911",
 	FlagSize = Vector2.new(17, 8.5),
 	ShaftImage = "rbxassetid://139207286004991",
+	ClothImage = "rbxassetid://129110272962154", -- a curtain of light, bright at its foot
 }
+
+-- A light that is another one with a few things changed.
+local function like(name: string, changes: { [string]: any })
+	local out: any = {}
+	for part, values in (Opening.Light :: any)[name] do
+		out[part] = if typeof(values) == "table" then table.clone(values) else values
+	end
+	for part, values in changes do
+		if typeof(values) == "table" then
+			for k, v in values do
+				out[part][k] = v
+			end
+		else
+			out[part] = values
+		end
+	end
+	return out
+end
+do
+	local L: any = Opening.Light
+	-- the march, against the sun; and the player among them, with the sun in their face
+	L.march = like("gold", { Lighting = { ClockTime = 17.58, GeographicLatitude = 22, ExposureCompensation = 0.38 } })
+	L.you = like("gold", { Lighting = { ClockTime = 17.3, GeographicLatitude = 63, Brightness = 4 } })
+	-- a hand in the dead wheat, close; and the dead on the bridge, with a cold light behind them
+	L.grave = like("night", { Lighting = { ExposureCompensation = 0.6, Brightness = 1.2 }, Air = { Density = 0.34 } })
+	L.dead = like("night", { Lighting = { ExposureCompensation = 0.45, Brightness = 0.5 }, Air = { Density = 0.4 }, Windows = "day" })
+end
 
 return table.freeze(Opening)

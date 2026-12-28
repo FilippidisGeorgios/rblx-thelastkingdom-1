@@ -27,6 +27,7 @@ export type Handle = {
 }
 
 local BLACK = Color3.new(0, 0, 0)
+local DARK, BRIGHT = Color3.fromRGB(20, 10, 4), Color3.fromRGB(255, 240, 206)
 local BAR = 0.11 -- each bar, a share of the screen's height
 local LETTERS = Font.new("rbxasset://fonts/families/Fondamento.json", Enum.FontWeight.Bold)
 local WORDS = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Regular, Enum.FontStyle.Italic)
@@ -89,6 +90,30 @@ function OpeningUI.create(cfg: any): Handle
 		bar.Position = UDim2.fromScale(0, i - 1)
 		bar.Size = UDim2.fromScale(1, BAR)
 	end
+
+	-- what an old lens does to every picture of the album too: darker toward the corners, a little grain
+	local function over(name: string, id: string, z: number): ImageLabel
+		local i = Instance.new("ImageLabel")
+		i.Name = name
+		i.BackgroundTransparency = 1
+		i.Size = UDim2.fromScale(1, 1)
+		i.Image = id
+		i.ZIndex = z
+		i.Parent = gui
+		return i
+	end
+	local veil = over("Veil", cfg.Look.veil, 5)
+	veil.ImageTransparency = cfg.Look.dark
+	local grain = over("Grain", cfg.Look.grain, 6)
+	grain.ScaleType = Enum.ScaleType.Tile
+	grain.TileSize = UDim2.fromOffset(512, 512)
+	grain.Size = UDim2.new(1, 512, 1, 512)
+	grain.ImageTransparency = cfg.Look.rough
+	-- the light behind the name
+	local halo = over("Halo", cfg.Look.glow, 11)
+	halo.AnchorPoint = Vector2.new(0.5, 0.5)
+	halo.ImageColor3 = Color3.fromRGB(255, 176, 92)
+	halo.ImageTransparency = 1
 
 	-- the words
 	local said = Instance.new("TextLabel")
@@ -179,6 +204,19 @@ function OpeningUI.create(cfg: any): Handle
 	under.ZIndex = 12
 	under.Parent = gui
 
+	-- a few words alone on the black
+	local card = Instance.new("TextLabel")
+	card.Name = "Card"
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.BackgroundTransparency = 1
+	card.FontFace = LETTERS
+	card.Text = cfg.Card.text
+	card.TextTransparency = 1
+	card.ZIndex = 23
+	Theme.metalText(card)
+	card.Parent = gui
+
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	local size = Vector2.zero
@@ -193,6 +231,8 @@ function OpeningUI.create(cfg: any): Handle
 		end
 		said.TextSize = math.floor(math.clamp(size.Y * 0.031, 14, 30))
 		under.TextSize = math.floor(math.clamp(em * 0.27, 14, 40))
+		card.TextSize = math.floor(em * 0.62)
+		card.Size = UDim2.fromOffset(size.X * 0.9, em * 1.4)
 		under.Size = UDim2.fromOffset(size.X * 0.9, under.TextSize * 1.8)
 	end
 	fit()
@@ -206,10 +246,13 @@ function OpeningUI.create(cfg: any): Handle
 		local w = cfg.White
 		white.BackgroundTransparency = 1 - (if t < w[2] then smooth((t - w[1]) / (w[2] - w[1])) ^ 1.6 else 1 - smooth((t - w[2]) / (w[3] - w[2])))
 
+		local jump = math.floor(t * 14)
+		grain.Position = UDim2.fromOffset(-((jump * 197) % 512), -((jump * 311) % 512))
+
 		-- who speaks, and what
 		local line: any = nil
 		for _, l in cfg.Voice.Lines do
-			if t >= l.at - 0.1 and t < l.at + l.seconds + 0.45 then
+			if t >= (l.shown or l.at) - 0.1 and t < l.at + l.seconds + 0.45 then
 				line = l
 			end
 		end
@@ -218,8 +261,11 @@ function OpeningUI.create(cfg: any): Handle
 			said.Text = if line then line.text else ""
 		end
 		if line then
-			said.TextTransparency = 1 - 0.92 * math.min(smooth((t - line.at + 0.1) / 0.3), smooth((line.at + line.seconds + 0.45 - t) / 0.35))
+			said.TextTransparency = 1 - 0.92 * math.min(smooth((t - (line.shown or line.at) + 0.1) / 0.3), smooth((line.at + line.seconds + 0.45 - t) / 0.35))
 		end
+
+		local K = cfg.Card
+		card.TextTransparency = 1 - 0.95 * math.min(smooth((t - K.at) / 0.6), smooth((K.to - t) / 0.5))
 
 		-- the name
 		local T = cfg.Title
@@ -228,12 +274,19 @@ function OpeningUI.create(cfg: any): Handle
 			local since = t - T.at
 			local gone = 1 - smooth((t - T.to) / 0.7)
 			shade.BackgroundTransparency = 1 - 0.62 * smooth(since / 0.9) * gone
+			-- a gleam that runs along the letters, once, when they are all there
+			local gleam = -9 + (since - 1.15) / 0.9 * 18
+			halo.Position = UDim2.new(0.5, 0, 0.42, 0)
+			halo.Size = UDim2.fromOffset(em * 13, em * 4.6)
+			halo.ImageTransparency = 1 - 0.34 * smooth((since - 0.2) / 1.4) * gone
 			local apart = 1 + 0.05 * math.clamp(since / (T.to - T.at), 0, 1.3)
 			for _, l in letters do
 				local here = smooth((since - l.late * 0.9) / 0.8) * gone
 				l.label.Position = UDim2.new(0.5, l.at * em * apart, 0.42, (1 - smooth((since - l.late * 0.9) / 1)) * em * 0.06)
 				l.label.TextTransparency = 1 - here
-				l.edge.Transparency = 1 - 0.75 * here
+				local lit = math.exp(-((l.at - gleam) / 0.8) ^ 2)
+				l.edge.Color = DARK:Lerp(BRIGHT, lit)
+				l.edge.Transparency = 1 - (0.75 + 0.25 * lit) * here
 			end
 			local drawn = smooth((since - 0.5) / 1.1)
 			rule.Position = UDim2.new(0.5, 0, 0.42, em * 0.78)

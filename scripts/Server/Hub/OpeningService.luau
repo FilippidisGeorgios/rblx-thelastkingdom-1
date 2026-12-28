@@ -77,7 +77,7 @@ local function wanted(player: Player): boolean
 		waited += task.wait(0.2)
 	end
 	local profile = DataService.get(player)
-	return profile ~= nil and Opening.shouldPlay(profile.opening, cfg.Tries)
+	return profile ~= nil and Opening.shouldPlay(profile.opening, cfg.Tries, cfg.Version)
 end
 
 local function serve(player: Player)
@@ -91,7 +91,7 @@ local function serve(player: Player)
 	playing[player] = true
 	player:SetAttribute("TLK_Opening", "play")
 	if not RunService:IsStudio() then
-		Opening.begin(DataService.get(player).opening)
+		Opening.begin(DataService.get(player).opening, cfg.Version)
 	end
 	handOver(player)
 	log:info(("the opening plays for %s"):format(player.Name))

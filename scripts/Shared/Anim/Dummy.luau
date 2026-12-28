@@ -200,6 +200,31 @@ function Dummy.set(body: Body, at: CFrame, pose: Pose, rest: Pose?)
 	body.root.CFrame = at * CFrame.new(0, -drop, 0)
 end
 
+-- The joint of a limb as it is now, before it turns (-Z the way the body looks), in the world.
+function Dummy.socket(body: Body, name: string): CFrame?
+	for _, j in body.joints do
+		if j.name == name then
+			local from = body.where[j.p0]
+			return if from then body.root.CFrame * from * j.c0 else nil
+		end
+	end
+	return nil
+end
+
+-- Turns one joint again after `set`, in degrees as in a pose. For a joint nothing else hangs on: the neck, once it is known
+-- where the head is and what it should look at.
+function Dummy.turn(body: Body, name: string, x: number, y: number, z: number)
+	for _, j in body.joints do
+		local from = body.where[j.p0]
+		if j.name == name and from then
+			local turn = CFrame.Angles(0, math.rad(y), 0) * CFrame.Angles(math.rad(x), 0, 0) * CFrame.Angles(0, 0, math.rad(z))
+			j.motor.C0 = j.c0 * turn
+			body.where[j.p1] = from * j.c0 * turn * j.c1:Inverse()
+			return
+		end
+	end
+end
+
 -- Where a limb is now (reckoned, not read: the engine moves it a moment later).
 function Dummy.limb(body: Body, name: string): CFrame?
 	local p = body.model:FindFirstChild(name)

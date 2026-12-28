@@ -41,6 +41,8 @@ function Fetch.all(roots: { Instance }, more: { Instance }?)
 			take(d, d.PantsTemplate)
 		elseif d:IsA("Sound") then
 			take(d, d.SoundId)
+		elseif d:IsA("Sky") then
+			take(d, d.SkyboxFt .. d.SkyboxUp)
 		end
 	end
 	for _, root in roots do

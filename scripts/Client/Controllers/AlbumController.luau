@@ -263,6 +263,7 @@ function AlbumController.Start()
 		elseif payload.kind == "found" then
 			onFound(payload)
 		elseif payload.kind == "open" then
+			AlbumFilm.warm(Config.get("AlbumFilm"))
 			onOpen(payload)
 		end
 	end)

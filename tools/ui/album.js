@@ -7,6 +7,7 @@
 	      empty      the place of a picture that is not found: four corner mounts and a faint square, transparent
 	      corners    only the four corner mounts, to lie over a picture, transparent
 	      glow       a soft round light, white, transparent (tinted by the game)
+	      drawing    what the child gave the King: charcoal on a torn piece, the King with his crown, and he smiles
 
 	  node tools/ui/album.js print <capture.jpg> <name> [cx] [cy] [zoom]
 	      a picture of the story out of a capture of its stage: cut to 4:3 round (cx, cy) (shares of the capture, .5 .5),
@@ -69,6 +70,33 @@ ${[5, 4, 3, 2, 1].map((k) => `<rect x="${66 - k * 2}" y="${52 + k * 3}" width="$
 <path d="M812 40C818 300 806 640 822 1008L838 996L852 1012C838 660 846 300 838 40Z" fill="#5a0d1c"/><path d="M816 40C822 300 810 640 826 1004" stroke="#8b2036" stroke-width="3" fill="none" opacity=".7"/>`)];
 	},
 	empty: () => [800, 600, svg(800, 600, `<rect x="16" y="16" width="768" height="568" fill="#7a5c34" opacity=".10"/><rect x="16" y="16" width="768" height="568" fill="none" stroke="#7a5c34" stroke-width="3" stroke-dasharray="4 10" opacity=".45"/>${four(8, 8, 792, 592, 74)}`)],
+	// a child of eight draws: everything in one line, heads too big, the crown biggest of all. The sad king of the story smiles here.
+	drawing: () => {
+		const W = 640, H = 800;
+		s = 77;
+		const edge = worn(14, 12, W - 12, H - 14, 9, 26);
+		const j = (n) => n + rnd(-3.2, 3.2);
+		// a stroke is drawn twice, never quite on the same line
+		const line = (pts, w = 7, o = 0.9) => [0, 1].map((k) => `<path d="M${pts.map((p) => `${j(p[0]).toFixed(1)} ${j(p[1]).toFixed(1)}`).join("L")}" stroke="#2b2320" stroke-width="${w * (k ? 0.55 : 1)}" opacity="${k ? o * 0.55 : o}"/>`).join("");
+		const ring = (cx, cy, rx, ry, w = 7, from = -0.3) => line(Array.from({ length: 23 }, (_, i) => { const a = from + (i / 21) * Math.PI * 2; return [cx + rx * Math.cos(a) * (1 + 0.03 * Math.sin(a * 3)), cy + ry * Math.sin(a)]; }), w);
+		const gold = (d) => `<path d="${d}" fill="#b98a2e" opacity=".62"/><path d="${d}" stroke="#7d5a1a" stroke-width="3" opacity=".6"/>`;
+		const king = gold("M188 212L176 96L222 152L262 74L300 150L348 90L342 212Z") + line([[188, 212], [176, 96], [222, 152], [262, 74], [300, 150], [348, 90], [342, 212], [186, 214]], 7)
+			+ ring(265, 290, 86, 84) + line([[234, 270], [235, 284]], 11) + line([[298, 268], [299, 282]], 11)
+			+ line([[222, 316], [240, 338], [266, 346], [292, 338], [312, 312]], 8) // he smiles
+			+ line([[196, 338], [214, 392], [262, 420], [312, 394], [336, 338]], 6, 0.75) + line([[232, 370], [240, 398]], 4, 0.6) + line([[264, 376], [264, 408]], 4, 0.6) + line([[296, 372], [288, 400]], 4, 0.6)
+			+ line([[208, 408], [150, 668], [384, 670], [322, 406]], 8) + line([[190, 500], [128, 560]], 8) + line([[340, 470], [418, 540]], 8)
+			+ line([[222, 670], [220, 716], [196, 720]], 8) + line([[310, 670], [312, 716], [338, 720]], 8);
+		const child = ring(486, 508, 44, 43, 6) + line([[470, 500], [471, 508]], 8) + line([[500, 499], [501, 507]], 8) + line([[466, 522], [486, 536], [506, 521]], 6)
+			+ line([[454, 484], [462, 456], [476, 470], [488, 448], [500, 468], [514, 456], [520, 486]], 5)
+			+ line([[472, 552], [444, 668], [532, 668], [502, 551]], 6) + line([[462, 590], [418, 540]], 6) + line([[512, 590], [552, 624]], 6) + line([[470, 668], [470, 712]], 6) + line([[508, 668], [510, 712]], 6);
+		const sun = ring(536, 132, 40, 38, 6) + Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * 6.283; return line([[536 + 56 * Math.cos(a), 132 + 54 * Math.sin(a)], [536 + 82 * Math.cos(a), 132 + 80 * Math.sin(a)]], 5, 0.7); }).join("");
+		const ground = line([[60, 724], [180, 716], [330, 726], [470, 716], [590, 722]], 5, 0.65);
+		return [W, H, svg(W, H, `<defs>${paperFilter("p", 23)}<filter id="coal" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4.5" result="d"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 2.15" result="m"/><feComposite in="d" in2="m" operator="in"/></filter>
+<filter id="soft"><feGaussianBlur stdDeviation="16"/></filter><clipPath id="c"><path d="${edge}"/></clipPath></defs>
+<path d="${edge}" fill="#ead9b4"/><g clip-path="url(#c)"><rect width="${W}" height="${H}" filter="url(#p)"/><path d="${edge}" fill="none" stroke="#7a5326" stroke-width="40" opacity=".42" filter="url(#soft)"/>
+<path d="M0 402Q320 396 640 408" stroke="#8a6b3c" stroke-width="3" opacity=".55" fill="none"/><path d="M0 405Q320 399 640 411" stroke="#fff6de" stroke-width="2" opacity=".6" fill="none"/>
+<path d="M322 0Q316 400 326 800" stroke="#8a6b3c" stroke-width="3" opacity=".45" fill="none"/><g filter="url(#coal)" fill="none" stroke-linecap="round" stroke-linejoin="round">${king}${child}${sun}${ground}</g></g>`)];
+	},
 	corners: () => [800, 600, svg(800, 600, four(4, 4, 796, 596, 78))],
 	glow: () => [256, 256, svg(256, 256, `<defs><radialGradient id="g"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".25" stop-color="#fff" stop-opacity=".55"/><stop offset=".6" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="128" cy="128" r="128" fill="url(#g)"/>`)],
 };
