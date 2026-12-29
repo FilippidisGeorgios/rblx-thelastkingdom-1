@@ -430,8 +430,8 @@ local Trials = {
 	-- 4 — The Catacombs (it took the Graveyard’s place; the old trial is kept in `RetiredTrials`).
 	--
 	-- A mountain shuts the yard from wall to wall. A table by its one cave gives each of the party a lantern, and a deep stair
-	-- goes down into the dark: a maze of passages two bodies wide, crawls only a crouching body fits, letters, blood,
-	-- eyes on the walls, and a huge blind doctor who goes to whatever he hears. The way out is on the far side, behind an
+	-- goes down into the dark: a maze of passages two bodies wide, crawls only a crouching body fits, letters, faces
+	-- in the walls, and a huge blind doctor who goes to whatever he hears. The way out is on the far side, behind an
 	-- iron gate (three levers), a barricade (an axe) and an iron door (a key), and then up another deep stair. The errand
 	-- is one task here (`Trial/Catacombs`), which runs its own stages and tells the top line. Nine pages are the deed.
 	--======================================================================

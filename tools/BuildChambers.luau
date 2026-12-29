@@ -108,7 +108,6 @@ local C = {
 	soil = Color3.fromRGB(62, 51, 40),
 	cloth = Color3.fromRGB(88, 36, 40),
 	bone = Color3.fromRGB(186, 178, 158),
-	blood = Color3.fromRGB(58, 16, 18),
 }
 
 local M = {

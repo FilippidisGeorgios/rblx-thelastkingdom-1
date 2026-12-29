@@ -47,6 +47,24 @@ local Audio = {
 		PitchMax = 1.4,
 		RollOffMax = 55,
 	},
+	--[[
+		A BLADE MEETS THE PLACE ITSELF (2026-12-30; HitFeel.Stone says which of these, and when). Steel on stone is a hard high
+		ring that is cut short, and a few grains of stone come down after it; wood takes the edge with a knock; earth hardly
+		sounds at all. The ring is the loudest of them on purpose: whoever hunts you hears it too.
+	]]
+	BladeStone = { Ids = { "rbxassetid://9113445305", "rbxassetid://9113447422" }, Volume = 0.4, PitchMin = 1.6, PitchMax = 1.85, RollOffMax = 90, Cut = 0.55 },
+	StoneChip = { Ids = { "rbxassetid://9118627392", "rbxassetid://9118627630" }, Volume = 0.18, PitchMin = 1.5, PitchMax = 1.8, RollOffMax = 45, Cut = 0.5 },
+	BladeWood = { Ids = { "rbxassetid://9120950231", "rbxassetid://9120946512" }, Volume = 0.5, PitchMin = 0.8, PitchMax = 0.92, RollOffMax = 55 },
+	BladeEarth = { Ids = { "rbxassetid://9114523345", "rbxassetid://9114523358" }, Volume = 1.0, PitchMin = 1.15, PitchMax = 1.3, RollOffMax = 35 },
+	--[[
+		THE BOW (2026-12-30, the developer: "a small sound when he draws it and when he lets it go"). Our own, made from nothing
+		(tools/sounds/bow.js; two of each, every one with a peak of 0.7). DRAWN: the nock clicks, the yew bends, its fibres slip
+		faster and faster. It is played exactly as fast as the arms draw, so the last creak comes with the full draw, and it
+		stops when the string is let go or let down. `Long`: seconds of the clip.
+	]]
+	BowDraw = { Ids = { "rbxassetid://83537427476660", "rbxassetid://100790917596133" }, Volume = 0.32, PitchMin = 1, PitchMax = 1, RollOffMax = 26, Long = 0.98 },
+	-- LOOSED: the string hits its stop, hums a tenth of a second, the feathers hiss away
+	BowLoose = { Ids = { "rbxassetid://114453126060720", "rbxassetid://117601474388956" }, Volume = 0.55, PitchMin = 0.96, PitchMax = 1.05, RollOffMax = 55 },
 	-- a blow on a raised shield: iron struck low, and the wood behind it (both at once)
 	ShieldIron = {
 		Ids = { "rbxassetid://9113445305", "rbxassetid://9113447422" },
@@ -183,7 +201,7 @@ local Audio = {
 	-- a sword drawn to fight (not at a spawn, not when the scene gives it back: AudioController)
 	Draw = {
 		Id = "rbxassetid://9119747260", -- PSE: sword out of a scabbard (peak 1.0)
-		Volume = 0.25,
+		Volume = 0.4, -- (it was 0.25; asked for again on 2026-12-28, so it was not heard)
 		Kinds = { sword = true }, -- by configs/Gear.Weapons[id].Kind
 		RollOffMax = 30,
 	},
@@ -191,9 +209,11 @@ local Audio = {
 	Swing = {
 		Ids = { "rbxassetid://9120972321" }, -- PSE: whoosh, slicing air (peak 0.35; its twin was 0.14 and is gone)
 		Volume = 0.85,
-		PitchMin = 0.92,
-		PitchMax = 1.12,
+		PitchMin = 0.94,
+		PitchMax = 1.06,
 		RollOffMax = 40,
+		-- each cut has its own voice (Shared/Anim/SwordMoves): the great one from above is slow and deep, a thrust is short
+		Moves = { sword_fell = 1.0, sword_back = 1.07, sword_crown = 0.84, sword_thrust = 1.18 },
 	},
 	-- a foot coming down, every step of every player: boots on earth, VERY quiet (many players hear them all)
 	Steps = {

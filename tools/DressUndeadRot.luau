@@ -4,7 +4,7 @@
 	material of their clothes, so they look more easily like zombies"). The plain Fabric read as clean knitted wool.
 
 	Three materials, made with `generate_material` and kept in MaterialService (each with three variations):
-	  RotCloth    filthy rotten linen: grave dirt, old brown blood, frayed holes, mildew        (on Fabric)
+	  RotCloth    filthy rotten linen: grave dirt, old brown stains, frayed holes, mildew        (on Fabric)
 	  RotSkin     dead skin: mottled, bruised, dark veins, small sores                          (on Concrete, the skin)
 	  RotLeather  cracked, peeling, mud-caked leather                                           (on boots and belts)
 	One variation of each per body, so a body's clothes are of one cloth; the colours the bodies already have are kept (a

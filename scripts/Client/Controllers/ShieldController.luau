@@ -25,6 +25,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Constants = require(ReplicatedStorage.Shared.Constants)
 local IconButton = require(Client.UI.IconButton)
+local Rumble = require(Client.UI.Rumble)
 local AudioController = require(script.Parent.AudioController)
 local CombatController = require(script.Parent.CombatController)
 local ViewController = require(script.Parent.ViewController)
@@ -140,7 +141,9 @@ function ShieldController.Start()
 			return
 		end
 		local hard = if payload.kind == "broken" then 2.2 else 1
-		ViewController.jolt(math.rad(0.9) * hard, math.rad(if math.random() < 0.5 then 0.6 else -0.6) * hard)
+		-- (degrees: until 2026-12-30 they were turned into radians first, and a blow on your own shield moved nothing)
+		ViewController.jolt(1.3 * hard, (if math.random() < 0.5 then 1 else -1) * hard)
+		Rumble.play("shield", math.min(1, 0.7 * hard))
 		ViewController.kick(Vector3.new(0.03, -0.02, 0.09) * hard, 0.09)
 	end)
 

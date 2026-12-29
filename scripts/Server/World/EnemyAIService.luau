@@ -59,6 +59,7 @@ local CombatEntity = require(Server.Domain.Combat.CombatEntity)
 local EnemyBrain = require(Server.Domain.AI.EnemyBrain)
 local Pace = require(Server.Domain.Pace)
 local Enums = require(ReplicatedStorage.Shared.Combat.Enums)
+local Struck = require(ReplicatedStorage.Shared.Combat.Struck)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
 
@@ -144,6 +145,7 @@ local LEVEL_GAP = 6
 ]]
 local STRIKE_LEEWAY = 2.5 -- studs past AttackRange that a strike can still reach (a unit may say its own: AI.Leeway)
 local STRIKE_CONE = math.cos(math.rad(75)) -- the target must be this far in front
+local CHEST = Vector3.new(0, 1.2, 0) -- from the middle of a body to where its arms begin
 local FACE_LOCK = 0.65 -- fraction of the windup after which it stops turning
 local AGGRO_SECONDS = 0.9 -- the first time it sees you it stops and cries out
 local RUN_SPEED = 12 -- at or above this a moving body plays Run, not Walk
@@ -683,6 +685,12 @@ local function attack(entityId: string, agent: Agent, target: CombatEntity.Comba
 	local useMelee = agent.ranged == nil or (agent.meleeRange ~= nil and distance <= agent.meleeRange)
 
 	if useMelee then
+		-- a hand does not go through a wall (2026-12-30: one of the dead could strike whoever leaned on the other side of it).
+		-- Only for a body: a barricade IS the wall
+		local model, me = (target :: any).model, CombatService.getEntity(entityId)
+		if model and model:IsA("Model") and model:FindFirstChildOfClass("Humanoid") and not Struck.clear(selfPos + CHEST, model, me and me.model) then
+			return
+		end
 		-- Enemy damage flows through the SAME CombatService as the player's.
 		local result = CombatService.applyDamage({
 			sourceId = entityId,

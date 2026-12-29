@@ -1522,17 +1522,28 @@ function BodyAnimController.localCut(): (string?, number, number?)
 end
 
 --[[
-	Your own cut has met stone and nobody: the blade rings and is thrown back (HitFeelController sees it). False if there is
-	no cut being made just now.
+	A cut has met stone and nobody: the blade rings and is thrown back (HitFeelController sees it). Your own, or that of
+	`character`. False if there is no cut being made just now.
 ]]
-function BodyAnimController.rebound(): boolean
-	local body = myBody()
+function BodyAnimController.rebound(character: Model?): boolean
+	local body = if character then bodies[character] else myBody()
 	local b = body and body.blade
 	if not (body and b and body.action and PlayerActionAnims.CONTACT[body.action.name]) then
 		return false
 	end
 	bladeMove(body, "sword_stone", 1, os.clock())
 	return true
+end
+
+-- The cut `character` is making and the seconds until its edge gets there (0: it is there already). Nil when it makes none.
+function BodyAnimController.contactOf(character: Model): (string?, number)
+	local body = bodies[character]
+	local action = body and body.action
+	local at = action and PlayerActionAnims.CONTACT[action.name]
+	if not (action and at) then
+		return nil, 0
+	end
+	return action.name, math.clamp(at / math.max(action.rate, 0.2) - elapsed(action, os.clock()), 0, 0.9)
 end
 
 --[[

@@ -15,7 +15,9 @@
 	  HURT, FALL   a blow you take, a body coming down on the ground: asked for by name (`AudioController.at`) by
 	           HitFeelController, which knows when.
 	  DRAW     a player's sword comes out (the character's "WeaponDrawn" goes true while "Weapon" is a sword:
-	           WeaponVisualService): steel on leather, very light, at that player.
+	           WeaponVisualService): steel on leather, light, at that player.
+	  THE BOW  the stave creaks while the string is drawn, exactly as long as the draw takes, and the string knocks when it
+	           is let go (BodyAnimController.onBow), at whoever holds it.
 
 	  VOLUME   how loud the player wants the game (SettingsUI: the attribute "SoundVolume", 0 to 100). Every sound of the
 	           game is in one of the groups below; the ones that stand in the place with no group of their own (a fire,
@@ -58,9 +60,9 @@ local function group(name: string, volume: number): SoundGroup
 	return new
 end
 
--- A one-shot 3D sound at `part`, cleaned up when it ends.
+-- A one-shot 3D sound at `part` (a part, or a point on one), cleaned up when it ends.
 -- `from`: seconds of the clip to skip; `cut`: seconds after which it dies away.
-local function oneShot(id: string, part: BasePart, volume: number, speed: number, rollOff: number, near: number?, from: number?, cut: number?)
+local function oneShot(id: string, part: BasePart | Attachment, volume: number, speed: number, rollOff: number, near: number?, from: number?, cut: number?): Sound
 	local s = Instance.new("Sound")
 	s.SoundId = id
 	s.Volume = volume
@@ -91,6 +93,7 @@ local function oneShot(id: string, part: BasePart, volume: number, speed: number
 			s:Destroy()
 		end
 	end)
+	return s
 end
 
 local function startAmbient(cfg: any)
@@ -109,8 +112,8 @@ local function startAmbient(cfg: any)
 	end
 end
 
--- One of the sounds of configs/Audio by its name ("Hurt", "Fall", "Iron"), once, at `part`.
-function AudioController.at(name: string, part: BasePart, share: number?)
+-- One of the sounds of configs/Audio by its name ("Hurt", "Fall", "Iron"), once, at `part` (or at a point on one).
+function AudioController.at(name: string, part: BasePart | Attachment, share: number?)
 	local def = Config.get("Audio")[name]
 	if not (def and def.Ids and #def.Ids > 0) then
 		return
@@ -371,14 +374,42 @@ function AudioController.Start()
 	-- a blade through the air at every swing, anyone's
 	local sw = cfg.Swing
 	if sw and #sw.Ids > 0 then
-		BodyAnimController.onSwing(function(character: Model)
+		BodyAnimController.onSwing(function(character: Model, move: string)
 			local at = character:FindFirstChild("RightHand") or character:FindFirstChild("HumanoidRootPart")
 			if at and at:IsA("BasePart") then
 				local id = sw.Ids[math.random(1, #sw.Ids)]
-				oneShot(id, at, sw.Volume, sw.PitchMin + math.random() * (sw.PitchMax - sw.PitchMin), sw.RollOffMax or 40)
+				local own = (sw.Moves and sw.Moves[move]) or 1
+				oneShot(id, at, sw.Volume, own * (sw.PitchMin + math.random() * (sw.PitchMax - sw.PitchMin)), sw.RollOffMax or 40)
 			end
 		end)
 	end
+	-- a bow: the stave creaks as long as the draw takes; let go or let down, it is quiet at once
+	local creak: { [Model]: Sound } = setmetatable({}, { __mode = "k" }) :: any
+	BodyAnimController.onBow(function(character: Model, state: string, seconds: number)
+		local was = creak[character]
+		creak[character] = nil
+		if was and was.Parent then
+			TweenService:Create(was, TweenInfo.new(0.06), { Volume = 0 }):Play()
+			task.delay(0.08, function()
+				was:Destroy()
+			end)
+		end
+		local at = character:FindFirstChild("LeftHand") or character:FindFirstChild("HumanoidRootPart")
+		if not (at and at:IsA("BasePart")) then
+			return
+		end
+		local def = if state == "draw" then cfg.BowDraw elseif state == "loose" then cfg.BowLoose else nil
+		if not def or #def.Ids == 0 then
+			return
+		end
+		local id = def.Ids[math.random(1, #def.Ids)]
+		if state == "draw" then
+			-- as fast as the arms: its last creak comes with the full draw
+			creak[character] = oneShot(id, at, def.Volume, math.clamp(def.Long / math.max(seconds, 0.2), 0.6, 1.8), def.RollOffMax)
+		else
+			oneShot(id, at, def.Volume, def.PitchMin + math.random() * (def.PitchMax - def.PitchMin), def.RollOffMax)
+		end
+	end)
 	for _, m in CollectionService:GetTagged(UNDEAD_TAG) do
 		watchUndead(m, cfg)
 	end

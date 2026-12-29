@@ -6,7 +6,7 @@
 	  props    what lies in the maze: the marks the errand looks for (chests, racks, levers, ropes and bells, tables for the pages,
 	           nests, caches), the dressing of each hall, bones and cobwebs along the passages
 	           (after it run tools/DressVault: it changes these blocks for models and moves them out of the walls)
-	  scares   eyes and a grin on the walls at the ends of long passages, words in red, blood
+	  scares   eyes and a grin on the walls at the ends of long passages, words written with a burnt stick
 	  zones    the dark (light zones) and the places the runtime looks for (`Marks.DoctorStart`)
 ]]
 
@@ -548,7 +548,7 @@ local function buildScares()
 	end
 	table.insert(report, #placed .. " watchers on walls (of " .. #candidates .. " places)")
 
-	-- words in red
+	-- words, written with a burnt stick
 	local words = cfg.Writings
 	local wallSpots = {}
 	for r = 0, plan.Rows - 1 do
@@ -584,47 +584,12 @@ local function buildScares()
 		text.Text = word
 		text.Font = Enum.Font.Creepster
 		text.TextScaled = true
-		text.TextColor3 = Color3.fromRGB(104, 8, 14)
+		text.TextColor3 = col.SOOT
 		text.Parent = gui
 		written += 1
 	end
-	table.insert(report, written .. " words in red")
+	table.insert(report, written .. " words on the walls")
 
-	-- blood: on the floor, in drags along it, and smeared on the walls
-	local stains = 0
-	local spots = {}
-	for r = 0, plan.Rows - 1 do
-		for cc = 0, plan.Cols - 1 do
-			if not (cc == 0 and r >= 9) then
-				table.insert(spots, { cc, r })
-			end
-		end
-	end
-	for _ = 1, cfg.Stains do
-		local s = spots[rng:NextInteger(1, #spots)]
-		local centre = c.cellCentre(s[1], s[2])
-		local kind = rng:NextInteger(1, 3)
-		if kind == 1 then
-			local d = rng:NextNumber(1.2, 3.2)
-			local p = pillar(scares, "Pool", d, 0.05, centre + Vector3.new(rng:NextNumber(-1.8, 1.8), 0.05, rng:NextNumber(-1.8, 1.8)), col.BLOOD, Enum.Material.SmoothPlastic, false)
-			p.Color = col.BLOOD:Lerp(Color3.fromRGB(40, 6, 6), rng:NextNumber(0, 0.6))
-		elseif kind == 2 then
-			-- a drag: long, thin, wandering
-			local yaw = rng:NextInteger(0, 1) * math.pi / 2 + rng:NextNumber(-0.1, 0.1)
-			for k = 0, 3 do
-				part(scares, "Drag", Vector3.new(1.0, 0.05, 2.6), CFrame.new(centre + Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, yaw, 0) * CFrame.new(rng:NextNumber(-0.5, 0.5), 0, (k - 1.5) * 2.5), col.BLOOD, Enum.Material.SmoothPlastic, false)
-			end
-		else
-			local closed = closedSides(s[1], s[2])
-			if #closed > 0 then
-				local d = closed[rng:NextInteger(1, #closed)]
-				local at = centre + DIR[d] * (U - 0.05) + Vector3.new(0, rng:NextNumber(1.6, 4.4), 0)
-				part(scares, "Smear", Vector3.new(rng:NextNumber(0.6, 1.2), rng:NextNumber(1.6, 3.2), 0.05), CFrame.lookAt(at, at - DIR[d]), col.BLOOD, Enum.Material.SmoothPlastic, false)
-			end
-		end
-		stains += 1
-	end
-	table.insert(report, stains .. " stains")
 	return report
 end
 

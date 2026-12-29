@@ -33,7 +33,7 @@ $report = Join-Path $env:TEMP "tlk_typecheck_report.txt"
 
 Push-Location $link
 try {
-	& rojo sourcemap "$Place.project.json" -o $map | Out-Null
+	& node tools\sourcemap.js $Place $map | Out-Null
 	$raw = & $tool analyze --sourcemap $map --defs "@roblox=$defs" --formatter plain scripts configs 2>&1
 	$raw | ForEach-Object { "$_" } | Out-File $report -Encoding utf8
 } finally {

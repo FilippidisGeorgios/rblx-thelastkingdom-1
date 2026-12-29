@@ -19,8 +19,9 @@
 	Ropes hang in three dead ends: each rings a bell in another dead end, far off, for the Doctor to walk to. Five small round
 	holes in the walls have a tiny room behind them, with a chest: he does not fit.
 
-	NOISE. Everything that is loud calls `doctor.hear`: levers, bells, chests, every blow a player lands and every dead one
-	going down. (Steps and arrows he hears by himself.)
+	NOISE. Everything that is loud calls `doctor.hear`: levers, bells, chests, every blow a player lands, every dead one
+	going down, and a blade that is swung at nobody and rings on the wall (World/MeleeCombatService.Rang). (Steps and arrows
+	he hears by himself.)
 
 	WHAT MOVES. The lids, the levers, the bells and their ropes and the gate are only TOLD to move here (`Trial/Fixture`);
 	each player's own game draws them and sounds them (Client/Controllers/FixtureController). The things themselves stand where
@@ -41,6 +42,7 @@ local EnemyAIService = require(script.Parent.Parent.EnemyAIService)
 local CombatService = require(script.Parent.Parent.CombatService)
 local LootService = require(script.Parent.Parent.LootService)
 local LanternService = require(script.Parent.Parent.LanternService)
+local MeleeCombatService = require(script.Parent.Parent.MeleeCombatService)
 local Scaling = require(ReplicatedStorage.Shared.Scaling)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -381,6 +383,14 @@ function Catacombs.create(ctx: any, _def: any)
 			end
 		end)
 		table.insert(disconnects, d2)
+		-- steel on stone carries further than any of them: whoever strikes about in the dark calls him
+		local d3 = MeleeCombatService.Rang:connect(function(_: Player, hit: any)
+			local loud = if hit.kind == "stone" or hit.kind == "iron" then cfg.Noise.Blade elseif hit.kind == "wood" then cfg.Noise.Knock else nil
+			if awake and loud and math.abs(hit.at.Y - floorY) < 14 then
+				noise(hit.at, loud, "blade", nil)
+			end
+		end)
+		table.insert(disconnects, d3)
 	end
 
 	return {

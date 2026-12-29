@@ -9,8 +9,11 @@
 	                   to the next; a NUMBER KEY takes that weapon in hand, and the number of the one already in hand
 	                   puts it away. (`RequestSelectWeapon`; the server answers with `WeaponBar`.)
 	  A BLOW           the left mouse button with a sword, an axe, a mace or a spear in hand: `RequestMeleeAttack` with
-	                   where you look (flat: a blow is aimed along the ground). Your own arm moves at once
-	                   (BodyAnimController.playLocalSwing), no faster than the weapon is ready again.
+	                   where you look (flat: a blow is aimed along the ground) and the look itself (what the blade meets
+	                   if it meets nobody). Your own arm moves at once (BodyAnimController.playLocalSwing), no faster than
+	                   the weapon is ready again. A press that comes a little too early is not lost: the blow falls the
+	                   moment the weapon is ready (2026-12-30: whoever clicks to the beat of the blade was one click short
+	                   again and again).
 	  THE BOW          HOLD the left button to draw (`RequestBow` "draw"), let go to loose where the dot is ("loose", with
 	                   the look). Let go too soon and the bow is only lowered.
 
@@ -51,6 +54,8 @@ local weapons: { Carried } = {}
 local selected = 0
 local drawn = false
 local lastSwing = -math.huge
+local EARLY = 0.22 -- seconds before the weapon is ready that a press is kept for
+local kept = false -- one is waiting
 local lastWheel = -math.huge
 local drawingSince: number? = nil
 
@@ -147,16 +152,28 @@ function CombatController.Start()
 			return
 		end
 		local def = weaponCfg[weapon.id]
-		local kept = player:GetAttribute("SwingCooldown")
-		local cooldown = if typeof(kept) == "number" then kept else (def and def.Cooldown) or 0.6
+		local forged = player:GetAttribute("SwingCooldown")
+		local cooldown = if typeof(forged) == "number" then forged else (def and def.Cooldown) or 0.6
 		local now = os.clock()
-		if now - lastSwing < cooldown then
+		local wait = lastSwing + cooldown - now
+		if wait > 0 then
+			-- too early: if only a little, it is kept (one of them, for this weapon, while the hand is still free to strike)
+			if wait <= EARLY and not kept then
+				kept = true
+				task.delay(wait, function()
+					kept = false
+					local still = inHand()
+					if still and still.id == weapon.id and alive() and not ViewController.isFree() then
+						swing()
+					end
+				end)
+			end
 			return
 		end
 		lastSwing = now
 		local look = lookVector()
 		local flat = look and Vector3.new(look.X, 0, look.Z)
-		requestAttack:FireServer(if flat and flat.Magnitude > 0.01 then flat.Unit else nil)
+		requestAttack:FireServer(if flat and flat.Magnitude > 0.01 then flat.Unit else nil, look)
 		BodyAnimController.playLocalSwing()
 	end
 

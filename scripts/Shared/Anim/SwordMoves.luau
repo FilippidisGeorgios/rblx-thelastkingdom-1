@@ -590,6 +590,20 @@ function SwordMoves.side(name: string): number
 	return if l then l.side else 0
 end
 
+--[[
+	The way the outer half of the blade goes at the moment of the blow, a unit vector in the space of the eyes (+X right, +Y up,
+	-Z ahead): the scratch it leaves on a wall runs along it. Nil for a move that strikes nobody.
+]]
+function SwordMoves.stroke(name: string): Vector3?
+	local move = EYE_MOVES[name]
+	if not move or move.hit <= 0 then
+		return nil
+	end
+	local p0, d0 = place(move, move.hit - 0.012)
+	local p1, d1 = place(move, move.hit + 0.012)
+	return unit((p1 + d1 * REACH * 0.7) - (p0 + d0 * REACH * 0.7), V(0, -1, 0))
+end
+
 -- Where a hand is before a sword is drawn.
 SwordMoves.HIP_EYE = V(1.60, -2.70, -0.50)
 SwordMoves.HIP_BODY = V(1.10, -0.60, 0.02)

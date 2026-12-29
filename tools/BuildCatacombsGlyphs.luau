@@ -8,8 +8,8 @@
 	  tally  in the gaol: strokes in fives, the days a prisoner counted
 	  ankh + eye in the crypt and the ossuary: the dead's own marks
 
-	They are drawn with frames on a SurfaceGui (the engine has no font for hieroglyphs: they came out as boxes), in dried-blood
-	ochre, lit by the light that falls on them. Run again, it replaces what it placed (`Catacombs.Glyphs`).
+	They are drawn with frames on a SurfaceGui (the engine has no font for hieroglyphs: they came out as boxes), in the
+	red-brown ochre of old churches, lit by the light that falls on them. Run again, it replaces what it placed (`Catacombs.Glyphs`).
 	NOTE: a tool, not game code. Not synced by Rojo. The result lives in the place.
 ]]
 

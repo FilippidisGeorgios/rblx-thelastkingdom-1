@@ -9,7 +9,7 @@
 	  "shafts"     the two deep spiral stairs (carves the ground for them), the safe room, the mausoleum at the top of the way out
 	  "plan"       the floor, ceiling and walls of the maze, the crawls, the gate, the beams, the iron door
 	  "props"      what is in the maze: bones, beds, carts, cells, chests, levers, ropes and bells, pages' tables, nests
-	  "scares"     eyes and a grin on walls, words in red, blood
+	  "scares"     eyes and a grin on walls, words written with a burnt stick
 	  "zones"      the dark (light zones) and the marks the errand looks for
 	  "all"        every part, one after the other (may need more than one minute)
 	  "clear"      removes everything this tool made (the terrain it cut is NOT put back: see the backup note below)
@@ -56,7 +56,7 @@ local WOOD = Color3.fromRGB(88, 62, 38)
 local WOOD_DARK = Color3.fromRGB(58, 40, 26)
 local IRON = Color3.fromRGB(48, 44, 42)
 local BONE = Color3.fromRGB(196, 186, 160)
-local BLOOD = Color3.fromRGB(54, 4, 9) -- dark blood, bordeaux
+local SOOT = Color3.fromRGB(16, 14, 13) -- a burnt stick on stone: what is written on the walls
 local CLOTH = Color3.fromRGB(118, 102, 84)
 
 local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, collide: boolean?): Part
@@ -882,7 +882,7 @@ return {
 		unitX = unitX,
 		unitZ = unitZ,
 		rng = rng,
-		colours = { STONE = STONE, STONE_DARK = STONE_DARK, FLOORC = FLOORC, WOOD = WOOD, WOOD_DARK = WOOD_DARK, IRON = IRON, BONE = BONE, BLOOD = BLOOD, CLOTH = CLOTH },
+		colours = { STONE = STONE, STONE_DARK = STONE_DARK, FLOORC = FLOORC, WOOD = WOOD, WOOD_DARK = WOOD_DARK, IRON = IRON, BONE = BONE, SOOT = SOOT, CLOTH = CLOTH },
 		UW = UW,
 		UH = UH,
 	},

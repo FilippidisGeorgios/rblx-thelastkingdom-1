@@ -122,14 +122,21 @@ return function(t: any)
 		for _, name in { "RightLowerArm", "RightHand", "LadleHandle" } do
 			assert(model:FindFirstChild(name) == nil, name .. " is gone")
 		end
-		assert(model:FindFirstChild("StumpWound") ~= nil, "the stump has its wound")
+		assert(model:FindFirstChild("StumpCloth") ~= nil, "the stump is bound")
+		-- (2026-12-30, the developer: never again blood. No wound, nothing that drips, nothing red)
+		for _, d in model:GetDescendants() do
+			assert(not d:IsA("ParticleEmitter"), "nothing drips from it: " .. d.Name)
+			if d:IsA("BasePart") and d.Name == "StumpCloth" then
+				assert(d.Color.R < d.Color.G * 1.4, "linen, not red")
+			end
+		end
 		for _, d in model:GetDescendants() do
 			if d:IsA("Motor6D") then
 				assert(d.Part0 ~= nil and d.Part1 ~= nil, d.Name .. " is not left holding nothing")
 			end
 		end
 		assert(model:GetAttribute("Crawler") == true, "marked as a crawler")
-		assert(model:GetAttribute("CrawlerVersion") == 2, "the second crawler")
+		assert(model:GetAttribute("CrawlerVersion") == CrawlerBody.VERSION, "marked with its version")
 		model:Destroy()
 	end)
 

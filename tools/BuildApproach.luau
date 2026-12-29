@@ -60,8 +60,6 @@ local C = {
 	rust = Color3.fromRGB(96, 56, 36),
 	bone = Color3.fromRGB(198, 190, 172),
 	boneOld = Color3.fromRGB(158, 150, 130),
-	blood = Color3.fromRGB(62, 16, 18),
-	bloodOld = Color3.fromRGB(46, 14, 16),
 	cloth = Color3.fromRGB(78, 40, 40),
 	rag = Color3.fromRGB(92, 84, 66),
 	flesh = Color3.fromRGB(88, 96, 74), -- the dead ones are not pink any more
@@ -131,7 +129,7 @@ end
 	selects all two hundred of them and there is no way to delete just the one.
 
 	A Folder is not selectable that way. So: containers are FOLDERS, and only a
-	single, self-contained object — one skeleton, one corpse, one blood pool —
+	single, self-contained object — one skeleton, one corpse, one broken cart —
 	is a Model. Click a rib, get that skeleton. Click again, get that rib.
 ]]
 local function group(parent: Instance, name: string): Model
@@ -359,37 +357,7 @@ local function skeleton(parent, at: Vector3, facing: number, pose: string)
 	return model
 end
 
---[[
-	A pool of blood, forty years old.
-
-	One flat disc reads as a sticker. What reads as blood is an IRREGULAR body —
-	several overlapping ellipses of slightly different size and darkness — with
-	a few separate droplets thrown clear of it, because blood spatters before it
-	pools. Old blood is nearly black at the centre and browner at the edge.
-]]
-local function bloodPool(parent, at: Vector3, size: number)
-	local model = group(parent, "Blood")
-
-	for i = 1, 5 do
-		local s = size * rng:NextNumber(0.45, 1)
-		local part = cyl(model, "Pool", s / 2, 0.14, at + Vector3.new(jitter(size * 0.35), 0.07 + i * 0.005, jitter(size * 0.35)), if i <= 2 then C.bloodOld else C.blood, M.sand)
-		part.CFrame = CFrame.new(part.Position) * CFrame.Angles(math.rad(90), rng:NextNumber(0, 3), 0)
-		-- Squashed into an ellipse: a perfect circle is the giveaway.
-		part.Size = Vector3.new(0.14, s, s * rng:NextNumber(0.55, 1))
-	end
-
-	if DETAIL >= 2 then
-		for _ = 1, math.floor(size) do
-			local a = rng:NextNumber() * math.pi * 2
-			local d = size * rng:NextNumber(0.6, 1.6)
-			local s = rng:NextNumber(0.3, 1.1)
-			local drop = cyl(model, "Droplet", s / 2, 0.12, at + Vector3.new(math.cos(a) * d, 0.08, math.sin(a) * d), C.blood, M.sand)
-			drop.CFrame = CFrame.new(drop.Position) * CFrame.Angles(math.rad(90), rng:NextNumber(0, 3), 0)
-			drop.Size = Vector3.new(0.12, s, s * rng:NextNumber(0.4, 1))
-		end
-	end
-	return model
-end
+-- (There is no blood here or anywhere in the game: the developer, 2026-12-30.)
 
 -- A dead one of the things that took this castle. Bulkier than a skeleton,
 -- still fleshed, and always face down — nothing here fell backwards.
@@ -409,9 +377,6 @@ local function corpse(parent, at: Vector3, facing: number)
 		block(model, "Leg", Vector3.new(1.4, 1.4, 5), base * CFrame.new(side * 1, 0.8, -5.4) * CFrame.Angles(math.rad(jitter(14)), 0, 0), C.flesh, M.sand)
 	end
 	block(model, "Rags", Vector3.new(4.2, 0.3, 5.4), base * CFrame.new(0, 1.85, -0.4) * CFrame.Angles(0, math.rad(jitter(14)), 0), C.rag, M.cloth)
-	if DETAIL >= 2 then
-		bloodPool(model, at + Vector3.new(jitter(2), 0, jitter(2)), rng:NextNumber(5, 9))
-	end
 	return model
 end
 
@@ -729,19 +694,11 @@ if DETAIL >= 2 then
 		end
 	end
 
-	for _ = 1, 20 do
-		local x, zz = jitter(70), GATE_Z + rng:NextNumber(0, 190)
-		if not overMoat(zz, x) then
-			bloodPool(dead, Vector3.new(x, 0, zz), rng:NextNumber(5, 14))
-		end
-	end
-
 	-- A last knot of them at the gateway, shoulder to shoulder. Somebody held
 	-- this line until they could not.
 	for i = -3, 3 do
 		skeleton(dead, Vector3.new(i * 6 + jitter(2), 0, GATE_Z + 6 + jitter(4)), 180 + jitter(24), if chance(0.5) then "facedown" else "side")
 	end
-	bloodPool(dead, Vector3.new(0, 0, GATE_Z + 6), 22)
 
 	if DETAIL >= 3 then
 		-- Their weapons, dropped where they fell.

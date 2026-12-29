@@ -86,6 +86,8 @@ local Catacombs = {
 		RunSpeed = 17,
 		Hit = 42, -- a blow that lands
 		Kill = 48, -- a dead one going down
+		Blade = 62, -- a blade that meets nobody and rings on stone or iron (2026-12-30): louder than any blow that lands
+		Knock = 36, -- the same on wood
 		Arrow = 56, -- an arrow in the wall, or in him: he goes to where it struck
 		Lever = 112,
 		Chest = 20,
@@ -145,9 +147,20 @@ local Catacombs = {
 	-- What the player's own senses do below the ground (Client/Controllers/DreadController). Roblox's own library sounds.
 	Dread = {
 		Drone = { Id = "rbxassetid://9114353261", Volume = 0.35 }, -- a deep, uneasy rumble, always there below the ground
-		Heart = { Id = "rbxassetid://9043365842", Volume = 1.1, Speed = 0.9, Quicken = 0.7 }, -- a heartbeat that quickens as he comes near
-		HeartFrom = 55, -- studs from the Doctor at which it begins
-		HeartTo = 8, -- and at which it is at its loudest
+		--[[
+			THE HEART (2026-12-30, the developer: "stronger beats, and let one feel it on his screen, when he is near"). It
+			quickens as he comes near, and with every beat the edges of the picture close in, the picture draws together by a hair,
+			the flame in the hand dips and the phone or the gamepad knocks.
+			`Beat`: ONE beat as a clip, { Id, Start, Cut, Volume }: then every beat is played by itself, exactly with its picture,
+			`Rate` times a minute (far, near). Until one is measured in Studio the library's long clip runs (`Speed`,
+			`Quicken`) and the picture follows its loudness.
+		]]
+		Heart = { Id = "rbxassetid://9043365842", Volume = 1.8, Speed = 0.9, Quicken = 0.7, Rate = { 62, 150 }, Beat = nil :: any },
+		HeartFrom = 55, -- studs from the one who hunts at which it begins
+		HeartTo = 8, -- and at which it is at its strongest
+		Edges = { Depth = 0.44, Steady = 0.14, Beat = 0.56 }, -- the dark at the edges at its feet: all the time, and with each beat
+		Throb = 1.4, -- degrees the picture draws together with each beat
+		Dip = 0.34, -- how much of its light the lantern loses with each beat
 		Waver = 0.1, -- how much the lantern wavers all the time
 		Shrink = 0.4, -- how much of its reach it loses when he is at its feet
 	},

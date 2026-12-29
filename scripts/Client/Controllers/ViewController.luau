@@ -84,6 +84,7 @@ local eyeOffset = Vector3.zero
 local crouchNow = 0
 local leanNow = 0
 local fovAdd = 0
+local throbBy, throbAt = 0, -math.huge -- a beat of the heart (ViewController.throb)
 local landGoal = 0
 local dashAt = -math.huge
 local dashFor = 0.5
@@ -746,7 +747,7 @@ local function stepBefore(dt: number)
 	if not waking then
 		local wantAdd = cfg.RunFov * run * moving + dashFov
 		fovAdd += (wantAdd - fovAdd) * math.min(1, dt * 9)
-		camera.FieldOfView = fovChosen() + fovAdd
+		camera.FieldOfView = fovChosen() + fovAdd - (if now - throbAt < 0.15 then throbBy else 0)
 	end
 end
 
@@ -814,6 +815,13 @@ function ViewController.jolt(pitch: number, roll: number)
 	local share = if bobOn() then 1 else 0.35
 	joltPitchVel += pitch * share * JOLT
 	joltRollVel += roll * share * JOLT
+end
+
+-- The picture draws together by `degrees` (a beat of the heart: Client/Controllers/DreadController). Said again at every
+-- picture for as long as it lasts; not said, it is over.
+function ViewController.throb(degrees: number)
+	throbBy = degrees
+	throbAt = os.clock()
 end
 
 -- A knock to the eyes for a moment (a pick striking stone): `offset` in studs, for `seconds`.

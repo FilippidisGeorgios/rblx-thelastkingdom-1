@@ -5,13 +5,14 @@
 	is given (no new model to build: it wears whichever guard or scullion it is made from).
 
 	THE SECOND CRAWLER (2026-11-14, the developer): "more upright: from the waist down on the floor, and from the waist up
-	to the head a slope that looks up at the player. Cut off the right arm and make it look cut, with blood. Leave the
-	left arm, a little shorter, raised and reaching toward the player; it crawls one pull at a time, at a fair pace, never
-	faster than a player. And take the pole (the ladle) out of its hand." So:
+	to the head a slope that looks up at the player. Cut off the right arm. Leave the left arm, a little shorter, raised
+	and reaching toward the player; it crawls one pull at a time, at a fair pace, never faster than a player. And take the
+	pole (the ladle) out of its hand." So:
 
 	  1. THE RIGHT ARM IS GONE below the middle of the upper arm: the forearm, the hand and whatever the hand held (the
-	     scullion's ladle) are taken off, the upper arm is cut short, and the stump ends in a dark wound with the end of
-	     the bone showing and a slow drip.
+	     scullion's ladle) are taken off, the upper arm is cut short, and the stump is BOUND in old linen: a cap of cloth,
+	     two turns of the strip round the arm, its loose end hanging. NO WOUND IS SEEN, no bone, no blood (2026-12-30, the
+	     developer: "never again realistic blood").
 	  2. THE LEFT ARM IS SHORTER (the forearm, by LEFT_ARM) and, at rest, held up and forward, reaching for you.
 	  3. THE LEGS STAY and lie along the ground behind it, limp: the hips flat on the floor, the knees a little bent, the
 	     feet turned over. (The first crawler, 0.39 to 0.47, had no legs.)
@@ -25,8 +26,8 @@
 	     under the root. The anchored HumanoidRootPart stays where the AI puts it (hits are measured to the root).
 
 	A BODY OF ONE SKIN (2026-12-26, tools/zombie/OneBody): the arm is cut at the ELBOW, where one of its fifteen pieces ends,
-	so nothing has to be squeezed; the cut is closed with a dark dome under the torn sleeve, and nothing else is stuck on
-	it (the developer: "the dead must not have many lumps on them"). Its left arm is as short as a man's already. How big
+	so nothing has to be squeezed; the end is closed by the same linen, small and close to the arm (the developer: "the dead
+	must not have many lumps on them"). Its left arm is as short as a man's already. How big
 	its limbs really are is what the body says itself (Bulk).
 
 	The pitch is put on the Root joint's C1 (after an animation's own shift), so a clip that shifts the hips still moves
@@ -47,7 +48,7 @@ CrawlerBody.WAIST = 68 -- and the chest comes back up this far from them (the st
 CrawlerBody.NECK = 50 -- the head is lifted to look up at a standing player
 CrawlerBody.LEFT_ARM = 0.82 -- the left forearm's length, of what it was
 CrawlerBody.STUMP = 0.52 -- what is left of the right upper arm, of its length
-CrawlerBody.VERSION = 2
+CrawlerBody.VERSION = 2 -- which clips move it (Client/ZombieAnimController): only a new POSE is a new version
 
 local ROOT_Y = 2.5 -- the root's centre above the ground (EnemyService stands a body half its 5-stud rig height up)
 local FLOOR_GAP = 0.03 -- the lowest point of the body rests this far above the floor
@@ -55,9 +56,9 @@ local FLOOR_GAP = 0.03 -- the lowest point of the body rests this far above the 
 -- (root at ROOT_Y: the hand about 2.8 off the floor, 2.3 ahead, out to its left so the face shows past the arm)
 local REACH_AT = Vector3.new(-1.4, 0.3, -2.3)
 
-local BONE = Color3.fromRGB(206, 194, 166)
-local WOUND = Color3.fromRGB(58, 8, 10)
-local WOUND_WET = Color3.fromRGB(92, 12, 14)
+-- the linen a stump is bound in: years in the ground, grey and brown
+local LINEN = Color3.fromRGB(118, 108, 90)
+local LINEN_DARK = Color3.fromRGB(88, 79, 65)
 
 local TRUNK: { [string]: boolean } = { HumanoidRootPart = true, LowerTorso = true, UpperTorso = true }
 local LEG_ROOTS = { "LeftUpperLeg", "RightUpperLeg" }
@@ -291,65 +292,32 @@ local function shorten(model: Model, part: BasePart, scale: number, childJoint: 
 	end
 end
 
--- a slow, dark drip
-local function drip(arm: BasePart, position: Vector3)
-	local at = Instance.new("Attachment")
-	at.Name = "StumpDrip"
-	at.Position = position
-	at.Parent = arm
-	local e = Instance.new("ParticleEmitter")
-	e.Name = "Blood"
-	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	e.Color = ColorSequence.new(Color3.fromRGB(70, 6, 8))
-	e.LightEmission = 0
-	e.LightInfluence = 1
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.07), NumberSequenceKeypoint.new(1, 0.04) })
-	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 0.5) })
-	e.Lifetime = NumberRange.new(0.35, 0.6)
-	e.Speed = NumberRange.new(0.2, 0.6)
-	e.Acceleration = Vector3.new(0, -30, 0)
-	e.Rate = 2.2
-	e.SpreadAngle = Vector2.new(10, 10)
-	e.Parent = at
-end
-
--- The wound at the end of the stump: the cut skin, the bone, a dark wet core and a slow drip.
-local function wound(model: Model, arm: BasePart)
-	local r = math.min(arm.Size.Y, arm.Size.Z) / 2
-	local endX = -arm.Size.X / 2
-	local cap = newPart(model, "StumpWound", Enum.PartType.Cylinder, Vector3.new(0.1, r * 2.04, r * 2.04), WOUND, Enum.Material.SmoothPlastic)
-	cap.Reflectance = 0.04
-	weldAt(arm, cap, CFrame.new(endX - 0.02, 0, 0))
-	local wet = newPart(model, "StumpWound", Enum.PartType.Cylinder, Vector3.new(0.08, r * 1.5, r * 1.5), WOUND_WET, Enum.Material.Glass)
-	wet.Transparency = 0.1
-	weldAt(arm, wet, CFrame.new(endX - 0.07, 0.03, -0.02))
-	-- ragged skin round the cut
-	for i = 0, 5 do
-		local a = i / 6 * math.pi * 2 + 0.3
-		local flap = newPart(model, "StumpFlap", Enum.PartType.Block, Vector3.new(0.16 + (i % 2) * 0.08, 0.05, r * 0.7), arm.Color, arm.Material)
-		weldAt(arm, flap, CFrame.new(endX - 0.03, math.cos(a) * r * 0.92, math.sin(a) * r * 0.92) * CFrame.Angles(a, 0, 0) * CFrame.Angles(0, 0, math.rad(if i % 2 == 0 then 18 else -10)))
+--[[
+	The end of the stump, bound in old linen: a cap of cloth drawn over it, two turns of the same strip round the arm (not
+	quite level: a hand did it, not a wheel), and the strip's loose end. `out`: a frame at the end of the arm (in the arm's
+	own space) whose X goes away from the shoulder. `r`: half the arm's thickness there.
+]]
+local function bind(model: Model, arm: BasePart, out: CFrame, r: number)
+	local cap = newPart(model, "StumpCloth", Enum.PartType.Ball, Vector3.one * r * 2.08, LINEN, Enum.Material.Fabric)
+	weldAt(arm, cap, out * CFrame.new(-r * 0.62, 0, 0))
+	for i = 0, 1 do
+		local turn = newPart(model, "StumpCloth", Enum.PartType.Cylinder, Vector3.new(r * 0.52, r * 2.2, r * 2.2), if i == 0 then LINEN_DARK else LINEN, Enum.Material.Fabric)
+		weldAt(arm, turn, out * CFrame.new(-r * (0.72 + 0.46 * i), 0, 0) * CFrame.Angles(0, math.rad(9 - 16 * i), math.rad(7 - 15 * i)))
 	end
-	-- the end of the bone, broken
-	local bone = newPart(model, "StumpBone", Enum.PartType.Cylinder, Vector3.new(0.34, r * 0.62, r * 0.62), BONE, Enum.Material.Limestone)
-	weldAt(arm, bone, CFrame.new(endX - 0.12, -0.02, 0.03) * CFrame.Angles(0, math.rad(6), math.rad(4)))
-	local splinter = newPart(model, "StumpBone", Enum.PartType.Block, Vector3.new(0.18, r * 0.22, r * 0.3), BONE, Enum.Material.Limestone)
-	weldAt(arm, splinter, CFrame.new(endX - 0.3, 0.04, 0.02) * CFrame.Angles(0, 0, math.rad(12)))
-	drip(arm, Vector3.new(endX - 0.1, -r * 0.6, 0))
+	local tail = newPart(model, "StumpCloth", Enum.PartType.Block, Vector3.new(r * 1.5, r * 0.07, r * 0.46), LINEN_DARK, Enum.Material.Fabric)
+	weldAt(arm, tail, out * CFrame.new(r * 0.1, -r * 1.02, r * 0.3) * CFrame.Angles(math.rad(8), math.rad(12), math.rad(-16)))
 end
 
--- The same for a body of one skin, whose arm ends at the elbow (`at`, in the arm's own space): a dark dome that fills the
--- open end, the broken bone in it, the drip.
-local function woundAtElbow(model: Model, arm: BasePart, at: Vector3)
+-- An old body: its arm is a cylinder along X, cut at its -X end.
+local function bindArm(model: Model, arm: BasePart)
+	bind(model, arm, CFrame.new(-arm.Size.X / 2, 0, 0) * CFrame.Angles(0, math.pi, 0), math.min(arm.Size.Y, arm.Size.Z) / 2)
+end
+
+-- A body of one skin: its arm ends at the elbow (`at`, in the arm's own space).
+local function bindAtElbow(model: Model, arm: BasePart, at: Vector3)
 	local frame, bulk = bulkOf(arm)
 	local down = -frame.YVector -- along the arm, away from the shoulder
-	local r = bulk.X / 2
-	local out = CFrame.fromMatrix(at, down, frame.ZVector:Cross(down).Unit)
-	local dome = newPart(model, "StumpWound", Enum.PartType.Ball, Vector3.one * r * 1.7, WOUND, Enum.Material.SmoothPlastic)
-	dome.Reflectance = 0.02
-	weldAt(arm, dome, out * CFrame.new(-r * 0.55, 0, 0))
-	local bone = newPart(model, "StumpBone", Enum.PartType.Cylinder, Vector3.new(r * 0.7, r * 0.5, r * 0.5), BONE, Enum.Material.Limestone)
-	weldAt(arm, bone, out * CFrame.new(r * 0.12, 0, 0) * CFrame.Angles(0, math.rad(7), math.rad(5)))
-	drip(arm, (out * CFrame.new(r * 0.2, 0, 0)).Position)
+	bind(model, arm, CFrame.fromMatrix(at, down, frame.ZVector:Cross(down).Unit), bulk.X / 2)
 end
 
 -- Turns the left shoulder (two ways) until the hand is as near as it can come to REACH_AT (the root's frame).
@@ -473,10 +441,10 @@ function CrawlerBody.make(model: Model): number
 	-- 5. fixed welds (before anything below moves)
 	fixWelds(model)
 
-	-- 1. the stump: what is welded beyond the cut goes, the arm is cut short, the wound is made
+	-- 1. the stump: what is welded beyond the cut goes, the arm is cut short, its end is bound
 	local stump = model:FindFirstChild("RightUpperArm")
 	if stump and stump:IsA("BasePart") and oneSkin then
-		woundAtElbow(model, stump, elbowAt)
+		bindAtElbow(model, stump, elbowAt)
 	elseif stump and stump:IsA("BasePart") then
 		local cutX = stump.Size.X / 2 - stump.Size.X * CrawlerBody.STUMP
 		for _, d in model:GetDescendants() do
@@ -490,7 +458,7 @@ function CrawlerBody.make(model: Model): number
 			end
 		end
 		shorten(model, stump, CrawlerBody.STUMP, nil)
-		wound(model, stump)
+		bindArm(model, stump)
 	end
 
 	-- 2. the left forearm, shorter

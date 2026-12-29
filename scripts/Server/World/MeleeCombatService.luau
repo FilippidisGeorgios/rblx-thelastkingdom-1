@@ -4,11 +4,12 @@
 	The first attack "source" wired onto the combat core. It owns the
 	server-authoritative melee swing flow:
 
-	  client fires RequestMeleeAttack (intent + aim)
+	  client fires RequestMeleeAttack (intent + aim + where the eyes look)
 	    -> resolve the attacker's EQUIPPED weapon (via EquipmentService)
-	    -> validate: attacker exists & alive, swing cooldown
-	    -> server-side hit detection: enemy entities within range AND swing arc
+	    -> validate: attacker exists & alive, swing cooldown (Domain/Combat/SwingClock)
+	    -> server-side hit detection: enemy entities within range AND swing arc, with no wall between
 	    -> CombatService.applyDamage for each valid target
+	    -> nobody there: what the blade meets instead (Shared/Combat/Struck). `Rang` tells whoever hunts by ear
 	    -> broadcast a CombatEvent for (minimal) client feedback
 
 	The client never says who was hit or how much — the server decides everything.
@@ -24,17 +25,23 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Server = script.Parent.Parent
 local CombatService = require(script.Parent.CombatService)
 local CombatEntity = require(Server.Domain.Combat.CombatEntity)
+local SwingClock = require(Server.Domain.Combat.SwingClock)
 local WeaponVisualService = require(script.Parent.WeaponVisualService)
 local RunModService = require(script.Parent.RunModService)
 local EquipmentService = require(Server.Services.EquipmentService)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Constants = require(ReplicatedStorage.Shared.Constants)
+local Signal = require(ReplicatedStorage.Shared.Core.Signal)
+local Struck = require(ReplicatedStorage.Shared.Combat.Struck)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
 
 local MeleeCombatService = {}
 
 MeleeCombatService.Name = "MeleeCombatService"
+
+-- A blade has met the place itself: fires (player: Player, hit: Struck.Hit).
+MeleeCombatService.Rang = Signal.new()
 
 local log = Logger.new("MeleeCombatService")
 
@@ -46,7 +53,7 @@ type WeaponStats = {
 	DamageType: string,
 }
 
-local lastSwing: { [Player]: number } = {}
+local ready: { [Player]: number } = {} -- when each one's weapon is ready again
 local combatEvent: RemoteEvent? = nil
 
 -- Reads combat stats for a weapon definition id from the Weapons config.
@@ -65,12 +72,16 @@ local function resolveWeaponStats(weaponId: string): WeaponStats?
 	}
 end
 
+local CHEST = Vector3.new(0, 1.2, 0) -- from the middle of a body to where its arms begin
+local AT_YOUR_FEET = 1.2 -- studs along the ground: this near, there is no behind
+
 local function playerEntityId(player: Player): string
 	return Constants.CombatId.PlayerPrefix .. player.UserId
 end
 
 -- Server-authoritative target selection: alive, non-allied entities within the
--- weapon's range AND within its swing arc in front of the attacker.
+-- weapon's range AND within its swing arc in front of the attacker, that no wall
+-- stands before (2026-12-30: a blade went through one).
 function MeleeCombatService.resolveHits(
 	attacker: CombatEntity.CombatEntity,
 	origin: Vector3,
@@ -85,7 +96,11 @@ function MeleeCombatService.resolveHits(
 			if model and model:IsA("Model") then
 				local offset = model:GetPivot().Position - origin
 				local distance = offset.Magnitude
-				if distance > 0 and distance <= stats.Range and forward:Dot(offset.Unit) >= cosThreshold then
+				-- the arc lies along the ground: a crawler at your feet is in front of you however far below your chest it is
+				-- (measured with its height, one nearer than two studs could not be struck at all: 2026-12-30)
+				local flat = Vector3.new(offset.X, 0, offset.Z)
+				local ahead = flat.Magnitude < AT_YOUR_FEET or forward:Dot(flat.Unit) >= cosThreshold
+				if distance <= stats.Range and ahead and Struck.clear(origin + CHEST, model, attacker.model) then
 					table.insert(hits, entity)
 				end
 			end
@@ -94,7 +109,7 @@ function MeleeCombatService.resolveHits(
 	return hits
 end
 
-local function onAttack(player: Player, aim: any)
+local function onAttack(player: Player, aim: any, look: any)
 	if not combatEvent then
 		return
 	end
@@ -139,11 +154,11 @@ local function onAttack(player: Player, aim: any)
 	end
 
 	-- Swing cooldown (server-authoritative anti-spam / anti-cheat).
-	local now = os.clock()
-	if now - (lastSwing[player] or 0) < weapon.Cooldown then
+	local counts, after = SwingClock.try(ready[player], os.clock(), weapon.Cooldown)
+	if not counts or not after then
 		return
 	end
-	lastSwing[player] = now
+	ready[player] = after
 	-- the client draws its own arm at once: it has to know when the weapon is ready again (the forge can change it)
 	if player:GetAttribute("SwingCooldown") ~= weapon.Cooldown then
 		player:SetAttribute("SwingCooldown", weapon.Cooldown)
@@ -162,12 +177,15 @@ local function onAttack(player: Player, aim: any)
 	-- Facing: accept a sane client aim, else the character's look direction. The
 	-- server still owns hit resolution regardless of what the client sends.
 	local forward = root.CFrame.LookVector
-	if typeof(aim) == "Vector3" and aim.Magnitude > 0 then
+	if typeof(aim) == "Vector3" and aim.Magnitude > 0 and aim.Magnitude < 1e6 then
 		forward = aim.Unit
 	end
+	forward = Vector3.new(forward.X, 0, forward.Z)
+	forward = if forward.Magnitude > 0.01 then forward.Unit else Vector3.new(0, 0, -1)
 
 	local results: { any } = {}
-	for _, target in MeleeCombatService.resolveHits(attacker, root.Position, forward, weapon) do
+	local targets = MeleeCombatService.resolveHits(attacker, root.Position, forward, weapon)
+	for _, target in targets do
 		local result = CombatService.applyDamage({
 			sourceId = attacker.id,
 			targetId = target.id,
@@ -186,11 +204,24 @@ local function onAttack(player: Player, aim: any)
 		end
 	end
 
+	-- nobody was there: the blade meets whatever stands before the eyes. (The one who strikes has seen it already, on his own
+	-- side; this is for everybody else, and for the ears of whoever hunts them.)
+	local stone: Struck.Hit? = nil
+	if #targets == 0 then
+		local eyes = if typeof(look) == "Vector3" and look.Magnitude > 0.5 and look.Magnitude < 1.5 and look.Unit:Dot(forward) > -0.2 then look.Unit else forward
+		local rules = Config.get("HitFeel").Stone
+		stone = Struck.cast(root.Position + Vector3.new(0, 1.5, 0), eyes, rules.Reach, rules.Thick, character)
+		if stone then
+			MeleeCombatService.Rang:fire(player, stone)
+		end
+	end
+
 	combatEvent:FireAllClients({
 		kind = "MeleeSwing",
 		attackerId = attacker.id,
 		weaponId = weaponId,
 		hits = results,
+		stone = stone,
 	})
 end
 
@@ -200,12 +231,12 @@ function MeleeCombatService.Start()
 	combatEvent = Net.getEvent("CombatEvent")
 
 	local requestAttack = Net.getEvent("RequestMeleeAttack")
-	requestAttack.OnServerEvent:Connect(function(player, aim)
-		onAttack(player, aim)
+	requestAttack.OnServerEvent:Connect(function(player, aim, look)
+		onAttack(player, aim, look)
 	end)
 
 	Players.PlayerRemoving:Connect(function(player)
-		lastSwing[player] = nil
+		ready[player] = nil
 	end)
 
 	log:info("ready")

@@ -6,9 +6,10 @@
 	middle of the castle where the party is not going to walk through it: a fire to
 	stand by, a bench and a chest, all of them modelled (Domain/PropModels).
 
-	THE FIRE heals whoever stands within a few strides of it, a little every second.
-	It is the only place in the castle where the dead's wounds close; and it lights the
-	place, so the party sees where the camp is from the other side of the gate.
+	THE FIRE heals whoever stands within a few strides of it, a little every second: life
+	comes back by itself since 2026-12-30 (World/MendService), by the fire it only comes
+	quicker. And it lights the place, so the party sees where the camp is from the other
+	side of the gate.
 
 	THE BENCH makes four things from what the party carried in (configs/Camp): bandages
 	from cloth, arrows, an oil pot, a torch. It opens a small panel on the player's

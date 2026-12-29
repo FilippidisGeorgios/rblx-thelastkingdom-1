@@ -8,7 +8,7 @@
 	     builds the bundle with Rojo itself (so the mapping is the project file's own) into Roblox Studio's content folder
 	     and prints its name.
 	  2. In Studio (command bar or the Studio tool):
-	         local bundle = game:GetObjects("rbxasset://tlk_sync/<name>.rbxm")[1]
+	         local bundle = game:GetObjects("rbxasset://tlk_sync/<name>.rbxmx")[1]
 	         return loadstring(bundle.__Tools.SyncFromBundle.Source)()(bundle)
 
 	WHAT IT DOES. The bundle is a Folder; each child is named by where it belongs ("ReplicatedStorage.Shared",
