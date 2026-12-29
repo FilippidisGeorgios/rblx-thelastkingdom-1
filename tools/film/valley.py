@@ -277,7 +277,7 @@ for shot in SHOTS:
 		n = (bpy.data.objects["Candle"].matrix_world.to_3x3() @ Vector((0, -1, 0))).normalized(); s = Vector((-n.y, n.x, 0))
 		t = middle("Candle", "Horse"); t.z += 0.10; print("NOTE the window", tuple(round(x, 2) for x in t), tuple(round(x, 2) for x in n))
 		fly(sc, "Wide", lambda u: (mix(t + n * 4.6 + s * 0.9 + Vector((0, 0, 0.10)), t + n * 2.15 + s * 0.35 + Vector((0, 0, 0.04)), ease(u) * 0.6 + u * 0.4), mix(t, t, u)), 42, (0, N), 0.006, 5.0)
-		fly(sc, "Tall", lambda u: (mix(t + n * 5.2 + s * 0.8 + Vector((0, 0, 0.12)), t + n * 2.6 + s * 0.3 + Vector((0, 0, 0.05)), ease(u) * 0.6 + u * 0.4), mix(t, t, u)), 52, (0, N), 0.006, 5.0)
+		fly(sc, "Tall", lambda u: (mix(t + n * 5.2 + s * 0.8 + Vector((0, 0, 0.12)), t + n * 2.6 + s * 0.3 + Vector((0, 0, 0.05)), ease(u) * 0.6 + u * 0.4), t + Vector((0, 0, 0.22 - 0.10 * u))), 52, (0, N), 0.006, 5.0)
 	elif shot == "title":
 		N = 330; windows_out(sc, -60, -30); yaw = math.radians(4)
 		base, light = walker(sc, None, yaw, 1.0, 0.0, lantern=True)

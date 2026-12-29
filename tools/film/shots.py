@@ -299,9 +299,9 @@ def swell(v, x=1.0, y=1.0, z=1.0, at=(0, 0, 0)): a = np.array(at, float); return
 
 def glasses():
 	"""black glass, and behind it something that is not quite dark (tools/zombie/Cast: two dim lights)"""
-	m = stuff("Glasses", (0.012, 0.014, 0.014), 0.06, 0, 0.0, 3, 0.8); b = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"); b.inputs["Emission Color"].default_value = (0.95, 0.74, 0.42, 1)
+	m = stuff("Glasses", (0.012, 0.014, 0.014), 0.06, 0, 0.0, 3, 0.8); b = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"); b.inputs["Emission Color"].default_value = (1.0, 0.50, 0.17, 1)
 	n, l = m.node_tree.nodes, m.node_tree.links; w = n.new("ShaderNodeLayerWeight"); w.inputs[0].default_value = 0.5; k = n.new("ShaderNodeMapRange"); k.interpolation_type = "SMOOTHSTEP"  # deep in the middle, dark at the rim: glass with a light behind it, not a lit plate
-	k.inputs["From Min"].default_value, k.inputs["From Max"].default_value, k.inputs["To Min"].default_value, k.inputs["To Max"].default_value = 0.02, 0.42, 0.62, 0.02; l.new(w.outputs[1], k.inputs["Value"]); l.new(k.outputs[0], b.inputs["Emission Strength"]); return m
+	k.inputs["From Min"].default_value, k.inputs["From Max"].default_value, k.inputs["To Min"].default_value, k.inputs["To Max"].default_value = 0.0, 0.36, 0.30, 0.006; l.new(w.outputs[1], k.inputs["Value"]); l.new(k.outputs[0], b.inputs["Emission Strength"]); return m
 
 
 def doctor(name="Doctor"):
@@ -447,7 +447,7 @@ def shot_sword():
 		prev = q.copy(); sw.location = w + dd * 4.05 * S * 0.92; sw.rotation_quaternion = q; sw.scale = (S * 0.92,) * 3; [sw.keyframe_insert(c, frame=k) for c in ("location", "rotation_quaternion", "scale")]
 		# the hand sits on the grip, the forearm comes from below on the right
 		J = arm.J; hand = J["RightHand"]; elbow = J["RightLowerArm"]; el = M @ V((h[0] * 0.7 + 0.20, h[2] - 0.30, -h[1] + 0.36)); along = (w - el).normalized()
-		arm_pose(arm, w, along, dd, k)
+		arm_hold(arm, w + dd * 0.022, along, dd, k)
 	sc.frame_set(0); sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 0.5
 	save(sc, "sword", N, bloom=0.7)
 
@@ -455,7 +455,7 @@ def shot_sword():
 def armed():
 	"""the veteran's sword and the forearm that holds it"""
 	sw = models("veteran_sword/veteran_sword.glb")["VeteranSword"]; paint_sword(sw); sw.rotation_mode = "QUATERNION"
-	arm = F.Figure("living_woman", WORK, scale=1.10, name="Arm", bare=[p for p in F.PARTS if p not in ("RightHand", "RightLowerArm")], core="RightLowerArm", wear=dict(RightHand="glove", RightLowerArm="sleeve")); arm.fist("Right", 1.0); arm.rig["wrist"], arm.rig["elbow"], arm.rig["k"] = [float(v) for v in arm.J["RightHand"]], [float(v) for v in arm.J["RightLowerArm"]], arm.scale; return sw, arm
+	arm = F.Figure("living_woman", WORK, scale=1.10, name="Arm", bare=[p for p in F.PARTS if p not in ("RightHand", "RightLowerArm")], core="RightLowerArm", wear=dict(RightHand="glove", RightLowerArm="sleeve")); arm.hold("Right", 0.072); arm.rig["wrist"], arm.rig["elbow"], arm.rig["k"] = [float(v) for v in arm.J["RightHand"]], [float(v) for v in arm.J["RightLowerArm"]], arm.scale; return sw, arm
 
 
 NEAR = [("dead_buried", -36.6, -1840.0, 92, 0.62, (96, 58)), ("dead_knight", -32.0, -1837.3, 90, 0.40, (40, 88))]
@@ -470,7 +470,7 @@ def shot_fight():
 	fly(sc, "Wide", lambda u: (eye, to, 0.02), 24, (0, N), 0.0, 1.0, near=0.02, far=400); fly(sc, "Tall", lambda u: (eye, to, 0.02), 30, (0, N), 0.0, 1.0, near=0.02, far=400)
 	sw, arm = armed(); sc.frame_set(0); M = bpy.data.objects["Wide"].matrix_world; k = 0.92; h, d = V((0.350, 0.62, -0.185)), V((-0.24, 0.68, 0.69)).normalized(); w = M @ V((h[0], h[2], -h[1])); dd = (M.to_3x3() @ V((d[0], d[2], -d[1]))).normalized(); fwd = M.to_3x3() @ V((0, 0, -1)); t = 0.85  # so turned, the flat of the blade has the moon in it
 	X, Z_ = dd.cross(fwd).normalized(), -dd; Y = Z_.cross(X); X, Y = (X * math.cos(t) + Y * math.sin(t)), (Y * math.cos(t) - X * math.sin(t)); sw.rotation_quaternion = Matrix((X, Y, Z_)).transposed().to_quaternion(); sw.location = w + dd * 4.05 * S * k; sw.scale = (S * k,) * 3
-	al = (M.to_3x3() @ V((-0.26, 0.04, -0.24))).normalized(); arm_pose(arm, w - al.cross(dd).normalized() * 0.02, al, dd, 0)  # the forearm comes in from the right, level; the haft stands across it
+	al = (M.to_3x3() @ V((-0.26, 0.10, -0.24))).normalized(); print("NOTE the wrist gives", round(arm_hold(arm, w + dd * 0.022, al, dd, 0)))  # the forearm comes in from the right, a little from below; the haft stands across it
 	mine = bpy.data.collections.new("Mine"); sc.collection.children.link(mine)  # a little light that falls on the hand and the sword alone; the dead stay dark
 	for o in (sw, *[o for o in bpy.data.objects if o.name.startswith("Arm") and o.type == "MESH"]): mine.objects.link(o)
 	li = lamp(sc, M @ V((-0.55, 0.55, 0.25)), 9, (0.74, 0.85, 1.0), 0.30, name="Fill"); li.light_linking.receiver_collection = mine
@@ -490,6 +490,18 @@ def paint_sword(o):
 		return
 	me.materials.clear(); [me.materials.append(m) for m in (steel(), stuff("Grip", (0.07, 0.045, 0.03), 0.6, 0, 0.6, 20, 0.4), stuff("Guard", (0.30, 0.27, 0.22), 0.4, 1.0, 0.3, 12, 0.4))]
 	for p in me.polygons: h = p.center.z; p.material_index = 1 if 0.25 < h < 0.95 else 2 if h <= 1.25 else 0
+
+
+def arm_hold(fig, hand_at, along, haft, frame, most=34):
+	"""the closed hand on the haft: its hollow lies along the haft at hand_at, thumb toward the blade; round the haft it is turned so that the forearm comes from where it is wanted, and the wrist gives the rest (never more than 'most' degrees)"""
+	J, k = fig.J, S * fig.scale; N = lambda v: np.array([v[0], v[2], -v[1]], float); un = lambda v: v / np.linalg.norm(v); al, h = un(N(along)), un(N(haft)); mid, ax = fig.haft; e = un(J["RightHand"] - J["RightLowerArm"])
+	def spin(x, an): c, s = math.cos(an), math.sin(an); K = np.array([[0, -x[2], x[1]], [x[2], 0, -x[0]], [-x[1], x[0], 0]]); return np.eye(3) + s * K + (1 - c) * K @ K
+	def between(p, q, share=1.0): c = np.cross(p, q); l = float(np.linalg.norm(c)); return np.eye(3) if l < 1e-7 else spin(c / l, math.atan2(l, float(p @ q)) * share)
+	H0 = between(ax, h); H = max((spin(h, a) @ H0 for a in np.linspace(0, 2 * math.pi, 181)), key=lambda m: float((m @ e) @ al)); off = math.degrees(math.acos(max(-1, min(1, float((H @ e) @ al))))); F_ = between(H @ e, al, min(1.0, most / max(off, 1e-6))) @ H
+	bones = fig.rig.pose.bones; W_ = F_.T @ H; q = F.quat(W_); bones["RightHand"].rotation_quaternion = q; bones["RightHand"].keyframe_insert("rotation_quaternion", frame=frame)
+	K4 = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float); Rb = Matrix((K4 @ F_ @ K4.T).tolist()); at = V((K4 @ (J["RightHand"] + W_ @ mid)).tolist()) * k; fig.rig.rotation_mode = "QUATERNION"; q = Rb.to_quaternion(); last = fig.rig.get("last")
+	if last is not None and sum(x * y for x, y in zip(last, q)) < 0: q.negate()
+	fig.rig["last"] = list(q); fig.rig.rotation_quaternion = q; fig.rig.location = V(hand_at) - Rb @ at; fig.rig.keyframe_insert("rotation_quaternion", frame=frame); fig.rig.keyframe_insert("location", frame=frame); return off
 
 
 def arm_pose(fig, hand_at, along, haft, frame):
@@ -588,6 +600,21 @@ def shot_tower():
 	save(sc, "tower", N, bloom=0.7)
 
 
+def rounder(o, level=2, hold=0.8):
+	"""a turned thing (a bell) made truly round for a near look: the corners round its middle go, the rings of its shape stay"""
+	import bmesh
+	me = o.data; bm = bmesh.new(); bm.from_mesh(me); co = np.array([v.co for v in bm.verts]); mid = (co.min(0) + co.max(0)) / 2; size = float((co.max(0) - co.min(0)).max())
+	bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-4 * size); bmesh.ops.join_triangles(bm, faces=bm.faces, cmp_seam=False, cmp_sharp=False, cmp_uvs=False, cmp_vcols=False, cmp_materials=False, angle_face_threshold=math.radians(40), angle_shape_threshold=math.radians(50))
+	lay = bm.edges.layers.float.get("crease_edge") or bm.edges.layers.float.new("crease_edge"); far = lambda v: math.hypot(v.co.x - mid[0], v.co.y - mid[1]); rings = 0
+	for e in bm.edges:
+		a, b = e.verts
+		if abs(a.co.z - b.co.z) < 2e-3 * size and abs(far(a) - far(b)) < 4e-3 * size: e[lay] = hold; rings += 1
+	quads = sum(len(x.verts) == 4 for x in bm.faces); print("NOTE rounder", o.name, len(bm.verts), "points", len(bm.faces), "faces", quads, "of four,", rings, "ring edges", flush=True)
+	bm.to_mesh(me); bm.free()
+	if "custom_normal" in me.attributes: me.attributes.remove(me.attributes["custom_normal"])
+	me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(38)); m = o.modifiers.new("Round", "SUBSURF"); m.levels = m.render_levels = level
+
+
 def shot_bell():
 	N = LONG["bell"]; sc = place("bell"); G.night(sc, moon=(0.2, 0.3, 0.9), strength=0.0, sky=(0, 0, 0), glow=(0.0006, 0.0009, 0.0014), clouds=False); sc.view_settings.exposure = 0.9
 	G.fog(sc, tuple(P(-100, -71, -795)), tuple(P(-45, -52, -845)), density=0.055, colour=(0.80, 0.78, 0.74), low=8.0, patches=0.6, scale=0.4, wind=(0.15, 0.05, 0), aniso=0.4, floor=0.4)
@@ -598,6 +625,7 @@ def shot_bell():
 	for n_, o in b.items():
 		if n_ == "BellRope_Rope": bpy.data.objects.remove(o); continue
 		paint(o, bronze if "Bronze" in n_ else iron); o.parent = hang2 if "Clapper" in n_ else root; o.matrix_parent_inverse = Matrix.Identity(4)
+		if "Bronze" in n_: rounder(o)
 	for f in range(0, N + 1): t = f / FPS; root.rotation_euler = (math.radians(52) * math.cos(t * 8.2 + 0.25), 0, math.radians(20)); hang2.rotation_euler = (math.radians(-15) * math.cos(t * 8.2 - 0.55), 0, 0); root.keyframe_insert("rotation_euler", frame=f); hang2.keyframe_insert("rotation_euler", frame=f)
 	c = P(-68.8, -63.8, -819.0); lamp(sc, c + V((-0.10, 1.25, -0.16)), 105, (1.0, 0.56, 0.23), 0.06, name="Candle", wavy=0.12); lamp(sc, c + V((-1.5, -1.0, 0.5)), 26, (0.55, 0.70, 1.0), 0.3, name="Cold"); lamp(sc, c + V((1.3, -1.6, -0.3)), 26, (1.0, 0.66, 0.36), 0.2, name="Ours")
 	r = random.Random(8); sparks(sc, [(r.randint(0, 12), c + V((r.uniform(-0.6, 0.6), r.uniform(-0.6, 0.6), r.uniform(0.35, 0.6))), V((r.uniform(-0.35, 0.35), r.uniform(-0.35, 0.35), r.uniform(-0.45, 0.05))), 26, r.uniform(0.0010, 0.0028)) for _ in range(130)], (0.70, 0.50, 0.30), 0.30, "Dust", 0.7, 0.8)
@@ -668,7 +696,9 @@ def shot_rush():
 	e = sc.eevee; e.volumetric_end = 20; e.volumetric_samples = 96; e.use_raytracing = False; e.volumetric_light_clamp = 0
 	z = under(sc, top=-62 * S); eye = V((*P(-27.6, 0, -847.2).xy, 0)); eye.z = z(eye.x, eye.y) + 1.60; to = P(-8.0, -65.5, -851.6); d2 = V((to.x - eye.x, to.y - eye.y, 0)).normalized(); yaw = math.degrees(math.atan2(d2.x, -d2.y)); r = F.Figure("dead_buried", WORK, scale=1.10, name="Rusher"); far, near = 7.0, 0.62
 	for f in range(0, N + 1):
-		u = f / N; k = far + (near - far) * (0.80 * u + 0.20 * u * u); p = eye + d2 * k; p.z = z(p.x, p.y); r.place(p, yaw); T, li = r.gait(0.35 + f / FPS, 15.5, run=1.0, seed=0.2, reach=1.0, look=0, nod=-4); T["HeadBase"] = F.turn(-6, 0, 10 * math.sin(f * 0.25)); T["Chest"] = T["Chest"] @ F.turn(4, 0, 0); w = ease(min(1, max(0, (f - 13) / 17))); G_ = {}; r.arm(G_, "Right", 112, -6, 24, 10, -20); r.arm(G_, "Left", 84, 6, 40, 8, -8)
+		u = f / N; k = far + (near - far) * (0.80 * u + 0.20 * u * u); p = eye + d2 * k; p.z = z(p.x, p.y); r.place(p, yaw); T, li = r.gait(0.35 + f / FPS, 15.5, run=1.0, seed=0.2, reach=1.0, look=0, nod=-4); T["Chest"] = T["Chest"] @ F.turn(4, 0, 0); w = ease(min(1, max(0, (f - 13) / 17))); G_ = {}
+		T["HeadBase"] = F.turn(-6 + 19 * w, 0, 10 * math.sin(f * 0.25)); T["Head"] = np.asarray(T.get("Head", np.eye(3))) @ F.turn(9 * w, 0, 0)  # he lifts his face to us as he comes
+		r.arm(G_, "Right", 112, -6, 24, 10, -20); r.arm(G_, "Left", 84, 6, 40, 8, -8)
 		for b, m in G_.items(): a_, _, c_ = np.linalg.svd((1 - w) * T[b] + w * m); T[b] = a_ @ c_
 		r.pose(T, li); r.key(f)
 	for form, ln in (("Wide", 26), ("Tall", 34)):
