@@ -1,0 +1,37 @@
+{
+ "fps": 60, "seconds": 38.6, "beat": 0.6, "drums": [13.6, 28.0],
+ "shots": [
+  {"name": "huntsman", "at": 0.0,  "to": 4.45},
+  {"name": "child",    "at": 4.8,  "to": 9.4,  "in": 0.35},
+  {"name": "castle",   "at": 9.4,  "to": 12.2, "out": 0.35},
+  {"name": "gate",     "at": 13.6, "to": 16.6},
+  {"name": "yard",     "at": 16.6, "to": 19.0},
+  {"name": "doctor",   "at": 19.0, "to": 22.6},
+  {"name": "market",   "at": 22.6, "to": 23.2},
+  {"name": "sword",    "at": 23.2, "to": 23.8},
+  {"name": "running",  "at": 23.8, "to": 24.4},
+  {"name": "engine",   "at": 24.4, "to": 25.0},
+  {"name": "tower",    "at": 25.0, "to": 25.6},
+  {"name": "bell",     "at": 25.6, "to": 26.2},
+  {"name": "wood",     "at": 26.2, "to": 26.8},
+  {"name": "hall",     "at": 26.8, "to": 27.4},
+  {"name": "rush",     "at": 27.4, "to": 28.0},
+  {"name": "king",     "at": 28.0, "to": 30.6, "in": 0.12, "out": 0.25},
+  {"name": "window",   "at": 30.6, "to": 33.6, "in": 0.40},
+  {"name": "title",    "at": 33.6, "to": 38.6, "in": 0.25, "out": 0.70}
+ ],
+ "words": [
+  {"at": 0.00, "to": 2.62, "text": "He only moves", "threat": true, "in": 0.0},
+  {"at": 0.70, "to": 2.62, "text": "when you look away", "tall": "when you\nlook away", "row": 1, "threat": true},
+  {"at": 5.30, "to": 9.10, "text": "Every night, my father’s horn", "tall": "Every night,\nmy father’s horn"},
+  {"at": 6.60, "to": 9.10, "text": "called me home", "row": 1},
+  {"at": 9.95, "to": 11.95, "text": "One night, it stopped", "tall": "One night,\nit stopped"},
+  {"at": 12.40,"to": 13.45,"text": "Forty years later", "middle": true},
+  {"at": 19.45,"to": 22.45,"text": "He is blind", "threat": true},
+  {"at": 21.15,"to": 22.45,"text": "He hears you", "row": 1, "threat": true},
+  {"at": 31.00,"to": 33.35,"text": "Someone kept\nthe candle lit", "tall": "Someone kept\nthe candle lit"}
+ ],
+ "title": {"steel": 34.2, "play": 35.3, "friends": 36.1, "to": 38.2},
+ "looks": [[0.0, 1.22], [1.86, 2.72], [3.26, 3.78], [4.02, 4.45]],
+ "horn": [[5.15, "whole"], [9.55, "broken"], [31.2, "far"]]
+}

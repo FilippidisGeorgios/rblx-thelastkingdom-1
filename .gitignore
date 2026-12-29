@@ -5,3 +5,9 @@ sourcemap.json
 
 # Aftman-installed binaries
 .aftman/
+
+# What Python leaves behind
+__pycache__/
+
+# The finished films: too large for GitHub (100 MB); the pictures of the page and the words are kept
+assets/Film/*.mp4
