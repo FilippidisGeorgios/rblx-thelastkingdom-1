@@ -103,9 +103,16 @@ def pommel(g):
 	x, y, z = g.split(o)
 	z = g.sub(z, POMMEL)
 	r = g.math("SQRT", g.add(g.mul(x, x), g.mul(z, z)))
-	# a cross with flared arms let into both faces, in brass
-	ax, az = g.math("ABSOLUTE", x), g.math("ABSOLUTE", z)
-	arm = g.most(g.step(g.sub(ax, g.add(0.013, g.mul(g.power(az, 2.0), 1.25))), 0.004, -0.004), g.step(g.sub(az, g.add(0.013, g.mul(g.power(ax, 2.0), 1.25))), 0.004, -0.004))
+	# the aster of Asterfall, a flower of eight petals, let into both faces in brass.
+	# (It was a cross in a ring. That is a real sign, and on the side of the one who reads it a bad one: no real sign stands on anything of ours.)
+	turn = g.mul(g.math("ARCTAN2", z, x), 8 / math.tau)
+	off = g.mul(g.sub(g.math("FRACT", g.add(turn, 8.5)), 0.5), math.tau / 8)  # how far from the middle line of the nearest petal, as an angle
+	along, across = g.mul(r, g.math("COSINE", off)), g.mul(r, g.math("SINE", off))
+	belly = g.math("ABSOLUTE", g.math("DIVIDE", across, 0.0235))
+	reach = g.math("DIVIDE", g.sub(along, 0.070), 0.046)
+	petal = g.step(g.add(g.power(belly, 2.0), g.mul(reach, reach)), 1.06, 0.90)
+	petal = g.sub(petal, g.mul(petal, g.mul(g.step(belly, 0.13, 0.05), g.step(along, 0.036, 0.046))), )  # a fine line down each petal
+	arm = g.most(g.clamp(petal), g.step(r, 0.0185, 0.0165))
 	face = g.step(g.math("ABSOLUTE", y), 0.046, 0.054)
 	ring = g.mul(g.step(r, 0.122, 0.126), g.step(r, 0.139, 0.135))
 	inlay = g.mul(face, g.most(g.mul(arm, g.step(r, 0.114, 0.110)), ring))
@@ -299,7 +306,7 @@ for z, r in ((GRIP0 + 0.008, 0.103), (GRIP1 - 0.004, 0.087)):
 	bm = lathe_z([(z - 0.020, r * 0.96), (z - 0.014, r), (z + 0.014, r), (z + 0.020, r * 0.96)], 30, 0.76)
 	collars.append(K.add("Collar", bm, IRON, 35))
 
-# the pommel: a wheel, its faces dished, with a brass cross let in
+# the pommel: a wheel, its faces dished, with a brass flower let in
 bm = bmesh.new()
 prof = [(0.0, 0.058), (0.108, 0.058), (0.112, 0.066), (0.140, 0.070), (0.150, 0.064), (0.182, 0.036), (0.190, 0.022)]
 prof = prof + [(r, -y) for (r, y) in prof[::-1]]

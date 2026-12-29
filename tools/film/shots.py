@@ -234,6 +234,46 @@ def air(sc, a, b, moon, strength=2.6, density=0.012, low=6.0, floor=0.25, patche
 
 
 # ------------------------------------------------------------------ 5. the gate
+def pieces(group, *names):
+	"""the rows of those pieces in the castle's list: place (3), turn (9), size (3), ..."""
+	c = C.Castle(os.path.join(WORK, "castle"), os.path.join(WORK, "mesh")); return np.array([r for r in c.p if c.names[int(r[23])] in names and c.groups[int(r[22])].endswith(group)])
+
+
+def rings(lines, r, sides=14):
+	"""closed rounds of iron rod: lines [(points (n,3) of a flat closed line, the way its plane looks)], studs"""
+	V_, F_, at = [], [], 0
+	for p, up in lines:
+		p = np.asarray(p, float); up = np.asarray(up, float); n = len(p); t = np.roll(p, -1, 0) - np.roll(p, 1, 0); t /= np.linalg.norm(t, axis=1, keepdims=True); out = np.cross(t, up); a = np.arange(sides) / sides * 2 * np.pi
+		V_.append((p[:, None] + (out[:, None] * np.cos(a)[None, :, None] + up[None, None] * np.sin(a)[None, :, None]) * r).reshape(-1, 3)); i, j = np.arange(n)[:, None], np.arange(sides)[None]
+		F_.append(np.stack([i * sides + j, i * sides + (j + 1) % sides, (i + 1) % n * sides + (j + 1) % sides, (i + 1) % n * sides + j], -1).reshape(-1, 4) + at); at += n * sides
+	V_ = np.concatenate(V_); return np.stack([V_[:, 0], -V_[:, 2], V_[:, 1]], -1) * S, np.concatenate(F_)
+
+
+def ironwork():
+	"""the drawbridge from near: true links, each turned a quarter against the last and hanging in it, where the game has a row of plates; and baskets for the two fires, where it has boxes"""
+	import wood
+	sc = bpy.context.scene; iron = stuff("OldIron", (0.155, 0.135, 0.118), 0.50, 1.0, 0.55, 7, 0.40); put = lambda name, v, f, m: sc.collection.objects.link(bpy.data.objects.new(name, wood.mesh(name, v, [f], None, (m,))))
+	rows = pieces("Bridge/Drawbridge", "Link"); bpy.data.objects.remove(pull("Bridge/Drawbridge", ("Link",), "Plates")); d, wide = 0.27, 0.98; lines = []; a = np.linspace(0, math.pi, 17)
+	for side in (-1, 1):
+		k = rows[np.sign(rows[:, 0]) == side]; k = k[np.argsort(k[:, 1])]; at = k[:, :3]; gap = np.linalg.norm(np.diff(at, axis=0), axis=1); gap = np.concatenate([gap, gap[-1:]])
+		for i, r in enumerate(k):
+			R = r[3:12].reshape(3, 3); along = R[:, 2]; flat = i % 2; w, up = (R[:, 0], R[:, 1]) if flat else (R[:, 1], R[:, 0]); q = (wide - d) / 2; h = (gap[i] + d * 1.92) / 2 - d / 2 - q
+			lines.append((np.concatenate([[at[i] + w * q * math.cos(x) + along * (h + q * math.sin(x)) for x in a], [at[i] - w * q * math.cos(x) - along * (h + q * math.sin(x)) for x in a]]), np.cross(w, along)))
+	v, f = rings(lines, d / 2); put("Chain", v, f, iron)
+	bpy.data.objects.remove(pull("Bridge/Fires", ("Cage",), "Boxes")); rnd = random.Random(8); coal = stuff("Charred", (0.030, 0.022, 0.018), 0.9, 0, 0.8, 30); tubes, logs = [], []
+	for x in (-11.5, 11.5):
+		O = np.array([x, 0, 72.0]); circle = lambda y, r: [O + np.array([r * math.cos(t), y, r * math.sin(t)]) for t in np.linspace(0, 2 * math.pi, 48, False)]
+		v, f = rings([(circle(y, r), (0, 1, 0)) for y, r in ((8.02, 0.27), (8.48, 0.44), (9.05, 0.56))], 0.042); put("Hoops", v, f, iron)
+		for i in range(9):
+			t = i / 9 * 2 * math.pi + 0.2; prof = [(7.45, 0.215), (7.80, 0.225), (8.02, 0.27), (8.25, 0.36), (8.48, 0.44), (8.76, 0.51), (9.05, 0.56), (9.28, 0.62), (9.42, 0.70)]
+			tubes.append((wood.tube([P(x + r * math.cos(t), y, 72 + r * math.sin(t)) for y, r in prof], [0.036 * S * (1 - 0.5 * (j / 8) ** 4) for j in range(9)], 9, i, None, 0.05), 0))
+		tubes.append((wood.tube([P(x, y, 72) for y in (7.35, 7.40, 7.70, 7.95, 8.00)], [r * S for r in (0.20, 0.255, 0.245, 0.265, 0.10)], 28, 2, None, 0.03), 0))
+		for i in range(9):
+			t, u = rnd.uniform(0, 6.28), rnd.uniform(-0.12, 0.12); y = 8.30 + 0.075 * i; r = 0.30 + 0.02 * i; c_, s_ = math.cos(t), math.sin(t)
+			logs.append((wood.tube([P(x + c_ * r * k + s_ * u, y + 0.10 * k * rnd.choice((-1, 1)), 72 + s_ * r * k - c_ * u) for k in (-1, -0.33, 0.33, 1)], [q * S for q in (0.075, 0.095, 0.09, 0.06)], 9, i + 20, None, 0.25), 0))
+	shape("Baskets", tubes, [iron]); shape("Logs", logs, [coal])
+
+
 def shot_gate():
 	# the moon stands straight ahead of our way in: then we go along the shadows of the bars and not through them (each one crossed was a black line that flashed)
 	N = LONG["gate"]; sc = place("gate"); air(sc, (-150, -4, 170), (150, 110, -230), (0.055, 0.86, 0.40), 3.9, 0.0095, 9.0, 0.35, end=100, exposure=0.6)
@@ -242,6 +282,7 @@ def shot_gate():
 	for f in range(0, N + 1):
 		u = f / N
 		for o in (bars, rungs): o.location.z = (-13.5 + 26 * (0.35 * u + 0.65 * u * u)) * S + 0.010 * math.sin(f * 0.9) + 0.006 * math.sin(f * 2.3); o.keyframe_insert("location", frame=f)
+	ironwork()
 	# the fires of the yard behind it: the bars throw their shadows at us
 	for x in (-11.5, 11.5): lamp(sc, P(x, 10.0, 72), 260, (1.0, 0.55, 0.24), 0.10, name="Bridge", wavy=0.12)  # right in the flames, or a second ball of light hangs in the mist
 	for x, z, k in ((-30, -30, 1.0), (31, -34, 1.0)): lamp(sc, P(x, 8, z), 700 * k, (1.0, 0.48, 0.18), 0.3, name="Inside", wavy=0.12)
@@ -698,22 +739,9 @@ def indoors(sc, a, b, density=0.03, exposure=0.9, end=30, moon=(0.2, 0.3, 0.9), 
 
 
 def wax(at, foot, top, r, seed=1):
-	"""a thick candle of old wax: runs down its side, a hollow full of melted wax round the wick, and light inside the wax near the flame. at, foot, top, r in studs"""
-	import wood
-	from mathutils import noise
-	rng = np.random.default_rng(seed); A, H = 112, 90; a = np.arange(A) / A * 2 * np.pi; h = np.linspace(0, 1, H); tall = top - foot; ns = lambda x, y, z: noise.noise(V((x, y, z)))
-	runs = [(i / 7 * 2 * math.pi + rng.uniform(-0.35, 0.35), rng.uniform(0.13, 0.26), rng.uniform(0.18, 0.86), rng.uniform(0.09, 0.17)) for i in range(7)]; rim = np.array([-0.030 * abs(ns(math.cos(x) * 1.3, math.sin(x) * 1.3, seed)) for x in a])
-	rad = np.array([[1.05 - 0.07 * k + 0.05 * ns(math.cos(x) * 1.1, math.sin(x) * 1.1, k * 2 + seed) + 0.012 * ns(math.cos(x) * 4, math.sin(x) * 4, k * 9) for x in a] for k in h])
-	for at_, w, end, thick in runs:
-		g = np.exp(-((np.angle(np.exp(1j * (a - at_)))) / w) ** 2); low = 1 / (1 + np.exp(-(h - end) / 0.010)); t = thick * low * (0.55 + 0.75 * np.exp(-((h - end - 0.035) / 0.045) ** 2) + 0.45 * np.exp(-((1 - h) / 0.06) ** 2)); rad += t[:, None] * g[None]; rim -= 0.020 * g
-	rad[-4:] *= np.array([0.995, 0.985, 0.965, 0.93])[:, None]; z = h[:, None] * tall + rim[None] * h[:, None] ** 3; P_ = [np.stack([rad * r * np.cos(a), rad * r * np.sin(a), z], -1)]; glow = [np.exp(-(tall - z) / 0.12)]
-	for q, d in ((0.86, 0.004), (0.76, -0.012), (0.64, -0.026), (0.48, -0.036), (0.30, -0.040), (0.14, -0.040), (0.02, -0.038)): P_.append(np.stack([q * r * np.cos(a), q * r * np.sin(a), np.full(A, tall + d) + rim * (0.9 if q > 0.8 else 0.35)], -1)[None]); glow.append(np.full((1, A), 1.0))
-	Q = np.concatenate(P_); M = len(Q); i = np.arange(M - 1)[:, None] * A; j = np.arange(A)[None]; F_ = np.stack([i + j, i + (j + 1) % A, i + A + (j + 1) % A, i + A + j], -1).reshape(-1, 4); V_ = Q.reshape(-1, 3) * S + np.array(P(at[0], foot, at[1]))
-	m = bpy.data.materials.get("Wax")
-	if not m:
-		m = bpy.data.materials.new("Wax"); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; b = next(x for x in n if x.type == "BSDF_PRINCIPLED"); b.inputs["Base Color"].default_value = (0.70, 0.58, 0.40, 1); b.inputs["Roughness"].default_value = 0.42; b.inputs["Subsurface Weight"].default_value = 0.40; b.inputs["Subsurface Radius"].default_value = (1.0, 0.62, 0.38); b.inputs["Subsurface Scale"].default_value = 0.012
-		t = n.new("ShaderNodeAttribute"); t.attribute_name = "glow"; k = n.new("ShaderNodeMath"); k.operation = "MULTIPLY"; k.inputs[1].default_value = 0.50; l.new(t.outputs["Fac"], k.inputs[0]); b.inputs["Emission Color"].default_value = (1.0, 0.56, 0.24, 1); l.new(k.outputs[0], b.inputs["Emission Strength"])
-	o = bpy.data.objects.new("Wax", wood.mesh("Wax", V_, [F_], None, (m,), True, {"glow": np.concatenate(glow).ravel()})); bpy.context.scene.collection.objects.link(o); return o
+	"""a thick candle of old wax (candle.py). at, foot, top, r in studs"""
+	import candle
+	return candle.wax(P(at[0], foot, at[1]), top - foot, r, S, seed)
 
 
 def turned(*boxes, level=2, hold=0.75):

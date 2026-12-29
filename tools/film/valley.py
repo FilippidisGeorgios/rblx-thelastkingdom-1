@@ -6,7 +6,7 @@ import bpy, bmesh, math, os, random, sys
 import numpy as np
 from mathutils import Vector, Matrix, noise
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-import stage as G
+import stage as G, candle
 from stage import driver, flicker, fly, ease, mix
 
 A = sys.argv[sys.argv.index("--") + 1:]
@@ -83,8 +83,7 @@ def limbs(phase, still=False, lantern=True):
 			for y in (-0.5, 0.5):
 				for z in (-0.5, 0.5): V.append(tuple(m @ Vector((x * size[0], y * size[1], z * size[2]))))
 	f = phase * math.tau; bob = 0.0 if still else 0.022 * math.cos(2 * f); sway = 0.0 if still else 0.022 * math.sin(f)
-	if lantern:
-		box((0.10, 0.10, 0.52), (0.31 + sway, 0.10, 1.12 + bob), (0.55, -0.30, 0)); box((0.075, 0.075, 0.09), (0.40 + sway, 0.26, 0.90 + bob))
+	if lantern: box((0.072, 0.080, 0.092), (0.40 + sway, 0.262, 0.915 + bob), (0.25, 0, 0))
 	for i, s in enumerate((-0.10, 0.11)):
 		p = (phase + 0.5 * i) % 1.0
 		if still: y, z, tilt = (-0.10, 0.17)[i], 0.0, 0.0
@@ -96,6 +95,23 @@ def limbs(phase, still=False, lantern=True):
 		i = b * 8
 		F += [(i, i + 1, i + 3, i + 2), (i + 4, i + 6, i + 7, i + 5), (i, i + 4, i + 5, i + 1), (i + 2, i + 3, i + 7, i + 6), (i, i + 2, i + 6, i + 4), (i + 1, i + 5, i + 7, i + 3)]
 	return V, F
+
+
+def sleeve(phase, still=False, sides=28, rows=34):
+	"""the arm that holds the lantern: out of the cloak at the shoulder, down along it, bent at the elbow, a wide cuff. (It was a roll stuck on the side, with air behind the shoulder)"""
+	f = phase * math.tau; bob = 0.0 if still else 0.022 * math.cos(2 * f); sway = 0.0 if still else 0.022 * math.sin(f)
+	at = [Vector(p) for p in ((0.085, 0.00, 1.235), (0.172, -0.005, 1.272), (0.256, -0.032, 1.165), (0.298, -0.030, 1.045), (0.352, 0.105, 0.985), (0.392, 0.225, 0.945))]; at = [at[0] * 2 - at[1], *at, at[-1] * 2 - at[-2]]
+	def way(u):
+		u = min(max(u, 0.0), 0.99999) * 5; i = int(u); u -= i; a, b, c, d = at[i:i + 4]; return 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u ** 3)
+	P = []; ends = [(k / (rows - 7), None) for k in range(rows - 6)] + [(1.0, r) for r in (0.080, 0.074, 0.062, 0.052, 0.030, 0.002)]
+	for k, (u, inner) in enumerate(ends):
+		p = way(u); d = (way(u + 0.01) - way(u - 0.01)).normalized(); X = d.cross(Vector((0, 1, 0.3))).normalized(); Y = d.cross(X)
+		r = inner if inner else 0.090 - 0.022 * min(1, u / 0.78) + 0.018 * max(0, (u - 0.80) / 0.20) ** 1.4
+		if inner: p = p - d * (0.0 if inner > 0.078 else 0.004 if inner > 0.07 else 0.05)
+		for j in range(sides):
+			a = j / sides * math.tau; fold = 0 if inner else 0.0055 * math.sin(3 * a + 9 * u) + 0.0065 * math.exp(-((u - 0.62) / 0.16) ** 2) * math.sin(46 * u + 1.6 * math.sin(a)) + 0.0035 * math.sin(5 * a - 21 * u)
+			q = p + (X * math.cos(a) + Y * math.sin(a)) * (r + fold); P.append((q.x + sway * (0.5 + 0.5 * u), q.y, q.z + bob * (0.7 + 0.3 * u)))
+	return P, [(i * sides + j, i * sides + (j + 1) % sides, (i + 1) * sides + (j + 1) % sides, (i + 1) * sides + j) for i in range(len(ends) - 1) for j in range(sides)]
 
 
 def moving(sc, name, make, mat, parent, rate, keys=16, smooth=True):
@@ -124,6 +140,7 @@ def walker(sc, at, yaw, size=1.0, speed=0.0, sword=False, lantern=True, first=0)
 	b = moving(sc, "Limbs2", lambda p: limbs(p, not speed, lantern), cloth, base, rate, smooth=False); m = b.modifiers.new("b", "BEVEL"); m.width, m.segments = 0.03, 3
 	light = None
 	if lantern:
+		moving(sc, "Sleeve", lambda p: sleeve(p, not speed), cloth, base, rate)
 		hang = bpy.data.objects.new("Hang", None); sc.collection.objects.link(hang); hang.parent = base; hang.location = (0.40, 0.27, 0.90)
 		if speed:
 			driver(hang, "rotation_euler", f"0.16*sin(frame*{rate / FPS * math.tau * 2:.5f}+0.9)", 0); driver(hang, "rotation_euler", f"0.09*sin(frame*{rate / FPS * math.tau:.5f}+0.3)", 1)
@@ -150,16 +167,17 @@ def walker(sc, at, yaw, size=1.0, speed=0.0, sword=False, lantern=True, first=0)
 	return base, light
 
 
-def edge(sc, at, energy=900.0, colour=(0.72, 0.84, 1.0)):
-	"""the moon's edge on the one who walks, and on nothing else: a dark shape before a dark hill is no shape"""
+def edge(sc, at, energy=900.0, colour=(0.72, 0.84, 1.0), base=None):
+	"""the moon's edge on the one who walks, and on nothing else: a dark shape before a dark hill is no shape. base: he who walks, and the light goes with him"""
 	c = bpy.data.collections.new("Walker"); sc.collection.children.link(c)
 	for o in bpy.data.objects:
-		if o.type == "MESH" and o.name.split(".")[0] in ("Cloak", "Limbs2", "BackSword") and o.parent: c.objects.link(o)
+		if o.type == "MESH" and o.name.split(".")[0] in ("Cloak", "Limbs2", "Sleeve", "BackSword") and o.parent: c.objects.link(o)
 	for o in c.objects:  # and so near, no corner may be seen on hood and sleeve
 		if o.name.startswith("Cloak"): m = o.modifiers.new("s", "SUBSURF"); m.levels = m.render_levels = 2
 		if o.name.startswith("Limbs2"): o.modifiers["b"].width, o.modifiers["b"].segments = 0.046, 5; o.data.shade_smooth()
 	for dx, k in ((1.5, 1.0), (-1.7, 0.55)):
 		l = G.lamp(sc, (at[0] + dx, at[1] + 2.6, at[2] + 2.9), energy * k, colour, 0.7, "AREA", look=(at[0], at[1], at[2] + 1.35), name="Edge"); l.data.volume_factor = 0.0; l.light_linking.receiver_collection = c
+		if base: bpy.context.view_layer.update(); l.parent = base; l.matrix_parent_inverse = base.matrix_world.inverted()
 
 
 def ground_under(sc, name="Land"):
@@ -212,9 +230,14 @@ def windows_out(sc, first, last):
 	z = np.array([np.mean([me.vertices[v].co.z for p in range(i * 6, i * 6 + 6) for v in me.polygons[p].vertices]) for i in range(n)])
 	rnd = np.random.default_rng(5); order = np.argsort(z + rnd.uniform(-9, 9, n)); when = np.zeros(n); when[order] = (np.arange(n) + 0.5) / n
 	mid = np.array([np.mean([me.vertices[v].co[:] for p in range(i * 6, i * 6 + 6) for v in me.polygons[p].vertices], 0) for i in range(n)])
-	for i in range(n):  # a great window is two pieces, its body and its pointed top: they go out together
+	one = np.arange(n)  # a great window is two pieces, its body and its pointed top, and two such side by side light one room: they go out together
+	for i in range(n):
 		for j in range(i):
-			if abs(mid[i][0] - mid[j][0]) < 0.15 and abs(mid[i][1] - mid[j][1]) < 0.5 and abs(mid[i][2] - mid[j][2]) < 4.5: when[i] = when[j]
+			dx, dy, dz = np.abs(mid[i] - mid[j])
+			if dy < 0.5 and ((dx < 0.15 and dz < 2.2) or (dx < 2.1 and dz < 0.3)): one[one == one[i]] = one[j]
+	for k in np.unique(one): when[one == k] = when[one == k].max()
+	for k in np.unique(one): print("NOTE   room", [(int(i), *np.round(mid[i], 1).tolist()) for i in np.flatnonzero(one == k)], round(float(when[k]), 2), flush=True)
+	print("NOTE windows", n, "rooms", len(np.unique(one)), "largest", np.bincount(one).max(), flush=True)
 	a = me.attributes.new("when", "FLOAT", "FACE"); a.data.foreach_set("value", np.repeat(when, 6).astype(np.float32))
 	t = bpy.data.materials["Fires"].node_tree; nn, l = t.nodes, t.links; e = next(x for x in nn if x.type == "EMISSION"); old = e.inputs[1].default_value
 	e.inputs[1].driver_remove("default_value")
@@ -272,13 +295,46 @@ def over_the_teeth(z):
 	print("NOTE windows over the teeth:", n, flush=True)
 
 
+def oak(way):
+	"""the wood of the valley with its grain another way: upright, or into the picture"""
+	m = bpy.data.materials.get("Oak" + way)
+	if not m: m = bpy.data.materials["Oak"].copy(); m.name = "Oak" + way; next(x for x in m.node_tree.nodes if x.type == "MAPPING").inputs["Scale"].default_value = {"Up": (4, 4, 1), "In": (4, 1, 4)}[way]
+	return m
+
+
 def wood_round_the_window(at, n):
 	"""the opening in the wall is lined with old wood: its white plaster, a hand from the candle, shone like snow"""
-	o = bpy.data.objects["Walls"]; me = o.data; me.materials.append(bpy.data.materials["Oak"]); s = Vector((-n.y, n.x, 0)); R = o.matrix_world.to_3x3(); k = 0
+	o = bpy.data.objects["Walls"]; me = o.data; me.materials.append(bpy.data.materials["Oak"]); me.materials.append(oak("Up")); s = Vector((-n.y, n.x, 0)); R = o.matrix_world.to_3x3(); k = 0
 	for p in me.polygons:
 		c = o.matrix_world @ p.center - at; q = (R @ p.normal).normalized()
-		if abs(q.dot(n)) < 0.3 and abs(c.dot(n)) < 0.5 and abs(c.dot(s)) < 0.62 and abs(c.z) < 1.2: p.material_index = len(me.materials) - 1; k += 1
+		if abs(q.dot(n)) < 0.3 and abs(c.dot(n)) < 0.5 and abs(c.dot(s)) < 0.62 and abs(c.z) < 1.2: p.material_index = len(me.materials) - (1 if abs(q.dot(s)) > 0.7 else 2); k += 1
 	print("NOTE lined", k, flush=True)
+
+
+def grain():
+	"""the grain runs along a board. The wood of the valley had it along x everywhere: posts, window bars and upright boards were striped across"""
+	old = bpy.data.materials["Oak"]; new = [oak("Up"), oak("In")]; turned = 0
+	for me in {o.data for o in bpy.data.objects if o.type == "MESH"}:
+		at = [i for i, m in enumerate(me.materials) if m == old]
+		if not at or not len(me.polygons): continue
+		n = len(me.vertices); V_ = np.zeros(n * 3); me.vertices.foreach_get("co", V_); V_ = V_.reshape(-1, 3); E = np.zeros(len(me.edges) * 2, int); me.edges.foreach_get("vertices", E); E = E.reshape(-1, 2); lab = np.arange(n)
+		while True:  # the pieces: what hangs together
+			m_ = np.minimum(lab[E[:, 0]], lab[E[:, 1]]); nw = lab.copy(); np.minimum.at(nw, E[:, 0], m_); np.minimum.at(nw, E[:, 1], m_); nw = nw[nw]
+			if (nw == lab).all(): break
+			lab = nw
+		_, lab = np.unique(lab, return_inverse=True); k = lab.max() + 1; num = np.bincount(lab, minlength=k)[:, None]; mid = np.stack([np.bincount(lab, V_[:, i], k) for i in range(3)], 1) / num; D = V_ - mid[lab]
+		C_ = np.stack([np.bincount(lab, D[:, i] * D[:, j], k) for i in range(3) for j in range(3)], 1).reshape(-1, 3, 3); way = np.abs(np.linalg.eigh(C_)[1][:, :, 2]).argmax(1)  # the axis nearest to its length
+		first = np.zeros(len(me.polygons), int); me.polygons.foreach_get("loop_start", first); lv = np.zeros(len(me.loops), int); me.loops.foreach_get("vertex_index", lv); of = way[lab[lv[first]]]
+		mi = np.zeros(len(me.polygons), int); me.polygons.foreach_get("material_index", mi); wood = np.isin(mi, at)
+		if not (wood & (of != 0)).any(): continue
+		s = len(me.materials); [me.materials.append(m) for m in new]; mi[wood & (of == 2)] = s; mi[wood & (of == 1)] = s + 1; me.polygons.foreach_set("material_index", mi.astype(np.int32)); me.update(); turned += int((wood & (of != 0)).sum())
+	print("NOTE faces whose grain was turned:", turned, flush=True)
+
+
+def window_candle():
+	"""the candle of the house: the old one was a pillar of 28 corners with four beans stuck on it. The flame and its light stay where they are"""
+	L = bpy.data.objects["Candle.001"].matrix_world.translation; sill = bpy.data.objects["Horse"].matrix_world.translation.z; bpy.data.objects.remove(bpy.data.objects["Candle"])
+	u = 0.030 / 0.198; o = candle.wax((L.x, L.y, sill + 0.006), 0.168 / u, 0.198, u, 3); o.name = "Candle"; return o
 
 
 def thin(sc, near=48.0, middle_=120.0, most=20000):
@@ -298,7 +354,7 @@ def thin(sc, near=48.0, middle_=120.0, most=20000):
 
 
 def finish(sc, name, last):
-	sc.frame_start, sc.frame_end = 0, last; sc.frame_set(0)
+	grain(); sc.frame_start, sc.frame_end = 0, last; sc.frame_set(0)
 	if name != "home": thin(sc)  # a single picture can wait for every leaf
 	G.finish(sc)
 	os.makedirs(OUT, exist_ok=True); p = os.path.join(OUT, name + ".blend"); bpy.ops.wm.save_as_mainfile(filepath=p, compress=False); print("SAVED", name, last + 1, "pictures", flush=True)
@@ -311,6 +367,7 @@ for shot in SHOTS:
 		base, light = walker(sc, None, yaw, 0.70, go)
 		for f in range(0, N + 1, 2):
 			y = 8.6 + go * f / FPS; x = -0.62 + 0.03 * y; base.location = (x, y, z(x, y) + 0.01); base.keyframe_insert("location", frame=f)
+		sc.frame_set(0); edge(sc, base.location[:], 420.0, base=base)
 		fly(sc, "Wide", lambda u: (mix((0.35, 0.4, z(0.35, 0.4) + 1.05), (0.30, 2.6, z(0.3, 2.6) + 1.35), u), mix((0.2, 40, 9.6), (-0.9, 40, 9.0), u)), 25, (0, N), 0.012, 1.0)
 		fly(sc, "Tall", lambda u: (mix((-0.5, 0.2, z(-0.5, 0.2) + 1.0), (-0.45, 2.4, z(-0.45, 2.4) + 1.3), u), mix((-3.4, 40, 10.4), (-3.9, 40, 9.8), u)), 27, (0, N), 0.012, 1.0)
 	elif shot == "castle":
@@ -322,13 +379,13 @@ for shot in SHOTS:
 		N = 210
 		for nm in ("Lantern", "LanternFlame", "Lantern.001"): bpy.data.objects.remove(bpy.data.objects[nm])
 		n = (bpy.data.objects["Candle"].matrix_world.to_3x3() @ Vector((0, -1, 0))).normalized(); s = Vector((-n.y, n.x, 0))
-		t = middle("Candle", "Horse"); wood_round_the_window(t.copy(), n); t.z += 0.10; print("NOTE the window", tuple(round(x, 2) for x in t), tuple(round(x, 2) for x in n))
+		t = middle("Candle", "Horse"); window_candle(); wood_round_the_window(t.copy(), n); t.z += 0.10; print("NOTE the window", tuple(round(x, 2) for x in t), tuple(round(x, 2) for x in n))
 		fly(sc, "Wide", lambda u: (mix(t + n * 4.6 + s * 0.9 + Vector((0, 0, 0.10)), t + n * 2.15 + s * 0.35 + Vector((0, 0, 0.04)), ease(u) * 0.6 + u * 0.4), mix(t, t, u)), 42, (0, N), 0.006, 5.0)
 		fly(sc, "Tall", lambda u: (mix(t + n * 5.2 + s * 0.8 + Vector((0, 0, 0.12)), t + n * 2.6 + s * 0.3 + Vector((0, 0, 0.05)), ease(u) * 0.6 + u * 0.4), t + Vector((0, 0, 0.22 - 0.10 * u))), 52, (0, N), 0.006, 5.0)
 	elif shot == "title":
 		N = 330; windows_out(sc, -60, -30); yaw = math.radians(4)
 		base, light = walker(sc, None, yaw, 1.0, 0.0, lantern=True)
-		x, y = -0.42, 10.6; base.location = (x, y, z(x, y) + 0.0)
+		x, y = -0.42, 10.6; base.location = (x, y, z(x, y) + 0.0); edge(sc, base.location[:], 520.0)
 		fly(sc, "Wide", lambda u: (mix((0.35, 1.2, z(0.35, 1.2) + 1.20), (0.32, 2.9, z(0.32, 2.9) + 1.45), 1 - (1 - u) ** 1.6), mix((0.2, 40, 9.6), (-0.4, 40, 10.4), u)), 25, (0, N), 0.010, 7.0)
 		fly(sc, "Tall", lambda u: (mix((-0.45, 0.9, z(-0.45, 0.9) + 1.15), (-0.42, 2.6, z(-0.42, 2.6) + 1.4), 1 - (1 - u) ** 1.6), mix((-3.4, 40, 10.6), (-3.6, 40, 11.4), u)), 27, (0, N), 0.010, 7.0)
 	elif shot == "home":  # not of the film: the road home, for the game's page. He is near and we are low, the castle stands over him
