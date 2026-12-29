@@ -30,7 +30,21 @@ moves all three.
   `stage.ready` gives them room and makes the shadows of small lamps coarser. After every look: no such line may stand in the log.
 - **The moon stands behind what one looks at.** Then there are rays, edges and dark shapes; with the moon behind the camera everything is flat.
 - **An arm that reaches is made with `figures.Figure.arm()`**, never with raw turns: raw turns gave dancers.
-- **A hand on a haft**: the forearm stands 45 degrees across the haft, not along it.
+- **A hand on a haft** is closed by `Figure.hold()` (every joint of every finger is laid on the circle round the haft, the thumb comes over from the other
+  side) and put there by `shots.arm_hold()`. Never with raw turns about x: the fingers of these bodies bend round the line from the index to the little
+  finger, and turned about x they only spread and tangle beside the haft. `Figure.pose()` lays every bone it is not told about back to rest: key the fingers
+  right after `hold()`, or the hand lies open on the haft. A whole figure that holds something takes it with `shots.clasp()`.
+- **Trees in the distance** are never thinned with 'decimate': nine in ten of their faces are twigs, and thinned twigs become large hard triangles. `valley.lean`
+  makes flat strips of them.
+- **Things near the lens must be truly round**: cups and jugs of the game have few corners; `shots.turned` takes them out of the castle's heaps and rounds them,
+  `shots.wax` makes the candles new.
+- **The bodies have no hips under their clothes**: against a bright mist light came through between the legs. `Figure._core` gives them hips, a seat, arms and a neck.
+- **One drawing at a time.** With the graphics card's memory full (three drawings at once) a picture comes out black and Blender says nothing. `render.py` draws a
+  picture that is suddenly far smaller than the one before it once more; every shot is looked through with `steady.js` in the end.
+- **Bars in the moonlight**: a camera that goes through the shadows of a grating flashes black at each one. Go along the shadows (the moon straight ahead)
+  and let the cross bars throw none (`shot_gate`).
+- **A film file is proved, not trusted**: a picture taken out of the MP4 differs from the picture that went in by about 1 of 255, and its sound lies where
+  the score has it to the millisecond.
 - **Fire** is made of sheets that turn to the eye (`castle.blaze`); a camera made after `stage.ready` leaves them standing edge-on.
 - **Skin** has folds and stains, no grain: fine grain reads as plaster.
 - **A picture of 2560x1440** takes 3 to 5 seconds on this computer. Nearly all of it was shadows of grass and far trees before `valley.thin`.

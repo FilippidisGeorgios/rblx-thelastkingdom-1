@@ -1,3 +1,14 @@
+## Outside the game: the advert film and the pictures of the page (29 December 2026)
+
+Nothing of the game itself is changed by this. Plan: `docs/plans/Trailer.md`; how it is made: `tools/film/README.md`; the words for the uploads: `assets/Film/Texts.md`.
+
+- **A film of 38.6 seconds** in two shapes, each framed for itself: wide 2560x1440 (YouTube), upright 1080x1920 (TikTok, Shorts), 60 pictures a second. Eighteen shots of the game's own
+  castle, valley and dead, lit and filmed in Blender: a *cinematic*, not a recording of play. Music and sounds are our own, reckoned from nothing.
+- **Three pictures for the game's page** (1920x1080): the road home, the fight at the siege line, the Huntsman in the King's Wood. No blood, no wounds.
+- What is not as in the game and why: the trees of the wood are grown again at the same places, the Doctor's mask and clothes and the King's robe are modelled anew, fires, candles, cups and
+  the bell are made round, the bodies have hips and necks under their clothes. Some of it is worth bringing back into the game later.
+- The film files themselves are too large for the repository and stay out of it.
+
 ## Version 0.66.0 — The films (part one of two)
 
 - The twelve scenes of the album and "The whole story" made again (lens, faces, hands, skies, music); the opening film made again (version 2: everybody sees it once more).

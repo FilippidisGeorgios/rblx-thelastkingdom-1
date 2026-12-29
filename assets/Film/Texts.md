@@ -7,6 +7,8 @@
 
 ## YouTube (το οριζόντιο)
 
+Αρχείο: `trailer_wide_1440p60.mp4`. Εικόνα για το βίντεο (thumbnail): `cover_youtube.jpg`, η μόνη με το όνομα του παιχνιδιού πάνω της.
+
 Τίτλος:
 
 ```
@@ -29,6 +31,8 @@ This is a cinematic trailer, made with the game's own castle and characters.
 ```
 
 ## TikTok και YouTube Shorts (το κάθετο)
+
+Αρχείο: `trailer_upright_1080x1920.mp4`. Στις ρυθμίσεις του ανεβάσματος άναψε το "Upload HD", αλλιώς το TikTok το χαλάει.
 
 ```
 He only moves when you look away. The Last Kingdom, medieval horror on Roblox #roblox #robloxhorror #horrorgame #medieval #robloxgames

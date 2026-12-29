@@ -23,7 +23,7 @@
  "words": [
   {"at": 0.00, "to": 2.62, "text": "He only moves", "threat": true, "in": 0.0},
   {"at": 0.70, "to": 2.62, "text": "when you look away", "tall": "when you\nlook away", "row": 1, "threat": true},
-  {"at": 5.30, "to": 9.10, "text": "Every night, my father’s horn", "tall": "Every night,\nmy father’s horn"},
+  {"at": 5.30, "to": 9.10, "text": "Every night, my father’s horn", "wide": "Every night,\nmy father’s horn", "wideLeft": 190, "tall": "Every night,\nmy father’s horn"},
   {"at": 6.60, "to": 9.10, "text": "called me home", "row": 1},
   {"at": 9.95, "to": 11.95, "text": "One night, it stopped", "tall": "One night,\nit stopped"},
   {"at": 12.40,"to": 13.45,"text": "Forty years later", "middle": true},

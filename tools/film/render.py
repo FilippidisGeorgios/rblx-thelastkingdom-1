@@ -21,13 +21,16 @@ for cam, names in json.loads(sc.get("only", "{}")).items():  # what belongs to t
 stage.ready(sc, share, samples)
 r.image_settings.file_format = "PNG"; r.image_settings.color_mode = "RGB"; r.image_settings.color_depth = "8"; r.image_settings.compression = 12
 os.makedirs(out, exist_ok=True)
-t0 = time.time(); n = 0
+t0 = time.time(); n = 0; before = 0  # how large the last picture was
 first = max(first, sc.frame_start) if first >= 0 else sc.frame_start
 last = min(last, sc.frame_end)
 for f in range(first, last + 1, step):
 	p = os.path.join(out, f"{f:04d}.png")
 	if os.path.exists(p) and os.path.getsize(p) > 1000: continue
 	sc.frame_set(f); r.filepath = p + ".tmp.png"
-	t = time.time(); bpy.ops.render.render(write_still=True); os.replace(p + ".tmp.png", p); n += 1
+	t = time.time(); bpy.ops.render.render(write_still=True)
+	if before and os.path.getsize(p + ".tmp.png") < before * 0.55:  # with the card's memory full a picture comes out black, and Blender says nothing: once more
+		print("NOTE a small picture", f, os.path.getsize(p + ".tmp.png"), "after", before, flush=True); time.sleep(2); bpy.ops.render.render(write_still=True)
+	before = os.path.getsize(p + ".tmp.png"); os.replace(p + ".tmp.png", p); n += 1
 	if n < 4 or n % 20 == 0: print("DREW", f, round(time.time() - t, 2), "s; all", round(time.time() - t0, 1), flush=True)
 print("DONE", os.path.basename(blend), form, n, "pictures in", round(time.time() - t0, 1), "s", flush=True)

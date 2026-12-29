@@ -100,8 +100,8 @@ def dress(who, part):
 
 
 class Figure:
-	def __init__(self, who, folder, group="Undead", lend=None, scale=1.0, name=None, eyes=None, wear=None, bare=(), core=True):
-		self.folder, self.who = folder, who
+	def __init__(self, who, folder, group="Undead", lend=None, scale=1.0, name=None, eyes=None, wear=None, bare=(), core=True, wrist=1.02):
+		self.folder, self.who, self.wrist = folder, who, wrist
 		self.scene = bpy.context.scene
 		bodies = json.load(open(os.path.join(folder, "bodies.json")))
 		self.bodies = bodies
@@ -225,6 +225,10 @@ class Figure:
 			tube([(down, 0.40, 0.24, {"LowerTorso": 1}), (lt, 0.52, 0.30, {"LowerTorso": 1}), (lt * 0.4 + ut * 0.6, 0.50, 0.30, {"LowerTorso": 0.6, "UpperTorso": 0.4}), (ut * 0.6 + sp * 0.4, 0.50, 0.30, {"UpperTorso": 1}), (sp, 0.52, 0.32, {"UpperTorso": 0.4, "Spine": 0.6}),
 				(ch, 0.56, 0.32, {"Spine": 0.4, "Chest": 0.6}), (ch * 0.4 + hd * 0.6, 0.36, 0.24, {"Chest": 1})], kind("LowerTorso"))
 			tube([(ch * 0.5 + hd * 0.5, 0.19, 0.19, {"Chest": 1}), (hd, 0.165, 0.165, {"Chest": 0.5, "Head": 0.5}), (hb + np.array([0, 0.10, 0.02]), 0.15, 0.15, {"Head": 0.5, "HeadBase": 0.5}), (hb + np.array([0, 0.34, 0.03]), 0.14, 0.14, {"HeadBase": 1})], "flesh")
+		if all(b in J for b in ("LowerTorso", "LeftUpperLeg", "RightUpperLeg")) and not only:  # hips and seat: the legs of these bodies begin apart from each other, and light came through between them
+			h = (J["LeftUpperLeg"] + J["RightUpperLeg"]) / 2; w = min(0.65, abs(J["RightUpperLeg"][0] - J["LeftUpperLeg"][0]) / 2 + 0.22); L, R_ = "LeftUpperLeg", "RightUpperLeg"
+			tube([(h + np.array([0, y, -0.02]), a, b, m) for y, a, b, m in ((0.40, 0.49, 0.29, {"LowerTorso": 1}), (0.22, w * 0.94, 0.33, {"LowerTorso": 1}), (0.06, w, 0.36, {"LowerTorso": 1}), (-0.10, w * 0.95, 0.37, {"LowerTorso": 1}), (-0.25, w * 0.72, 0.35, {"LowerTorso": 0.8, L: 0.1, R_: 0.1}),
+				(-0.38, w * 0.44, 0.30, {"LowerTorso": 0.6, L: 0.2, R_: 0.2}), (-0.48, w * 0.24, 0.21, {"LowerTorso": 0.5, L: 0.25, R_: 0.25}), (-0.53, 0.04, 0.08, {"LowerTorso": 0.5, L: 0.25, R_: 0.25}))], kind("LeftUpperLeg"))
 		for s in ("Left", "Right"):
 			for (a, b, c, up), (ra, rb, rc), part in (((s + "UpperArm", s + "LowerArm", s + "Hand", "Chest"), (0.155, 0.125, 0.085), s + "LowerArm"), ((s + "UpperLeg", s + "LowerLeg", s + "Foot", "LowerTorso"), (0.27, 0.185, 0.115), s + "UpperLeg")):
 				if not all(x in J for x in (a, b, c)): continue
@@ -232,7 +236,7 @@ class Figure:
 				A, B, D = J[a], J[b], J[c]; mix = lambda p, q, t: p * (1 - t) + q * t
 				if only: tube([(mix(B, D, 0.25), rb, rb, {b: 1}), (mix(B, D, 0.7), rb * 0.9, rb * 0.8, {b: 1}), (mix(B, D, 0.98), rc * 1.05, rc * 0.9, {b: 0.6, c: 0.4}), (mix(B, D, 1.12), rc * 1.05, rc * 0.75, {c: 1})], "leather"); continue
 				k = "flesh" if "Arm" in part else kind(part)
-				tube([(mix(A, B, -0.03), ra * 0.9, ra * 0.9, {a: 1}), (mix(A, B, 0.45), ra * 1.02, ra * 1.02, {a: 1}), (mix(A, B, 0.86), rb * 1.02, rb * 1.02, {a: 0.85, b: 0.15}), (B, rb, rb, {a: 0.5, b: 0.5}), (mix(B, D, 0.14), rb * 1.02, rb * 1.02, {a: 0.15, b: 0.85}), (mix(B, D, 0.40), rb * 1.06, rb * 1.06, {b: 1}), (mix(B, D, 1.02), rc, rc, {b: 0.7, c: 0.3})], k)
+				tube([(mix(A, B, -0.03), ra * 0.9, ra * 0.9, {a: 1}), (mix(A, B, 0.45), ra * 1.02, ra * 1.02, {a: 1}), (mix(A, B, 0.86), rb * 1.02, rb * 1.02, {a: 0.85, b: 0.15}), (B, rb, rb, {a: 0.5, b: 0.5}), (mix(B, D, 0.14), rb * 1.02, rb * 1.02, {a: 0.15, b: 0.85}), (mix(B, D, 0.40), rb * 1.06, rb * 1.06, {b: 1}), *([(mix(B, D, 0.84), rc * 1.42, rc * 1.30, {b: 1}), (mix(B, D, 1.0), rc * 1.36, rc * 1.16, {b: 0.5, c: 0.5}), (mix(B, D, self.wrist), rc * 1.34, rc * 1.05, {c: 1})] if self.wrist > 1.1 else [(mix(B, D, self.wrist), rc, rc, {b: 0.7, c: 0.3})])], k)
 		return out
 
 	# -------------------------------------------------------------- reading

@@ -211,6 +211,10 @@ def windows_out(sc, first, last):
 	o = bpy.data.objects["CastleFires"]; me = o.data; n = len(me.polygons) // 6
 	z = np.array([np.mean([me.vertices[v].co.z for p in range(i * 6, i * 6 + 6) for v in me.polygons[p].vertices]) for i in range(n)])
 	rnd = np.random.default_rng(5); order = np.argsort(z + rnd.uniform(-9, 9, n)); when = np.zeros(n); when[order] = (np.arange(n) + 0.5) / n
+	mid = np.array([np.mean([me.vertices[v].co[:] for p in range(i * 6, i * 6 + 6) for v in me.polygons[p].vertices], 0) for i in range(n)])
+	for i in range(n):  # a great window is two pieces, its body and its pointed top: they go out together
+		for j in range(i):
+			if abs(mid[i][0] - mid[j][0]) < 0.15 and abs(mid[i][1] - mid[j][1]) < 0.5 and abs(mid[i][2] - mid[j][2]) < 4.5: when[i] = when[j]
 	a = me.attributes.new("when", "FLOAT", "FACE"); a.data.foreach_set("value", np.repeat(when, 6).astype(np.float32))
 	t = bpy.data.materials["Fires"].node_tree; nn, l = t.nodes, t.links; e = next(x for x in nn if x.type == "EMISSION"); old = e.inputs[1].default_value
 	e.inputs[1].driver_remove("default_value")
@@ -235,6 +239,48 @@ def begin():
 	return bpy.context.scene
 
 
+def lean(me, far, seed=4):
+	"""the same tree with fewer faces, for the distance. Nine in ten of its faces are twigs, little tubes of three sides and three lengths: they become flat strips (far away: a
+	third of them, wider). Thinned by a 'decimate' the twigs turned into big hard triangles, like leaves cut out of paper"""
+	n = len(me.vertices); V = np.zeros(n * 3); me.vertices.foreach_get("co", V); V = V.reshape(-1, 3); F = np.zeros(len(me.polygons) * 4, int); me.polygons.foreach_get("vertices", F); F = F.reshape(-1, 4)
+	E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 3]], F[:, [3, 0]]]); lab = np.arange(n)
+	while True:
+		m = np.minimum(lab[E[:, 0]], lab[E[:, 1]]); new = lab.copy(); np.minimum.at(new, E[:, 0], m); np.minimum.at(new, E[:, 1], m); new = new[new]
+		if (new == lab).all(): break
+		lab = new
+	of = lab[F[:, 0]]; size = np.bincount(of, minlength=n); pts = np.bincount(lab, minlength=n); twig = np.nonzero((size == 9) & (pts == 12))[0]; order = np.argsort(lab, kind="stable"); first = np.searchsorted(lab[order], twig)
+	T = V[order[first[:, None] + np.arange(12)[None]]].reshape(-1, 4, 3, 3); rng = np.random.default_rng(seed); wide = 1.15
+	if far: T = T[rng.random(len(T)) < 0.34][:, [0, 3]]; wide = 1.9
+	k = T.shape[1]; C = T.mean(2); s = (T[:, :, 0] - C) * wide; P = np.stack([C + s, C - s], 2).reshape(-1, 3); a = (np.arange(len(T))[:, None] * (k * 2) + np.arange(k - 1)[None] * 2).ravel(); G_ = np.stack([a, a + 1, a + 3, a + 2], -1)
+	limb = ~np.isin(of, twig); L = F[limb]; use, inv = np.unique(L, return_inverse=True); Q, L = V[use], inv.reshape(-1, 4)
+	pts_, faces = np.concatenate([Q, P]), np.concatenate([L, G_ + len(Q)]); new = bpy.data.meshes.new(me.name + ("_far" if far else "_lean")); new.vertices.add(len(pts_)); new.vertices.foreach_set("co", pts_.astype(np.float32).ravel())
+	new.loops.add(faces.size); new.loops.foreach_set("vertex_index", faces.astype(np.int32).ravel()); new.polygons.add(len(faces)); new.polygons.foreach_set("loop_start", np.arange(0, faces.size, 4, dtype=np.int32)); new.update(calc_edges=True); new.shade_smooth()
+	for m in me.materials: new.materials.append(m)
+	print("NOTE lean", me.name, "far" if far else "near", len(F), "faces ->", len(faces), "of them twigs", len(G_), flush=True); return new
+
+
+def over_the_teeth(z):
+	"""the great windows of the castle begin above the teeth of the gatehouse that stand before them: half covered, a lit window looked like a broken shape"""
+	me = bpy.data.objects["CastleFires"].data; n = 0
+	for i in range(len(me.polygons) // 6):
+		vs = {v for p in range(i * 6, i * 6 + 6) for v in me.polygons[p].vertices}; h = [me.vertices[v].co.z for v in vs]
+		if max(h) - min(h) > 5:
+			n += 1
+			for v in vs: me.vertices[v].co.z = max(z, me.vertices[v].co.z)
+		elif max(h) < z + 0.5 and all(287.7 < me.vertices[v].co.y < 288.2 for v in vs):  # a small one that only a splinter of is ever seen
+			for v in vs: me.vertices[v].co.z -= 80
+	print("NOTE windows over the teeth:", n, flush=True)
+
+
+def wood_round_the_window(at, n):
+	"""the opening in the wall is lined with old wood: its white plaster, a hand from the candle, shone like snow"""
+	o = bpy.data.objects["Walls"]; me = o.data; me.materials.append(bpy.data.materials["Oak"]); s = Vector((-n.y, n.x, 0)); R = o.matrix_world.to_3x3(); k = 0
+	for p in me.polygons:
+		c = o.matrix_world @ p.center - at; q = (R @ p.normal).normalized()
+		if abs(q.dot(n)) < 0.3 and abs(c.dot(n)) < 0.5 and abs(c.dot(s)) < 0.62 and abs(c.z) < 1.2: p.material_index = len(me.materials) - 1; k += 1
+	print("NOTE lined", k, flush=True)
+
+
 def thin(sc, near=48.0, middle_=120.0, most=20000):
 	"""far things need few faces: copies of the heavy shapes with a quarter and a sixteenth of them (the whole wood was 42 million);
 	and the grass and the far trees throw no shadow: it cannot be seen in the picture, and it was nine tenths of the time (21 s -> 3 s)"""
@@ -243,6 +289,7 @@ def thin(sc, near=48.0, middle_=120.0, most=20000):
 		c = sum((o.matrix_world @ Vector(b) for b in o.bound_box), Vector()) / 8; d = min((c - e).length for e in eyes); k = 1.0 if d < near else 0.24 if d < middle_ else 0.06
 		if d > 60: o.visible_shadow = False
 		if k == 1.0: continue
+		if (o.data.name, k) not in less and o.data.name.startswith("Tree"): less[(o.data.name, k)] = lean(o.data, k < 0.1)
 		if (o.data.name, k) not in less:
 			t = bpy.data.objects.new("thin", o.data); sc.collection.objects.link(t); m = t.modifiers.new("d", "DECIMATE"); m.ratio = k; dg = bpy.context.evaluated_depsgraph_get(); less[(o.data.name, k)] = bpy.data.meshes.new_from_object(t.evaluated_get(dg)); bpy.data.objects.remove(t)
 		saved += len(o.data.polygons); o.data = less[(o.data.name, k)]; saved -= len(o.data.polygons)
@@ -260,14 +307,14 @@ def finish(sc, name, last):
 for shot in SHOTS:
 	sc = begin(); z = ground_under(sc)
 	if shot == "child":
-		N = 288; go = 0.95; yaw = math.radians(2)
+		N = 288; go = 0.95; over_the_teeth(96.6); yaw = math.radians(2)
 		base, light = walker(sc, None, yaw, 0.70, go)
 		for f in range(0, N + 1, 2):
 			y = 8.6 + go * f / FPS; x = -0.62 + 0.03 * y; base.location = (x, y, z(x, y) + 0.01); base.keyframe_insert("location", frame=f)
 		fly(sc, "Wide", lambda u: (mix((0.35, 0.4, z(0.35, 0.4) + 1.05), (0.30, 2.6, z(0.3, 2.6) + 1.35), u), mix((0.2, 40, 9.6), (-0.9, 40, 9.0), u)), 25, (0, N), 0.012, 1.0)
 		fly(sc, "Tall", lambda u: (mix((-0.5, 0.2, z(-0.5, 0.2) + 1.0), (-0.45, 2.4, z(-0.45, 2.4) + 1.3), u), mix((-3.4, 40, 10.4), (-3.9, 40, 9.8), u)), 27, (0, N), 0.012, 1.0)
 	elif shot == "castle":
-		N = 180; windows_out(sc, 34, 128)
+		N = 180; over_the_teeth(98.5); windows_out(sc, 34, 128)
 		for nm in ("Lantern", "LanternFlame", "Lantern.001"): bpy.data.objects.remove(bpy.data.objects[nm])
 		fly(sc, "Wide", lambda u: (mix((-9, 60, 11.0), (-10.5, 72, 13.0), u), mix((-44, 285, 88), (-44, 285, 92), u)), 40, (0, N), 0.02, 3.0)
 		fly(sc, "Tall", lambda u: (mix((-9, 60, 11.0), (-10.5, 72, 13.0), u), mix((-45, 285, 97), (-45, 285, 101), u)), 42, (0, N), 0.02, 3.0)
@@ -275,7 +322,7 @@ for shot in SHOTS:
 		N = 210
 		for nm in ("Lantern", "LanternFlame", "Lantern.001"): bpy.data.objects.remove(bpy.data.objects[nm])
 		n = (bpy.data.objects["Candle"].matrix_world.to_3x3() @ Vector((0, -1, 0))).normalized(); s = Vector((-n.y, n.x, 0))
-		t = middle("Candle", "Horse"); t.z += 0.10; print("NOTE the window", tuple(round(x, 2) for x in t), tuple(round(x, 2) for x in n))
+		t = middle("Candle", "Horse"); wood_round_the_window(t.copy(), n); t.z += 0.10; print("NOTE the window", tuple(round(x, 2) for x in t), tuple(round(x, 2) for x in n))
 		fly(sc, "Wide", lambda u: (mix(t + n * 4.6 + s * 0.9 + Vector((0, 0, 0.10)), t + n * 2.15 + s * 0.35 + Vector((0, 0, 0.04)), ease(u) * 0.6 + u * 0.4), mix(t, t, u)), 42, (0, N), 0.006, 5.0)
 		fly(sc, "Tall", lambda u: (mix(t + n * 5.2 + s * 0.8 + Vector((0, 0, 0.12)), t + n * 2.6 + s * 0.3 + Vector((0, 0, 0.05)), ease(u) * 0.6 + u * 0.4), t + Vector((0, 0, 0.22 - 0.10 * u))), 52, (0, N), 0.006, 5.0)
 	elif shot == "title":
@@ -285,7 +332,7 @@ for shot in SHOTS:
 		fly(sc, "Wide", lambda u: (mix((0.35, 1.2, z(0.35, 1.2) + 1.20), (0.32, 2.9, z(0.32, 2.9) + 1.45), 1 - (1 - u) ** 1.6), mix((0.2, 40, 9.6), (-0.4, 40, 10.4), u)), 25, (0, N), 0.010, 7.0)
 		fly(sc, "Tall", lambda u: (mix((-0.45, 0.9, z(-0.45, 0.9) + 1.15), (-0.42, 2.6, z(-0.42, 2.6) + 1.4), 1 - (1 - u) ** 1.6), mix((-3.4, 40, 10.6), (-3.6, 40, 11.4), u)), 27, (0, N), 0.010, 7.0)
 	elif shot == "home":  # not of the film: the road home, for the game's page. He is near and we are low, the castle stands over him
-		N = 72; go = 1.0; yaw = math.radians(3)
+		N = 72; go = 1.0; yaw = math.radians(3); over_the_teeth(96.6)
 		base, light = walker(sc, None, yaw, 1.0, go, sword=True); sc.view_settings.exposure += 0.22
 		for f in range(0, N + 1, 2):
 			y = 9.0 + go * f / FPS; x = 0.62 + 0.03 * (y - 9); base.location = (x, y, z(x, y) + 0.01); base.keyframe_insert("location", frame=f)

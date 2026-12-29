@@ -89,14 +89,20 @@ def face_of(fig, up=0.42, ahead=0.30):
 
 
 def antler(side, mat, long=1.0):
-	"""a red deer's: a beam that goes out and then up, five tines; in studs (right, up, back)"""
+	"""a red deer's: a stump out of the brow, a rough knobbed ring round it, a furrowed beam that goes out and then up, five tines; in studs (right, up, back)"""
 	import wood
-	beam = lambda t: np.array([side * (0.95 * math.sin(t * 2.05) + 0.05 * t), 2.05 * t ** 1.12, 0.42 * math.sin(math.pi * min(1, t * 1.05)) - 0.35 * t * t]) * long
-	T = np.linspace(0, 1, 26); parts = [wood.tube([beam(t) for t in T], 0.088 * (1 - 0.78 * T ** 1.15) + 0.045 * np.exp(-T / 0.03), 12, 3.0 + side, None, 0.10)]
+	beam = lambda t: np.array([side * (0.95 * math.sin(t * 2.05) + 0.05 * t), 2.05 * max(t, 0) ** 1.12 + 2.2 * min(t, 0), 0.42 * math.sin(math.pi * min(1, t * 1.05)) - 0.35 * t * t]) * long
+	def horn(path, radii, sides, seed, furrow, knob=None):
+		path = np.asarray(path, float); n = len(path); d = np.gradient(path, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); X = np.cross(d, np.array([0.0, 0.2, 1.0])); X /= np.linalg.norm(X, axis=1, keepdims=True); Y = np.cross(d, X); a = np.arange(sides + 1) / sides * 2 * np.pi; k = np.linspace(0, 1, n)[:, None]
+		q = 1 + furrow * (0.55 * np.cos(9 * a[None] + 2.2 * k * 3 + seed) + 0.45 * np.cos(14 * a[None] - 3.1 * k * 3 + seed * 2) + 0.5 * np.cos(3 * a[None] + 5 * k + seed)) * np.minimum(1, (1 - k) * 6)
+		if knob is not None: q = q + knob[:, None] * (0.55 + 0.45 * np.cos(11 * a[None] + seed) * np.cos(5 * a[None] + 1.3))
+		v = path[:, None] + (X[:, None] * np.cos(a)[None, :, None] + Y[:, None] * np.sin(a)[None, :, None]) * (np.asarray(radii)[:, None] * q)[..., None]; run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]); uv = np.stack([np.broadcast_to(a * 0.1, (n, sides + 1)), np.broadcast_to(run[:, None], (n, sides + 1))], -1)
+		i = np.arange(n - 1)[:, None] * (sides + 1) + np.arange(sides)[None]; return v.reshape(-1, 3), np.stack([i, i + 1, i + sides + 2, i + sides + 1], -1).reshape(-1, 4), uv.reshape(-1, 2)
+	T = np.concatenate([np.linspace(-0.06, 0.075, 28), np.linspace(0.085, 1, 44)]); up_ = np.maximum(T, 0); parts = [horn([beam(t) for t in T], np.where(T < 0.02, 0.092, 0.088) * (1 - 0.80 * up_ ** 1.15) * (1 - 0.88 * up_ ** 16), 40, 3.0 + side, 0.055, 0.62 * np.exp(-((T - 0.028) / 0.0125) ** 2))]
 	for t, d, L in ((0.05, (0.35, 0.35, -1.0), 0.72), (0.22, (0.55, 0.55, -0.8), 0.50), (0.48, (0.35, 0.75, -0.85), 0.66), (0.72, (1.0, 0.8, 0.1), 0.55), (0.82, (-0.5, 1.0, -0.35), 0.48)):
 		p = [beam(t)]; d = np.array([d[0] * side, d[1], d[2]], float)
-		for _ in range(9): d /= np.linalg.norm(d); p.append(p[-1] + d * L * long / 9); d = d + np.array([0, 0.13, 0])
-		parts.append(wood.tube(p, np.linspace(0.052, 0.010, 10) * (1 - 0.3 * t), 9, t * 40, None, 0.08))
+		for _ in range(18): d /= np.linalg.norm(d); p.append(p[-1] + d * L * long / 18); d = d + np.array([0, 0.065, 0])
+		u = np.linspace(0, 1, 19); b = 0.088 * (1 - 0.80 * t ** 1.15); parts.append(horn(p, 0.60 * b * (1 - u) ** 0.75 + 0.30 * b * np.exp(-u / 0.10) + 0.0035, 22, t * 40, 0.045))
 	V_, F_, U_, at = [], [], [], 0
 	for v, f, u in parts: V_.append(v); F_.append(f + at); U_.append(u); at += len(v)
 	o = bpy.data.objects.new("Antler", wood.mesh("Antler", np.concatenate(V_), [np.concatenate(F_)], np.concatenate(U_), [mat])); bpy.context.scene.collection.objects.link(o); return o
@@ -358,6 +364,15 @@ def shot_doctor():
 	still = dict(work); still.update({"Chest": (-10, 0, 0), "HeadBase": (-2, 4, 0), "Head": (0, 2, 0)}); stand(d, still, (0, -0.18, 0.10)); d.key(t(1.92)); d.key(t(2.06))
 	hears = dict(work); hears.update({"LowerTorso": (-8, 2, 0), "UpperTorso": (-5, 3, 0), "Spine": (-7, 4, 0), "Chest": (-6, 5, 0), "Head": (7, 11, 3), "HeadBase": (8, 15, 5), "LeftUpperArm": (22, 0, 9), "RightUpperArm": (20, 0, -9), "LeftLowerArm": (52, 0, 0), "RightLowerArm": (58, 0, 0), "LeftHand": (-22, 0, 6), "RightHand": (-22, 0, -6)}); face = dict(hears); hears.update({"LowerTorso": (-9, 0, 0), "UpperTorso": (-6, 0, 0), "Spine": (-9, 0, 0), "Chest": (-8, 1, 0), "Head": (9, 3, 6), "HeadBase": (12, 4, 11)}); stand(d, hears, (0, -0.14, 0.05)); d.key(t(2.24)); hears.update({"HeadBase": (13, 5, 14)}); stand(d, hears, (0, -0.14, 0.05)); d.key(t(2.62))
 	face.update({"HeadBase": (15, 16, 4), "Head": (12, 13, 2)}); stand(d, face, (0, -0.12, 0.02)); d.key(t(2.80)); face.update({"HeadBase": (16, 17, 13), "Head": (12, 13, 8), "Chest": (-11, 6, 2), "Spine": (-11, 5, 0)}); stand(d, face, (0, -0.15, -0.08)); d.key(N)
+	import wood
+	log = np.array([P(x, -58.72 + 0.10 * math.sin(x * 0.55), -837.1 + (x + 36.3) * 0.643) for x in np.linspace(-52, -25, 24)]); parts = [(wood.tube(log, 0.098 + 0.006 * np.sin(np.arange(24) * 1.7), 12, 3.0, None, 0.07), 0)]; on = V(log[12] - log[11]).normalized(); up_, out_ = V((0, 0, 1)), on.cross(V((0, 0, 1))).normalized()
+	for x0 in (-36.05, -36.55, -37.45, -37.95):  # the cords they are tied with
+		c = V(P(x0, -58.72 + 0.10 * math.sin(x0 * 0.55), -837.1 + (x0 + 36.3) * 0.643)); a = np.linspace(0, 6 * math.pi, 60); parts.append((wood.tube([c + (up_ * math.cos(q) + out_ * math.sin(q)) * 0.108 + on * (0.012 * (q / math.pi - 3)) for q in a], np.full(60, 0.0075), 5, 1.0, None, 0), 1))
+	shape("Beam", parts, [stuff("BeamWood", (0.085, 0.055, 0.034), 0.9, 0, 0.9, 6, 0.4), stuff("Cord", (0.20, 0.15, 0.09), 0.95, 0, 0.6, 30, 0.5)])
+	g = bpy.data.objects["Ground"].data; names = [m.name.split(".")[0] for m in g.materials]
+	if "Sand" in names and "Mud" in names:  # splinters of sand high in the wall: black lines in it
+		for p in g.polygons:
+			if names[p.material_index] == "Sand" and p.center.z > -66 * S and p.center.y < 850 * S and p.center.y > 820 * S: p.material_index = names.index("Mud")
 	lamp(sc, P(-34.53, -64.25, -832.6), 90, (1.0, 0.56, 0.23), 0.05, name="Trestle", wavy=0.13); lamp(sc, P(-39.57, -65.25, -836.95), 55, (1.0, 0.54, 0.22), 0.04, name="Side", wavy=0.15); lamp(sc, P(-21, -61, -862), 34, (0.50, 0.66, 1.0), 0.6, name="Way")
 	ours = lamp(sc, P(-25.2, -65.2, -855.6), 300, (1.0, 0.70, 0.42), 0.05, "SPOT", P(-35.4, -62.3, -843.2), 26, 0.9, name="Ours")
 	for f in range(0, N + 1): u = ease(min(1, max(0, (f / FPS - 2.45) / 0.5))); ours.data.energy = (45 + 420 * u) * (1 + 0.06 * math.sin(f * 0.31) + 0.04 * math.sin(f * 0.77)); ours.data.keyframe_insert("energy", frame=f)
@@ -504,6 +519,15 @@ def arm_hold(fig, hand_at, along, haft, frame, most=34):
 	fig.rig["last"] = list(q); fig.rig.rotation_quaternion = q; fig.rig.location = V(hand_at) - Rb @ at; fig.rig.keyframe_insert("rotation_quaternion", frame=frame); fig.rig.keyframe_insert("location", frame=frame); return off
 
 
+def clasp(fig, dv, frame, side="Right"):
+	"""turns the closed hand (hold) of a whole figure so that the haft in it runs along dv, thumb toward dv, the wrist bent as little as may be; gives back the haft's middle, in the world"""
+	rig = fig.rig; b = side + "Hand"; bones, rest = rig.pose.bones, rig.data.bones; bpy.context.view_layer.update(); K = lambda v: V((v[0], -v[2], v[1])); W_ = rig.matrix_world.to_quaternion().to_matrix(); mid, ax = fig.haft; J = fig.J; e = K((J[b] - J[side + "LowerArm"]).tolist()).normalized()
+	r0 = rest[b].matrix_local.to_3x3().normalized(); D = bones[side + "LowerArm"].matrix.to_3x3().normalized() @ rest[side + "LowerArm"].matrix_local.to_3x3().normalized().inverted(); L = W_ @ D; a, dv = L @ K(ax.tolist()).normalized(), dv.normalized(); H0 = a.rotation_difference(dv).to_matrix() @ L; want = L @ e
+	H = max((Matrix.Rotation(q, 3, dv) @ H0 for q in np.linspace(0, 2 * math.pi, 121)), key=lambda m: (m @ e) @ want); q = (r0.inverted() @ D.inverted() @ W_.inverted() @ H @ r0).to_quaternion()
+	if bones[b].rotation_quaternion.dot(q) < 0: q.negate()
+	bones[b].rotation_quaternion = q; bones[b].keyframe_insert("rotation_quaternion", frame=frame); bpy.context.view_layer.update(); return (rig.matrix_world @ bones[b].matrix).translation + H @ K(mid.tolist()) * rig.matrix_world.to_scale()[0]
+
+
 def arm_pose(fig, hand_at, along, haft, frame):
 	"""puts the forearm so that the wrist is at hand_at and the forearm runs along 'along'; the knuckles look along the haft"""
 	J = fig.J; k = S * fig.scale; rest = V((J["RightHand"] - J["RightLowerArm"]).tolist()).normalized(); K = lambda v: V((v.x, v.z, -v.y))
@@ -564,15 +588,16 @@ def bolt(sc, a, b, seed, frames, power=900.0, wide=0.10):
 	import wood
 	r = np.random.default_rng(seed); m = bpy.data.materials.get("Bolt")
 	if not m: m = bpy.data.materials.new("Bolt"); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); e = n.new("ShaderNodeEmission"); e.inputs[0].default_value = (0.72, 0.84, 1.0, 1); e.inputs[1].default_value = power; o_ = n.new("ShaderNodeOutputMaterial"); l.new(e.outputs[0], o_.inputs[0])
-	def line(p, q, rough):  # it leaps aside, never back: a line that turned round on itself would look like string
-		pts = [np.array(p, float), np.array(q, float)]; on = (pts[1] - pts[0]) / np.linalg.norm(pts[1] - pts[0])
-		for _ in range(6):
-			new = [pts[0]]
-			for x, y in zip(pts, pts[1:]): d = np.linalg.norm(y - x); j = r.normal(0, rough * d, 3); new += [(x + y) / 2 + j - on * (j @ on) * 0.85, y]
-			pts = new
+	def line(p, q, rough, times):  # it leaps aside, never back: a line that turned round on itself would look like string
+		pts = np.array([p, q], float); on = (pts[1] - pts[0]) / np.linalg.norm(pts[1] - pts[0])
+		for i in range(times):
+			x, y = pts[:-1], pts[1:]; d = np.linalg.norm(y - x, axis=1)[:, None]; j = r.normal(0, 1, x.shape) * rough * d * (1.25 if i > 3 else 1.0); j -= on * (j @ on)[:, None] * 0.85; new = np.empty((len(pts) * 2 - 1, 3)); new[0::2] = pts; new[1::2] = (x + y) / 2 + j; pts = new
 		return pts
-	main = line(a, b, 0.090); parts = [(wood.tube(main, np.linspace(wide, wide * 0.55, len(main)), 5, 0, None, 0), 0)]
-	for _ in range(5): i = r.integers(8, len(main) - 12); p = main[i]; d = (main[-1] - main[0]) / 1.0; q = p + d * r.uniform(0.14, 0.30) + r.normal(0, 0.075, 3) * np.linalg.norm(d); w = line(p, q, 0.10); parts.append((wood.tube(w, np.linspace(wide * 0.45, wide * 0.08, len(w)), 4, 0, None, 0), 0))
+	main = line(a, b, 0.075, 8); parts = [(wood.tube(main, wide * (1 - 0.45 * np.linspace(0, 1, len(main))) * r.uniform(0.75, 1.25, len(main)), 5, 0, None, 0), 0)]; whole = float(np.linalg.norm(main[-1] - main[0]))
+	def branch(p, on, long, w0, deep, aside):  # out to one side and down, thinner and thinner, and once more from its middle
+		on = on / np.linalg.norm(on); s = np.array([aside, r.normal(0, 0.25), 0.0]); s -= on * (s @ on); s /= np.linalg.norm(s); an = r.uniform(0.35, 0.85); d = on * math.cos(an) + s * math.sin(an); d[2] = min(d[2], -0.15); w = line(p, p + d * long, 0.085, 7 if deep else 5); parts.append((wood.tube(w, np.linspace(w0, w0 * 0.10, len(w)), 4, 0, None, 0), 0))
+		for _ in range(deep): i = r.integers(int(len(w) * 0.25), int(len(w) * 0.7)); branch(w[i], w[min(len(w) - 1, i + 14)] - w[i], long * r.uniform(0.25, 0.5), w0 * 0.42, 0, aside * (1 if r.random() < 0.7 else -1))
+	for n in range(9): i = r.integers(int(len(main) * 0.12), int(len(main) * 0.90)); branch(main[i], main[min(len(main) - 1, i + 26)] - main[max(0, i - 10)], whole * r.uniform(0.07, 0.24) * (1.15 - i / len(main) * 0.6), wide * r.uniform(0.26, 0.46), 2, 1 if n % 2 else -1)
 	o = shape("Bolt", parts, [m]); o.visible_shadow = False; o.hide_render = True; o.keyframe_insert("hide_render", frame=0)
 	for f0, f1 in frames: o.hide_render = False; o.keyframe_insert("hide_render", frame=f0); o.hide_render = True; o.keyframe_insert("hide_render", frame=f1)
 	return o
@@ -581,9 +606,14 @@ def bolt(sc, a, b, seed, frames, power=900.0, wide=0.10):
 def crows(sc, spots, last, seed=5):
 	"""black birds that fly up: spots = [(place, speed vector)], metres"""
 	b = models("opening/opening.glb", "Bird_Body", "Bird_Wing"); black = stuff("Crow", (0.012, 0.012, 0.014), 0.6, 0, 0.2, 10); [paint(o, black) for o in b.values()]; r = random.Random(seed); body, wing = b["Bird_Body"], b["Bird_Wing"]
+	# the wing of a crow: a bent front edge, five long feathers spread at the tip; the game's own wing is for far away
+	edge = [(0.0, 0.30), (0.22, 0.40), (0.50, 0.50), (0.74, 0.47), (1.02, 0.36), (1.34, 0.18), (1.62, -0.06), (1.40, 0.00), (1.60, -0.24), (1.36, -0.12), (1.50, -0.38), (1.26, -0.22), (1.33, -0.48), (1.12, -0.29), (1.12, -0.54), (0.95, -0.36), (0.72, -0.44), (0.45, -0.40), (0.22, -0.46), (0.0, -0.40)]
+	me = bpy.data.meshes.new("CrowWing"); bend = lambda x: 0.10 * math.sin(min(1, x / 0.75) * math.pi / 2) - 0.16 * max(0, x - 0.7) ** 1.5; me.from_pydata([(x, y, bend(x)) for x, y in edge], [], [tuple(range(len(edge)))]); me.materials.append(black); wing.data = me
+	fan = bpy.data.meshes.new("CrowTail"); fan.from_pydata([(-0.07, -0.70, 0.02), (0.07, -0.70, 0.02), (0.30, -1.36, 0.0), (0.21, -1.42, 0.0), (0.16, -1.50, 0.0), (0.05, -1.50, 0.0), (-0.05, -1.50, 0.0), (-0.16, -1.50, 0.0), (-0.21, -1.42, 0.0), (-0.30, -1.36, 0.0)], [], [tuple(range(10))]); fan.materials.append(black)
 	for (at, v) in spots:
 		o = bpy.data.objects.new("Crow", body.data); sc.collection.objects.link(o); at, v = V(at), V(v); k = 0.30 * r.uniform(0.85, 1.2); o.scale = (k,) * 3; o.rotation_mode = "QUATERNION"; ph = r.uniform(0, 6); beat = r.uniform(0.55, 0.75); wob = r.uniform(0, 6)
 		for f in range(0, last + 1, 2): t = f / FPS; o.location = at + v * t + V((0.4 * math.sin(t * 5 + wob), 0, 0.25 * math.sin(t * 9 + ph))); o.rotation_quaternion = (-v).to_track_quat("-Y", "Z"); o.keyframe_insert("location", frame=f); o.keyframe_insert("rotation_quaternion", frame=f)
+		tail = bpy.data.objects.new("Tail", fan); sc.collection.objects.link(tail); tail.parent = o
 		for side in (1, -1): w = bpy.data.objects.new("Wing", wing.data); sc.collection.objects.link(w); w.parent = o; w.location = (0.12 * side, 0, 0.08); w.scale = (side, 1, 1); driver(w, "rotation_euler", f"{side}*(-0.15+0.95*sin(frame*{beat:.3f}+{ph:.2f}))", 1)
 	for o in b.values(): bpy.data.objects.remove(o)
 
@@ -667,6 +697,69 @@ def indoors(sc, a, b, density=0.03, exposure=0.9, end=30, moon=(0.2, 0.3, 0.9), 
 	e = sc.eevee; e.volumetric_end = end; e.volumetric_samples = 128; e.use_raytracing = False; e.use_volumetric_shadows = True; e.volumetric_shadow_samples = 16; e.volumetric_light_clamp = 0
 
 
+def wax(at, foot, top, r, seed=1):
+	"""a thick candle of old wax: runs down its side, a hollow full of melted wax round the wick, and light inside the wax near the flame. at, foot, top, r in studs"""
+	import wood
+	from mathutils import noise
+	rng = np.random.default_rng(seed); A, H = 112, 90; a = np.arange(A) / A * 2 * np.pi; h = np.linspace(0, 1, H); tall = top - foot; ns = lambda x, y, z: noise.noise(V((x, y, z)))
+	runs = [(i / 7 * 2 * math.pi + rng.uniform(-0.35, 0.35), rng.uniform(0.13, 0.26), rng.uniform(0.18, 0.86), rng.uniform(0.09, 0.17)) for i in range(7)]; rim = np.array([-0.030 * abs(ns(math.cos(x) * 1.3, math.sin(x) * 1.3, seed)) for x in a])
+	rad = np.array([[1.05 - 0.07 * k + 0.05 * ns(math.cos(x) * 1.1, math.sin(x) * 1.1, k * 2 + seed) + 0.012 * ns(math.cos(x) * 4, math.sin(x) * 4, k * 9) for x in a] for k in h])
+	for at_, w, end, thick in runs:
+		g = np.exp(-((np.angle(np.exp(1j * (a - at_)))) / w) ** 2); low = 1 / (1 + np.exp(-(h - end) / 0.010)); t = thick * low * (0.55 + 0.75 * np.exp(-((h - end - 0.035) / 0.045) ** 2) + 0.45 * np.exp(-((1 - h) / 0.06) ** 2)); rad += t[:, None] * g[None]; rim -= 0.020 * g
+	rad[-4:] *= np.array([0.995, 0.985, 0.965, 0.93])[:, None]; z = h[:, None] * tall + rim[None] * h[:, None] ** 3; P_ = [np.stack([rad * r * np.cos(a), rad * r * np.sin(a), z], -1)]; glow = [np.exp(-(tall - z) / 0.12)]
+	for q, d in ((0.86, 0.004), (0.76, -0.012), (0.64, -0.026), (0.48, -0.036), (0.30, -0.040), (0.14, -0.040), (0.02, -0.038)): P_.append(np.stack([q * r * np.cos(a), q * r * np.sin(a), np.full(A, tall + d) + rim * (0.9 if q > 0.8 else 0.35)], -1)[None]); glow.append(np.full((1, A), 1.0))
+	Q = np.concatenate(P_); M = len(Q); i = np.arange(M - 1)[:, None] * A; j = np.arange(A)[None]; F_ = np.stack([i + j, i + (j + 1) % A, i + A + (j + 1) % A, i + A + j], -1).reshape(-1, 4); V_ = Q.reshape(-1, 3) * S + np.array(P(at[0], foot, at[1]))
+	m = bpy.data.materials.get("Wax")
+	if not m:
+		m = bpy.data.materials.new("Wax"); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; b = next(x for x in n if x.type == "BSDF_PRINCIPLED"); b.inputs["Base Color"].default_value = (0.70, 0.58, 0.40, 1); b.inputs["Roughness"].default_value = 0.42; b.inputs["Subsurface Weight"].default_value = 0.40; b.inputs["Subsurface Radius"].default_value = (1.0, 0.62, 0.38); b.inputs["Subsurface Scale"].default_value = 0.012
+		t = n.new("ShaderNodeAttribute"); t.attribute_name = "glow"; k = n.new("ShaderNodeMath"); k.operation = "MULTIPLY"; k.inputs[1].default_value = 0.50; l.new(t.outputs["Fac"], k.inputs[0]); b.inputs["Emission Color"].default_value = (1.0, 0.56, 0.24, 1); l.new(k.outputs[0], b.inputs["Emission Strength"])
+	o = bpy.data.objects.new("Wax", wood.mesh("Wax", V_, [F_], None, (m,), True, {"glow": np.concatenate(glow).ravel()})); bpy.context.scene.collection.objects.link(o); return o
+
+
+def turned(*boxes, level=2, hold=0.75):
+	"""cups, jugs and candles near the lens, made truly round: taken out of the castle's heaps (boxes in studs: x0, y0, z0, x1, y1, z1; whole pieces only) and smoothed, the rings of their shape kept"""
+	import bmesh
+	B = [(np.array([b[0], -b[5], b[1]]) * S, np.array([b[3], -b[2], b[4]]) * S) for b in boxes]
+	for o in [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("Castle_") and o.name.split("_")[1] in ("smooth", "iron", "stone", "metal", "clay", "plain", "oak", "wax")]:
+		me = o.data; n = len(me.vertices); v = np.empty(n * 3); me.vertices.foreach_get("co", v); v = v.reshape(-1, 3); m = np.array(o.matrix_world); v = v @ m[:3, :3].T + m[:3, 3]; near = np.zeros(n, bool)
+		for lo, hi in B: near |= ((v > lo) & (v < hi)).all(1)
+		if not near.any(): continue
+		bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); seen = set(); take = []; waxen = False
+		for i in np.nonzero(near)[0].tolist():
+			if i in seen: continue
+			stack, isle = [bm.verts[i]], []; seen.add(i)
+			while stack:
+				x = stack.pop(); isle.append(x)
+				for ed in x.link_edges:
+					y = ed.other_vert(x)
+					if y.index not in seen: seen.add(y.index); stack.append(y)
+			if all(near[x.index] for x in isle):
+				take += isle; c = np.array([(o.matrix_world @ x.co)[:] for x in isle]) / S; lo, hi = c.min(0), c.max(0)
+				if o.name.startswith("Castle_smooth") and hi[2] - lo[2] > 0.8: wax(((lo[0] + hi[0]) / 2 + 0.012, -(lo[1] + hi[1]) / 2), lo[2], hi[2] + 0.02, 0.198, len(take)); waxen = True
+		if not take: bm.free(); continue
+		if waxen: bmesh.ops.delete(bm, geom=take, context="VERTS"); bm.to_mesh(me); bm.free(); continue  # the candles are made new
+		idx = {x.index for x in take}; new = o.copy(); new.data = me.copy(); new.name = "Turned_" + o.name.split("_")[1]; bpy.context.scene.collection.objects.link(new)
+		bmesh.ops.delete(bm, geom=take, context="VERTS"); bm.to_mesh(me); bm.free()
+		bm = bmesh.new(); bm.from_mesh(new.data); bmesh.ops.delete(bm, geom=[x for x in bm.verts if x.index not in idx], context="VERTS"); size = 0.3
+		bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-4 * size); bmesh.ops.join_triangles(bm, faces=bm.faces, cmp_seam=False, cmp_sharp=False, cmp_uvs=False, cmp_vcols=False, cmp_materials=False, angle_face_threshold=math.radians(40), angle_shape_threshold=math.radians(50))
+		lay = bm.edges.layers.float.get("crease_edge") or bm.edges.layers.float.new("crease_edge"); bm.verts.ensure_lookup_table(); done = set(); rings = 0; pieces = 0
+		for s0 in bm.verts:
+			if s0.index in done: continue
+			stack, isle = [s0], []; done.add(s0.index)
+			while stack:
+				x = stack.pop(); isle.append(x)
+				for ed in x.link_edges:
+					y = ed.other_vert(x)
+					if y.index not in done: done.add(y.index); stack.append(y)
+			c = np.array([x.co[:] for x in isle]); mid = np.median(c, 0); far = lambda x: math.hypot(x.co.x - mid[0], x.co.y - mid[1]); w = max(1e-6, float((c.max(0) - c.min(0)).max())); pieces += 1
+			for ed in {ed for x in isle for ed in x.link_edges}:
+				a, b = ed.verts
+				if abs(a.co.z - b.co.z) < 0.004 * w and abs(far(a) - far(b)) < 0.012 * w: ed[lay] = hold; rings += 1
+		k = len(bm.faces); bm.to_mesh(new.data); bm.free(); at = new.data.attributes.get("custom_normal")
+		if at: new.data.attributes.remove(at)
+		new.data.shade_smooth(); q = new.modifiers.new("round", "SUBSURF"); q.levels = q.render_levels = level; print("NOTE turned", new.name, pieces, "pieces", k, "faces,", rings, "ring edges", flush=True)
+
+
 def smooth_iron():
 	"""the iron of the castle is old and pitted; what stands on the King's table is not"""
 	for n in bpy.data.materials["Iron"].node_tree.nodes:
@@ -675,7 +768,7 @@ def smooth_iron():
 
 def shot_hall():
 	"""the doors of the great hall are thrown open"""
-	N = LONG["hall"]; sc = place("doors"); indoors(sc, (-31, 19.5, -2140), (31, 58, -2214), 0.032, 1.0, 34)
+	N = LONG["hall"]; sc = place("doors"); indoors(sc, (-31, 19.5, -2140), (31, 58, -2214), 0.032, 1.0, 34); turned((-3.6, 23.4, -2195, 3.6, 27.2, -2164))
 	smooth_iron(); c = C.Castle(os.path.join(WORK, "castle"), os.path.join(WORK, "mesh")); c.paint.made = {m.name.lower(): m for m in bpy.data.materials}
 	for side in (-1, 1):
 		made = c.build((0, 28, -2162), far=60, small=0, keep=lambda r: door(r) & (np.sign(r[:, 0] + 1e-6) == side) & (r[:, 2] < -2160.4) & (np.abs(r[:, 12]) < 9), name="Leaf%d" % side); hinge = bpy.data.objects.new("Hinge", None); sc.collection.objects.link(hinge); hinge.location = P(5.3 * side, 28, -2162)
@@ -683,6 +776,8 @@ def shot_hall():
 		for f in range(0, N + 1): t = f / FPS; u = min(1, (t + 0.03) / 0.30); a = 96 * (1 - (1 - u) ** 2.4) - 7 * math.exp(-max(0, t - 0.27) * 9) * math.sin(max(0, t - 0.27) * 34); hinge.rotation_euler = (0, 0, math.radians(a) * side); hinge.keyframe_insert("rotation_euler", frame=f)
 	# the cold night outside, and somebody in it
 	lamp(sc, P(5, 52, -2104), 52000, (0.60, 0.76, 1.0), 1.2, "SPOT", P(0, 24, -2168), 46, 0.5, name="Night"); lamp(sc, P(-2, 30, -2126), 5200, (0.60, 0.76, 1.0), 1.5, name="Glow")
+	for side in (-1, 1):  # the two baskets by the doors burn high: with the small flame of the game they were lost in the cold mist and it hung in the air
+		C.burn([(side * 9.0 + x, 23.75, -2170.5 + z, h) for x, z, h in ((0.0, 0.0, 3.6), (-0.75, 0.35, 2.7), (0.8, 0.2, 2.9), (0.35, -0.7, 2.4), (-0.45, -0.55, 2.2))], None, "Basket%d" % side); lamp(sc, P(side * 9.0, 25.1, -2170.5), 95, (1.0, 0.47, 0.16), 0.16, name="Basket", wavy=0.13)
 	crowd(sc, [(0.4, -2159.6, 0), (-3.0, -2156.6, 3), (3.5, -2155.4, -4), (-1.0, -2151, 1), (2.0, -2148.6, -1), (-4.4, -2150, 5), (4.9, -2149, -6), (0.4, -2144, 0)], N, speed=(7, 10), seed=41, ground=lambda x, y: 20.6 * S)
 	fly(sc, "Wide", lambda u: (mix(P(0.5, 26.0, -2199), P(0.3, 25.7, -2190), 0.5 * u + 0.5 * ease(u)), mix(P(0, 27.6, -2162), P(0, 27.0, -2162), u), 0.015 * math.sin(u * 5)), 22, (0, N), 0.02, 9.0, near=0.02)
 	fly(sc, "Tall", lambda u: (mix(P(0.5, 26.0, -2200), P(0.3, 25.7, -2191), 0.5 * u + 0.5 * ease(u)), mix(P(0, 28.6, -2162), P(0, 28.0, -2162), u), 0.015 * math.sin(u * 5)), 27, (0, N), 0.02, 9.0, near=0.02)
@@ -712,7 +807,7 @@ def shot_rush():
 def king(name="King"):
 	"""the Fallen King: his crown, long grey hair, fur on the shoulders, a cloak to the floor, two dim eyes"""
 	import wood
-	f = F.Figure("dead_knight", WORK, scale=1.24, name=name, bare=("Head",), wear=dict(UpperTorso="dark", LowerTorso="dark", LeftHand="leather", RightHand="leather", LeftLowerArm="iron", RightLowerArm="iron", LeftUpperArm="dark", RightUpperArm="dark", LeftUpperLeg="dark", RightUpperLeg="dark", LeftLowerLeg="iron", RightLowerLeg="iron", LeftFoot="iron", RightFoot="iron"))
+	f = F.Figure("dead_knight", WORK, scale=1.24, name=name, bare=("Head",), wrist=1.22, wear=dict(UpperTorso="dark", LowerTorso="dark", LeftHand="leather", RightHand="leather", LeftLowerArm="iron", RightLowerArm="iron", LeftUpperArm="dark", RightUpperArm="dark", LeftUpperLeg="dark", RightUpperLeg="dark", LeftLowerLeg="iron", RightLowerLeg="iron", LeftFoot="iron", RightFoot="iron"))
 	h = models("heads/heads.glb", "Head_old__Hair", "Head_old__Skin", "Head_old__Teeth"); hair, skin = stuff("Hair", (0.26, 0.245, 0.225), 0.7, 0, 0.8, 26, 0.35), stuff("KingSkin", (0.20, 0.165, 0.135), 0.6, 0, 0.7, 7, 0.4)
 	for n_, o in h.items(): paint(o, hair if "Hair" in n_ else skin); hang(o, f, "HeadBase", (0, 0.44, -0.02), (0, 0, 0), 1.0, facing=0)
 	gold = stuff("Gold", (0.62, 0.42, 0.14), 0.32, 1.0, 0.25, 7, 0.30); gem = stuff("Gem", (0.16, 0.012, 0.012), 0.08, 0, 0.0, 4, 0.8); c = models("arms/arms.glb", "Crown_Band", "Crown_Gems", "Crown_Sapphires")
@@ -730,15 +825,19 @@ def king(name="King"):
 
 def shot_king():
 	"""he comes from the fire, and his sword draws a line of sparks on the floor"""
-	N = LONG["king"]; sc = place("hall"); indoors(sc, (-31, 19.5, -2160), (31, 58, -2214), 0.026, 0.95, 26, scale=0.3)
+	N = LONG["king"]; sc = place("hall"); indoors(sc, (-31, 19.5, -2160), (31, 58, -2214), 0.026, 0.95, 26, scale=0.3); turned((-3.6, 23.4, -2195, 3.6, 27.2, -2164))
 	smooth_iron(); k = king(); floor = 20.55 * S; start = P(21.0, 0, -2185.9); goal = P(9.5, 0, -2184.0); dirn = V((goal.x - start.x, goal.y - start.y, 0)).normalized(); yaw = math.degrees(math.atan2(-dirn.x, dirn.y)); speed = 3.1; g = models("arms/arms.glb", "KingSword_Blade", "KingSword_Grip", "KingSword_Guard", "KingSword_Pommel"); sw = bpy.data.objects.new("Sword", None); sc.collection.objects.link(sw); sw.rotation_mode = "QUATERNION"; BIG = 1.55 * S
 	for n_, o in g.items(): paint(o, steel() if "Blade" in n_ else stuff("Guard", (0.30, 0.27, 0.22), 0.4, 1.0, 0.3, 12, 0.4)); o.parent = sw; o.matrix_parent_inverse = Matrix.Identity(4)
-	k.fist("Right", 1.0); prev = None; seeds = []; r = random.Random(12); cl = k.cloak.data.shape_keys.key_blocks; reach = 3.84 * BIG
+	for v in g["KingSword_Grip"].data.vertices: v.co.y *= 0.70; v.co.z *= 0.70  # a haft his fingers reach round
+	k.hold("Right", 0.075); [b.keyframe_insert("rotation_quaternion", frame=0) for b in k.rig.pose.bones if b.name.startswith("RightHand") and b.name != "RightHand"]; prev = None; seeds = []; r = random.Random(12); cl = k.cloak.data.shape_keys.key_blocks; reach = 3.84 * BIG
 	for f in range(0, N + 1):
 		t = f / FPS; p = start + dirn * speed * S * t; k.place((p.x, p.y, floor), yaw); T, li = k.gait(t + 0.15, speed, run=0.0, seed=0.0, reach=0.0, sway=1.15, lame=0.0, lean=-5, look=0, nod=0)
 		u = ease(min(1, max(0, (t - 0.9) / 0.9))); T["Head"] = F.turn(-16 + 14 * u, 3 * math.sin(t * 1.4), 2 * math.sin(t * 1.1)); T["HeadBase"] = F.turn(-20 + 21 * u, 0, -4 * u); T["RightUpperArm"] = F.turn(-22 + 4 * math.sin(t * 5), 0, -14); T["RightLowerArm"] = F.turn(8, 0, 0); T["RightHand"] = F.turn(0, 0, 0); T["LeftUpperArm"] = T["LeftUpperArm"] @ F.turn(0, 0, 6); k.pose(T, li); k.key(f)
 		cl["side"].value = 0.5 * math.sin(t * 6.3 + 0.8); cl["trail"].value = 0.65 + 0.2 * math.sin(t * 12.6); [cl[c].keyframe_insert("value", frame=f) for c in ("side", "trail")]
-		bpy.context.view_layer.update(); m = k.rig.matrix_world @ k.rig.pose.bones["RightHandMiddle1"].matrix; hand = m.translation.copy(); down = hand.z - floor; flat_ = math.sqrt(max(0.01, reach * reach - down * down)); side = V((dirn.y, -dirn.x, 0)); tip = V((hand.x, hand.y, floor)) + (-dirn * 0.94 + side * 0.34).normalized() * flat_; dv = (tip - hand).normalized(); up = V((0, 0, 1)); y = dv.cross(up).normalized(); zz = dv.cross(y); R = Matrix((dv, zz, dv.cross(zz))).transposed(); qn = R.to_quaternion()
+		bpy.context.view_layer.update(); hand = (k.rig.matrix_world @ k.rig.pose.bones["RightHand"].matrix).translation.copy(); side = V((dirn.y, -dirn.x, 0))
+		for _ in range(3):  # where the haft lies depends on the hand, how the hand turns on the haft, and the point must lie on the floor
+			down = hand.z - floor; flat_ = math.sqrt(max(0.01, reach * reach - down * down)); tip = V((hand.x, hand.y, floor)) + (-dirn * 0.94 + side * 0.34).normalized() * flat_; dv = (tip - hand).normalized(); hand = clasp(k, dv, f)
+		up = V((0, 0, 1)); y = dv.cross(up).normalized(); zz = dv.cross(y); R = Matrix((dv, zz, dv.cross(zz))).transposed(); qn = R.to_quaternion()
 		if prev and qn.dot(prev) < 0: qn.negate()
 		prev = qn.copy(); sw.location = hand; sw.rotation_quaternion = qn; sw.scale = (BIG,) * 3; [sw.keyframe_insert(c, frame=f) for c in ("location", "rotation_quaternion", "scale")]
 		for _ in range(5 if (math.sin(t * 9) > -0.2) else 1): seeds.append((f, tip + V((0, 0, 0.01)), -dirn * r.uniform(-0.4, 1.4) + V((r.uniform(-1.0, 1.0), r.uniform(-1.0, 1.0), r.uniform(0.6, 4.3) if r.random() < 0.6 else r.uniform(0.3, 1.6))), r.randint(12, 34), r.uniform(0.0016, 0.0036)))
@@ -747,7 +846,7 @@ def shot_king():
 	# the hearth burns high behind him
 	C.burn([(27.6, 21.6, -2188 + x, h_) for x, h_ in ((-3.0, 3.4), (-1.6, 4.6), (-0.2, 5.4), (1.2, 4.8), (2.6, 3.8), (3.4, 2.6))], None, "Hearth"); lamp(sc, P(26.0, 24.6, -2187.8), 900, (1.0, 0.44, 0.14), 0.5, name="Hearth", wavy=0.12); lamp(sc, P(-10, 41, -2168), 300, (0.55, 0.70, 1.0), 0.8, name="Cold")
 	fly(sc, "Wide", lambda u: (mix(P(-7.4, 24.9, -2180.6), P(-5.6, 24.7, -2181.0), ease(u)), mix(P(14, 25.6, -2184.6), P(14, 25.0, -2184.6), u)), 33, (0, N), 0.008, 10.0, dof=lambda u: 6.6 - 1.9 * u, fstop=2.8, near=0.02, far=200)
-	fly(sc, "Tall", lambda u: (mix(P(-7.4, 24.9, -2180.6), P(-5.6, 24.7, -2181.0), ease(u)), mix(P(14, 25.4, -2184.8), P(14, 24.9, -2184.8), u)), 40, (0, N), 0.008, 10.0, dof=lambda u: 6.6 - 1.9 * u, fstop=2.8, near=0.02, far=200)
+	fly(sc, "Tall", lambda u: (mix(P(-7.4, 24.9, -2180.6), P(-5.6, 24.7, -2181.0), ease(u)), mix(P(14, 25.4, -2184.8), P(14, 24.9, -2184.8), u)), 50, (0, N), 0.008, 10.0, dof=lambda u: 6.6 - 1.9 * u, fstop=2.8, near=0.02, far=200)
 	save(sc, "king", N, bloom=0.8)
 
 

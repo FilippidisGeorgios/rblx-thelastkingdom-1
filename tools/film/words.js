@@ -2,7 +2,7 @@
 words.js - the words of the film as pictures with nothing behind them, one per line, for both shapes of the film.
   node tools/film/words.js <folder for the pictures>
 Wide: low in the middle. Upright: high, inside what TikTok leaves free (top 240, sides 120, bottom 660 of 1080 x 1920); "tallTop" in cut.json puts
-one lower where a face stands high.
+one lower where a face stands high, "wideLeft" puts one at the left where somebody walks in the middle.
 */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const out = path.resolve(process.argv[2]), here = __dirname, repo = path.join(here, '..', '..');
@@ -29,12 +29,12 @@ for (const form of Object.keys(FORMS)) {
 	const groups = []; cut.words.forEach((w, i) => { if (w.row) groups[groups.length - 1].push(i); else groups.push([i]); });
 	for (const g of groups) for (const i of g) {
 		const w0 = cut.words[g[0]], where = w0.middle ? 'mid' : form === 'wide' ? 'low' : 'high';
-		const rows = g.map(k => { const w = cut.words[k], t = (form === 'tall' && w.tall || (form === 'wide' ? w.text.replace(/\n/g, ' ') : w.text)); return `<div class="${k === i ? '' : 'off'}">${t.split('\n').join('<br>')}</div>`; }).join('');
-		shoot('word' + i, form, `<div class="b ${where} ${w0.threat ? 'threat' : 'say'}"${form === 'tall' && w0.tallTop ? ` style="top:${w0.tallTop}px"` : ''}>${rows}</div>`);
+		const rows = g.map(k => { const w = cut.words[k], t = (form === 'tall' && w.tall || (form === 'wide' ? w.wide || w.text.replace(/\n/g, ' ') : w.text)); return `<div class="${k === i ? '' : 'off'}">${t.split('\n').join('<br>')}</div>`; }).join('');
+		shoot('word' + i, form, `<div class="b ${where} ${w0.threat ? 'threat' : 'say'}"${form === 'tall' && w0.tallTop ? ` style="top:${w0.tallTop}px"` : form === 'wide' && w0.wideLeft ? ` style="left:${w0.wideLeft}px;text-align:left"` : ''}>${rows}</div>`);
 	}
 	const T = url(path.join(repo, 'assets/UI/loading/source/title.png')), wide = form === 'wide';
-	const steel = `<img class="steel" src="${T}" style="width:${wide ? 1380 : 940}px;top:${wide ? 300 : 330}px;filter:drop-shadow(0 10px 40px rgba(0,0,0,.8))">`;
+	const steel = `<img class="steel" src="${T}" style="width:${wide ? 1380 : 940}px;top:${wide ? 180 : 330}px;filter:drop-shadow(0 10px 40px rgba(0,0,0,.8))">`;
 	shoot('steel', form, steel);
-	shoot('play', form, `<div class="b" style="top:${wide ? 900 : 1010}px;font-size:${wide ? 112 : 96}px">Play it on Roblox</div>`);
-	shoot('friends', form, `<div class="b" style="top:${wide ? 1046 : 1140}px;font-size:${wide ? 76 : 68}px;color:#cfc3aa">Alone, or with friends</div>`);
+	shoot('play', form, `<div class="b" style="top:${wide ? 728 : 1010}px;font-size:${wide ? 112 : 96}px">Play it on Roblox</div>`);
+	shoot('friends', form, `<div class="b" style="top:${wide ? 868 : 1140}px;font-size:${wide ? 76 : 68}px;color:#cfc3aa">Alone, or with friends</div>`);
 }
