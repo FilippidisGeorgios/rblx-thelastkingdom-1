@@ -10,6 +10,9 @@
 	         broken.
 	  BOW    the bow hand has the grip at `hand`, the arrow's line along `aim`, the stave's top toward `up`; the drawing
 	         hand is on the string, `draw` of the way back (or going to the quiver).
+	  BLADE  (2026-12-29) the hilt is where Shared/Anim/SwordMoves says, its edge the way it goes, and the whole body
+	         under it: the chest turned and leaned, the hips, and the feet that step into the cut (`stance`).
+	  SHIELD the shield stands where it is told, the forearm behind it, the elbow as far from the shoulder as an arm is long.
 
 	Everything is worked out in the body's own space from the pose itself (Shared/Anim/ClipPlayer `chest`, `link`,
 	`reach`), not from where the parts were last frame, so the hands do not lag a running body by a frame.
@@ -188,6 +191,132 @@ function WeaponPose.bow(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, v: { [s
 		ClipPlayer.reach(rig, pose, drawer, chest:PointToObjectSpace(nock), chest:VectorToObjectSpace(elbow), onString)
 	end
 	return pull
+end
+
+--==========================================================================
+-- The sword and the shield (2026-12-29)
+--==========================================================================
+-- From the hip's joint to the ankle's, the leg straight.
+local function legLength(rig: ClipPlayer.Rig): number
+	local h1, k0, k1, f0 = rig.a1.RightUpperLeg, rig.a0.RightLowerLeg, rig.a1.RightLowerLeg, rig.a0.RightFoot
+	if h1 and k0 and k1 and f0 then
+		return math.abs(k0.Position.Y - h1.Position.Y) + math.abs(f0.Position.Y - k1.Position.Y)
+	end
+	return 1.93
+end
+
+-- One leg so that its ankle is at `ankle` (root space), the foot flat on the ground, blended by `weight`.
+local function legTo(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, side: string, ankle: Vector3, weight: number)
+	local upper, lower, foot = side .. "UpperLeg", side .. "LowerLeg", side .. "Foot"
+	local h0, h1 = rig.a0[upper], rig.a1[upper]
+	local k0, k1 = rig.a0[lower], rig.a1[lower]
+	local f0 = rig.a0[foot]
+	if not (h0 and h1 and k0 and k1 and f0) then
+		return
+	end
+	local hips = ClipPlayer.link(rig, pose, "LowerTorso")
+	local to = hips:PointToObjectSpace(ankle) - h0.Position
+	local thigh = math.abs(k0.Position.Y - h1.Position.Y)
+	local shin = math.abs(f0.Position.Y - k1.Position.Y)
+	local out = math.atan2(to.X, -to.Y) -- to the side
+	local down, ahead = math.sqrt(to.X * to.X + to.Y * to.Y), -to.Z
+	local far = math.clamp(math.sqrt(down * down + ahead * ahead), 0.5, thigh + shin - 0.002)
+	-- the knee, which bends back
+	local bend = math.pi - math.acos(math.clamp((thigh * thigh + shin * shin - far * far) / (2 * thigh * shin), -1, 1))
+	local lift = math.atan2(ahead, down) + math.acos(math.clamp((thigh * thigh + far * far - shin * shin) / (2 * thigh * far), -1, 1))
+	local u = CFrame.Angles(0, 0, out) * CFrame.Angles(lift, 0, 0)
+	local l = CFrame.Angles(-bend, 0, 0)
+	-- the foot stays flat whatever is over it
+	local f = (hips.Rotation * u * l):Inverse()
+	pose[upper] = (pose[upper] or IDENTITY):Lerp(u, weight)
+	pose[lower] = (pose[lower] or IDENTITY):Lerp(l, weight)
+	pose[foot] = (pose[foot] or IDENTITY):Lerp(f, weight)
+end
+
+--[[
+	The body under a blade: `v` holds degrees and studs (SwordMoves: yaw, lean, side, lunge, dip, step), `weight` how much of
+	it, `still` how much the feet are free for it (1 standing, 0 walking: then the walk has the legs, and only the hips and the
+	chest go into the blow).
+]]
+function WeaponPose.stance(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, v: { [string]: number }, weight: number, still: number)
+	if weight <= 0 then
+		return
+	end
+	local yaw, lean, side = (v.yaw or 0) * weight, (v.lean or 0) * weight, (v.side or 0) * weight
+	local lunge, dip, step = (v.lunge or 0) * weight, (v.dip or 0) * weight, (v.step or 0) * weight
+	-- a third of the turn is the hips', the rest the chest's; the head keeps looking where the eyes look
+	local hipTurn = CFrame.Angles(0, math.rad(yaw * 0.3 * still), 0)
+	local chest = CFrame.Angles(math.rad(-lean), math.rad(yaw * (1 - 0.3 * still)), 0) * CFrame.Angles(0, 0, math.rad(-side))
+	pose.UpperTorso = (pose.UpperTorso or IDENTITY) * chest
+	pose.Head = (pose.Head or IDENTITY) * CFrame.Angles(math.rad(lean * 0.62), math.rad(-yaw * 0.88), math.rad(side * 0.6))
+	-- the feet: where they stand, one before the other
+	local spread = 0.52 * still
+	local ahead = lunge * still
+	local right = Vector3.new(0.54, 0, -(spread * step + ahead * math.max(0, step)))
+	local left = Vector3.new(-0.54, 0, spread * step + ahead * math.max(0, -step))
+	-- the hips over them, no higher than both legs reach
+	local push = lunge * (0.35 + 0.25 * still)
+	local reach = math.max(math.abs(right.Z + push), math.abs(left.Z + push))
+	local tall = legLength(rig)
+	local need = tall - math.sqrt(math.max(0.5, (tall - 0.012) ^ 2 - reach * reach))
+	local down = math.max(dip, need * still)
+	pose.LowerTorso = CFrame.new(0, -down, -push) * (pose.LowerTorso or IDENTITY) * hipTurn
+	if still > 0.01 then
+		local w = weight * still
+		local hips = rig.a0.LowerTorso
+		local floor = (if hips then hips.Position.Y else -1) - tall
+		legTo(rig, pose, "Right", Vector3.new(right.X, floor, right.Z), w)
+		legTo(rig, pose, "Left", Vector3.new(left.X, floor, left.Z), w)
+	end
+end
+
+local ELBOW_BLADE = Vector3.new(0.5, -0.8, 0.35)
+
+--[[
+	THE BLADE. `at` is the hilt's frame (root space, the body standing), `pitch` the look, `share` how much of it the blade
+	follows, `carried` how far the chest is from where it stands (a crouch, the step): the blade goes with it.
+]]
+function WeaponPose.blade(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, at: CFrame, hold: Hold, pitch: number, share: number, carried: Vector3, weight: number)
+	if weight <= 0 then
+		return
+	end
+	local turn = CFrame.new(NECK) * CFrame.Angles(pitch * share, 0, 0) * CFrame.new(-NECK)
+	local want = CFrame.new(carried) * turn * at
+	grasped(rig, pose, hold.side, hold.hiltInHand, want.Position, want.Rotation, ELBOW_BLADE, weight, false)
+end
+
+--[[
+	THE SHIELD. `inLower` is where it sits on the left forearm (configs/Shield.Arm.At), `want` where it is to stand (root space;
+	its face is its -Z). An arm has one length: the shield is moved toward or away from the shoulder until the elbow fits.
+	Returns where it stands in truth.
+]]
+function WeaponPose.shield(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, inLower: CFrame, want: CFrame, weight: number): CFrame
+	local s0, s1 = rig.a0.LeftUpperArm, rig.a1.LeftUpperArm
+	local e0, e1 = rig.a0.LeftLowerArm, rig.a1.LeftLowerArm
+	if weight <= 0 or not (s0 and s1 and e0 and e1) then
+		return want
+	end
+	local chest = ClipPlayer.chest(rig, pose)
+	local shoulder = chest * s0.Position
+	local lowerAt = want * inLower:Inverse()
+	local bone = e0.Position - s1.Position
+	local to = (lowerAt * e1.Position) - shoulder
+	local dir = unit(to, Vector3.new(0, -1, 0))
+	local shift = dir * bone.Magnitude - to
+	lowerAt = CFrame.new(shift) * lowerAt
+	-- the upper arm: along that line, its own hinge as near as may be to the forearm's
+	local a = bone.Unit
+	local b = across(Vector3.xAxis, a, Vector3.zAxis)
+	local hinge = across(lowerAt.XVector, dir, Vector3.xAxis)
+	local inArm = CFrame.fromMatrix(Vector3.zero, a, b, a:Cross(b))
+	local inRoot = CFrame.fromMatrix(Vector3.zero, dir, hinge, dir:Cross(hinge))
+	local upperRot = inRoot * inArm:Inverse()
+	local u = (chest.Rotation * s0.Rotation):Inverse() * upperRot * s1.Rotation
+	local l = e0.Rotation:Inverse() * (upperRot:Inverse() * lowerAt.Rotation) * e1.Rotation
+	pose.LeftUpperArm = (pose.LeftUpperArm or IDENTITY):Lerp(u, weight)
+	pose.LeftLowerArm = (pose.LeftLowerArm or IDENTITY):Lerp(l, weight)
+	pose.LeftHand = (pose.LeftHand or IDENTITY):Lerp(IDENTITY, weight)
+	return CFrame.new(shift) * want
 end
 
 --[[

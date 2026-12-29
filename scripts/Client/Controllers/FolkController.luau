@@ -232,7 +232,7 @@ local function step(dt: number)
 		if not (folk and rig) then
 			continue
 		end
-		if folk.work == "tell" then
+		if folk.work == "tell" or folk.work == "fallen" then
 			local talking = DialogueUI.isOpen() and mine ~= nil and (mine.Position - root.Position).Magnitude < 24
 			if model:GetAttribute("Talking") ~= talking then
 				model:SetAttribute("Talking", talking) -- (this player's own copy)

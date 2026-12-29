@@ -1,0 +1,56 @@
+<!-- The five small drawings of the loading screen, as chalk on slate (2026-12-28). Each stands in a 256 box; the page is 1280 x 256.
+     Drawn by hand here; made into one picture with Chrome (see docs/systems/Loading.md). -->
+<html><body style="margin:0;background:transparent">
+<svg width="1280" height="256" viewBox="0 0 1280 256" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <filter id="chalk" x="-5%" y="-5%" width="110%" height="110%">
+  <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="4" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="5.5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+  <feTurbulence type="fractalNoise" baseFrequency="0.55 0.35" numOctaves="2" seed="9" result="g"/>
+  <feColorMatrix in="g" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -3.4 2.65" result="m"/>
+  <feComposite in="d" in2="m" operator="in"/>
+ </filter>
+ <mask id="cut"><rect width="1280" height="256" fill="#fff"/><rect x="54" y="114" width="27" height="25" fill="#000"/><circle cx="636" cy="110" r="17" fill="#000"/><path d="M660 140 Q700 146 726 164" stroke="#000" stroke-width="5" fill="none"/></mask>
+</defs>
+<g filter="url(#chalk)"><g mask="url(#cut)" fill="#e6dcc6" stroke="#e6dcc6" stroke-linejoin="round" stroke-linecap="round">
+ <!-- the train -->
+ <g transform="translate(0,0)">
+  <path d="M40 172 L40 104 L96 104 L96 128 L176 128 Q190 128 190 144 L190 172 Z" stroke-width="3"/>
+  <path d="M32 100 L68 78 L104 100 Z" stroke-width="4"/>
+  <path d="M150 128 L150 92 L146 92 L146 80 L153 80 L153 86 L159 86 L159 80 L166 80 L166 86 L172 86 L172 80 L179 80 L179 92 L175 92 L175 128 Z" stroke-width="2"/>
+  <path d="M190 172 L212 190 L186 190" stroke-width="4"/>
+  <g fill="none" stroke-width="8"><circle cx="66" cy="186" r="19"/><circle cx="115" cy="186" r="19"/><circle cx="162" cy="189" r="15"/></g>
+  <g stroke-width="4"><path d="M66 167 V205 M47 186 H85 M115 167 V205 M96 186 H134"/></g>
+  <path d="M168 66 q10 -16 -6 -22 q-18 -6 -10 -20 q12 -14 34 -4" fill="none" stroke-width="7"/>
+  <path d="M20 210 H224" stroke-width="5"/>
+ </g>
+ <!-- the wooden horse -->
+ <g transform="translate(256,0)">
+  <path transform="translate(116,232) scale(810,-810)" stroke-width="0.006" d="M-0.080 0.150 L-0.100 0.143 L-0.109 0.118 L-0.106 0.086 L-0.097 0.088 L-0.093 0.114 L-0.086 0.110 L-0.083 0.070 L-0.086 0.036 L-0.063 0.036 L-0.057 0.066 L-0.040 0.083 L0.018 0.085 L0.033 0.070 L0.036 0.036 L0.059 0.036 L0.062 0.080 L0.072 0.112 L0.083 0.138 L0.093 0.158 L0.104 0.158 L0.127 0.141 L0.139 0.148 L0.138 0.164 L0.115 0.195 L0.110 0.218 L0.098 0.203 L0.086 0.203 L0.066 0.186 L0.050 0.163 L0.030 0.147 L-0.006 0.139 L-0.050 0.141 Z"/>
+  <path d="M22 206 H196" stroke-width="9"/>
+  <g fill="none" stroke-width="8"><circle cx="48" cy="219" r="15"/><circle cx="170" cy="219" r="15"/></g>
+  <path d="M206 212 q18 14 34 -4" fill="none" stroke-width="4"/>
+ </g>
+ <!-- the one who hunts: a hat, a glass eye, a beak -->
+ <g transform="translate(512,0)">
+  <path d="M48 78 Q120 46 196 74 L160 70 Q158 26 118 28 Q80 30 82 72 Z" stroke-width="5"/>
+  <path d="M84 84 Q116 72 156 84 L160 112 Q196 128 236 178 Q188 158 156 152 Q150 186 158 226 L70 226 Q90 184 80 140 Q74 110 84 84 Z" stroke-width="4"/>
+ </g>
+ <!-- the lantern -->
+ <g transform="translate(768,0)">
+  <path d="M96 60 Q128 10 160 60" fill="none" stroke-width="8"/>
+  <path d="M92 86 L128 58 L164 86 Z" stroke-width="5"/>
+  <path d="M84 92 H172 M84 214 H172" stroke-width="11"/>
+  <path d="M96 96 V210 M160 96 V210" stroke-width="8"/>
+  <path d="M128 112 Q156 150 142 180 Q128 198 114 180 Q104 156 128 112 Z" stroke-width="3"/>
+ </g>
+ <!-- the hourglass -->
+ <g transform="translate(1024,0)">
+  <path d="M70 34 H186 M70 222 H186" stroke-width="13"/>
+  <path d="M84 40 Q82 104 121 128 Q82 152 84 216 M172 40 Q174 104 135 128 Q174 152 172 216" fill="none" stroke-width="8"/>
+  <path d="M100 82 Q128 90 156 82 Q152 108 128 124 Q104 108 100 82 Z" stroke-width="2"/>
+  <path d="M128 126 V190" fill="none" stroke-width="4"/>
+  <path d="M94 212 Q102 184 128 178 Q154 184 162 212 Z" stroke-width="2"/>
+ </g>
+</g></g>
+</svg></body></html>

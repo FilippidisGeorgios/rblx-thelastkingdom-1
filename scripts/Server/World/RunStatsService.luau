@@ -69,6 +69,8 @@ local ASSIST_WINDOW = 12
 -- Enemies being tracked for assists are forgotten after this long without a blow.
 local FORGET_AFTER = 60
 local TICK = 1
+-- Seconds on their feet after which this counts as a run begun (`stats.runsStarted`, Hub/GuideService).
+local RODE_SECONDS = 60
 
 --[[
 	A dead enemy is already gone from the combat registry by the time DamageDealt tells us it died (the
@@ -193,7 +195,16 @@ end
 local function tickActive(dt: number)
 	for _, player in Players:GetPlayers() do
 		if DeathService.isAlive(player) then
-			countsOf(player).active += dt
+			local c = countsOf(player)
+			local before = c.active
+			c.active += dt
+			-- a minute lived is a run begun, however it ends: the lobby shows this player no arrows any more
+			if before < RODE_SECONDS and c.active >= RODE_SECONDS then
+				local profile = DataService.get(player)
+				if profile then
+					profile.stats.runsStarted = (profile.stats.runsStarted or 0) + 1
+				end
+			end
 		end
 	end
 end

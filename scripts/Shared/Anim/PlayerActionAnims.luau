@@ -5,10 +5,13 @@
 	a spear or a bow, cutting, thrusting, drawing and loosing, carrying the lantern. Authored here in code, played on every client by Client/Controllers/BodyAnimController on top of the
 	movement loops (Shared/Anim/PlayerMoveAnims), so the legs go on walking under a cut.
 
-	TWO WAYS OF WRITING A MOVE, and why there are two:
+	THREE WAYS OF WRITING A MOVE, and why there are three:
 
-	  CLIPS (the sword, the lantern). Frames of joint angles, as the developer's sword cuts were written
-	  (anticipation, a hold, follow-through, two settles, an ease per pose: docs/systems/Animation.md section 1). Good
+	  THE BLADE (a sword, an axe, a mace: since 2026-12-29). Where the blade IS, moment by moment, for the player's own
+	  eyes and for everybody else, with the feet and the hips under it: a module of its own, Shared/Anim/SwordMoves.
+	  (Until then two cuts written as angles of the arm: seen from the player's own eyes they passed under the picture.)
+
+	  CLIPS (the lantern). Frames of joint angles, an ease per pose (docs/systems/Animation.md section 1). Good
 	  for one arm doing something by itself. A bone written "+UpperTorso" is added to the walk's own chest, not put in
 	  its place (Shared/Anim/ClipPlayer).
 
@@ -28,6 +31,7 @@
 ]]
 
 local ClipPlayer = require(script.Parent.ClipPlayer)
+local SwordMoves = require(script.Parent.SwordMoves)
 
 local PlayerActionAnims = {}
 
@@ -40,55 +44,6 @@ end
 type Ease = ClipPlayer.Ease
 type Frame = ClipPlayer.Frame
 local V = Vector3.new
-
---==========================================================================
--- THE SWORD (one hand): the guard, and the two cuts that draw an X. The developer's own, kept number for number.
---==========================================================================
-local function sword(time: number, ease: Ease?, torso: number, upper: CFrame, lower: CFrame, hand: CFrame): Frame
-	return {
-		time = time,
-		ease = ease or "smooth",
-		pose = { ["+UpperTorso"] = deg(0, torso, 0), RightUpperArm = upper, RightLowerArm = lower, RightHand = hand },
-	}
-end
-
-local function guard(time: number, ease: Ease?): Frame
-	return sword(time, ease, -8, deg(52, -14, -26), deg(46, 0, -8), deg(0, 0, -12))
-end
-
-local SWORD_HOLD: { Frame } = {
-	guard(0),
-	sword(1.3, "smooth", -6.5, deg(49.5, -14, -24.5), deg(48.5, 0, -8), deg(0, 0, -13.5)),
-	sword(2.6, "smooth", -9.5, deg(52.5, -15, -27), deg(45, 0, -7), deg(1.5, 0, -11)),
-	sword(3.9, "smooth", -7, deg(50, -13.5, -25), deg(47.5, 0, -8.5), deg(0, 0, -13)),
-	guard(5.2),
-}
-
--- A: down from the upper right to the lower left.
-local SWORD_CUT_A: { Frame } = {
-	guard(0),
-	sword(0.05, "out", -14, deg(44, -6, -8), deg(56, 0, -6), deg(0, 0, -20)), -- load: down and left, away from where it goes
-	sword(0.15, "out", -36, deg(14, -38, 80), deg(70, 0, -12), deg(-26, 0, -34)), -- cocked: high on the right
-	sword(0.19, "flat", -36, deg(14, -38, 80), deg(70, 0, -12), deg(-26, 0, -34)), -- THE HOLD
-	sword(0.29, "in", 30, deg(98, 18, -60), deg(8, 0, 8), deg(22, 0, 26)), -- through the target, from a dead stop
-	sword(0.37, "out", 38, deg(106, 26, -76), deg(36, 0, 12), deg(28, 0, 34)), -- past it, the elbow folding
-	sword(0.51, "out", -16, deg(45, -19, -17), deg(53, 0, -11), deg(-8, 0, -18)), -- back, past the guard
-	sword(0.62, "out", -4, deg(55, -11, -30), deg(43, 0, -6), deg(3, 0, -8)), -- and the small one the other way
-	guard(0.72),
-}
-
--- B: down from the upper left to the lower right. The arm crosses the body to cock: a different shape, and heavier.
-local SWORD_CUT_B: { Frame } = {
-	guard(0),
-	sword(0.06, "out", 10, deg(56, 6, -40), deg(60, 0, -4), deg(0, 0, -6)),
-	sword(0.18, "out", 37, deg(40, 37, -90), deg(82, 0, 0), deg(-22, 0, 14)),
-	sword(0.24, "flat", 37, deg(40, 37, -90), deg(82, 0, 0), deg(-22, 0, 14)),
-	sword(0.34, "in", -31, deg(94, -19, 58), deg(10, 0, -8), deg(20, 0, -28)),
-	sword(0.42, "out", -38, deg(100, -26, 74), deg(38, 0, -14), deg(26, 0, -36)),
-	sword(0.56, "out", -2, deg(47, -9, -21), deg(51, 0, -8), deg(-7, 0, -15)),
-	sword(0.66, "out", -11, deg(55, -17, -29), deg(44, 0, -9), deg(2, 0, -9)),
-	guard(0.76),
-}
 
 --==========================================================================
 -- THE LANTERN in the left hand: held up and forward to light the way (the hand itself is kept level by the
@@ -110,41 +65,15 @@ local LANTERN_HOLD: { Frame } = {
 }
 
 --==========================================================================
--- THE SHIELD on the left forearm (configs/Shield). LOW: the elbow bent, the forearm ahead along the hip, the shield standing at
--- the left side with its face outward; it breathes. UP: the forearm comes across in front of the chest, the shield's face
--- to whoever strikes, its top edge under the eyes. The right side is not touched: the sword keeps its own guard.
---==========================================================================
-local function shieldArm(time: number, upper: CFrame, lower: CFrame): Frame
-	return { time = time, ease = "smooth", pose = { LeftUpperArm = upper, LeftLowerArm = lower, LeftHand = CFrame.new() } }
-end
-
-local SHIELD_LOW: { Frame } = {
-	shieldArm(0, deg(4, 8, -10), deg(78, 0, 0)),
-	shieldArm(1.7, deg(2, 8, -11), deg(80, 0, 0)),
-	shieldArm(3.3, deg(5, 9, -10), deg(77, 0, 0)),
-	shieldArm(4.8, deg(4, 8, -10), deg(78, 0, 0)),
-}
-local SHIELD_UP: { Frame } = {
-	shieldArm(0, deg(46, -52, -6), deg(84, 0, 0)),
-	shieldArm(1.2, deg(47, -52, -6), deg(83, 0, 0)),
-	shieldArm(2.4, deg(46, -52, -6), deg(84, 0, 0)),
-}
-
---==========================================================================
 -- Clips by name
 --==========================================================================
 local FRAMES: { [string]: { frames: { Frame }, looped: boolean } } = {
-	sword_hold = { frames = SWORD_HOLD, looped = true },
-	sword_cut_a = { frames = SWORD_CUT_A, looped = false },
-	sword_cut_b = { frames = SWORD_CUT_B, looped = false },
 	lantern_hold = { frames = LANTERN_HOLD, looped = true },
-	shield_low = { frames = SHIELD_LOW, looped = true },
-	shield_up = { frames = SHIELD_UP, looped = true },
 }
 
 local built: { [string]: ClipPlayer.Clip } = {}
 
--- A clip by name ("sword_hold", "sword_cut_a", "sword_cut_b", "lantern_hold", "shield_low", "shield_up").
+-- A clip by name ("lantern_hold").
 function PlayerActionAnims.clip(name: string): ClipPlayer.Clip?
 	local have = built[name]
 	if have then
@@ -359,15 +288,16 @@ end
 -- What each KIND of weapon uses (configs/Gear.Weapons[id].Kind)
 --==========================================================================
 --[[
-	clips    the weapon is moved by joint clips: `hold` (looped) and `attacks` (taken in turn)
+	blade    the weapon is moved by Shared/Anim/SwordMoves: `attacks` are a chain of its cuts (SwordMoves.next says which follows)
 	tracks   the weapon is moved by tracks: `hold` and `attacks`; a bow has `draw`, `aim`, `loose`, `lower` instead
 	pace     an attack is written for a weapon whose Cooldown is this; a slower weapon (an axe on the sword's cuts) plays
 	         its attacks slower by the same share, so the swing always ends as the weapon is ready again
 ]]
 PlayerActionAnims.KINDS = {
-	sword = { clips = true, hold = "sword_hold", attacks = { "sword_cut_a", "sword_cut_b" }, pace = 0.6 },
-	axe = { clips = true, hold = "sword_hold", attacks = { "sword_cut_a", "sword_cut_b" }, pace = 0.6 },
-	mace = { clips = true, hold = "sword_hold", attacks = { "sword_cut_b", "sword_cut_a" }, pace = 0.6 },
+	sword = { blade = true, attacks = SwordMoves.CHAIN, pace = 0.6 },
+	-- (nothing to thrust with)
+	axe = { blade = true, attacks = { "sword_fell", "sword_back", "sword_crown" }, pace = 0.6 },
+	mace = { blade = true, attacks = { "sword_fell", "sword_back", "sword_crown" }, pace = 0.6 },
 	spear = { tracks = true, hold = "spear_hold", attacks = { "spear_thrust_a", "spear_thrust_b" }, pace = 0.8 },
 	bow = { tracks = true, hold = "bow_hold", draw = "bow_draw", aim = "bow_aim", loose = "bow_loose", lower = "bow_lower", pace = 0.8 },
 }
@@ -375,11 +305,14 @@ PlayerActionAnims.KINDS = {
 -- When the edge gets there: seconds into each attack at which it goes through the middle of its cut. What shows a blow
 -- (the body thrown, the thud, the dust) waits for this moment (BodyAnimController.blowDelay).
 PlayerActionAnims.CONTACT = {
-	sword_cut_a = 0.268,
-	sword_cut_b = 0.318,
 	spear_thrust_a = 0.348,
 	spear_thrust_b = 0.418,
 } :: { [string]: number }
+for name, move in SwordMoves.BODY do
+	if move.hit > 0 then
+		PlayerActionAnims.CONTACT[name] = move.hit
+	end
+end
 
 -- Every clip and track name, for a test.
 function PlayerActionAnims.names(): ({ string }, { string })

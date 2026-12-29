@@ -6,7 +6,8 @@
 
 	  GAME         SOUND (how loud the game is), HEAD BOB (the picture steps with the feet), HOLD TO CROUCH
 	               (Ctrl held, or pressed once).
-	  PERFORMANCE  GRAPHICS (Low, Medium, High, Ultra) and SHADOWS (on, off). Names and nothing else.
+	  PERFORMANCE  GRAPHICS (Low, Medium, High, Ultra), SHADOWS (on, off), and FPS: the live number of pictures a second,
+	               with no highest one, and a switch that keeps it on the screen while playing (UI/FpsMeter).
 	               In the castle a quality can only be LOWERED (configs/Graphics.Lock): the ones above the best that may
 	               still be chosen are crossed out, and lowering asks first: "ARE YOU SURE?", YES or NO.
 	  KEYS         what every key does (a computer only: a phone has buttons).
@@ -28,13 +29,22 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent.Theme)
+local FpsMeter = require(script.Parent.FpsMeter)
 local Components = require(script.Parent.Components)
 local Config = require(ReplicatedStorage.Shared.Config)
 local PlayerSettings = require(ReplicatedStorage.Shared.PlayerSettings)
 
 local SettingsUI = {}
 
-export type Change = { graphics: string?, shadows: boolean?, fov: number?, headBob: boolean?, crouchHold: boolean?, volume: number? }
+export type Change = {
+	graphics: string?,
+	shadows: boolean?,
+	fov: number?,
+	headBob: boolean?,
+	crouchHold: boolean?,
+	volume: number?,
+	showFps: boolean?,
+}
 
 local player = Players.LocalPlayer
 
@@ -389,6 +399,29 @@ local function buildPerformance(parent: Frame)
 	end, function(on)
 		send({ shadows = on })
 	end)
+	Components.divider(parent, 5)
+
+	-- the live number stands between the word and its switch
+	local fpsRow = row(parent, "Fps", "FPS", 6)
+	local number = Components.label({
+		Name = "Number",
+		Text = "",
+		Role = Theme.Role.Heading,
+		TextSize = 26,
+		TextColor = Theme.Color.GoldBright,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Size = UDim2.new(0, 120, 1, 0),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -(TRACK_W + 18), 0, 0),
+		Parent = fpsRow,
+	})
+	number.ZIndex = 4
+	FpsMeter.watch(number, "%d")
+	switch(fpsRow, function()
+		return player:GetAttribute("ShowFps") == true
+	end, function(on)
+		send({ showFps = on })
+	end)
 	table.insert(redraws, drawTiers)
 end
 
@@ -660,7 +693,7 @@ local function build()
 	buildConfirm(screen)
 
 	-- the server keeps every choice; the panel draws what it kept
-	for _, attribute in { "ViewFov", "ViewBob", "CrouchHold", "SoundVolume", "GfxLocked", "GfxCeiling" } do
+	for _, attribute in { "ViewFov", "ViewBob", "CrouchHold", "SoundVolume", "ShowFps", "GfxLocked", "GfxCeiling" } do
 		player:GetAttributeChangedSignal(attribute):Connect(function()
 			for _, draw in redraws do
 				draw()

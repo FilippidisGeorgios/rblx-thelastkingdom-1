@@ -10,6 +10,7 @@
 	  headBob     true | false                           (absent = on: the picture steps with the feet)
 	  crouchHold  true | false                           (absent = off: Ctrl is pressed once to duck and once to stand)
   volume      0 to 100, in tens                      (absent = 100: how loud the whole game is)
+  showFps     true | false                           (absent = off: the live frames a second in the corner of the screen)
 
 	(The old `mouseLock` is gone: since 2026-11-10 the game is first person and the mouse is always held; an old save's
 	value is dropped by `clean`.)
@@ -26,7 +27,15 @@
 
 local PlayerSettings = {}
 
-export type Settings = { graphics: string?, shadows: boolean?, fov: number?, headBob: boolean?, crouchHold: boolean?, volume: number? }
+export type Settings = {
+	graphics: string?,
+	shadows: boolean?,
+	fov: number?,
+	headBob: boolean?,
+	crouchHold: boolean?,
+	volume: number?,
+	showFps: boolean?,
+}
 
 export type Graphics = {
 	Order: { string },
@@ -98,6 +107,9 @@ function PlayerSettings.clean(stored: any, cfg: Graphics): Settings
 			out.crouchHold = stored.crouchHold
 		end
 		out.volume = asVolume(stored.volume)
+		if type(stored.showFps) == "boolean" then
+			out.showFps = stored.showFps
+		end
 	end
 	return out
 end
@@ -115,6 +127,7 @@ function PlayerSettings.apply(current: Settings, request: any, cfg: Graphics, li
 		headBob = current.headBob,
 		crouchHold = current.crouchHold,
 		volume = current.volume,
+		showFps = current.showFps,
 	}
 	if type(request) ~= "table" then
 		return next, false
@@ -141,12 +154,16 @@ function PlayerSettings.apply(current: Settings, request: any, cfg: Graphics, li
 		next.crouchHold = request.crouchHold
 	end
 	next.volume = asVolume(request.volume) or next.volume
+	if type(request.showFps) == "boolean" then
+		next.showFps = request.showFps
+	end
 	local changed = next.graphics ~= current.graphics
 		or next.shadows ~= current.shadows
 		or next.fov ~= current.fov
 		or next.headBob ~= current.headBob
 		or next.crouchHold ~= current.crouchHold
 		or next.volume ~= current.volume
+		or next.showFps ~= current.showFps
 	return next, changed
 end
 

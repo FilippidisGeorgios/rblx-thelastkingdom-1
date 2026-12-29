@@ -23,6 +23,7 @@ local Players = game:GetService("Players")
 
 local Client = script.Parent.Parent
 local IconButton = require(Client.UI.IconButton)
+local FpsMeter = require(Client.UI.FpsMeter)
 local SettingsUI = require(Client.UI.SettingsUI)
 local ProfileController = require(script.Parent.ProfileController)
 local GraphicsController = require(script.Parent.GraphicsController)
@@ -88,6 +89,7 @@ function HudController.Start()
 		GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)
 	end)
 
+	FpsMeter.corner()
 	SettingsUI.mount(function(change)
 		GraphicsController.request(change)
 	end)

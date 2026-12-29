@@ -17,6 +17,7 @@
 ]]
 
 local EngineTeleport = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Constants = require(ReplicatedStorage.Shared.Constants)
@@ -76,19 +77,11 @@ local function teleport(
 		options:SetTeleportData(data)
 	end
 
-	-- A co-op run belongs to ONE party: reserve a private server so the group is
-	-- never matchmade into a stranger's mission. If reserving fails (e.g. Studio
-	-- without API access) we degrade to a public server rather than stranding the
-	-- party in the lobby.
+	-- A co-op run belongs to ONE party: a private server of their own, so the group is never matchmade into a stranger's
+	-- mission. The first teleport with an id nobody has used yet makes the server (2026-12-28; before that a server was asked
+	-- for first with ReserveServer, which Roblox has retired and which cost the party a second or two in the wagon).
 	if reserve then
-		local reserved, accessCode = pcall(function()
-			return EngineTeleport:ReserveServer(placeId)
-		end)
-		if reserved and accessCode then
-			options.ReservedServerAccessCode = accessCode
-		else
-			log:warn(label .. ": ReserveServer failed, falling back to a public server")
-		end
+		options.ReservedServerId = HttpService:GenerateGUID(false)
 	end
 
 	local ok, err = pcall(function()

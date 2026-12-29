@@ -12,10 +12,16 @@
 		1. A glowing footprint marks the wagon. Step into it and the panel opens.
 		2. The first player picks a party size (1-8) and CALLS the party. They are
 		   placed in the wagon, invisible walls close behind them, and a countdown
-		   starts.
+		   starts. WHILE THEY CHOOSE THE WAGON IS THEIRS (2026-12-28, the developer:
+		   "nobody else should be able to open that window"): whoever else steps in is
+		   told who is choosing and for how long still, and gets no window of their own.
+		   When the one who chooses is done, or their time is up, the others are asked.
 		3. Anyone else who steps up can take a seat until it fills. The moment it
 		   fills, the countdown RESTARTS at five seconds.
-		4. On zero the whole party is teleported into its own private world server.
+		4. On zero the whole party is teleported into its own private world server, and
+		   they are gone from the wagon at once, in a breath of steam: a slow connection is
+		   a matter between that player and their own dark screen, nobody sees them stand
+		   there (2026-12-28: they were seen for 3 to 4 seconds after the train had "left").
 
 	Once aboard, the only way out is the Leave button: the walls are on a collision
 	group that only boarded players collide with, so a party cannot be jumped,
@@ -38,6 +44,7 @@
 local Players = game:GetService("Players")
 local PhysicsService = game:GetService("PhysicsService")
 local TweenService = game:GetService("TweenService")
+local EngineTeleport = game:GetService("TeleportService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Server = script.Parent.Parent
@@ -76,6 +83,8 @@ type Berth = {
 	state: string,
 	departAt: number?,
 	locked: boolean, -- countdown restarted by a full wagon; nothing may disturb it
+	chooser: Player?, -- who has the window of an empty wagon; nobody else gets one meanwhile
+	chooserUntil: number, -- when their time is up (os.clock)
 	barrier: Folder?,
 	lastSeconds: number,
 	attempts: number, -- teleports tried for this party, successful or not
@@ -96,6 +105,9 @@ local nearby: { [Player]: Berth } = {}
 -- When each standing player's boarding offer runs out. Held on the SERVER so the
 -- timeout is real, not a client's promise.
 local promptExpires: { [Player]: number } = {}
+-- Players whose train has left: where their bodies wait, unseen, until the teleport takes them.
+local gone: { [Player]: boolean } = {}
+local stoodSince: { [Player]: number } = {} -- since when a player stands in the wagon they stand in
 
 local trainEvent: RemoteEvent
 local boardRequest: RemoteEvent
@@ -288,6 +300,8 @@ local function resolveStation(): boolean
 			state = State.Idle,
 			departAt = nil,
 			locked = false,
+			chooser = nil,
+			chooserUntil = 0,
 			barrier = nil,
 			lastSeconds = -1,
 			attempts = 0,
@@ -474,6 +488,21 @@ local function sendPrompt(player: Player, berth: Berth)
 
 	local mode
 	if berth.state == State.Idle then
+		local chooser = berth.chooser
+		if chooser and chooser ~= player and chooser.Parent then
+			-- somebody is choosing in here: no second window (and no clock: they may stand and wait)
+			promptExpires[player] = nil
+			trainEvent:FireClient(player, {
+				kind = "prompt",
+				mode = "wait",
+				wagon = berth.index,
+				who = chooser.DisplayName,
+				windowSeconds = math.max(0, berth.chooserUntil - os.clock()),
+			})
+			return
+		end
+		berth.chooser = player
+		berth.chooserUntil = os.clock() + cfg.PromptWindowSeconds
 		mode = "create"
 	elseif berth.state == State.Forming and not berth.roster:isFull() then
 		mode = "join"
@@ -498,6 +527,35 @@ local function sendPrompt(player: Player, berth: Berth)
 		windowSeconds = cfg.PromptWindowSeconds,
 		yourLevel = if brief then brief.level else 1,
 	})
+end
+
+-- Asks everybody who stands in this wagon and is not aboard, the one who has stood there longest first.
+local function askStanding(berth: Berth)
+	local standing: { Player } = {}
+	for player, at in nearby do
+		if at == berth and not boardedAt[player] and player.Parent then
+			table.insert(standing, player)
+		end
+	end
+	table.sort(standing, function(a, b)
+		return (stoodSince[a] or 0) < (stoodSince[b] or 0)
+	end)
+	for _, player in standing do
+		sendPrompt(player, berth)
+	end
+end
+
+-- The one who was choosing is not choosing any more (they left, their time ran out, they called the party).
+local function freeChooser(player: Player, ask: boolean)
+	for _, berth in berths do
+		if berth.chooser == player then
+			berth.chooser = nil
+			berth.chooserUntil = 0
+			if ask then
+				askStanding(berth)
+			end
+		end
+	end
 end
 
 local function seat(player: Player, berth: Berth)
@@ -530,13 +588,10 @@ local function resetBerth(berth: Berth)
 	berth.lastSeconds = -1
 	berth.attempts = 0
 	berth.wantsHard = false
+	berth.chooser = nil
+	berth.chooserUntil = 0
 	clearBarrier(berth)
-
-	for _, player in Players:GetPlayers() do
-		if nearby[player] == berth then
-			sendPrompt(player, berth)
-		end
-	end
+	askStanding(berth)
 end
 
 --============================================================================
@@ -587,6 +642,46 @@ local function whistle()
 	end
 end
 
+-- Steam from under the wagon, on every screen, and what stood in it is not there any more. The bodies wait in the dark
+-- under the camp, held fast, until the teleport takes them; if it fails they are put back where they were.
+local function steam(berth: Berth)
+	local floor = berth.wagon:FindFirstChild(cfg.FloorName, true)
+	local cf, size = berth.wagon:GetBoundingBox()
+	local at = if floor and floor:IsA("BasePart") then floor.Position else cf.Position
+	trainEvent:FireAllClients({ kind = "steam", at = at, wide = size.X, wagon = berth.index })
+end
+
+local function takeOutOfSight(player: Player, index: number)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not character or not root or not root:IsA("BasePart") then
+		return
+	end
+	gone[player] = true
+	root.Anchored = true
+	character:PivotTo(CFrame.new(cfg.WaitAt + Vector3.new(index * 6, 0, 0)))
+end
+
+local function bringBack(player: Player)
+	gone[player] = nil
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		root.Anchored = false
+	end
+end
+
+-- Roblox could not take this one player along (or took too long): give them their body and their screen back.
+local function leftBehind(player: Player)
+	if not gone[player] or not player.Parent then
+		return
+	end
+	log:warn(("%s was left behind"):format(player.Name))
+	bringBack(player)
+	returnToSpawn(player)
+	trainEvent:FireClient(player, { kind = "failed", retrying = false })
+end
+
 local function depart(berth: Berth)
 	if berth.state == State.Departing then
 		return
@@ -635,7 +730,14 @@ local function depart(berth: Berth)
 	end
 
 	whistle()
+	steam(berth)
 	berth.attempts += 1
+	task.wait(cfg.SteamSeconds) -- the steam has closed round them, and their own screens are dark
+	for index, player in travellers do
+		if player.Parent then
+			takeOutOfSight(player, index)
+		end
+	end
 	local _, sent = MatchService.startMatch(leader, run.MissionId, {
 		chapterId = run.ChapterId,
 		difficulty = tier,
@@ -658,8 +760,10 @@ local function depart(berth: Berth)
 			berth.lastSeconds = -1
 			for _, player in travellers do
 				if player.Parent then
+					bringBack(player)
 					boardedAt[player] = berth
 					setCharacterGroup(player, BOARDED_GROUP)
+					seat(player, berth)
 					-- They were told the train was leaving, which closed their
 					-- panel. Put them back on board first, so the explanation
 					-- that follows lands on a screen that is showing again.
@@ -669,6 +773,7 @@ local function depart(berth: Berth)
 			notify(berth)
 		else
 			for _, player in travellers do
+				bringBack(player)
 				returnToSpawn(player)
 			end
 			resetBerth(berth)
@@ -689,6 +794,12 @@ local function depart(berth: Berth)
 	task.delay(2, function()
 		resetBerth(berth)
 	end)
+	-- Whoever is still here long after that was left behind by their connection: they are walked back to the camp and told.
+	task.delay(cfg.LostSeconds, function()
+		for _, player in travellers do
+			leftBehind(player)
+		end
+	end)
 end
 
 --============================================================================
@@ -705,6 +816,11 @@ local function onBoardRequest(player: Player, requestedSize: any, requestedHard:
 	end
 
 	if berth.state == State.Idle then
+		-- the wagon is the chooser's until they are done
+		local chooser = berth.chooser
+		if chooser and chooser ~= player and chooser.Parent then
+			return
+		end
 		local size = tonumber(requestedSize)
 		if not size then
 			return
@@ -733,6 +849,7 @@ local function onBoardRequest(player: Player, requestedSize: any, requestedHard:
 	setCharacterGroup(player, BOARDED_GROUP)
 	seat(player, berth)
 	trainEvent:FireClient(player, { kind = "aboard", wagon = berth.index })
+	freeChooser(player, true) -- the party is called: whoever stood waiting may join it now
 
 	-- A full wagon restarts the countdown at five seconds and LOCKS it: from here
 	-- nothing — not even everyone changing their mind — moves the clock.
@@ -768,6 +885,7 @@ local function onLeaveRequest(player: Player)
 	berth.roster:remove(player)
 	release(player)
 	nearby[player] = nil
+	stoodSince[player] = nil
 	trainEvent:FireClient(player, { kind = "left", wagon = berth.index })
 
 	-- Straight back to camp: stepping off must never drop the player onto the
@@ -790,6 +908,9 @@ end
 local function poll()
 	for _, player in Players:GetPlayers() do
 		local aboard = boardedAt[player]
+		if gone[player] then
+			continue -- on their way
+		end
 		if aboard then
 			-- Safety net behind the walls: physics can be argued with, this cannot.
 			if not inZone(aboard.zone, player) and player.Character then
@@ -798,7 +919,14 @@ local function poll()
 		else
 			local berth = berthAt(player)
 			if berth ~= nearby[player] then
-				nearby[player] = berth
+				if berth then
+					nearby[player] = berth
+					stoodSince[player] = os.clock()
+				else
+					nearby[player] = nil
+					stoodSince[player] = nil
+				end
+				freeChooser(player, true) -- (they walked out of the wagon they were choosing in)
 				if berth then
 					sendPrompt(player, berth)
 				else
@@ -813,8 +941,10 @@ local function poll()
 			if expiry and os.clock() >= expiry then
 				promptExpires[player] = nil
 				nearby[player] = nil
+				stoodSince[player] = nil
 				trainEvent:FireClient(player, { kind = "dismiss" })
 				returnToSpawn(player)
+				freeChooser(player, true)
 			end
 		end
 	end
@@ -827,7 +957,7 @@ local function poll()
 				notify(berth)
 			end
 			if remaining <= 0 then
-				depart(berth)
+				task.spawn(depart, berth) -- (it waits for its steam; the other wagons do not wait for it)
 			end
 		end
 	end
@@ -867,6 +997,10 @@ function TrainService.Start()
 	local function forget(player: Player)
 		local berth = boardedAt[player]
 		nearby[player] = nil
+		stoodSince[player] = nil
+		gone[player] = nil
+		promptExpires[player] = nil
+		freeChooser(player, true)
 		if berth then
 			berth.roster:remove(player)
 			boardedAt[player] = nil
@@ -879,6 +1013,9 @@ function TrainService.Start()
 	end
 
 	Players.PlayerRemoving:Connect(forget)
+	EngineTeleport.TeleportInitFailed:Connect(function(player: Player)
+		leftBehind(player)
+	end)
 
 	-- A respawn puts the player back at the lobby spawn, which is not a wagon.
 	Players.PlayerAdded:Connect(function(player)

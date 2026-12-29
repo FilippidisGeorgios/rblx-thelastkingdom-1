@@ -11065,6 +11065,87 @@
         "tools/LoadAlbum.luau"
       ],
       "note": "the child's skin and clothes (ServerStorage.Assets.Album.Folk.Boy)"
+    },
+    {
+      "name": "mark_arrow",
+      "class": "image",
+      "id": "rbxassetid://98062392922977",
+      "source": {
+        "tool": "own drawing (SVG)",
+        "url": "docs/systems/Lobby.md"
+      },
+      "licence": "own",
+      "file": "assets/VFX/marks/arrow.png",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Hub.luau"
+      ],
+      "note": "black arrows on the lobby's ground, for whoever has never ridden"
+    },
+    {
+      "name": "bow_draw_1",
+      "class": "audio",
+      "id": "rbxassetid://83537427476660",
+      "source": {
+        "tool": "node tools/sounds/bow.js"
+      },
+      "licence": "own",
+      "file": "assets/Audio/Bow/bow_draw_1.wav",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "A yew bow drawn (nock, creaking stave) or let go (string, limbs, feathers); made from nothing"
+    },
+    {
+      "name": "bow_draw_2",
+      "class": "audio",
+      "id": "rbxassetid://100790917596133",
+      "source": {
+        "tool": "node tools/sounds/bow.js"
+      },
+      "licence": "own",
+      "file": "assets/Audio/Bow/bow_draw_2.wav",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "A yew bow drawn (nock, creaking stave) or let go (string, limbs, feathers); made from nothing"
+    },
+    {
+      "name": "bow_loose_1",
+      "class": "audio",
+      "id": "rbxassetid://114453126060720",
+      "source": {
+        "tool": "node tools/sounds/bow.js"
+      },
+      "licence": "own",
+      "file": "assets/Audio/Bow/bow_loose_1.wav",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "A yew bow drawn (nock, creaking stave) or let go (string, limbs, feathers); made from nothing"
+    },
+    {
+      "name": "bow_loose_2",
+      "class": "audio",
+      "id": "rbxassetid://117601474388956",
+      "source": {
+        "tool": "node tools/sounds/bow.js"
+      },
+      "licence": "own",
+      "file": "assets/Audio/Bow/bow_loose_2.wav",
+      "uploadedAt": "2026-12-28",
+      "owner": "group:32361153",
+      "usedBy": [
+        "configs/Audio.luau"
+      ],
+      "note": "A yew bow drawn (nock, creaking stave) or let go (string, limbs, feathers); made from nothing"
     }
   ]
 }

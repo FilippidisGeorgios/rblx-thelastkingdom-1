@@ -57,7 +57,7 @@ local EVENT_NAMES: { string } = {
 	"CharmEvent", -- server -> client: a worn charm just did something { kind = "cue", charm, title, line }
 	"RequestProfile", -- client -> server: "my muster roll" (no arguments: you can only ask for your own)
 	"ProfileEvent", -- server -> client: { kind = "card", card = PlayerCard } or { kind = "unavailable" }
-	"RequestSettings", -- client -> server: { graphics = "Low"|"Medium"|"High"|"Ultra"?, shadows = boolean?, fov = number?, headBob = boolean?, crouchHold = boolean?, volume = number? } (checked by Shared/PlayerSettings)
+	"RequestSettings", -- client -> server: { graphics = "Low"|"Medium"|"High"|"Ultra"?, shadows = boolean?, fov = number?, headBob = boolean?, crouchHold = boolean?, volume = number?, showFps = boolean? } (checked by Shared/PlayerSettings)
 	"RequestInventory", -- client -> server: "my inventory" (the Hub fills the left-hand panel with the stash and the road's prizes)
 	"RequestWearSkin", -- client -> server: the id of the skin to put on its weapon (Services/WardrobeService: only one you own)
 	"RequestClaimPass", -- client -> server: the step of the battle pass to take (Domain/Pass decides)

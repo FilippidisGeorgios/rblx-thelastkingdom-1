@@ -88,6 +88,7 @@ local Interactions = {
 			Avatar = {
 				UserId = 2062889722,
 				FaceAngle = 180, -- degrees, so he can be turned to face the camp
+				Work = "fallen", -- down on the earth, looking at it (Shared/Anim/FolkMotion; "tell" stands him up again)
 			},
 
 			Dialogue = {

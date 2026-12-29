@@ -4,9 +4,11 @@
 	The train station's interface: the panel a player gets when they step into a
 	wagon.
 
-	Three faces, one screen:
+	Four faces, one screen:
 		"create" — this wagon is empty. Pick a party size (1-8) and a mode, read the
 		           DANGER it makes, and call it.
+		"wait"   — somebody is choosing in this wagon: no panel, one line at the bottom
+		           says who and for how long still.
 		"join"   — a party is already forming in this wagon. Take a seat.
 		"aboard" — you are on board. One action left: Leave.
 
@@ -102,6 +104,8 @@ local panel: Frame? = nil
 local actionButton: TextButton? = nil
 local departButton: TextButton? = nil
 local chip: TextLabel? = nil
+local bottomStack: GuiObject? = nil
+local STACK_LOW, STACK_CLEAR = UDim2.new(0.5, 0, 1, -46), UDim2.new(0.5, 0, 0.74, 0) -- (alone, its one line stands clear of the backpack)
 local rosterCard: Frame? = nil
 local rosterText: TextLabel? = nil
 local notice: TextLabel? = nil
@@ -526,10 +530,11 @@ local function buildBottomStack(parent: ScreenGui)
 	local stack = Components.group({
 		Name = "BottomStack",
 		Size = UDim2.new(0, 460, 0, 0),
-		Position = UDim2.new(0.5, 0, 1, -46),
+		Position = STACK_LOW,
 		AnchorPoint = Vector2.new(0.5, 1),
 		Parent = parent,
 	})
+	bottomStack = stack
 	stack.AutomaticSize = Enum.AutomaticSize.Y
 	Components.list(stack, 10)
 	local stackScale = Instance.new("UIScale")
@@ -739,6 +744,9 @@ local function setBottom(showRoster: boolean, showChip: boolean)
 	if chip then
 		chip.Visible = showChip
 	end
+	if bottomStack then
+		bottomStack.Position = if face == "wait" then STACK_CLEAR else STACK_LOW
+	end
 	if departButton then
 		-- Only the person who called the party may cut the wait short.
 		departButton.Visible = face == "aboard" and isLeader
@@ -767,7 +775,24 @@ function DepartureUI.setSubtitle(text: string)
 	end
 end
 
--- `mode` is one of "hidden" | "create" | "join" | "aboard".
+-- "wait": the one line that says who is choosing in this wagon
+local waitingFor = ""
+local function drawWaiting(seconds: number?)
+	if chip then
+		chip.Text = if seconds and seconds > 0
+			then ("%s is choosing  ·  %d"):format(waitingFor, math.floor(seconds))
+			else ("%s is choosing"):format(waitingFor)
+	end
+end
+
+function DepartureUI.setWaiting(who: string)
+	waitingFor = who
+	if face == "wait" then
+		drawWaiting(nil)
+	end
+end
+
+-- `mode` is one of "hidden" | "create" | "wait" | "join" | "aboard".
 function DepartureUI.setFace(mode: string)
 	face = mode
 
@@ -805,6 +830,11 @@ function DepartureUI.setFace(mode: string)
 		setModeEditable(false)
 		setAction("JOIN PARTY", "green", true)
 		setBottom(true, false)
+	elseif mode == "wait" then
+		setPanelVisible(false)
+		setAction("", "green", false)
+		setBottom(false, true)
+		drawWaiting(nil)
 	elseif mode == "aboard" then
 		setPanelVisible(false)
 		setAction("LEAVE", "danger", true)
@@ -888,7 +918,7 @@ function DepartureUI.setStatus(status: Status)
 		end
 	end
 
-	if chip then
+	if chip and face ~= "wait" then
 		chip.Text = ("%d / %d  ·  %s  ·  %s"):format(count, capacity, tier:upper(), clock(seconds))
 	end
 end
@@ -897,6 +927,8 @@ end
 function DepartureUI.setWindow(seconds: number)
 	if face == "create" and timerLabel then
 		timerLabel.Text = ("Closing in %ds"):format(math.max(math.floor(seconds), 0))
+	elseif face == "wait" then
+		drawWaiting(seconds)
 	end
 end
 

@@ -9,6 +9,9 @@
 	  merchant hands on the counter, over the goods, at the beard                      pray    hands together, the head down
 	  groom    a cloth round and round a saddle                                        smith   a hammer on the anvil
 	  tell     an old man standing, who speaks with his hands (`Talking`)
+	  fallen   an old man down on the earth: he sits as he sank there, one leg out before him, an arm over the other knee, the
+	           other hand on the ground, and looks at the ground (2026-12-28, the Veteran). He lifts his eyes to whoever
+	           comes, slowly, and lets them fall again; when he speaks his head comes up halfway and one hand says a little
 
 	WHAT THEY ALL HAVE. The weight goes from one leg to the other every ten seconds or so, and the hips and the back go with
 	it; they breathe; they look about. When a player comes near, the head comes up and finds them, there is a nod, most have
@@ -48,6 +51,8 @@ export type Folk = {
 	butt: number, -- from the fist to the other end
 	k: number, -- his arm, as a share of a common one: gestures grow with it
 	stand: number, -- where the hips are on straight legs (root space)
+	thigh: number,
+	shin: number,
 	shoulder: { [string]: Vector3 },
 	half: { [string]: Vector3 },
 	hands: { [string]: Springs.Hand },
@@ -127,6 +132,8 @@ function FolkMotion.new(model: Model, rig: ClipPlayer.Rig, seed: number): Folk?
 	local leg = (a0.RightLowerLeg.Position - a1.RightUpperLeg.Position).Magnitude + (a0.RightFoot.Position - a1.RightLowerLeg.Position).Magnitude
 	local ankle = -sole + half.Right.Y + a1.RightFoot.Position.Y
 	local stand = ankle + leg * 0.985 - a0.RightUpperLeg.Position.Y
+	local thigh = (a0.RightLowerLeg.Position - a1.RightUpperLeg.Position).Magnitude
+	local shin = (a0.RightFoot.Position - a1.RightLowerLeg.Position).Magnitude
 	local arm = (a0.RightLowerArm.Position - a1.RightUpperArm.Position).Magnitude + (a0.RightHand.Position - a1.RightLowerArm.Position).Magnitude
 	-- the shoulders of an upright body
 	local pose: Pose = {}
@@ -151,6 +158,8 @@ function FolkMotion.new(model: Model, rig: ClipPlayer.Rig, seed: number): Folk?
 		butt = number(model, "Butt", 3),
 		k = k,
 		stand = stand,
+		thigh = thigh,
+		shin = shin,
 		shoulder = shoulder,
 		half = half,
 		hands = hands,
@@ -208,6 +217,15 @@ local function onChest(m: Folk, side: string): CFrame
 	return palmed(by(m, side, -0.95, -0.62, -0.78), Vector3.new(-0.92 * s, 0.32, -0.12), Vector3.new(0, 0, 1))
 end
 
+-- a body that sits: where the hips are, and where each foot is (its sole; root space, turned as said), and where the knees point
+type Sit = {
+	hips: CFrame,
+	right: CFrame,
+	left: CFrame,
+	kneeRight: Vector3,
+	kneeLeft: Vector3,
+}
+
 type Say = {
 	right: CFrame,
 	left: CFrame,
@@ -221,6 +239,9 @@ type Say = {
 	wide: number?, -- half the stance
 	front: number?, -- how far one foot is before the other
 	still: number?, -- 0..1: how little he shifts about
+	sit: Sit?, -- down on the ground (nothing of the standing body is used)
+	slow: number?, -- how slowly the head goes where it looks (1: as the others)
+	nod: boolean?, -- false: no nod for whoever comes
 }
 
 local WORK: { [string]: (m: Folk, dt: number) -> Say } = {}
@@ -512,6 +533,71 @@ function WORK.tell(m: Folk, _dt: number): Say
 	}
 end
 
+function WORK.fallen(m: Folk, _dt: number): Say
+	local talking = m.model:GetAttribute("Talking") == true
+	local k, floor = m.k, -m.sole
+	local long = m.thigh + m.shin
+	-- he breathes with his whole back, and now and then a long breath goes out of him
+	if m.act > 19 + m.seed % 5 and not talking then
+		m.act = 0
+		m.kind = 1
+	end
+	local sigh = hump(m.act, 11, 12.6, 13, 15.2)
+	local seat = floor + 0.60 * k
+	local hips = CFrame.new(-0.05 * k, seat, 0.30 * k) * CFrame.Angles(rad(9), rad(-5), 0)
+	-- the raised knee, the left one: its foot flat on the earth close by; the other leg lies out before him, the foot fallen outward
+	local flat = CFrame.new(-0.52 * k, floor, 0.30 * k - long * 0.50) * CFrame.Angles(0, rad(10), 0)
+	local out = CFrame.new(0.66 * k, floor + 0.10 * k, 0.30 * k - long * 0.945) * CFrame.Angles(0, rad(-34), 0) * CFrame.Angles(rad(62), 0, 0)
+	-- the knee stands about here; the forearm lies across it and the hand hangs from it
+	local knee = Vector3.new(-0.60 * k, floor + 0.36 * k + m.shin * 0.93, 0.30 * k - long * 0.33)
+	local hangs = 0.03 * math.sin(m.t * 0.9)
+	local left = palmed(knee + Vector3.new(0.40 * k, -0.02 * k + hangs, -0.42 * k), Vector3.new(0.42, -0.80, -0.42), Vector3.new(0.25, -0.35, 0.9))
+	local right = palmed(Vector3.new(1.16 * k, floor + 0.17 * k, 0.42 * k), Vector3.new(0.45, -0.10, -0.88), Vector3.new(0, -1, 0.1))
+	local lean, look, twist = 33 - 7 * sigh, Vector2.new(-7, -52), -5
+	local stiff = 5
+	if talking then
+		if m.act > 3.4 then
+			m.act = 0
+			m.kind = m.kind % 4 + 1
+		end
+		local beat = 0.05 * math.sin(m.act * 4.4) * (1 - span(m.act, 1.2, 2.4))
+		lean, look = 22, Vector2.new(0, -14)
+		if m.kind == 2 then
+			-- the hand turns over on the knee: there is nothing in it
+			left = palmed(knee + Vector3.new(0.34 * k, 0.24 * k + beat, -0.50 * k), Vector3.new(0.30, 0.05, -1), Vector3.new(-0.1, 0.98, 0.05))
+		elseif m.kind == 3 then
+			-- out there, down the line
+			left = palmed(knee + Vector3.new(-0.10 * k, 0.48 * k + beat, -0.62 * k), Vector3.new(-0.35, 0.22, -0.95), Vector3.new(0.75, -0.3, 0.3))
+			look = Vector2.new(26, -6)
+		elseif m.kind == 4 then
+			look = Vector2.new(-4, -40) -- his eyes go back to the ground by themselves
+			lean = 28
+		end
+		stiff = 6
+	end
+	return {
+		right = right,
+		left = left,
+		stiff = stiff,
+		elbowRight = Vector3.new(0.75, 0.15, 0.75),
+		elbowLeft = Vector3.new(-0.85, -0.35, 0.25),
+		lean = lean,
+		twist = twist,
+		look = look,
+		about = Vector2.new(5, 4),
+		still = 1,
+		slow = 0.42,
+		nod = false,
+		sit = {
+			hips = hips,
+			right = out,
+			left = flat,
+			kneeRight = Vector3.new(0.30, 1, -0.10),
+			kneeLeft = Vector3.new(-0.12, 1, -0.35),
+		},
+	}
+end
+
 --[[
 	One frame. `listener`: the head of the player who is nearest and close, if anyone is (world space). The whole body is put
 	into `pose`.
@@ -573,8 +659,11 @@ function FolkMotion.compose(m: Folk, rig: ClipPlayer.Rig, pose: Pose, dt: number
 	local twist = ease(m.twist, say.twist or 0, if m.work == "smith" then 26 else 5, dt)
 	local bend = math.max(0, lean - 6) / 40
 	-- standing on one leg the hips go over it and drop a little on the other side
-	local hips = CFrame.new(0.13 * sway * m.k, m.stand - 0.035 * math.abs(sway) - 0.012 - 0.10 * bend, 0.02 + 0.42 * bend)
-		* CFrame.Angles(rad(-lean * 0.28), rad(twist * 0.35 + 3 * sway), rad(3.2 * sway))
+	local sit = say.sit
+	local hips = if sit
+		then sit.hips
+		else CFrame.new(0.13 * sway * m.k, m.stand - 0.035 * math.abs(sway) - 0.012 - 0.10 * bend, 0.02 + 0.42 * bend)
+			* CFrame.Angles(rad(-lean * 0.28), rad(twist * 0.35 + 3 * sway), rad(3.2 * sway))
 	put(rig, pose, "LowerTorso", hips)
 
 	--======================================================================
@@ -585,6 +674,11 @@ function FolkMotion.compose(m: Folk, rig: ClipPlayer.Rig, pose: Pose, dt: number
 		local s = if side == "Right" then 1 else -1
 		local half = m.half[side]
 		local ankle = rig.a1[side .. "Foot"].Position
+		if sit then
+			local foot = (if side == "Right" then sit.right else sit.left) * CFrame.new(0, half.Y, 0)
+			ArmIK.leg(rig, pose, side, hips:ToObjectSpace(foot), hips:VectorToObjectSpace(if side == "Right" then sit.kneeRight else sit.kneeLeft))
+			continue
+		end
 		local ahead = if side == "Left" then -front else front * 0.6
 		local out = CFrame.Angles(0, rad(-s * (if side == "Left" then 9 else 17)), 0)
 		local foot = CFrame.new(s * wide, -m.sole + half.Y, ahead) * out * CFrame.new(-ankle.X, 0, -ankle.Z)
@@ -610,7 +704,8 @@ function FolkMotion.compose(m: Folk, rig: ClipPlayer.Rig, pose: Pose, dt: number
 		yaw, pitch = math.clamp(seen.X, rad(-78), rad(78)), math.clamp(seen.Y, rad(-32), rad(34))
 		quick = 7
 	end
-	if m.hail >= 0 then
+	quick *= say.slow or 1
+	if m.hail >= 0 and say.nod ~= false then
 		pitch -= rad(13) * hump(m.hail, 0.55, 0.85, 0.9, 1.25) -- the nod
 	end
 	if talking then

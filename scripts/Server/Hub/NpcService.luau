@@ -43,13 +43,23 @@ local lobbyFolder = "Lobby"
 -- Roblox has both a yielding and a legacy form of this call, and which one is
 -- present has changed over time. Try the modern one, fall back, and report
 -- honestly if neither worked rather than leaving a silent gap.
+--
+-- He is always built with knees and elbows (R15), whatever that person wears themself: a body of six blocks cannot sit
+-- down, and FolkMotion leaves it alone (2026-12-28: that is why he had stood like a post).
 local function buildAvatar(userId: number): Model?
 	local ok, result = pcall(function()
-		return (Players :: any):CreateHumanoidModelFromUserIdAsync(userId)
+		local description = (Players :: any):GetHumanoidDescriptionFromUserIdAsync(userId)
+		return (Players :: any):CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
 	end)
 	if not ok or typeof(result) ~= "Instance" then
 		ok, result = pcall(function()
-			return (Players :: any):CreateHumanoidModelFromUserId(userId)
+			local description = (Players :: any):GetHumanoidDescriptionFromUserId(userId)
+			return (Players :: any):CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+		end)
+	end
+	if not ok or typeof(result) ~= "Instance" then
+		ok, result = pcall(function()
+			return (Players :: any):CreateHumanoidModelFromUserIdAsync(userId)
 		end)
 	end
 	if ok and typeof(result) == "Instance" and result:IsA("Model") then

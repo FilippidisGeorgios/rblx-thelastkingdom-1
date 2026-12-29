@@ -42,7 +42,7 @@ local waiting = false
 local putAway: { ScreenGui } = {}
 
 -- our own screens, and what must stay: the unseen button that frees the mouse, the settings, the card of the end
-local STAYS = { DeathUi = true, EndingUi = true, MouseFree = true, SettingsUI = true, FallenFriends = true, TitleScreen = true }
+local STAYS = { DeathUi = true, EndingUi = true, MouseFree = true, SettingsUI = true, FallenFriends = true, TLK_TitleScreen = true }
 
 local function hideRest()
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")

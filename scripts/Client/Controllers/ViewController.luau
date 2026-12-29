@@ -48,6 +48,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Constants = require(ReplicatedStorage.Shared.Constants)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
+local SwordMoves = require(ReplicatedStorage.Shared.Anim.SwordMoves)
 local Theme = require(Client.UI.Theme)
 local BodyAnimController = require(script.Parent.BodyAnimController)
 
@@ -88,11 +89,20 @@ local dashAt = -math.huge
 local dashFor = 0.5
 local dashSide = 0
 local kickOffset = Vector3.zero
--- a cut of your own (2026-11-15, "the best sword animations"): the picture leans with the blade and the eyes go a
--- little into the blow, so a cut is FELT in first person and not only seen
+-- a cut of your own (2026-11-15): the picture goes with the blade and the eyes a little into the blow, so a cut is FELT in
+-- first person and not only seen. Since 2026-12-29 each cut has a picture of its own (Shared/Anim/SwordMoves.view); a
+-- weapon without one (a thrust of the practice crossbow) leans the old way
 local SWING_LEAN = 3.2 -- degrees at the middle of the cut
 local SWING_PUSH = Vector3.new(0, -0.05, -0.12) -- the eyes into the blow, studs
 local swingAt, swingFor, swingDir = -math.huge, 0.4, 0
+-- pitch, yaw, roll, up, ahead: what the cut being made asks for, what is shown, and what the one before it left over (it
+-- dies away under the new one, so that a cut begun in the middle of another never makes the picture jump)
+local CUT_FIELDS = { "pitch", "yaw", "roll", "up", "ahead" }
+local cutWants: { [string]: number } = {}
+local cutShown: { [string]: number } = { pitch = 0, yaw = 0, roll = 0, up = 0, ahead = 0 }
+local cutLeft: { [string]: number } = { pitch = 0, yaw = 0, roll = 0, up = 0, ahead = 0 }
+local cutBegan: number? = nil
+local cutOn = false
 local kickUntil = 0
 -- a blow given or taken (ViewController.jolt): two springs, degrees; JOLT makes 1 degree asked for about 1 degree seen
 local JOLT = 38
@@ -696,10 +706,24 @@ local function stepBefore(dt: number)
 		lean += -dashSide * cfg.Dash.Lean * arc
 	end
 
-	-- a cut: one smooth lean that way and back, the eyes into it at the strike
+	-- a cut: the picture goes with it (or one smooth lean that way and back, the eyes into it at the strike)
 	local swingPush = Vector3.zero
 	local sa = (now - swingAt) / swingFor
-	if sa >= 0 and sa < 1 then
+	local move, at, began = BodyAnimController.localCut()
+	if began ~= cutBegan then
+		cutBegan = began
+		for _, field in CUT_FIELDS do
+			cutLeft[field] = cutShown[field]
+		end
+	end
+	cutOn = move ~= nil and SwordMoves.view(move, at, cutWants)
+	for _, field in CUT_FIELDS do
+		cutLeft[field] *= math.exp(-dt * 13)
+		cutShown[field] = (if cutOn then cutWants[field] else 0) + cutLeft[field]
+	end
+	local much = if bobOn() then 1 else 0.35
+	local swingNow = Vector3.new(0, cutShown.up, -cutShown.ahead) * much
+	if not cutOn and sa >= 0 and sa < 1 then
 		local arc = math.sin(math.pi * sa)
 		lean += swingDir * SWING_LEAN * arc
 		swingPush = SWING_PUSH * arc * arc
@@ -710,13 +734,14 @@ local function stepBefore(dt: number)
 	eyeOffset += (want + Vector3.new(0, -landGoal - dashDip, 0) + kick - eyeOffset) * ease
 	leanNow += (lean - leanNow) * ease
 
+	-- (a cut's own shift is not eased: its curve is smooth already, and it must be there when the blade is)
 	-- the eyes sit a little up and forward of the head's middle
 	local scale = math.clamp(root.Size.Y / 2, 0.4, 1.2)
 	-- crouched: down and ahead with the head, over the knees (configs/Crouch.EyeShift; the hips are already lower)
 	local ducked = humanoid:GetAttribute("Crouching") == true
 	crouchNow += ((if ducked then 1 else 0) - crouchNow) * math.min(1, dt * 10)
 	local crouchEye = Config.get("Crouch").EyeShift * crouchNow
-	humanoid.CameraOffset = Vector3.new(cfg.Eye.X, cfg.Eye.Y * scale, cfg.Eye.Z) + eyeOffset + crouchEye
+	humanoid.CameraOffset = Vector3.new(cfg.Eye.X, cfg.Eye.Y * scale, cfg.Eye.Z) + eyeOffset + swingNow + crouchEye
 
 	if not waking then
 		local wantAdd = cfg.RunFov * run * moving + dashFov
@@ -751,9 +776,13 @@ local function stepAfter()
 		joltRoll += joltRollVel * h
 		dt -= h
 	end
-	if camera and (math.abs(leanNow) > 0.01 or math.abs(joltPitch) > 0.01 or math.abs(joltRoll) > 0.01) then
+	local much = if bobOn() then 1 else 0.35
+	local pitch = joltPitch + cutShown.pitch * much
+	local yaw = cutShown.yaw * much
+	local roll = leanNow + joltRoll + cutShown.roll * much
+	if camera and (math.abs(roll) > 0.01 or math.abs(pitch) > 0.01 or math.abs(yaw) > 0.01) then
 		joltClean = camera.CFrame
-		camera.CFrame = joltClean * CFrame.Angles(math.rad(joltPitch), 0, math.rad(leanNow + joltRoll))
+		camera.CFrame = joltClean * CFrame.Angles(math.rad(pitch), math.rad(yaw), math.rad(roll))
 		joltShown = camera.CFrame
 	end
 	local a = (os.clock() - dashAt) / dashFor
@@ -771,10 +800,11 @@ function ViewController.dash(side: number, seconds: number)
 	dashSide = math.clamp(side, -1, 1)
 end
 
--- One of your own cuts began: the odd cuts lean one way, the even ones the other (they cross, as the blade does).
-local function onSwing(attack: number, seconds: number)
+-- One of your own cuts began (`attack` is which of the weapon's row it is: a cut without a picture of its own leans one way
+-- if it is an odd one, the other way if it is even).
+local function onSwing(_: string, rate: number, attack: number)
 	swingAt = os.clock()
-	swingFor = math.clamp(seconds, 0.2, 0.9)
+	swingFor = math.clamp(0.42 / math.max(rate, 0.2), 0.2, 0.9)
 	swingDir = if attack % 2 == 1 then 1 else -1
 end
 
@@ -1017,7 +1047,7 @@ function ViewController.Init() end
 
 function ViewController.Start()
 	-- your own cuts lean the picture (BodyAnimController tells of them: it cannot require this module)
-	BodyAnimController.onLocalSwing = onSwing
+	BodyAnimController.onLocalSwing(onSwing)
 	cfg = Config.get("View")
 	handsShown = if inWorld() then cfg.Body.Hands.World else cfg.Body.Hands.Hub
 	build()

@@ -1,8 +1,9 @@
 --!strict
 --[[
 	Loading
-	Puts the loading screen up on the first frame (black, the castle, the name, a bar) and loads the world behind
-	it. When everything the player will stand in is here, the bar is full and the screen fades away. No button.
+	Puts the loading screen up on the first frame (ReplicatedFirst.TitleScreen: black, then the candle, the road home, the
+	castle) and loads the world behind it. When everything the player will stand in is here, the sword is bright to its
+	point and the screen goes. No button.
 
 	Roblox drops a player into the place the moment the server accepts them, before meshes, textures and terrain
 	arrive, so without this they would watch the lobby assemble around them: grey trees popping in, ground
@@ -17,8 +18,12 @@
 	WHO WAITS, AND FOR HOW LONG (2026-12-26, the developer: "until the player and all the assets have loaded well"). The
 	screen stays as long as things keep arriving: only when NOTHING has come for 20 seconds is the rest not waited for,
 	and never longer than three minutes in all (a slow connection must never be a locked one). At the gate of the
-	Forgotten Lands the gate's own limits rule, because a whole party waits there. The screen also stays at least 3.5
-	seconds, so the name can be read.
+	Forgotten Lands the gate's own limits rule, because a whole party waits there. In the lobby the screen also stays a few
+	seconds whatever happens, so that it can be read: longer for somebody who is here for the first time (MIN_SECONDS).
+
+	WHICH PICTURE (2026-12-29): `leave` for whoever has just come to the lobby, `home` for whoever comes back to it from the
+	castle, `road` in the castle. On a trip between the two places Roblox shows Client/UI/TeleportScreen, the same picture;
+	that one is kept up here until this screen has drawn its own, so that nothing is seen to change.
 
 	When it is done it sets the attribute `TLKLoaded` on ReplicatedFirst, which `Client/Controllers/LoadingController`
 	turns into a message to the server ("this player is ready"): the arrival scene waits for it.
@@ -45,6 +50,7 @@ local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local TeleportService = game:GetService("TeleportService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -53,7 +59,9 @@ local TitleScreen = require(script.Parent.TitleScreen)
 --==========================================================================
 -- Tuning
 --==========================================================================
-local MIN_SECONDS = 3.5 -- the name must be readable even when everything is already cached
+local MIN_SECONDS = 5 -- the lobby: long enough to be read, even when everything is already on the machine
+local NEW_SECONDS = 11 -- the same for a player who has never been here: the three lines, and what they must do
+local CASTLE_PLACE = 128067046328959 -- the Forgotten Lands (Shared/Constants, which is not here yet on the first frame)
 local STALL_SECONDS = 20 -- nothing has arrived for this long: what is left is not waited for
 local BODY_SECONDS = 12 -- the longest to wait for the player's body to appear
 local STREAM_SECONDS = 8 -- the longest to wait for the ground round it
@@ -73,7 +81,24 @@ local MAX_ASSETS = 3000 -- a world with more than this is loaded for this long a
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 
 local startedAt = os.clock()
-local screen = TitleScreen.show()
+-- what Roblox has shown on the way here (nothing for somebody who has only just come)
+local carried: Instance? = nil
+pcall(function()
+	carried = TeleportService:GetArrivingTeleportGui()
+end)
+local screen = TitleScreen.show(if game.PlaceId == CASTLE_PLACE then "road" elseif carried then "home" else "leave")
+if carried and carried:IsA("ScreenGui") then
+	local on = carried :: ScreenGui
+	task.spawn(function()
+		on.DisplayOrder = 1002
+		on.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+		local till = os.clock() + 8
+		while not screen.drawn() and os.clock() < till do
+			task.wait()
+		end
+		on:Destroy()
+	end)
+end
 -- nothing here can be pressed: no arrow over the picture (Client/Controllers/ViewController decides about it afterwards)
 UserInputService.MouseIconEnabled = false
 
@@ -377,8 +402,8 @@ task.spawn(function()
 		task.wait(0.15)
 	end
 
-	-- the name on screen long enough to read
-	local remaining = MIN_SECONDS - (os.clock() - startedAt)
+	-- on screen long enough to read (not at a gate: there the whole party goes in at once)
+	local remaining = (if not lobby then 0 elseif film then NEW_SECONDS else MIN_SECONDS) - (os.clock() - startedAt)
 	if remaining > 0 then
 		task.wait(remaining)
 	end

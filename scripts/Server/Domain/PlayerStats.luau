@@ -21,6 +21,7 @@
 	  xpEarned                       experience earned in runs
 	  assists                        dead enemies finished by someone else after this player struck them
 	  revives                        fallen friends this player raised
+	  runsStarted                    runs of which at least a minute was lived (written while the run goes on, World/RunStatsService)
 
 	Location: ServerScriptService.Server.Domain.PlayerStats
 ]]
@@ -73,6 +74,17 @@ function PlayerStats.addRun(stats: { [string]: any }, run: RunRecord, outcome: s
 	end
 	add(stats, "goldBanked", math.max(0, goldBanked))
 	add(stats, "xpEarned", math.max(0, xp))
+end
+
+-- Has this player never been in a run? (A profile from before `runsStarted` is known by what a run leaves behind.)
+function PlayerStats.neverRode(profile: { [string]: any }): boolean
+	local stats = profile.stats or {}
+	for _, key in { "runsStarted", "runsWon", "runsWiped", "playSeconds", "deepestChamber", "kills" } do
+		if (stats[key] or 0) > 0 then
+			return false
+		end
+	end
+	return (profile.level or 1) <= 1 and (profile.xp or 0) <= 0
 end
 
 return PlayerStats

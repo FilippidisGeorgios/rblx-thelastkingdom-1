@@ -11,7 +11,8 @@
 	                going, because the body faces where the eyes look), ducked versions of them, jump, fall, sit, climb,
 	                each fading into the next over a fifth of a second (Shared/Anim/PlayerMoveAnims).
 	  2. THE HANDS  the weapon held (a sword's guard; a spear in two hands; a bow), the lantern held up, then the one
-	                thing being DONE: a cut, a thrust, the draw and the loose (Shared/Anim/PlayerActionAnims).
+	                thing being DONE: a cut, a thrust, the draw and the loose (Shared/Anim/PlayerActionAnims). A sword is
+	                moved by where its blade is, with the hips and the feet under it (Shared/Anim/SwordMoves, 2026-12-29).
 	  3. THE LOOK   the chest and the head follow where that player looks, up and down, and the head runs a little ahead
 	                of a turning body (what you see of a friend looking round).
 	  4. TWO HANDS  a spear's second hand and a bow's drawing hand are put exactly ON the weapon (Shared/Anim/WeaponPose).
@@ -43,6 +44,8 @@ local PoseStep = require(ReplicatedStorage.Shared.Anim.PoseStep)
 local PlayerMoveAnims = require(ReplicatedStorage.Shared.Anim.PlayerMoveAnims)
 local PlayerActionAnims = require(ReplicatedStorage.Shared.Anim.PlayerActionAnims)
 local WeaponPose = require(ReplicatedStorage.Shared.Anim.WeaponPose)
+local SwordMoves = require(ReplicatedStorage.Shared.Anim.SwordMoves)
+local ViewArms = require(ReplicatedStorage.Shared.Anim.ViewArms)
 local ZombieAnims = require(ReplicatedStorage.Shared.Anim.ZombieAnims)
 local ZombieMotion = require(ReplicatedStorage.Shared.Anim.ZombieMotion)
 
@@ -68,6 +71,8 @@ local FALL_AFTER = 0.16 -- seconds off the ground before a step down becomes a f
 local ROLL_IN, ROLL_OUT = 0.04, 0.07
 local HOLD_FADE = 0.22 -- seconds a weapon's hold takes to come on or go off
 local EASE_IN = 0.09 -- seconds a new move is eased in from the pose that was showing
+local REST_AFTER = 3.5 -- seconds after the last cut (or a raised shield) before the point of a sword goes down
+local BLADE_LOOK = 0.85 -- how much of the up-and-down look a blade follows, seen from outside
 
 --==========================================================================
 -- The clips
@@ -106,10 +111,30 @@ type Action = {
 	name: string,
 	clip: ClipPlayer.Clip?,
 	track: PlayerActionAnims.Track?,
+	length: number, -- (0: a cut of a blade, whose keys are in body.blade)
 	start: number,
 	rate: number, -- seconds of the move played each second
 	stay: boolean, -- stays on its last key until something else is played (a drawn bow)
 	after: string?, -- a track to go to when this one ends (the draw goes into the aim)
+}
+
+-- A sword (or an axe, a mace) in the hand: where it is (Shared/Anim/SwordMoves), for the eyes and for the body.
+type Blade = {
+	eye: SwordMoves.Hand,
+	body: SwordMoves.Hand,
+	eyeGuard: SwordMoves.Hand, -- where it would be with nothing being done
+	bodyGuard: SwordMoves.Hand,
+	eyeRun: SwordMoves.Run?, -- the cut being made
+	bodyRun: SwordMoves.Run?,
+	mood: SwordMoves.Mood,
+	at: number, -- when the last cut began, and how fast it goes
+	rate: number,
+	began: number, -- when the move being made began (a cut, the draw, a rebound)
+	busy: number, -- when something was last done with it
+	carried: Vector3, -- how far the chest is from where it stands
+	sway: ViewArms.Sway,
+	calm: number, -- how much of the sway and the step it has: less in a cut
+	wall: number, -- how near a wall is before your eyes (0..1)
 }
 
 -- A body going down (World/DeathService.layDown says which way it was struck).
@@ -130,6 +155,7 @@ type Body = {
 	owner: Player,
 	mine: boolean,
 	checked: number,
+	taken: number, -- when this client took the body on
 	-- the feet
 	state: string,
 	layers: { [string]: Layer },
@@ -169,6 +195,9 @@ type Body = {
 	shieldHit: number?,
 	action: Action?,
 	attack: number,
+	blade: Blade?,
+	shieldSway: ViewArms.Sway,
+	bump: number, -- a landing the hands have not felt yet
 	bowSeq: number?,
 	ownAt: number, -- when this client last drew its own move on this body (the server's echo is ignored for a moment)
 	pull: number, -- how far the string is back, studs
@@ -213,12 +242,17 @@ end
 -- picture and not only the blade (2026-12-26: "a very small part of the hand, and the weapon it holds")
 local VIEW_OFFSET: { [string]: { yaw: number, pitch: number, only: string?, lift: number? } } = {
 	bow = { yaw = -13, pitch = -7 },
-	sword = { yaw = -17, pitch = -25, only = "Right", lift = 0.47 }, -- (2026-11-15: lower and further right; it stood in the middle)
 	spear = { yaw = -9, pitch = -11 },
 }
--- the shield in your own picture: lower and further off than it really is, so that you see over it (studs; low, raised)
-local VIEW_SHIELD_LOW = Vector3.new(-0.12, -0.34, -0.05)
-local VIEW_SHIELD_UP = Vector3.new(-0.04, -0.62, -0.38)
+--[[
+	A SWORD AND A SHIELD ARE PUT WHERE THEY SHOULD BE (2026-12-29). The arms are not swung aside any more: SwordMoves.EYE and
+	configs/Shield.Places.Eye say where the blade and the shield are in your picture, moment by moment, and the arm is laid to
+	it from a shoulder that may be anywhere, since nobody sees it (Shared/Anim/ViewArms). They hang back a little when you
+	turn, sink when you jump and go with your step (`ViewArms.Sway`).
+]]
+local SHOULDER = Vector3.new(0.85, -1.05, 0.25) -- where the sword arm would like to come from, in the space of the eyes
+local ELBOW = Vector3.new(0.6, -0.8, 0.2) -- and the way its elbow points
+local STEP_WALK, STEP_RUN, STEP_DUCK = 0.035, 0.075, 0.03 -- studs the hands go with the step
 local VIEW_FADE = 0.18
 local VIEW_PIVOT = Vector3.new(0, 0.55, 0) -- the chest's space: between the shoulders
 local viewWeight = 0
@@ -246,6 +280,10 @@ local function shouldersHome(body: any)
 	end
 end
 
+local function smooth(a: number): number
+	return a * a * (3 - 2 * a)
+end
+
 function viewOffset(body: any, pose: { [string]: CFrame }, dt: number): { [string]: CFrame }
 	if not body.mine then
 		return pose
@@ -267,7 +305,7 @@ function viewOffset(body: any, pose: { [string]: CFrame }, dt: number): { [strin
 		shouldersHome(body)
 		return pose
 	end
-	o = o or body.viewLast or VIEW_OFFSET.sword
+	o = o or body.viewLast or VIEW_OFFSET.bow
 	body.viewLast = o
 	local w = viewWeight * viewWeight * (3 - 2 * viewWeight)
 	local q = CFrame.new(VIEW_PIVOT)
@@ -293,29 +331,80 @@ function viewOffset(body: any, pose: { [string]: CFrame }, dt: number): { [strin
 	local follow = chest:Inverse() * eyes * CFrame.Angles(ownLook * insideWeight, 0, 0) * eyes:Inverse() * from
 	-- (the chest was drawn back out of the picture here from 2026-12-24; since 2026-12-26 it is not drawn at all:
 	-- configs/View.Body)
-	for _, part in { "RightUpperArm", "LeftUpperArm" } do
-		local a0 = body.rig.a0[part]
+	-- the sword and the shield, laid where they are to be seen
+	local rig = body.rig
+	local toChest = chest:Inverse() * eyes * CFrame.Angles(ownLook, 0, 0)
+	local laid: { [string]: { seat: CFrame, weight: number } } = {}
+	local blade: Blade? = body.blade
+	local moving = body.moving * (if player:GetAttribute("ViewBob") == false then 0.3 else 1)
+	local step = ((STEP_WALK + (STEP_RUN - STEP_WALK) * body.run) * (1 - body.duck) + STEP_DUCK * body.duck) * moving
+	local look = cam.CFrame.LookVector
+	local going: ViewArms.Going = {
+		yaw = math.atan2(-look.X, -look.Z),
+		pitch = ownLook,
+		aside = body.aside * body.moving,
+		rise = body.root.AssemblyLinearVelocity.Y,
+		stiff = 1,
+	}
+	if body.bump > 0 then
+		local hard = math.clamp(body.bump / 45, 0.25, 1)
+		if blade then
+			ViewArms.knock(blade.sway, 0, -46 * hard, 10 * hard, 2.6 * hard, 0.5 * hard)
+		end
+		ViewArms.knock(body.shieldSway, 0, -40 * hard, -8 * hard, 2.4 * hard, 0.6 * hard)
+		body.bump = 0
+	end
+	if blade and body.hold and body.holdOn > 0 and insideWeight > 0 then
+		ViewArms.step(blade.sway, going, dt)
+		local hand = blade.eye
+		local want = ViewArms.carried(blade.sway, SwordMoves.frame(hand.p, hand.d, hand.x), body.phase, step * blade.calm, 0.35)
+		local seat = ViewArms.place(rig, shown, "Right", body.hold.hiltInHand, toChest * want, toChest * SHOULDER, toChest:VectorToWorldSpace(ELBOW))
+		if seat then
+			laid.Right = { seat = seat, weight = insideWeight * math.min(1, body.holdOn * 3) }
+		end
+	end
+	if body.shield > 0 and insideWeight > 0 then
+		going.stiff = 0.7 -- (a heavy thing)
+		ViewArms.step(body.shieldSway, going, dt)
+		local at = shieldCfg.Places.Eye
+		local up = smooth(body.guard)
+		local want: CFrame = at.Low:Lerp(at.Run, smooth(body.run * body.moving)):Lerp(at.Up, up)
+		-- a blow on it: driven back at you, its top first, and out again
+		local k = body.knock * body.knock
+		want = CFrame.new(0.05 * k, -0.06 * k, 0.42 * k) * want * CFrame.Angles(math.rad(11) * k, math.rad(-5) * k, math.rad(3) * k)
+		want = ViewArms.carried(body.shieldSway, want, body.phase + 0.5, step * (1 - 0.5 * up), 0.3)
+		local seat = ViewArms.placeLower(rig, shown, "Left", shieldCfg.Arm.At, toChest * want)
+		if seat then
+			laid.Left = { seat = seat, weight = insideWeight * smooth(body.shield) }
+		end
+	end
+	for _, side in { "Right", "Left" } do
+		local part = side .. "UpperArm"
+		local a0 = rig.a0[part]
 		if a0 then
-			local seat = a0
-			if part == "LeftUpperArm" and body.shield > 0 then
-				seat = CFrame.new(VIEW_SHIELD_LOW:Lerp(VIEW_SHIELD_UP, body.guard) * body.shield * insideWeight) * a0
-			end
+			local put = laid[side]
+			local share = if put then put.weight else 0
 			-- (the arm swings about its own shoulder: only the turn of `q` is taken, as the joint always took it)
-			local swung = o.only == nil or part == o.only .. "UpperArm"
-			if swung and o.lift then
-				seat = CFrame.new(0, o.lift * w, 0) * seat
-			end
-			seatShoulder(body.rig, part, follow * seat)
-			if swung then
-				shown[part] = (a0:Inverse() * q * a0).Rotation * (pose[part] or IDENTITY)
+			local swung = (a0:Inverse() * q * a0).Rotation * (pose[part] or IDENTITY)
+			local seat = follow * a0
+			if put and share > 0 then
+				if share < 1 then
+					shown[part] = swung:Lerp(shown[part] or IDENTITY, share)
+					for _, more in { side .. "LowerArm", side .. "Hand" } do
+						shown[more] = (pose[more] or IDENTITY):Lerp(shown[more] or IDENTITY, share)
+					end
+				end
+				seatShoulder(rig, part, seat:Lerp(put.seat, share))
+			else
+				seatShoulder(rig, part, seat)
+				shown[part] = swung
+				for _, more in { side .. "LowerArm", side .. "Hand" } do
+					shown[more] = pose[more]
+				end
 			end
 		end
 	end
 	return shown
-end
-
-local function smooth(a: number): number
-	return a * a * (3 - 2 * a)
 end
 
 -- Told of every foot coming down, any body's (AudioController plays a step): how much it runs and how ducked it is.
@@ -385,6 +474,7 @@ local function chooseState(body: Body, now: number, along: number, v: Vector3): 
 		-- down again: how hard, for the eyes
 		if now - (body.airAt :: number) > 0.25 then
 			body.landed = math.max(body.landed, math.abs(v.Y), 8)
+			body.bump = body.landed
 			if airHeard then
 				task.spawn(airHeard, body.character, now - (body.airAt :: number))
 			end
@@ -570,7 +660,46 @@ end
 --==========================================================================
 -- The hands
 --==========================================================================
-local function readWeapon(body: Body)
+-- A blade in this body's hand, held as it is held at rest.
+local function newBlade(now: number): Blade
+	local function hand(eye: boolean): SwordMoves.Hand
+		local h = SwordMoves.hand()
+		SwordMoves.guard(eye, now, {}, h)
+		return h
+	end
+	return {
+		eye = hand(true),
+		body = hand(false),
+		eyeGuard = hand(true),
+		bodyGuard = hand(false),
+		eyeRun = nil,
+		bodyRun = nil,
+		mood = {},
+		at = -math.huge,
+		rate = 1,
+		began = 0,
+		busy = now,
+		carried = Vector3.zero,
+		sway = ViewArms.sway(),
+		calm = 1,
+		wall = 0,
+	}
+end
+
+-- One of SwordMoves' moves, begun wherever the blade is.
+local function bladeMove(body: Body, name: string, rate: number, now: number)
+	local b = body.blade
+	local eye, own = SwordMoves.EYE[name], SwordMoves.BODY[name]
+	if not (b and eye and own) then
+		return
+	end
+	b.eyeRun = SwordMoves.begin(eye, b.eye)
+	b.bodyRun = SwordMoves.begin(own, b.body)
+	b.busy, b.began = now, now
+	body.action = { name = name, clip = nil, track = nil, length = 0, start = now, rate = rate, stay = false, after = nil }
+end
+
+local function readWeapon(body: Body, now: number)
 	local character = body.character
 	local id = character:GetAttribute("Weapon")
 	local drawn = character:GetAttribute("WeaponDrawn") == true
@@ -584,16 +713,31 @@ local function readWeapon(body: Body)
 		local def = weaponId and gearCfg.Weapons[weaponId]
 		body.kind = def and def.Kind
 		body.hold = nil
+		body.blade = nil
+	end
+	local kind = body.kind and PlayerActionAnims.KINDS[body.kind]
+	if kind and kind.blade and body.blade == nil then
+		body.blade = newBlade(now)
 	end
 	if drawn ~= body.drawn then
 		body.drawn = drawn
 		if not drawn then
 			body.action = nil
+		elseif kind and kind.blade and body.blade and now - body.taken > 1.5 then
+			-- out of the scabbard, up behind and over into the guard (not a body that is first seen with it drawn)
+			local b = body.blade :: Blade
+			for _, h in { b.eye, b.body } do
+				h.p = if h == b.eye then SwordMoves.HIP_EYE else SwordMoves.HIP_BODY
+				h.d = SwordMoves.HIP_LOOK.Unit
+				h.x = Vector3.new(0, 0.86, 0.5).Unit
+				h.vp, h.vd = Vector3.zero, Vector3.zero
+			end
+			bladeMove(body, "sword_draw", 1, now)
 		end
 	end
-	-- what a two-handed weapon needs to know about the hands (made once the weapon is there)
+	-- what a weapon that is laid in the hand needs to know about the hands (made once the weapon is there)
 	local def = body.weaponId and gearCfg.Weapons[body.weaponId]
-	if def and body.hold == nil and PlayerActionAnims.KINDS[def.Kind] and PlayerActionAnims.KINDS[def.Kind].tracks then
+	if def and body.hold == nil and kind and (kind.tracks or kind.blade) then
 		local g = def.Grip
 		local grip = CFrame.new(g.x, g.y, g.z) * CFrame.Angles(math.rad(g.pitch), math.rad(g.yaw), math.rad(g.roll))
 		body.hold = WeaponPose.hold(character, def.Kind, def.Hand, grip, def.String and def.String.Back, def.String and def.String.Draw, def.String and def.String.Rest)
@@ -620,7 +764,8 @@ local function play(body: Body, name: string, rate: number, stay: boolean, after
 		return
 	end
 	easeFromNow(body, EASE_IN)
-	body.action = { name = name, clip = clip, track = track, start = os.clock(), rate = rate, stay = stay, after = after }
+	local length = if clip then clip.length else (track :: PlayerActionAnims.Track).length
+	body.action = { name = name, clip = clip, track = track, length = length, start = os.clock(), rate = rate, stay = stay, after = after }
 end
 
 local function attackRate(body: Body, kind: any): number
@@ -629,10 +774,84 @@ local function attackRate(body: Body, kind: any): number
 	return math.clamp(kind.pace / math.max(cooldown, 0.2), 0.45, 1.6)
 end
 
--- Told of every swing of every body (AudioController plays the blade through the air at it).
-local swingHeard: ((character: Model) -> ())? = nil
-function BodyAnimController.onSwing(fn: (character: Model) -> ())
+-- Told of every swing of every body, when the blade is heard in the air and not at the click (AudioController).
+local swingHeard: ((character: Model, move: string) -> ())? = nil
+function BodyAnimController.onSwing(fn: (character: Model, move: string) -> ())
 	swingHeard = fn
+end
+
+--[[
+	THE STREAK of the blade: only while it strikes. Every weapon has one now: the stand-ins and the practice swords bring
+	their own ("Swing"); one the developer made by hand gets one on this screen, along its real blade.
+	It takes the light of the place it is in (in the dark there is nothing to see), and it is short: a blade moving too fast
+	for the eye, not a ribbon.
+]]
+local STREAK = "SwingHere"
+
+local function streakOf(body: Body): Trail?
+	local model = body.weaponId and body.character:FindFirstChild("Weapon_" .. body.weaponId)
+	local hilt = model and model:FindFirstChild("Hilt")
+	if not (model and hilt and hilt:IsA("BasePart")) then
+		return nil
+	end
+	local have = hilt:FindFirstChild(STREAK)
+	if have and have:IsA("Trail") then
+		return have
+	end
+	-- how far the blade goes from the hilt
+	local tip = 0
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 then
+			local at = hilt.CFrame:ToObjectSpace(part.CFrame)
+			local half = part.Size / 2
+			tip = math.max(tip, at.Position.Y + math.abs(at.XVector.Y) * half.X + math.abs(at.YVector.Y) * half.Y + math.abs(at.ZVector.Y) * half.Z)
+		end
+	end
+	if tip < 1 then
+		return nil -- (still streaming in)
+	end
+	local from, to = Instance.new("Attachment"), Instance.new("Attachment")
+	from.Name, to.Name = STREAK .. "From", STREAK .. "To"
+	from.Position = Vector3.new(0, tip * 0.38, 0)
+	to.Position = Vector3.new(0, tip * 0.985, 0)
+	from.Parent, to.Parent = hilt, hilt
+	local trail = Instance.new("Trail")
+	trail.Name = STREAK
+	trail.Attachment0, trail.Attachment1 = from, to
+	trail.Color = ColorSequence.new(Color3.fromRGB(214, 220, 228))
+	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.4, 0.86), NumberSequenceKeypoint.new(1, 1) })
+	trail.Lifetime = 0.09
+	trail.MinLength = 0.02
+	trail.FaceCamera = false
+	trail.LightInfluence = 1
+	trail.LightEmission = 0.12
+	trail.Enabled = false
+	trail.Parent = hilt
+	return trail
+end
+
+-- The sound and the streak of a cut, at the moment the blade is let go.
+local function strike(body: Body, action: Action, heard: number, length: number)
+	local rate = math.max(action.rate, 0.2)
+	task.delay(heard / rate, function()
+		if body.action ~= action or not body.character.Parent then
+			return -- something else was begun, or he fell
+		end
+		if swingHeard then
+			task.spawn(swingHeard, body.character, action.name)
+		end
+		local own = body.weaponId and body.character:FindFirstChild("Weapon_" .. body.weaponId)
+		local old = own and own:FindFirstChild("Swing", true)
+		local trail = if old and old:IsA("Trail") then old else streakOf(body)
+		if trail then
+			trail.Enabled = true
+			task.delay(length / rate, function()
+				if trail.Parent then
+					trail.Enabled = false
+				end
+			end)
+		end
+	end)
 end
 
 local function swing(body: Body)
@@ -640,22 +859,31 @@ local function swing(body: Body)
 	if not (kind and kind.attacks) then
 		return
 	end
-	if swingHeard then
-		task.spawn(swingHeard, body.character)
+	local rate = attackRate(body, kind)
+	local now = os.clock()
+	local b = body.blade
+	if kind.blade and b then
+		body.attack = SwordMoves.next(kind.attacks, body.attack, (now - b.at) * b.rate)
+		b.at, b.rate = now, rate
+		local name = kind.attacks[body.attack]
+		bladeMove(body, name, rate, now)
+		local move = SwordMoves.BODY[name]
+		if body.action then
+			strike(body, body.action, move.heard, 0.2)
+		end
+		return
 	end
 	body.attack = body.attack % #kind.attacks + 1
-	play(body, kind.attacks[body.attack], attackRate(body, kind), false, nil)
-	-- the blade's streak, for as long as the cut
-	local model = body.weaponId and body.character:FindFirstChild("Weapon_" .. body.weaponId)
-	local trail = model and model:FindFirstChild("Swing", true)
-	if trail and trail:IsA("Trail") then
-		trail.Enabled = true
-		task.delay(0.42, function()
-			if trail.Parent then
-				trail.Enabled = false
-			end
-		end)
+	play(body, kind.attacks[body.attack], rate, false, nil)
+	if body.action then
+		strike(body, body.action, 0.12, 0.3)
 	end
+end
+
+-- Told of every bow drawn, loosed or let down, anybody's (AudioController). `seconds`: how long the full draw takes.
+local bowHeard: ((character: Model, state: string, seconds: number) -> ())? = nil
+function BodyAnimController.onBow(fn: (character: Model, state: string, seconds: number) -> ())
+	bowHeard = fn
 end
 
 local function bow(body: Body, state: string)
@@ -664,8 +892,8 @@ local function bow(body: Body, state: string)
 		return
 	end
 	local def = body.weaponId and weaponsCfg[body.weaponId]
+	local seconds = (def and def.DrawSeconds) or kind.pace
 	if state == "draw" then
-		local seconds = (def and def.DrawSeconds) or kind.pace
 		play(body, kind.draw, kind.pace / math.max(seconds, 0.2), true, kind.aim)
 	elseif state == "loose" then
 		play(body, kind.loose, 1, false, nil)
@@ -674,12 +902,80 @@ local function bow(body: Body, state: string)
 			play(body, kind.lower, 1, false, nil)
 		end
 	end
+	if bowHeard then
+		bowHeard(body.character, state, seconds)
+	end
 end
 
 local scratchValues: { [string]: any } = {}
 
+local wallRay = RaycastParams.new()
+wallRay.FilterType = Enum.RaycastFilterType.Exclude
+
+-- How near stone (or wood, or earth) is before your own eyes, in the way of a blade held out: 0 nothing .. 1 right there.
+-- Bodies do not count: those are what the blade is for.
+local function wallAhead(body: Body): number
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return 0
+	end
+	wallRay.FilterDescendantsInstances = { body.character }
+	local eyes = camera.CFrame
+	local least = 6
+	for _, way in { Vector3.new(0, 0, -6), Vector3.new(2.6, 0.6, -5.4) } do
+		local hit = Workspace:Raycast(eyes.Position, eyes:VectorToWorldSpace(way), wallRay)
+		if hit and hit.Instance.CanCollide then
+			local model = hit.Instance:FindFirstAncestorWhichIsA("Model")
+			if not (model and model:FindFirstChildWhichIsA("Humanoid")) then
+				least = math.min(least, hit.Distance)
+			end
+		end
+	end
+	return math.clamp((5.4 - least) / 2.6, 0, 1)
+end
+
+-- The blade, one frame on: where it is for your eyes and for everybody else's, and the hips and the feet under it.
+-- `t` is how far the cut being made has got (nil: it is only held).
+local function stepBlade(body: Body, b: Blade, dt: number, now: number, t: number?, pose: { [string]: CFrame })
+	if t or body.guard > 0 then
+		b.busy = now
+	end
+	local mood = b.mood
+	mood.rest = moveToward(mood.rest or 0, if now - b.busy > REST_AFTER then 1 else 0, dt / 0.8)
+	mood.duck = smooth(body.duck)
+	mood.run = smooth(body.run * body.moving)
+	mood.shield = smooth(body.guard)
+	if body.mine and insideWeight > 0 then
+		b.wall += (wallAhead(body) - b.wall) * math.min(1, dt * 9)
+		mood.wall = smooth(b.wall)
+	end
+	b.calm = moveToward(b.calm, if t and t < 0.75 then 0.2 else 1, dt / 0.15)
+	local function one(hand: SwordMoves.Hand, guard: SwordMoves.Hand, run: SwordMoves.Run?, eye: boolean)
+		SwordMoves.guard(eye, now, mood, guard)
+		local wasP, wasD = hand.p, hand.d
+		if t and run then
+			SwordMoves.sample(run, t, guard, hand)
+		else
+			hand.p, hand.d, hand.x = guard.p, guard.d, guard.x
+			for field, value in guard.body do
+				hand.body[field] = value
+			end
+		end
+		SwordMoves.pace(hand, wasP, wasD, dt)
+	end
+	one(b.body, b.bodyGuard, b.bodyRun, false)
+	if body.mine then
+		one(b.eye, b.eyeGuard, b.eyeRun, true)
+	end
+	-- how far the walk and the crouch have taken the chest: the blade goes with it
+	b.carried = ClipPlayer.chest(body.rig, pose).Position - ClipPlayer.chest(body.rig, {}).Position
+	local on = smooth(body.holdOn)
+	local standing = if body.state == "idle" or body.state == "move" then (1 - body.moving) * (1 - body.duck) * (1 - (body.scene or 0)) else 0
+	WeaponPose.stance(body.rig, pose, b.body.body, on * (1 - (body.scene or 0)), standing)
+end
+
 local function stepHands(body: Body, dt: number, now: number, pose: { [string]: CFrame })
-	readWeapon(body)
+	readWeapon(body, now)
 	local humanoid = body.humanoid
 
 	-- what the server says was done (your own was drawn when you pressed)
@@ -722,32 +1018,30 @@ local function stepHands(body: Body, dt: number, now: number, pose: { [string]: 
 	local t = 0
 	if action then
 		t = elapsed(action, now) * action.rate
-		local length = if action.clip then action.clip.length else (action.track :: PlayerActionAnims.Track).length
+		local ofBlade = action.clip == nil and action.track == nil
+		local length = if ofBlade and body.blade and body.blade.bodyRun then body.blade.bodyRun.length else action.length
 		if t >= length then
 			if action.after then
 				local nextTrack = PlayerActionAnims.track(action.after)
-				body.action = if nextTrack then { name = action.after, track = nextTrack, start = now, rate = 1, stay = true } else nil
+				body.action = if nextTrack then { name = action.after, track = nextTrack, length = nextTrack.length, start = now, rate = 1, stay = true } else nil
 				action = body.action
 				t = 0
 			elseif action.stay or (action.track and action.track.looped) then
 				-- held on its last key (or going round)
 			else
-				easeFromNow(body, EASE_IN)
+				if not ofBlade then
+					easeFromNow(body, EASE_IN) -- (a cut of a blade ends in the guard by itself)
+				end
 				body.action = nil
 				action = nil
 			end
 		end
 	end
 
-	-- a weapon moved by clips (the sword): its guard, then the cut over it
-	if kind and kind.clips and body.holdOn > 0 then
-		local hold = PlayerActionAnims.clip(kind.hold)
-		if hold then
-			ClipPlayer.sample(hold, now, pose, body.holdOn)
-		end
-		if action and action.clip then
-			ClipPlayer.sample(action.clip, t, pose, body.holdOn)
-		end
+	-- a blade
+	local blade = body.blade
+	if kind and kind.blade and blade and body.holdOn > 0 then
+		stepBlade(body, blade, dt, now, if action and not (action.clip or action.track) then t else nil, pose)
 	end
 	if body.lantern > 0 then
 		local clip = PlayerActionAnims.clip("lantern_hold")
@@ -755,27 +1049,33 @@ local function stepHands(body: Body, dt: number, now: number, pose: { [string]: 
 			ClipPlayer.sample(clip, now, pose, smooth(body.lantern))
 		end
 	end
-	if body.shield > 0 then
-		local low, up = PlayerActionAnims.clip("shield_low"), PlayerActionAnims.clip("shield_up")
-		if low and up then
-			ClipPlayer.sample(low, now, pose, smooth(body.shield))
-			if body.guard > 0 then
-				ClipPlayer.sample(up, now, pose, smooth(body.guard))
-			end
-		end
-		if body.knock > 0 then
-			-- the arm gives: back toward the chest, and comes out again
-			local k = body.knock * body.knock
-			pose.LeftUpperArm = CFrame.Angles(-math.rad(13) * k, 0, 0) * (pose.LeftUpperArm or IDENTITY)
-			pose.UpperTorso = (pose.UpperTorso or IDENTITY) * CFrame.Angles(math.rad(5) * k, 0, 0)
-		end
+	if body.shield > 0 and body.knock > 0 then
+		-- a blow on it: the chest gives (the arm: stepTwoHands)
+		local k = body.knock * body.knock
+		pose.UpperTorso = (pose.UpperTorso or IDENTITY) * CFrame.Angles(math.rad(5) * k, 0, 0)
 	end
 end
 
--- after the look: the weapons that need both hands, and the lantern's level hand
+-- after the look: what is laid in the hands (a blade, the shield, a weapon for two hands), and the lantern's level hand
 local function stepTwoHands(body: Body, now: number, pose: { [string]: CFrame })
 	local kind = body.kind and PlayerActionAnims.KINDS[body.kind]
 	local hold = body.hold
+	local blade = body.blade
+	if kind and kind.blade and blade and hold and body.holdOn > 0 then
+		local h = blade.body
+		WeaponPose.blade(body.rig, pose, SwordMoves.frame(h.p, h.d, h.x), hold, body.pitch, BLADE_LOOK, blade.carried, smooth(body.holdOn))
+	end
+	if body.shield > 0 then
+		local at = shieldCfg.Places.Body
+		local up = smooth(body.guard)
+		local want: CFrame = at.Low:Lerp(at.Run, smooth(body.run * body.moving)):Lerp(at.Up, up)
+		local carried = if blade then blade.carried else ClipPlayer.chest(body.rig, pose).Position - ClipPlayer.chest(body.rig, {}).Position
+		-- it breathes; a blow drives it back at the chest, and it comes out again; raised, it goes where the eyes go
+		local k = body.knock * body.knock
+		local breath = Vector3.new(0, 0.02 * math.sin(now * 1.3), 0)
+		want = CFrame.new(carried + breath) * CFrame.new(0, 1.1, 0) * CFrame.Angles(body.pitch * (0.35 + 0.5 * up), 0, 0) * CFrame.new(0, -1.1, 0.4 * k) * want * CFrame.Angles(math.rad(12) * k, 0, 0)
+		WeaponPose.shield(body.rig, pose, shieldCfg.Arm.At, want, smooth(body.shield))
+	end
 	if kind and kind.tracks and hold and body.holdOn > 0 then
 		local action = body.action
 		local track = if action and action.track then action.track else PlayerActionAnims.track(kind.hold)
@@ -858,17 +1158,9 @@ local function stepLook(body: Body, dt: number, pose: { [string]: CFrame })
 	local lead = math.clamp(body.turn * look.LeadSeconds, -math.rad(look.LeadMax), math.rad(look.LeadMax))
 	pose.UpperTorso = CFrame.Angles(pitch * look.Waist, 0, 0) * (pose.UpperTorso or IDENTITY)
 	pose.Head = CFrame.Angles(pitch * look.Neck, lead, 0) * (pose.Head or IDENTITY)
-	-- one hand on a weapon: the arm follows the look more than the chest does
-	local kind = body.kind and PlayerActionAnims.KINDS[body.kind]
-	if kind and kind.clips and body.holdOn > 0 then
-		pose.RightUpperArm = CFrame.Angles(pitch * look.ArmShare * body.holdOn, 0, 0) * (pose.RightUpperArm or IDENTITY)
-	end
+	-- (a blade and a shield follow the look where they are laid in the hand: stepTwoHands)
 	if body.lantern > 0 then
 		pose.LeftUpperArm = CFrame.Angles(pitch * look.ArmShare * 0.8 * body.lantern, 0, 0) * (pose.LeftUpperArm or IDENTITY)
-	end
-	-- a raised shield goes where the eyes go
-	if body.guard > 0 then
-		pose.LeftUpperArm = CFrame.Angles(pitch * look.ArmShare * 0.8 * body.guard, 0, 0) * (pose.LeftUpperArm or IDENTITY)
 	end
 end
 
@@ -1144,6 +1436,10 @@ local function adopt(target: Player, character: Model)
 			shieldHit = nil,
 			action = nil,
 			attack = 0,
+			blade = nil,
+			shieldSway = ViewArms.sway(),
+			bump = 0,
+			taken = os.clock(),
 			bowSeq = nil,
 			ownAt = -math.huge,
 			pull = 0,
@@ -1180,9 +1476,13 @@ end
 
 -- Your own cut or thrust, drawn the moment you press (Controllers/CombatController). The server's word of it is then
 -- not drawn a second time.
--- Told of each of your own cuts (ViewController sets it: the picture leans with the blade): which cut of the weapon's
--- row it is (1, 2, ...) and how long it lasts. A callback, not a require: ViewController already requires this module.
-BodyAnimController.onLocalSwing = nil :: ((attack: number, seconds: number) -> ())?
+-- Told of each of your own cuts (ViewController: the picture follows the blade; HitFeelController: what it meets): which cut
+-- of the weapon's row it is, by name, and how fast it goes. A callback, not a require: ViewController already requires this
+-- module.
+local ownCuts: { (move: string, rate: number, attack: number) -> () } = {}
+function BodyAnimController.onLocalSwing(fn: (move: string, rate: number, attack: number) -> ())
+	table.insert(ownCuts, fn)
+end
 
 -- Your own arm stays where it is for `seconds` (the edge is in something): Client/Controllers/HitFeelController.
 function BodyAnimController.stop(seconds: number)
@@ -1199,10 +1499,40 @@ function BodyAnimController.stop(seconds: number)
 	end
 end
 
--- Which way your last cut goes across the picture: 1 to the left, -1 to the right.
+-- Which way your last cut goes across the picture: 1 to the left .. -1 to the right (0: straight ahead).
 function BodyAnimController.cutSide(): number
 	local body = myBody()
+	local kind = body and body.kind and PlayerActionAnims.KINDS[body.kind]
+	if body and kind and kind.blade and body.attack > 0 then
+		return SwordMoves.side(kind.attacks[body.attack])
+	end
 	return if body and body.attack % 2 == 0 then -1 else 1
+end
+
+-- The move your own blade is making: its name, how far it has got (seconds of it, less what it stood still in a body) and
+-- when it began. Nil when it is only held.
+function BodyAnimController.localCut(): (string?, number, number?)
+	local body = myBody()
+	local action = body and body.action
+	if not (body and action and body.blade) or action.clip or action.track then
+		return nil, 0, nil
+	end
+	local at = elapsed(action, os.clock()) * action.rate
+	return action.name, at, body.blade.began
+end
+
+--[[
+	Your own cut has met stone and nobody: the blade rings and is thrown back (HitFeelController sees it). False if there is
+	no cut being made just now.
+]]
+function BodyAnimController.rebound(): boolean
+	local body = myBody()
+	local b = body and body.blade
+	if not (body and b and body.action and PlayerActionAnims.CONTACT[body.action.name]) then
+		return false
+	end
+	bladeMove(body, "sword_stone", 1, os.clock())
+	return true
 end
 
 --[[
@@ -1235,10 +1565,11 @@ function BodyAnimController.playLocalSwing()
 	if body and body.drawn then
 		body.ownAt = os.clock()
 		swing(body)
-		local told = BodyAnimController.onLocalSwing
 		local kind = body.kind and PlayerActionAnims.KINDS[body.kind]
-		if told and kind and kind.attacks then
-			told(body.attack, 0.42 / math.max(attackRate(body, kind), 0.2))
+		if kind and kind.attacks then
+			for _, told in ownCuts do
+				told(kind.attacks[body.attack], attackRate(body, kind), body.attack)
+			end
 		end
 	end
 end

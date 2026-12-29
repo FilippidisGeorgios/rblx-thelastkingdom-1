@@ -59,7 +59,7 @@ export type Profile = {
 	stats: { [string]: any },
 	unlockedLore: { [string]: boolean },
 	achievements: { [string]: boolean },
-	settings: { graphics: string?, shadows: boolean?, fov: number?, headBob: boolean?, crouchHold: boolean?, volume: number? },
+	settings: { graphics: string?, shadows: boolean?, fov: number?, headBob: boolean?, crouchHold: boolean?, volume: number?, showFps: boolean? },
 	prizes: { claimed: { [string]: number }, titles: { [string]: boolean }, worn: string? },
 	opening: Opening.Record,
 	skins: { owned: { [string]: any }, worn: { [string]: string } },

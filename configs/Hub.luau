@@ -55,6 +55,13 @@ local Hub = {
 		DepartureAttempts = 2,
 		RetrySeconds = 8,
 
+		-- The moment of departure (2026-12-28): at zero steam closes round the wagon and the party's screens go dark, and
+		-- after SteamSeconds their bodies are not in it any more. They wait, unseen, under the camp (WaitAt) until the
+		-- teleport takes them.
+		SteamSeconds = 0.55,
+		LostSeconds = 45, -- still here this long after: brought back to the camp, and told
+		WaitAt = Vector3.new(0, -160, -85),
+
 		-- Where a boarded player is placed: dropped in just above the wagon floor.
 		-- The floor is the part of this name inside the wagon (tools/BuildLobbyTrain); without
 		-- one, the top of the wagon's box is taken.
@@ -206,12 +213,30 @@ local Hub = {
 		SpotAngle = 90, -- SpotLights only
 	},
 
+	-- The way to the train for whoever has never ridden (2026-12-28): small black arrows drawn on the earth with a burnt
+	-- stick, from the middle of the camp to the foot of the ramp, drawn anew again and again (Client/Controllers/GuideController).
+	Guide = {
+		Enabled = true,
+		Image = "rbxassetid://98062392922977", -- assets/VFX/marks/arrow.png
+		From = Vector3.new(-2.4, 2, 36.5),
+		To = Vector3.new(-25.2, 2, -53.5), -- the middle of the ramp: no wagon is pointed at
+		Spacing = 5.6,
+		Size = 2.9,
+		Sway = 0.35, -- how far a hand strays from the line
+		Strength = 0.92,
+		FirstWait = 1.2, -- seconds after the player stands in the camp
+		Speed = 30, -- studs a second the drawing hand walks ahead
+		Every = 4.2, -- seconds from one drawing of the trail to the next
+		Rise = 0.22,
+		Hold = 1.5,
+		Fall = 1.3,
+	},
+
 	-- The loading screen shown while a player is moved between places. It cannot
 	-- animate (Roblox freezes it), so the words carry it.
 	Teleport = {
-		Headline = "FORTY YEARS AWAY FROM HOME",
-		Line = "The road back begins...",
-		Footer = "Preparing the Forgotten Lands…",
+		There = { Line = "Forty winters later, you go back.", Footer = "The road to the Forgotten Lands" }, -- the train leaves
+		Back = { Line = "The road back is long.", Footer = "The road home" }, -- and from the castle to the lobby again
 	},
 
 	-- The experience is published under the group, not a personal account.

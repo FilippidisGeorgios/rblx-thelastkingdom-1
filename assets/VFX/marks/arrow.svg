@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <!-- a mark made on the earth with a burnt stick: its edge bites and crumbles, the coal lies thicker in the middle -->
+    <filter id="rough" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="4" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="18" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.16 0.09" numOctaves="3" seed="4" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -5 4.05" result="holes"/>
+      <feComposite in="d" in2="holes" operator="in"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="15"/></filter>
+  </defs>
+  <path id="a" d="M256 58 C286 118 338 186 398 236 C352 226 316 224 286 232 C284 300 290 372 300 446 C286 438 270 436 256 442 C242 436 226 438 212 446 C222 372 228 300 226 232 C196 224 160 226 114 236 C174 186 226 118 256 58 Z"
+        fill="#b7a486" opacity="0.42" filter="url(#soft)" stroke="#b7a486" stroke-width="24" stroke-linejoin="round"/>
+  <path d="M256 58 C286 118 338 186 398 236 C352 226 316 224 286 232 C284 300 290 372 300 446 C286 438 270 436 256 442 C242 436 226 438 212 446 C222 372 228 300 226 232 C196 224 160 226 114 236 C174 186 226 118 256 58 Z"
+        fill="#040303" filter="url(#rough)"/>
+</svg>

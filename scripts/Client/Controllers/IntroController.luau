@@ -70,7 +70,7 @@ local function hideOtherScreens()
 		for _, gui in playerGui:GetChildren() do
 			-- (the loading screen is not put away: it leaves by itself, when the bar is full)
 			-- (nor the unseen button that lets the mouse go: the SKIP button needs it)
-			if gui:IsA("ScreenGui") and gui.Enabled and gui.Name ~= "IntroUI" and gui.Name ~= "TitleScreen" and gui.Name ~= "MouseFree" then
+			if gui:IsA("ScreenGui") and gui.Enabled and gui.Name ~= "IntroUI" and gui.Name ~= "TLK_TitleScreen" and gui.Name ~= "MouseFree" then
 				gui.Enabled = false
 				table.insert(hiddenGuis, gui)
 			end
