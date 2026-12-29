@@ -175,13 +175,42 @@ return function(t: any)
 		assert(a.state == "Prowl" and a.walk and a.walk.c == 5 and a.walk.r == 6, "home")
 	end)
 
+	t.test("he comes and he goes: the longer he is alone the surer he comes; after a while about them he goes far away", function()
+		local P = D.Pull
+		local b = newBrain()
+		local toThem, away = { c = 9, r = 3 }, { c = 2, r = 6 }
+		b.lure = function()
+			return toThem
+		end
+		b.away = function()
+			return away
+		end
+		-- (the dice say 0.5)
+		assert(b:drawn(0) < 0.5 and b:nextStop(0) ~= toThem, "just begun he walks his own round")
+		b:company(nil, P.Lonely)
+		assert(math.abs(b:drawn(0) - P.Most) < 1e-6 and b:nextStop(0) == toThem, "long alone, he comes")
+		b:company(P.Near - 1, 1)
+		assert(b.alone == 0 and b:nextStop(0) ~= toThem, "and once he has been near he does not come again at once")
+		b:company(P.Near - 1, P.Enough)
+		assert(b:nextStop(0) == away and b:nextStop(0) ~= away, "long enough about them he goes as far as he can, once")
+		b:company(P.Near - 1, P.Enough - 2)
+		b:company(P.Near + 40, 60)
+		assert(b.among == 0, "what was long ago is forgotten")
+		-- the hunt knows no rest
+		b:company(P.Near - 1, P.Enough + 5)
+		b:hunt(30, 0)
+		assert(b:drawn(1) == 1 and b:nextStop(1) == toThem, "after the last lever every way of his leads to them")
+	end)
+
 	t.test("after the last lever he hunts: faster, and it ends", function()
 		local b = newBrain()
 		b:hunt(Cfg.Errand.HuntSeconds, 0)
 		b:hear({ c = 6, r = 5, loudness = N.Lever, heard = 90, kind = "lever" }, 0)
 		local a = b:update(0.1, 0, { c = 9, r = 4 }, {})
 		assert(a.speed == D.Speeds.Hunt, "at his fastest")
-		assert(D.Speeds.Hunt < 16, "and still slower than somebody who walks")
+		-- (2026-12-28, the developer: 15 to 20% faster. Until then somebody who walked could stroll away from him)
+		assert(D.Speeds.Hunt > 16 and D.Speeds.Hunt < 24 * 0.8, "faster than somebody who walks, a good way slower than one who runs")
+		assert(D.Speeds.Chase < 16, "but outside the hunt a walk still keeps you before him")
 		assert(b:hunting(Cfg.Errand.HuntSeconds - 1) and not b:hunting(Cfg.Errand.HuntSeconds + 1))
 	end)
 

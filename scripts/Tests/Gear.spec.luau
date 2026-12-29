@@ -17,6 +17,7 @@ local Items: any = require(ReplicatedStorage.Config.Items)
 local ClipPlayer = require(ReplicatedStorage.Shared.Anim.ClipPlayer)
 local PlayerActionAnims = require(ReplicatedStorage.Shared.Anim.PlayerActionAnims)
 local PlayerMoveAnims = require(ReplicatedStorage.Shared.Anim.PlayerMoveAnims)
+local SwordMoves = require(ReplicatedStorage.Shared.Anim.SwordMoves)
 local WeaponPose = require(ReplicatedStorage.Shared.Anim.WeaponPose)
 
 -- The joints of the square R15 body, as measured on one (studs): where each joint sits in its parent part and in its own.
@@ -111,6 +112,14 @@ return function(t: any)
 			assert(kind ~= nil, id .. ": no moves for the kind " .. tostring(def.Kind))
 			assert(def.Hand == "Right" or def.Hand == "Left", id .. " is held in a hand")
 			assert(def.Sheath and def.Sheath.Part and def.Sheath.At, id .. " has a place on the body")
+			-- (a blade has no held clip: how it is held and how it cuts stands in Shared/Anim/SwordMoves, SwordMoves.spec)
+			if kind.blade then
+				assert(kind.hold == nil and #kind.attacks >= 1, id .. ": a blade is not held by a clip")
+				for _, name in kind.attacks do
+					assert(SwordMoves.EYE[name] ~= nil and SwordMoves.BODY[name] ~= nil, id .. ": no cut called " .. name)
+				end
+				continue
+			end
 			local names: { string } = { kind.hold }
 			for _, name in kind.attacks or {} do
 				table.insert(names, name)
@@ -136,7 +145,7 @@ return function(t: any)
 			for _, name in kind.attacks or {} do
 				local clip = PlayerActionAnims.clip(name)
 				local track = PlayerActionAnims.track(name)
-				local length = if clip then clip.length else (track :: any).length
+				local length = if kind.blade then SwordMoves.BODY[name].length elseif clip then clip.length else (track :: any).length
 				local key = math.floor(length * 1000 + 0.5)
 				assert(seen[key] == nil, kindName .. ": " .. name .. " is as long as " .. tostring(seen[key]))
 				seen[key] = name
@@ -221,6 +230,7 @@ return function(t: any)
 			otherGrip = CFrame.new(0, -0.16, 0) * CFrame.Angles(math.rad(-90), 0, 0),
 			stringBack = 0,
 			stringDraw = 0,
+			rest = 0,
 		}
 		local track = PlayerActionAnims.track("spear_hold") :: any
 		local values: { [string]: any } = {}

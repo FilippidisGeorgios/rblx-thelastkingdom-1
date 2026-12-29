@@ -85,6 +85,7 @@ function Doctor.create(ctx: any, maze: any, cfg: any, plan: any)
 	local lastState = "Prowl"
 	local pace = 0 -- how fast he goes right now
 	local caught = 0
+	local asked = 0 -- when it was last asked who is near him
 
 	local handle: any = {}
 
@@ -301,6 +302,20 @@ function Doctor.create(ctx: any, maze: any, cfg: any, plan: any)
 			end
 		end
 
+		-- who is about him, twice a second: his round follows from it (Domain/DoctorBrain, "he comes and he goes")
+		if now - asked >= 0.5 then
+			local least: number? = nil
+			local from = if #list > 0 then maze:spread(here, false) else {}
+			for _, b in list do
+				local steps = from[b.cell.c .. "," .. b.cell.r]
+				if steps then
+					least = math.min(least or math.huge, steps * maze.pitch)
+				end
+			end
+			brain:company(least, math.min(now - asked, 1))
+			asked = now
+		end
+
 		local action = brain:update(dt, now, here, near, arrived)
 
 		if action.state == "Chase" and lastState ~= "Chase" and now - lastRoar > 12 then
@@ -337,7 +352,7 @@ function Doctor.create(ctx: any, maze: any, cfg: any, plan: any)
 			local can, there = walkToward(here, action.walk, action.at, action.speed)
 			arrived = there
 			if can then
-				setVisual(if action.speed >= 12 then "Run" else "Walk", if there then 0 else action.speed)
+				setVisual(if action.speed >= dcfg.RunFrom then "Run" else "Walk", if there then 0 else action.speed)
 				-- his step, as his feet go: slower when he strolls
 				if not there and now - lastStomp > math.clamp(8.4 / math.max(action.speed, 1), 0.62, 1.2) then
 					lastStomp = now
@@ -416,6 +431,23 @@ function Doctor.create(ctx: any, maze: any, cfg: any, plan: any)
 				end
 			end
 			return if #found > 0 then found[math.random(1, #found)] else nil
+		end
+		-- the stop that is farthest from whoever is nearest to it: when he has been about them long enough
+		brain.away = function(): CatacombMaze.Cell?
+			local far: { [string]: number } = {}
+			for _, someone in bodies() do
+				for k, steps in maze:spread(someone.cell, false) do
+					far[k] = math.min(far[k] or math.huge, steps)
+				end
+			end
+			local best: CatacombMaze.Cell?, most = nil, 0
+			for _, stop in stops do
+				local steps = far[stop.c .. "," .. stop.r]
+				if steps and steps > most then
+					best, most = stop, steps
+				end
+			end
+			return best
 		end
 		offArrows = ProjectileService.onLanded(onArrow)
 

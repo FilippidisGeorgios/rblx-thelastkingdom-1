@@ -44,7 +44,7 @@ The models are put together when a body spawns (`Domain/GearModels`) from the sc
 
 | Weapon | Hold | Attack |
 |---|---|---|
-| Sword (one hand) | the guard | cut A (upper right to lower left, 0.72 s) and cut B (0.76 s) in turn: an X. The developer's own cuts of August, kept number for number. |
+| Sword (one hand) | the guard, the point up before you | **four cuts in a chain** (2026-12-29, "as it was in real battles of old, as in films"): the fell from high on the right, the backhand that follows it, the crown straight down (the heavy one), the thrust. Each begins wherever the blade IS, with the speed it has. `Shared/Anim/SwordMoves`; each is written twice, for your own eyes and for everybody else's. Tried in drawings and by `SwordMoves.spec`, not yet in play. (Until then: the developer's own two cuts of August.) |
 | Spear (two hands; no player has it since 0.61.0, only its hold is borrowed by the lobby's practice crossbow) | at the chest, the body turned a quarter away, the point ahead and a little up | thrust A (straight, 0.78 s) and thrust B (from by the ear, down over the guard, 0.86 s) in turn. The right hand drives; the shaft slides through the left. |
 | Bow | carried low in the left hand | the draw (0.8 s: the bow comes up, the hand finds the string, the string comes back under the chin), held with a breath in it, the loose (the string gone in a twentieth of a second, the hand flying back, then over the shoulder to the quiver), or let down |
 

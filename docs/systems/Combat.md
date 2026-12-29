@@ -116,6 +116,24 @@ MeleeCombatService.onAttack(player)
 
 ---
 
+## 4b. How a fight is felt (0.67.0, written 2026-12-30, not yet tried in the game)
+
+**No blood, anywhere** (the developer's rule). What is seen of a wound is a colour, nothing else.
+
+| What happens | What is felt | Where |
+|---|---|---|
+| Your blade lands | the arm stays in the body for 50 ms, the body hangs 70 ms and is thrown, dust and shreds (sparks from iron), the pad knocks | `HitFeelController`, `configs/HitFeel` |
+| **Your blade meets stone** | it rings, throws sparks, is **thrown back** out of the wall, and leaves a pale scratch for 9 seconds, along the way the edge went. Wood holds it 60 ms, earth 40 ms. Friends see and hear it too. **The Doctor hears it (62 studs)**, and a knock on wood (36) | `Shared/Combat/Struck` says what was met; `HitFeel.Stone`; `UI/Scratch` |
+| A blow through a wall | does not exist any more, neither yours nor a dead one's: with head, middle and legs all behind stone nobody is struck. A barricade is what they strike, so it is no wall for them | `Struck.clear` |
+| One of the crawling dead at your feet | can be struck now: until today it lay outside the arc of the blade (`AT_YOUR_FEET`, 1.2 studs) | `MeleeCombatService` |
+| You are struck | the edges redden softly, about a tenth of the picture, **more on the side the blow came from**; gone in 3 to 5 seconds | `Shared/Senses`, `UI/ScreenEdges`, `HitFeel.Hurt.Edge` |
+| Under 30% of your life | the edges breathe faintly. Silent: a heart that is HEARD means one thing only, that a hunter is near | `HitFeel.Hurt.Low` |
+| You press a little too early | the press is kept for 0.22 s and struck when the arm is ready; what the server lets through early is added to the next wait, so nobody strikes faster than the weapon | `CombatController`, `Domain/Combat/SwingClock` |
+| Nothing for 4 seconds | life comes back by itself: every 2 seconds 3% on the easy mode, 1% on the hard one, in small steps. The camp's fire is an extra, only quicker | `Domain/Mending`, `World/MendService`, `configs/Combat.Mend` |
+| A phone or a gamepad | knocks with each of these, by the player's own setting in Roblox | `UI/Rumble`, `HitFeel.Rumble` |
+
+Whoever has asked Roblox for less motion gets no beating edges. Rules with tests: `Senses`, `Struck`, `SwingClock`, `Mending`, `SwordMoves` (all in `scripts/Tests`).
+
 ## 5. Configs (structure only — no values yet)
 
 - `configs/Combat.luau` — global rules (friendly fire, crit multiplier, i-frame window,

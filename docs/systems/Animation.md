@@ -170,7 +170,7 @@ it is and becomes the first consumer; nothing of the developer's changes meaning
 
 ---
 
-## 6. Hit feedback — the numbers behind "it feels good" **[PROPOSED]**
+## 6. Hit feedback — the numbers behind "it feels good" **[BUILT since: `Combat.md`, 4b; the table is the first thought]**
 
 | Event | Hit-stop | Camera | Knock-back | Sound layers |
 |---|---|---|---|---|

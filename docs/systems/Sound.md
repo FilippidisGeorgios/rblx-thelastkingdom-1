@@ -67,6 +67,20 @@ anything is sold. Nobody has listened to them yet.
 
 **The axe on a tree is 30% quieter** (`Trial/Chop`, 0.7 of the blow), as asked.
 
+## 3d. The bow, the blade, the heart (0.67.0, written, nobody has heard them in the game yet)
+
+| In `configs/Audio` | When |
+|---|---|
+| `BowDraw` | the string comes back: played as fast as THIS bow is drawn, and cut off the moment it is let go or let down |
+| `BowLoose` | the string goes |
+| `Draw` | the sword leaves the scabbard (0.25 became 0.4) |
+| `Swing` | each cut has its own pitch: the heavy one from above deepest (0.84), the thrust highest (1.18) |
+| `BladeStone` `StoneChip` `BladeWood` `BladeEarth` | the blade meets the place itself |
+
+**The heart** (`configs/Catacombs.Dread`, `DreadController`): heard for anything that hunts and is near, not for the Doctor alone. 62 to 150 beats a minute; with each beat the
+edges close in, the picture draws together by 1.4 degrees, the flame dips and the pad knocks. Two ways are written, and one of them goes once Studio has been measured: beat by beat with a
+clip of ONE beat (`Heart.Beat`), or the library's long clip with the picture following its loudness (what plays today).
+
 ## 4. Not done
 
 - **No person has listened to all of it yet.** The numbers are measured; the taste is not.

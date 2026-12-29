@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 local Server = script.Parent.Parent
 local CombatService = require(script.Parent.CombatService)
 local EnemyAIService = require(script.Parent.EnemyAIService)
+local Broad = require(Server.Domain.Broad)
 local CrawlerBody = require(Server.Domain.CrawlerBody)
 local DeadLook = require(Server.Domain.DeadLook)
 local LivingBody = require(Server.Domain.LivingBody)
@@ -379,6 +380,10 @@ local function layOutBodies()
 	for _, def in Config.get("Enemies") do
 		for _, name in if typeof(def) == "table" and typeof(def.Body) == "table" then def.Body else {} do
 			local master = store:FindFirstChild(name)
+			-- (a unit that is broader than its model: the master itself, so that every one made from it is)
+			if master and master:IsA("Model") and def.Broad then
+				Broad.make(master, def.Broad)
+			end
 			if master and master:GetAttribute("OneBody") and not shelf:FindFirstChild(name) then
 				master:Clone().Parent = shelf
 			end

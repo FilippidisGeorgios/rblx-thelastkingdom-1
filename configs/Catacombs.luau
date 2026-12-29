@@ -103,14 +103,24 @@ local Catacombs = {
 	Doctor = {
 		Id = "plague_doctor",
 		MaxHealth = 1500,
-		-- studs a second (a crouched player does 8, a walking one 16)
-		Speeds = { Prowl = 7, Investigate = 10.5, Chase = 13.5, Hunt = 14.5 },
+		-- studs a second (a crouched player does 8, a walking one 16). 17% faster since 2026-12-30, the developer's word (they
+		-- were 7, 10.5, 13.5, 14.5): while he follows your steps you cannot stroll away any more, and in the hunt after the last
+		-- lever only running keeps you before him
+		Speeds = { Prowl = 8.2, Investigate = 12.3, Chase = 15.8, Hunt = 17 },
+		RunFrom = 14, -- from this many studs a second his body runs, below it he strides
 		KillReach = 2.4, -- from the middle of him to the middle of you: he has to touch you. By the wall of a passage he goes past
 		HoldSeconds = 2.6, -- he stands over the one he has caught
 		Windup = 0.16, Strike = 0.2, Recover = 2.24, -- his hands come up, are on you, and stay (the picture only: the touch is the end)
 		SearchSeconds = 5, -- he stands and listens where the noise was
 		ListenSeconds = 2.5, -- a breath at each stop of his round
 		ChaseCells = 4, -- he takes up the chase of a body he keeps hearing within this many cells
+		--[[
+			HE COMES AND HE GOES (2026-12-30; Domain/DoctorBrain). "Near" is this many studs along the passages. The longer nobody
+			has been near him, the surer his next stop is two or three cells from somebody: from Least at once to Most after Lonely
+			seconds. After Enough seconds about them without a catch he goes as far away as there is, and they can breathe
+			(those seconds are forgotten Forget times as fast while he is alone).
+		]]
+		Pull = { Near = 46, Least = 0.15, Most = 0.9, Lonely = 70, Enough = 32, Forget = 1.5 },
 		SpawnHall = "study",
 		HomeHall = "study", -- after he has caught someone he goes back here
 	},

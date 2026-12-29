@@ -53,11 +53,11 @@ chapter, with a rule that can be learnt, and the next chapter breaks the rule of
 - [~] 8. The shield straighter, in front of the chest
 - [ ] 9. The archers of the dead taken out
 - [~] 10. Bow: a sound when it is drawn, a sound when it is let go; the sword when it is drawn
-- [ ] 11. Blood at the edge of the screen when hit: about 10%, little and real
-- [ ] 12. Life comes back by itself: 4 seconds out of a fight, then 3% every 2 seconds (easy), 1% (hard); no fire needed
-- [ ] 13. The heart: stronger, and felt on the screen when a hunter is near
+- [~] 11. The edges of the screen when hit: about 10%, softly red, stronger on the side the blow came from. **Colour only, never blood** (their rule since 2026-12-30)
+- [~] 12. Life comes back by itself: 4 seconds out of a fight, then 3% every 2 seconds (easy), 1% (hard); no fire needed
+- [~] 13. The heart: stronger, and felt on the screen when a hunter is near
 - [ ] 14. Catacombs: faces in the walls again
-- [ ] 15. Catacombs: the blind one 15 to 20% faster, 15 to 20% wider (his look, not his reach)
+- [~] 15. Catacombs: the blind one 15 to 20% faster, 15 to 20% wider (his look, not his reach)
 - [ ] 16. Catacombs: the lantern reaches 2/5 of what it did; low graphics do not see far; many lanterns do not light it all
 - [ ] 17. Catacombs: jump scares; ten times more frightening from every side
 - [ ] 18. Catacombs: wood and stones where one crouches put right

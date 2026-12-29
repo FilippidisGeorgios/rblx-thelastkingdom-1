@@ -432,6 +432,8 @@ local Enemies = {
 		Tier = "Boss",
 		Abilities = {},
 		Body = { "dead_doctor" }, -- (a grey smock, an apron, the leather beak and the wide hat: tools/zombie/Cast; no staff)
+		-- 2026-12-30, the developer: 15 to 20% thicker, in width and in depth, and no wider circle of harm (Domain/Broad)
+		Broad = { Trunk = 1.18, Limbs = 1.17, Head = 1.08, Hands = 1.15 },
 	},
 
 	--[[

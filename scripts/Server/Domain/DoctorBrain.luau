@@ -21,6 +21,12 @@
 
 	The loudest noise he remembers wins (Domain/Hearing), and his round is only what he does when there is nothing to hear.
 
+	HE COMES AND HE GOES (2026-12-30, `Pull`). A round of random stops was seldom frightening: some never met him, others had him
+	at their heels without a rest. Fear needs both, a long quiet and then his step. So where his round leads is weighed: the
+	longer nobody has been near him, the surer his next stop is a few cells from somebody (he does not know it, the world does);
+	and when he has been about them long enough without a catch his next stop is the farthest there is, and one can breathe.
+	Nothing of this touches what he HEARS: a sound beats every round.
+
 	Place: both places (pure; Server/Domain).
 ]]
 
@@ -47,7 +53,10 @@ export type Brain = typeof(setmetatable(
 		stops: { Cell },
 		home: Cell?,
 		rng: () -> number,
-		lure: (() -> Cell?)?,
+		lure: (() -> Cell?)?, -- a stop a few cells from somebody
+		away: (() -> Cell?)?, -- a stop as far from everybody as there is
+		alone: number, -- seconds since anybody was near him
+		among: number, -- seconds he has been about somebody (it fades while he is alone)
 		memory: Hearing.Memory,
 		state: string,
 		goal: Cell?,
@@ -74,6 +83,9 @@ function DoctorBrain.new(cfg: any, noise: any, stops: { Cell }, home: Cell?, rng
 			return math.random()
 		end,
 		lure = nil :: any,
+		away = nil :: any,
+		alone = 0,
+		among = 0,
 		memory = Hearing.newMemory(noise.Remember),
 		state = "Prowl",
 		goal = nil :: any,
@@ -121,15 +133,41 @@ local function same(a: Cell?, b: Cell): boolean
 	return a ~= nil and a.c == b.c and a.r == b.r
 end
 
-function DoctorBrain.nextStop(self: Brain): Cell?
+-- The world says, now and then: this far along the passages is whoever is nearest to him (nil: nobody can be walked to).
+function DoctorBrain.company(self: Brain, studs: number?, dt: number)
+	local pull = self.cfg.Pull
+	if studs and studs <= pull.Near then
+		self.alone = 0
+		self.among += dt
+	else
+		self.alone += dt
+		self.among = math.max(0, self.among - dt * pull.Forget)
+	end
+end
+
+-- How likely it is that his next stop is near somebody (0..1).
+function DoctorBrain.drawn(self: Brain, now: number): number
+	if self:hunting(now) then
+		return 1
+	end
+	local pull = self.cfg.Pull
+	return pull.Least + (pull.Most - pull.Least) * math.clamp(self.alone / pull.Lonely, 0, 1)
+end
+
+function DoctorBrain.nextStop(self: Brain, now: number): Cell?
 	if self.goHome and self.home then
 		self.goHome = false
 		return self.home
 	end
-	-- now and then his round leads him toward somebody (he does not know it: the world does, or nobody would ever meet him)
-	local lure = self.lure
-	if lure and self.rng() < (self.cfg.LureShare or 0) then
-		local cell = lure()
+	if self.away and self.among >= self.cfg.Pull.Enough and not self:hunting(now) then
+		self.among = 0
+		local cell = self.away()
+		if cell then
+			return cell
+		end
+	end
+	if self.lure and self.rng() < self:drawn(now) then
+		local cell = self.lure()
 		if cell then
 			return cell
 		end
@@ -231,7 +269,7 @@ function DoctorBrain.update(self: Brain, dt: number, now: number, here: Cell, bo
 
 	-- Prowl: walk the round
 	if self.goal == nil then
-		self.goal = self:nextStop()
+		self.goal = self:nextStop(now)
 		if self.goal == nil then
 			return { state = "Prowl", speed = 0 }
 		end

@@ -393,7 +393,8 @@ function SwordMoves.guard(eye: boolean, now: number, mood: Mood, out: Hand)
 	for field, value in base.body do
 		out.body[field] = value
 	end
-	for _, other in if eye then EYE_HOLDS else BODY_HOLDS do
+	local holds: { { name: string, hold: Hold } } = if eye then EYE_HOLDS else BODY_HOLDS
+	for _, other in holds do
 		local w = mood[other.name] or 0
 		if w > 0 then
 			p = p:Lerp(other.hold.p, w)
