@@ -24,15 +24,16 @@ const wrap = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 /*
 	The kinds. pace: studs a second; look: how long he stands and looks about when he comes into a room; stops: how often on the way he stands
 	a moment, not knowing where to (share of the time); relight: below this share of his flame he goes to a candle, `near`: and to one that is
-	so near anyway below `top`; reads: the page; lights: a dead candle so near is lit in passing; runs: how much of the time he runs; heed: how long he stands when he sees her; wakes: how long
+	so near anyway below `top`; reads: the page; lights: a dead candle so near is lit in passing; runs: how much of the time he runs (learns: until his flame has died so often; from then on he lights what he passes, too); heed: how long he stands when he sees her; wakes: how long
 	he looks at the card when he has fallen; hall: what he does while the candles go out: he stands until she has stood so long before him,
-	goes so far back, and then on so fast.
+	goes so far back, and then on so fast. lost: without a flame he remembers nothing: he goes to what he sees burning, or anywhere.
 */
 const KINDS = {
 	careful: { pace: 11.5, look: 3, stops: 0.18, relight: 0.42, near: 16, top: 0.66, reads: true, lights: 8, runs: 0, heed: 2.4, wakes: 3.5, hall: { stand: 2, back: 0, pace: 9 } },
-	runner: { pace: 16, look: 0, stops: 0, relight: 0.2, near: 6, top: 0.4, reads: false, runs: 1, heed: 0, wakes: 1.5, hall: { stand: 0, back: 0, pace: 24 } },
+	runner: { pace: 16, look: 0, stops: 0, relight: 0.2, near: 6, top: 0.4, reads: false, runs: 1, learns: 3, heed: 0, wakes: 1.5, hall: { stand: 0, back: 0, pace: 24 } },
 	stander: { pace: 11, look: 6, stops: 0.3, relight: 0.3, near: 10, top: 0.5, reads: true, lights: 5, runs: 0, heed: 9, wakes: 5, hall: { stand: 12, back: 6, pace: 8 } },
 	careless: { pace: 15, look: 0.8, stops: 0.05, relight: 0, near: 0, top: 0, reads: false, lights: 4.5, runs: 0.35, heed: 0.8, wakes: 2, hall: { stand: 0.6, back: 0, pace: 15 } },
+	lost: { pace: 12, look: 2, stops: 0.35, relight: 0.3, near: 9, top: 0.5, reads: false, lights: 6, runs: 0.15, heed: 2, wakes: 4, lost: true, hall: { stand: 1.2, back: 3, pace: 10 } },
 	friend: { pace: 14, look: 0.5, stops: 0, relight: 0.42, near: 14, top: 0.66, reads: false, runs: 0, heed: 0.5, wakes: 3, follows: true, hall: { stand: 0, back: 0, pace: 9 } },
 };
 
@@ -288,7 +289,7 @@ class Person {
 	//---------------------------------------------------------------- his body
 	face(at, dt, quick = 7) { const want = Math.atan2(-(at[0] - this.at[0]), -(at[1] - this.at[1])), off = wrap(want - this.yaw); this.yaw += Math.max(-quick * dt, Math.min(quick * dt, off)); return Math.abs(off) < 0.25; }
 	speed(dt) {
-		const { k } = this, wantRun = this.rush || k.runs === 1 || (k.runs > 0 && (Math.floor(this.G.time / 5) * 0.618 % 1) < k.runs);
+		const { k } = this, wantRun = this.rush || (k.runs === 1 && this.log.out + this.log.deaths.length < (k.learns || 1e9)) || (k.runs > 0 && (Math.floor(this.G.time / 5) * 0.618 % 1) < k.runs);
 		if (wantRun && this.stamina > 0.2 && !this.spent) { this.stamina -= dt; if (this.stamina <= 0.2) this.spent = true; return 24; }
 		this.stamina = Math.min(6, this.stamina + dt * 0.4); if (this.stamina > 3) this.spent = false;
 		return this.rush ? 16 : this.slow || k.pace;
@@ -324,7 +325,7 @@ class Person {
 		const t = this.torch, low = t && (!t.lit || t.left / t.full <= this.G.cfg.Torch.Low);
 		if (q.needs === 'torch') return !t;
 		if (q.needs === 'any') return !t || low;
-		if (q.needs === 'friend') return !!t && low && q.owner !== this.nth && this.G.people[q.owner].torch !== null && this.G.people[q.owner].torch.lit;
+		if (q.needs === 'friend') { const his = q.owner === this.nth ? null : this.G.people[q.owner].torch; return !!t && !!his && his.lit && (!t.lit || his.left - t.left >= this.G.cfg.Torch.Friend); }
 		if (q.needs === 'fire') return !!t && low;
 		if (q.needs === 'flame') return !!t && t.lit;
 		return true;
@@ -335,7 +336,7 @@ class Person {
 		for (const [id, c] of Object.entries(this.known.candles)) if (c.on) out.push([`Candle_${id}`, c.at, 4]);
 		for (const f of Object.values(this.known.fires)) if (f.on) out.push([`Fire_${f.id}`, f.at, 5]);
 		if (this.known.hearth) out.push(['Hearth', [28.4, -98.5], 5]);
-		for (const p of this.G.people) if (p !== this && p.alive && p.torch && p.torch.lit && hyp(p.at[0] - this.at[0], p.at[1] - this.at[1]) < 60) out.push([`Fire@${p.nth}`, p.at, 4]);
+		for (const p of this.G.people) if (p !== this && p.alive && p.torch && p.torch.lit && p.torch.left > (this.torch && this.torch.lit ? this.torch.left + 5 : 6) && hyp(p.at[0] - this.at[0], p.at[1] - this.at[1]) < 60) out.push([`Fire@${p.nth}`, p.at, 4]);
 		let best = null, far = Infinity;
 		for (const [name, at, reach] of out) { const b = this.beside(at, reach); if (b && b.far < far) { far = b.far; best = { name, look: at, cell: b.cell, at: b.at, far: b.far }; } }
 		return best;
@@ -439,16 +440,29 @@ class Person {
 				const b = this.beside(to[1], to[2]) || this.edge(to[1]);
 				if (b) return this.aim('dark', b);
 			}
-			if (f) return this.aim('flame', f);
+			if (f && !k.lost) return this.aim('flame', f);
+			if (k.lost) {
+				// (somewhere: a few steps, a stop, a few steps)
+				if (this.goal && this.goal.kind === 'dark' && this.plan && this.plan.length) return;
+				for (let i = 0; i < 30; i++) { const a = this.rnd() * 2 * Math.PI, d = 6 + 16 * this.rnd(), c = map.cell(this.at[0] + Math.sin(a) * d, this.at[1] + Math.cos(a) * d); if (c >= 0 && isFinite(this.dist[c])) return this.aim('dark', { cell: c, at: map.at(c), far: this.dist[c] }); }
+				return this.nothing();
+			}
 			// (he sees one far off, and does not know the way)
 			const far = Object.values(this.known.candles).concat(Object.values(this.known.fires)).filter((c) => c.on).sort((a, b) => hyp(a.at[0] - this.at[0], a.at[1] - this.at[1]) - hyp(b.at[0] - this.at[0], b.at[1] - this.at[1]))[0];
 			const e = this.edge(far && far.at);
 			return e ? this.aim('dark', e) : this.nothing();
 		}
 		if (!torch.lit) { const f = this.flame(); if (f) return this.aim('flame', f); }
-		if (share < k.top) { const f = this.flame(); if (f && (f.far < k.near || share < k.relight)) return this.aim('flame', f); }
+		if (share < k.top) {
+			const f = this.flame();
+			// (a flame before his eyes that is nearer than any he knows a way to: on, not back)
+			const on = share < k.relight && Object.entries(this.known.candles).filter(([, c]) => c.on).map(([id, c]) => [id, c.at, hyp(c.at[0] - this.at[0], c.at[1] - this.at[1])]).filter((q) => q[2] < 130 && q[2] * 1.2 < (f ? f.far : 1e9) && map.sees(...this.at, ...q[1])).sort((a, b) => a[2] - b[2])[0];
+			if (on) { const b = this.beside(on[1], 4) || this.edge(on[1]); if (b) return this.aim(hyp(b.at[0] - on[1][0], b.at[1] - on[1][1]) < 4.2 ? 'flame' : 'toward', b, { name: `Candle_${on[0]}`, look: on[1] }); }
+			if (f && (f.far < k.near || share < k.relight)) return this.aim('flame', f);
+		}
 		// a dead candle beside his way: he lights it
-		if (k.lights && share > 0.25) for (const [id, c] of Object.entries(this.known.candles)) if (!c.on && hyp(c.at[0] - this.at[0], c.at[1] - this.at[1]) < k.lights) { const b = this.beside(c.at, 4); if (b && b.far < k.lights + 3) return this.aim('candle', b, { name: `Candle_${id}`, look: c.at }); }
+		const lights = k.lights || (k.learns && this.log.out + this.log.deaths.length >= k.learns ? 6 : 0);
+		if (lights && share > 0.25) for (const [id, c] of Object.entries(this.known.candles)) if (!c.on && hyp(c.at[0] - this.at[0], c.at[1] - this.at[1]) < lights) { const b = this.beside(c.at, 4); if (b && b.far < lights + 3) return this.aim('candle', b, { name: `Candle_${id}`, look: c.at }); }
 		const cold = Object.values(this.known.fires).filter((f) => !f.on && !(G.count >= 3 && f.id === 'still')).map((f) => ({ f, b: this.beside(f.at, 4.6) })).filter((q) => q.b).sort((a, b) => a.b.far - b.b.far)[0];
 		if (cold) return this.aim('fire', cold.b, { name: `Fire_${cold.f.id}`, look: cold.f.at });
 		if (k.follows) {
@@ -471,7 +485,11 @@ class Person {
 		else if (g.kind === 'page') { this.known.page = true; this.wait = { till: t + 9 }; this.goal = null; }
 		else if (g.kind === 'flame' || g.kind === 'fire' || g.kind === 'candle') {
 			this.goal = null;
-			if (!this.press(g.name)) { this.wait = { till: t + 0.25 }; this.log.missed = (this.log.missed || 0) + 1; if (this.log.missed > 400) throw new Error(`${this.name} stands at ${g.name} and it is not offered to him`); }
+			if (!this.press(g.name)) {
+				this.wait = { till: t + 0.25 };
+				// (he stands before it now: he sees whether it burns)
+				const c = this.known.candles[g.name.slice(7)], f = this.known.fires[g.name.slice(5)];
+				if (c) c.on = this.G.lit.has(g.name.slice(7)); if (f) f.on = this.G.fires.find((q) => q.id === f.id).burning; this.log.missed = (this.log.missed || 0) + 1; if (this.log.missed > 400) throw new Error(`${this.name} stands at ${g.name} and it is not offered to him`); }
 		} else if (g.kind === 'lift') { this.wait = { till: t + 0.5 }; this.goal = null; const m = this.G.people.find((p) => p !== this && !p.alive); if (m && this.lifts !== m.fell) { this.lifts = m.fell; this.log.lifted++; } }
 		else if (g.kind === 'out') { this.out = this.out || t; this.goal = null; }
 		else this.goal = null;

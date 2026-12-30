@@ -385,14 +385,14 @@ function TorchService.give(player: Player, burntOut: boolean?): boolean
 	return true
 end
 
--- Lights the torch in the hand of `player` with a whole new flame. False without one.
-function TorchService.light(player: Player): boolean
+-- Lights the torch in the hand of `player` with a whole new flame, or one of `left` seconds. False without one.
+function TorchService.light(player: Player, left: number?): boolean
 	local h = held[player]
 	if not h then
 		return false
 	end
 	h.full = newFull()
-	h.left = h.full
+	h.left = math.min(left or h.full, h.full)
 	h.lit = true
 	show(h)
 	Cue.play(h.core.Position, Config.get("PestHouse").Sounds.Take)
@@ -439,6 +439,15 @@ end
 function TorchService.core(player: Player): BasePart?
 	local h = held[player]
 	return if h and h.model.Parent then h.core else nil
+end
+
+-- `player` holds his torch to the one of `friend`: he has as much flame then as the friend has (TorchFlame.fromFriend).
+function TorchService.share(player: Player, friend: Player): boolean
+	local mine, his = held[player], held[friend]
+	if player == friend or not mine or not his or not TorchFlame.fromFriend(true, mine.lit, mine.left, his.lit, his.left, rules()) then
+		return false
+	end
+	return TorchService.light(player, his.left)
 end
 
 -- Whether what a flame or a ring offers is for him just now (TorchFlame.offers).

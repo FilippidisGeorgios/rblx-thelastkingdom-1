@@ -574,6 +574,50 @@ local function come(self: Brain, now: number, dt: number, sight: Sight, events: 
 	end
 end
 
+-- Whether anybody has `at` before his eyes: he looks that way, and nothing is between.
+local function watched(self: Brain, sight: Sight, at: Vector3): boolean
+	local least = math.cos(math.rad(self.cfg.Skip.Look))
+	for _, p in sight.people do
+		local to, look = flat(at - p.at), flat(p.look)
+		if to.Magnitude > 0.1 and look.Magnitude > 0.1 and to.Unit:Dot(look.Unit) > least and self.plan:sees(p.at.X, p.at.Z, at.X, at.Z) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Out of sight and far from him who has no fire: a breath later she is nearer, behind something, and comes.
+local function skip(self: Brain, now: number, sight: Sight, events: { Event })
+	if now < self.till then
+		return
+	end
+	local p = person(sight.people, self.target)
+	if not p or self:isSafe(p.at, sight.rings) then
+		vanish(self, now, 0)
+		return
+	end
+	local near = self.cfg.Skip.Near
+	local best: Vector3?, shortest = nil, math.huge
+	for _, h in self.cfg.Haunts do
+		local d = apart(h, p.at)
+		if d >= near[1] and d <= near[2] and self.plan:isFree(h.X, h.Z) and not PestPlan.inRing(h.X, h.Z, sight.rings, 2) then
+			local way = if watched(self, sight, h) then nil else self.plan:way(h.X, h.Z, p.at.X, p.at.Z, sight.rings)
+			local long = if way then PestPlan.long(h, way) else math.huge
+			if long < shortest then
+				best, shortest = h, long
+			end
+		end
+	end
+	best = best or haunt(self, sight, near[1])
+	if best then
+		self.at = Vector3.new(best.X, self.house.Floor, best.Z)
+		self.face = flat(p.at - self.at).Unit
+	end
+	self.here = true
+	self.state, self.came = "Come", now
+	table.insert(events, { kind = "back" })
+end
+
 --[[
 	The corridor. Only x counts: she is on its middle line. `front` is x of the last candle that went out; she stands `Trail` behind it, and
 	never nearer than `gap` to a burning torch.
@@ -802,7 +846,7 @@ end
 ]]
 function NurseBrain.step(self: Brain, now: number, dt: number, sight: Sight): { Event }
 	local events: { Event } = {}
-	local was = self.at
+	local was, wasHere = self.at, self.here
 	self.backed = false
 
 	-- how long each of them has been without a ring
@@ -837,13 +881,25 @@ function NurseBrain.step(self: Brain, now: number, dt: number, sight: Sight): { 
 	elseif self.state == "Run" then
 		run(self, now, dt, sight, events)
 	else
-		if longest ~= nil and seconds >= self.cfg.Dark and (self.state ~= "Come" or person(sight.people, self.target) == nil) then
+		if
+			longest ~= nil
+			and seconds >= self.cfg.Dark
+			and self.state ~= "Skip"
+			and (self.state ~= "Come" or person(sight.people, self.target) == nil)
+		then
 			self.state = "Come"
 			self.target = longest
 			self.came = now
 			self.path, self.standing = nil, false
+			local p = person(sight.people, longest)
+			if p and apart(p.at, self.at) > self.cfg.Skip.Over and not watched(self, sight, self.at) then
+				self.state, self.here = "Skip", false
+				self.till = now + self.cfg.Skip.Gone
+			end
 		end
-		if self.state == "Come" then
+		if self.state == "Skip" then
+			skip(self, now, sight, events)
+		elseif self.state == "Come" then
 			come(self, now, dt, sight, events)
 		elseif self.state == "Edge" then
 			edge(self, now, dt, sight, events)
@@ -867,7 +923,7 @@ function NurseBrain.step(self: Brain, now: number, dt: number, sight: Sight): { 
 			end
 		end
 	end
-	self.speed = if self.here then apart(self.at, was) / math.max(dt, 1e-3) else 0
+	self.speed = if self.here and wasHere then apart(self.at, was) / math.max(dt, 1e-3) else 0
 	return events
 end
 

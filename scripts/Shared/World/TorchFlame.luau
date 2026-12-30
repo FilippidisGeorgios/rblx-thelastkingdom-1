@@ -22,6 +22,7 @@ export type Rules = {
 	Gutter: number,
 	Ring: number,
 	Low: number,
+	Friend: number,
 }
 
 local TorchFlame = {}
@@ -96,6 +97,14 @@ function TorchFlame.offers(needs: string, has: boolean, lit: boolean, left: numb
 		return not has or TorchFlame.mayTake(lit, left, full, rules)
 	end
 	return true
+end
+
+--[[
+	A friend's torch gives what it has itself and no more: two who stay together burn down together, and have to go to a candle like one
+	alone. It is offered to whoever has no flame, or one that is `Friend` seconds shorter than `his`.
+]]
+function TorchFlame.fromFriend(has: boolean, lit: boolean, left: number, hisLit: boolean, his: number, rules: Rules): boolean
+	return has and hisLit and (not lit or his - left >= rules.Friend)
 end
 
 return TorchFlame

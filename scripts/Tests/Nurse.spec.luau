@@ -477,6 +477,34 @@ return function(t: any)
 		assert(brain.state == "Gone" and not brain.here)
 	end)
 
+	t.test("far from him and out of his sight she is nearer a breath later, and never before his eyes", function()
+		for seed = 1, 6 do
+			local S = stage(seed * 31)
+			local a = S.add("a", V(-139.5, 2.3, -190), false)
+			a.look = V(math.sin(seed), 0, math.cos(seed))
+			-- (she is in the linen room, at the other end of the house)
+			local brain = S.free(V(-14, 2.3, -120))
+			local gone, back, out = 0, 0, 0
+			S.run(14, function(now)
+				if brain.state == "Skip" then
+					gone += TICK
+					assert(not brain.here, "she is nowhere")
+				elseif gone > 0 and back == 0 and brain.here then
+					back = now
+					local far = apart(brain.at, a.at)
+					assert(far > 20 and far < N.Skip.Near[2] + 2, ("she is %.0f off"):format(far))
+					local to = V(brain.at.X - a.at.X, 0, brain.at.Z - a.at.Z).Unit
+					assert(to:Dot(a.look) < 0.45 or not brain.plan:sees(a.at.X, a.at.Z, brain.at.X, brain.at.Z), "behind something, or behind him")
+				end
+				if not a.alive and out == 0 then
+					out = now
+				end
+			end)
+			assert(gone > 0 and back > N.Dark, "she was gone, and is there")
+			assert(out > back + 0.8 and out < 12, ("he is taken after %.1f seconds of dark"):format(out))
+		end
+	end)
+
 	t.test("he who runs from her is caught late, and not at all if he finds fire", function()
 		local S = stage()
 		local a = S.add("a", V(-139.5, 2.3, -190), false)
@@ -714,6 +742,7 @@ return function(t: any)
 	t.test("in the hardest run she comes a tenth quicker, and only that", function()
 		local S = stage(7, 1.1)
 		local a = S.add("a", V(-139.5, 2.3, -210), false)
+		a.look = V(0, 0, 1) -- (he has her before his eyes the whole way: she has to come all of it)
 		local brain = S.free(V(-139.5, 2.3, -122))
 		local most = 0
 		S.run(12, function(_)

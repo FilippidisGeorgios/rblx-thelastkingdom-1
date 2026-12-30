@@ -334,6 +334,7 @@ local PestHouse = {
 	-- THE TORCH. In the LEFT hand; its flame is a clock.
 	--======================================================================
 	Torch = {
+		Friend = 4, -- a friend's torch gives as much flame as it has itself; it is offered when that is so many seconds more than one's own
 		Full = 25, -- seconds a new flame burns
 		Hard = 20, -- the same in the hardest run (the way between by Scaling.hunterPace)
 		-- how fast it burns: standing or walking, and faster than `Fast` studs a second ("the wind eats it")
@@ -459,7 +460,10 @@ local PestHouse = {
 		Edge = { Near = 11, Far = 20, Stand = { 3, 7 }, Away = { 8, 16 }, Seek = 46 },
 		-- where she stands seen from the one she comes for: before him, beside him, behind him (degrees off his look, how often)
 		Sides = { { 28, 5 }, { 90, 3 }, { 180, 2 } },
-		Dark = 4, -- seconds without a ring before she comes
+		Dark = 4,
+		-- she is farther than `Over` from him then, and nobody has her before his eyes: she is not there for a breath (`Gone`), and then she
+		-- is, so far from him (`Near`), behind something. Else the dark of a large house would be no danger at all
+		Skip = { Over = 46, Gone = 0.7, Near = { 24, 54 }, Look = 70 }, -- (`Look`: degrees off his look that are before his eyes) -- seconds without a ring before she comes
 		Reach = 2.6, -- she takes whoever is so near
 		Burn = 0.6, -- so deep in a ring, and no way out of it: it has burnt her
 		Least = 6, -- before the gesture she comes so near and no nearer

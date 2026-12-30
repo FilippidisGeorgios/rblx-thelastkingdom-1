@@ -693,9 +693,7 @@ function PestHouse.create(ctx: any, _def: any)
 				new:SetAttribute("Needs", "friend")
 				new:SetAttribute("Owner", player.UserId)
 				new.Triggered:Connect(function(who: Player)
-					if who ~= player and TorchService.isLit(player) and TorchService.offers(who, "fire") then
-						TorchService.light(who)
-					end
+					TorchService.share(who, player)
 				end)
 				new.Parent = core
 				offers[player] = new

@@ -109,6 +109,25 @@ return function(t: any)
 		assert(none("") and new("") and dead(""), "and what asks for nothing is for everybody")
 	end)
 
+	t.test("a friend's torch gives what it has itself: two alone in the dark cannot keep each other burning", function()
+		assert(TorchFlame.fromFriend(true, false, 0, true, 3, T), "a dead torch takes even the last of it")
+		assert(not TorchFlame.fromFriend(false, false, 0, true, 20, T), "without a stick there is nothing to light")
+		assert(not TorchFlame.fromFriend(true, false, 0, false, 0, T), "nor from a dead one")
+		assert(TorchFlame.fromFriend(true, true, 8, true, 8 + T.Friend, T))
+		assert(not TorchFlame.fromFriend(true, true, 8, true, 8 + T.Friend - 0.5, T), "for so little nobody is asked")
+		-- they burn, and give to each other whenever it is offered: it ends all the same
+		local a, b, seconds = T.Full, T.Full, 0
+		while (a > 0 or b > 0) and seconds < 200 do
+			a, b, seconds = TorchFlame.burn(a, 0.1, 13, T), TorchFlame.burn(b, 0.1, 24, T), seconds + 0.1
+			if TorchFlame.fromFriend(true, a > 0, a, b > 0, b, T) then
+				a = b
+			elseif TorchFlame.fromFriend(true, b > 0, b, a > 0, a, T) then
+				b = a
+			end
+		end
+		assert(seconds < T.Full + 1, ("%.0f seconds"):format(seconds))
+	end)
+
 	t.test("the flame stands upright when she is far, and lies over at twelve studs", function()
 		assert(FlameBend.degrees(60, L) == 0 and FlameBend.degrees(400, L) == 0)
 		assert(math.abs(FlameBend.degrees(12, L) - 55) < 1e-6 and FlameBend.degrees(3, L) == FlameBend.degrees(12, L))
