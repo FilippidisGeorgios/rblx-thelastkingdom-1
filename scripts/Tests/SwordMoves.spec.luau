@@ -49,22 +49,51 @@ end
 
 local IN_HAND = CFrame.new(0, -0.7, 0) * CFrame.Angles(math.rad(-50), math.rad(90), 0) -- the starter sword's own grip
 
--- the move as it is made out of the guard and back into it: calls `each(t, hand)` all along
+local handAt: (eye: boolean, name: string, t: number) -> SwordMoves.Hand
+
+-- Where the hand is when a move begins, as the game begins it: a cut in the guard, the draw at the hip, and the blade is
+-- thrown back from stone out of the middle of any cut, with the speed it has there.
+local function starts(eye: boolean, name: string): { SwordMoves.Hand }
+	local list: { SwordMoves.Hand } = {}
+	if name == "sword_stone" then
+		for _, cut in SwordMoves.CHAIN do
+			for _, late in { 0, 0.03, 0.06 } do
+				local at = SwordMoves.BODY[cut].hit + late
+				local before, hand = handAt(eye, cut, at - 1 / 60), handAt(eye, cut, at)
+				SwordMoves.pace(hand, before.p, before.d, 1 / 60)
+				table.insert(list, hand)
+			end
+		end
+		return list
+	end
+	local hand = SwordMoves.hand()
+	SwordMoves.guard(eye, 0, {}, hand)
+	if name == "sword_draw" then
+		hand.p = if eye then SwordMoves.HIP_EYE else SwordMoves.HIP_BODY
+		hand.d, hand.x = SwordMoves.HIP_LOOK.Unit, Vector3.new(0, 0.86, 0.5).Unit
+	end
+	table.insert(list, hand)
+	return list
+end
+
+-- the move as it is made and back into the guard: calls `each(t, hand)` all along, once for every way it can begin
 local function along(eye: boolean, name: string, each: (t: number, hand: SwordMoves.Hand) -> ())
 	local move = (if eye then SwordMoves.EYE else SwordMoves.BODY)[name]
-	local guard, hand = SwordMoves.hand(), SwordMoves.hand()
-	SwordMoves.guard(eye, 0, {}, guard)
-	SwordMoves.guard(eye, 0, {}, hand)
-	local run = SwordMoves.begin(move, hand)
-	local t = 0
-	while t <= move.length do
-		SwordMoves.sample(run, t, guard, hand)
-		each(t, hand)
-		t += TICK
+	for _, start in starts(eye, name) do
+		local guard, hand = SwordMoves.hand(), SwordMoves.hand()
+		SwordMoves.guard(eye, 0, {}, guard)
+		SwordMoves.guard(eye, 0, {}, hand)
+		local run = SwordMoves.begin(move, start)
+		local t = 0
+		while t <= move.length do
+			SwordMoves.sample(run, t, guard, hand)
+			each(t, hand)
+			t += TICK
+		end
 	end
 end
 
-local function handAt(eye: boolean, name: string, t: number): SwordMoves.Hand
+function handAt(eye: boolean, name: string, t: number): SwordMoves.Hand
 	local move = (if eye then SwordMoves.EYE else SwordMoves.BODY)[name]
 	local guard, hand = SwordMoves.hand(), SwordMoves.hand()
 	SwordMoves.guard(eye, 0, {}, guard)
@@ -123,6 +152,9 @@ return function(t: any)
 			for name in set do
 				local lastP: Vector3?, lastD: Vector3?, lastX: Vector3? = nil, nil, nil
 				along(eye, name, function(at, hand)
+					if at == 0 then
+						lastP, lastD, lastX = nil, nil, nil -- it begins again, another way
+					end
 					local where = ("%s (%s) at %.3f"):format(name, if eye then "eyes" else "body", at)
 					assert(sound(hand.p) and sound(hand.d) and sound(hand.x), where .. ": not a number")
 					assert(math.abs(hand.d.Magnitude - 1) < 1e-3 and math.abs(hand.x.Magnitude - 1) < 1e-3, where .. ": not unit vectors")
@@ -192,7 +224,7 @@ return function(t: any)
 			along(false, name, function(at, hand)
 				local point = hand.p + hand.d * LONGEST
 				local height = point.Y - (hand.body.dip or 0) - GROUND
-				assert(height > 0.05, ("%s at %.3f: the point is %.2f studs under the ground"):format(name, at, -height))
+				assert(height > 0.05, ("%s at %.3f: the point is %.2f studs over the ground"):format(name, at, height))
 			end)
 		end
 	end)
@@ -354,7 +386,7 @@ return function(t: any)
 			assert(off < 0.45, ("%s: at the blow the arm is %.2f studs too short for the cut"):format(name, off))
 			-- the feet
 			local hips = ClipPlayer.link(rig, pose, "LowerTorso")
-			local tall = rig.a0.LowerTorso.Position.Y - (0.02 + 0.93)
+			local tall = rig.a0.LowerTorso.Position.Y - (0.82 + 0.93)
 			for _, side in { "Right", "Left" } do
 				local foot = hips * ClipPlayer.link(rig, pose, side .. "UpperLeg") * ClipPlayer.link(rig, pose, side .. "LowerLeg") * ClipPlayer.link(rig, pose, side .. "Foot")
 				local ankle = foot * rig.a1[side .. "Foot"].Position

@@ -150,6 +150,17 @@ local function floorAt(x: number, z: number, out: number): number
 	return FLOOR + 0.18 * noise(x / 7, z / 7, 3.3) + math.clamp(out - 0.45, 0, 1) ^ 2 * (3.0 + 2.2 * noise(x / 11, z / 11, 8.1))
 end
 
+--[[
+	THE HOLES (2026-12-30, the developer: "where one crouches the wood stands far out of where it should, and the stones too"). They
+	were a funnel in the wall with a loose hoop of stones standing in the passage before it. Now each is what a digger would make: the
+	wall as it was, a THROAT cut straight into firm earth (5 to 6 wide, 5.5 high), and behind it the small room. What holds the throat up
+	(stone or timber, `things`) stands INSIDE it.
+	`THROAT`: how far in from the middle of the passage the throat begins: the first column of cubes whose neighbours, 6 studs to
+	either side and 4 up, lie at least 1.5 studs in the earth. Measured on the plan; measure it again if a hole moves.
+]]
+local THROAT = { pocket1 = 7.4, pocket2 = 7.2, pocket3 = 7.5, pocket4 = 8.0, pocket5 = 7.7 }
+local ROOM = 8 -- from the throat to the middle of the room
+
 local function below(x: number, y: number, z: number): number
 	local rough = 0.85 * noise(x / 9.3, y / 7.1, z / 9.3) + 0.5 * noise(x / 4.7, y / 4.1, z / 4.7 + 40)
 	local best, out = -50, 1
@@ -173,26 +184,26 @@ local function below(x: number, y: number, z: number): number
 			out = math.min(out, o)
 		end
 	end
-	local a = best + rough
+	-- the floor under all of it
+	local a = math.min(best + rough, y - floorAt(x, z, out))
 	for _, h in holes do
 		-- along the hole (from the middle of the passage) and across it
 		local along = (x - h.x) * h.dx + (z - h.z) * h.dz
 		local across = math.abs((x - h.x) * h.dz) + math.abs((z - h.z) * h.dx)
-		if along > 0 and along < 20 and across < 9 then
-			-- the hole in the earth, a little wider than the ring of stones that stands in it (4.6 wide, 4.4 high)
-			local hole = math.min(arch(across / 3.0, y - FLOOR, 3.0, 5.3, 2.4), 8.6 - along)
-			-- the tiny room: a hollow like the inside of an egg
-			local e = math.sqrt(((along - 11) / 3.9) ^ 2 + (across / 3.7) ^ 2 + (math.max(y - FLOOR, 0) / 6.2) ^ 2)
-			local room = (1 - e) * 3.7
-			local both = blend(hole, room, 0.8)
+		if along > 0 and along < 26 and across < 12 then
+			local yy, mid = y - FLOOR, THROAT[h.id] + ROOM
+			local crawl = math.min(2.6 - across, 5.2 - yy, mid - 1 - along)
+			local room = math.min(3.5 - across, 5.8 - yy, 3.4 - math.abs(along - mid))
+			local both = math.min(math.max(crawl, room) + 0.25 * noise(x / 5, y / 5, z / 5 + 9), yy + 0.15 - 0.12 * noise(x / 7, z / 7, 3.3))
 			if both > a then
-				a = blend(a, both, 0.6)
-				out = math.min(out, 0.4)
+				a = both
+			elseif a < 0 and across < 9 and along > 3 and yy < 8.5 then
+				-- firm earth beside the mouth: less of a funnel (the passage's own roof stays as it was)
+				a = math.max(both, a - math.clamp((8.5 - across) / 3, 0, 1))
 			end
 		end
 	end
-	-- the floor under all of it
-	return math.min(a, y - floorAt(x, z, out))
+	return a
 end
 
 -- the shafts and the two mouths (from a hollow of the hill to the top landing)
@@ -599,6 +610,33 @@ local function foot(c: number, r: number, side: string, h: number, along: number
 	return CFrame.lookAt(p, p - V3(d[1], 0, d[2])), far
 end
 
+--[[
+	A thing that stands on its own feet before a wall. The earth rises to the wall over its last two or three studs, so what was set by
+	the ground at ONE point hung in the air in front (chests, tables, tombs: 0.2 to 1.3 studs, found 2026-12-30). `at` = foot(...); the
+	thing is `wide` studs along the wall and stands from `back` to `back + deep` studs before it. It comes out of the wall, `most` studs
+	at most, until the sand behind it is no more than `drift` higher than the ground in front, and stands on the LOWEST ground under it,
+	a finger deep: sand lies against its back. Gives the frame again, and how far it came out.
+	(The ground is asked from 2.6 up, where a passage is widest: higher up its walls lean in, and a ray would begin in the earth.)
+]]
+local function seat(at: CFrame, wide: number, back: number, deep: number, most: number?, drift: number?): (CFrame, number)
+	local best, moved = at, 0
+	for k = 0, most or 0.8, 0.2 do
+		local low, high = math.huge, -math.huge
+		for _, s in { -0.5, 0, 0.5 } do
+			for _, d in { 0, 0.5, 1 } do
+				local p = at * V3(s * wide, 0, -(back + k + deep * d))
+				local y = groundAt(p.X, p.Z, FLOOR + 2.6)
+				low, high = math.min(low, y), math.max(high, y)
+			end
+		end
+		best, moved = CFrame.new(0, low - 0.08 - at.Y, 0) * at * CFrame.new(0, 0, -k), k
+		if high - low <= (drift or 0.45) then
+			break
+		end
+	end
+	return best, moved
+end
+
 --==========================================================================
 -- PART: stairs
 --==========================================================================
@@ -713,8 +751,10 @@ local function things(): string
 		n("words")
 	end
 	local function coffin(at: CFrame, dead: boolean, parent: Instance)
-		-- a coffin on its foot against the wall; `at`: the foot of the wall, -Z out
-		local up = at * CFrame.new(0, 3.3, -0.35) * CFrame.Angles(rad(-5), 0, 0)
+		-- a coffin on its foot against the wall; `at`: the foot of the wall, -Z out. The farther its foot is out, the more it leans
+		local set, k = seat(at, 2.4, 0.4, 0.7, 1)
+		at = set
+		local up = at * CFrame.new(0, 3.3, -0.35) * CFrame.Angles(rad(-5 - 8.5 * k), 0, 0)
 		mesh("Coffin_Wood", up * CFrame.fromMatrix(Vector3.zero, V3(-1, 0, 0), V3(0, 0, -1), V3(0, -1, 0)), parent)
 		if dead then
 			mesh("Shroud_Linen", up * CFrame.new(0, -0.15, -0.2) * CFrame.fromMatrix(Vector3.zero, V3(0, 1, 0), V3(0, 0, -1), V3(-1, 0, 0)), parent)
@@ -724,7 +764,9 @@ local function things(): string
 		n("coffin")
 	end
 	local function shelves(at: CFrame, parent: Instance)
-		local s = at * CFrame.new(0, -0.25, 0.7)
+		-- (cut into the wall: it does not come out, it goes down to the ground before it, and the sand has run in behind)
+		at = seat(at, 9, 1.2, 0.8, 0)
+		local s = at * CFrame.new(0, -0.17, 0.7)
 		mesh("Shelves_Stone", s, parent)
 		body(parent, V3(9.4, 7.4, 2.7), s * CFrame.new(0, 3.7, -1.35))
 		for _, y in { 0.42, 2.88, 5.18 } do
@@ -800,36 +842,113 @@ local function things(): string
 			local fromHall = if l.ha then along else -along
 			local hx, hz = if l.ha then ax else bx, if l.ha then az else bz
 			local reach = if math.abs(fromHall.X) > 0.5 then hall.hx - math.abs(hx - hall.x) else hall.hz - math.abs(hz - hall.z)
-			local mid = V3(hx, 0, hz) + fromHall * (reach + 1.0)
-			local dl, dr = wallFrom(mid.X, mid.Z, across.X, across.Z, 3), wallFrom(mid.X, mid.Z, -across.X, -across.Z, 3)
-			mid += across * (math.min(dl, 7) - math.min(dr, 7)) / 2
-			local at = CFrame.new(mid.X, FLOOR - 0.1, mid.Z) * face
+			-- (where the passage has another beside it at the hall's very mouth, one foot stood free in the air: then it stands a
+			-- little farther in, or turned a little, where both of its feet are in the earth; never with a foot in the mouth of a hole)
+			local mid, turned, least = Vector3.zero, face, math.huge
+			for more = 1, 4, 0.5 do
+				for _, turn in { 0, 8, -8, 16, -16 } do
+					local way = face * CFrame.Angles(0, rad(turn), 0)
+					local side = way.RightVector
+					local m = V3(hx, 0, hz) + fromHall * (reach + more)
+					local l1, r1 = wallFrom(m.X, m.Z, side.X, side.Z, 3), wallFrom(m.X, m.Z, -side.X, -side.Z, 3)
+					m += side * (math.min(l1, 7) - math.min(r1, 7)) / 2
+					local cost = l1 + r1 + math.abs(turn) * 0.05
+					for _, h in holes do
+						for _, s in { -5.2, 5.2 } do
+							local foot = m + side * s
+							local along2 = (foot.X - h.x) * h.dx + (foot.Z - h.z) * h.dz
+							local across2 = math.abs((foot.X - h.x) * h.dz) + math.abs((foot.Z - h.z) * h.dx)
+							if along2 > 2 and along2 < 16 and across2 < 3.8 then
+								cost += 100
+							end
+						end
+					end
+					if cost < least - 0.2 then
+						mid, turned, least = m, way, cost
+					end
+					if turn == 0 and cost < 12.6 then
+						break
+					end
+				end
+				if least < 12.6 then
+					break
+				end
+			end
+			local at = CFrame.new(mid.X, FLOOR - 0.1, mid.Z) * turned
 			mesh("Arch_Stone", at, ways)
 			for _, s in { -1, 1 } do
 				body(ways, V3(1.8, 8, 1.9), at * CFrame.new(s * 5.2, 4, 0))
 			end
 			take(mid)
 			n("arch")
-		elseif not l.ha and (l.c + l.r * 2 + i) % 5 < 3 then
-			-- the miners' frames
-			local mid = V3((ax + bx) / 2, 0, (az + bz) / 2)
-			local dl, dr = wallFrom(mid.X, mid.Z, across.X, across.Z, 4), wallFrom(mid.X, mid.Z, -across.X, -across.Z, 4)
-			if dl < 8 and dr < 8 then
-				mid += across * (dl - dr) / 2
-				local up = ceilingAt(mid.X, mid.Z) - FLOOR
-				local sx, sy = math.clamp(((dl + dr) / 2 + 0.2) / 4.85, 0.68, 1.2), math.clamp((up + 0.45) / 9.7, 0.82, 1.2)
-				local at = CFrame.new(mid.X, FLOOR, mid.Z) * face * CFrame.Angles(0, if rng:NextNumber() < 0.5 then math.pi else 0, 0)
-				mesh("Frame_Wood", at, ways, V3(sx, sy, 1))
-				for _, s in { -1, 1 } do
-					body(ways, V3(0.8, 7, 0.8), at * CFrame.new(s * 4.5 * sx, 3.5, 0))
-				end
-				take(mid)
-				n("frame")
-			end
 		end
 		if i % 8 == 0 then
 			task.wait()
 		end
+	end
+
+	--[[
+		THE MINERS' TIMBER (2026-12-30, the developer: "the logic of how the wood has been put there does not stand"). It was one frame
+		here and one there, ten studs apart, each holding up itself. Timber holds a ROOF: now it stands in rows of three, four studs
+		apart, over the low places, and old coffin boards run from cap to cap and carry the earth. Six rows, the same number of frames.
+		The places are measured on the plan (both walls near, no bend, the Doctor's hat goes under); walls and roof are asked here.
+	]]
+	local ROWS = {
+		{ { 86.5, -787.6 }, { 90.4, -788.1 }, { 94.4, -788.3 } }, -- the first passage after the stair
+		{ { -0.6, -801.4 }, { 3.4, -801.9 }, { 7.4, -802.1 } }, -- west of the hall
+		{ { -21.2, -812.9 }, { -21.7, -816.9 }, { -21.9, -820.9 } }, -- to his room
+		{ { 42.9, -834.3 }, { 43.8, -838.3 }, { 44.6, -842.2 } }, -- south of the hall
+		{ { -69.2, -823.9 }, { -69.2, -827.9 }, { -68.8, -831.9 } }, -- to the hall of the gate
+		{ { -113.8, -922.1 }, { -110.2, -920.2 }, { -106.5, -918.7 } }, -- the last road
+	}
+	local CAP_LOW, CAP_TOP = 8.67, 9.71 -- of the frame: the under side of its cap, and the top
+	local function timber(places: { Vector3 }, along: Vector3, size: (number, Vector3) -> Vector3, parent: Instance): number
+		-- the frames at `places` (middle of the way, floor level) and the boards on them; gives how high it is free under the caps
+		local least = math.huge
+		for i, p in places do
+			local s = size(i, p)
+			local at = CFrame.lookAt(p, p + along) * CFrame.Angles(0, if rng:NextNumber() < 0.5 then math.pi else 0, 0)
+			mesh("Frame_Wood", at, parent, s)
+			for _, k in { -1, 1 } do
+				body(parent, V3(0.8, CAP_LOW * s.Y, 0.8), at * CFrame.new(k * 4.45 * s.X, CAP_LOW * s.Y / 2, 0))
+			end
+			take(p)
+			n("frame")
+			least = math.min(least, CAP_LOW * s.Y)
+		end
+		return least
+	end
+	for i, row in ROWS :: { any } do
+		local from, to = V3(row[1][1], 0, row[1][2]), V3(row[#row][1], 0, row[#row][2])
+		local along = (to - from).Unit
+		local across = V3(-along.Z, 0, along.X)
+		local places, wide = {}, {}
+		for k, spot in row do
+			local dl, dr = wallFrom(spot[1], spot[2], across.X, across.Z, 4), wallFrom(spot[1], spot[2], -across.X, -across.Z, 4)
+			local mid = V3(spot[1], FLOOR, spot[2]) + across * math.clamp((dl - dr) / 2, -1, 1)
+			places[k], wide[k] = mid, math.clamp(((dl + dr) / 2 + 0.2) / 4.85, 0.68, 1.2)
+		end
+		-- the lowest earth over the middle of the row (farther out the ends of the caps go into the earth, as they should)
+		local roof = math.huge
+		for d = -0.5, (to - from).Magnitude + 0.5, 0.5 do
+			for q = -1, 1 do
+				local p = from + along * d + across * q
+				roof = math.min(roof, ceilingAt(p.X, p.Z) - FLOOR)
+			end
+		end
+		local sy = math.clamp((roof - 0.42) / CAP_TOP, 0.8, 1.1)
+		local free = timber(places, along, function(k: number): Vector3
+			return V3(wide[k], sy, 1)
+		end, ways)
+		if free < 7.4 then
+			warn(("BuildTombs: under row %d it is only %.1f free: his hat is at 7.3"):format(i, free))
+		end
+		local middle = (places[1] + places[#places]) / 2
+		for _, k in { -1.3, 1.3 } do
+			local p = middle + across * k + V3(0, CAP_TOP * sy - 0.05, 0)
+			mesh("CoffinLid_Wood", CFrame.lookAt(p, p + along * (if k > 0 then 1 else -1)), ways, V3(1, 1.4, 1.34))
+		end
+		n("row")
 	end
 
 	-- WHAT THE ERRAND NEEDS ----------------------------------------------------------------------------------------------
@@ -843,8 +962,8 @@ local function things(): string
 			take(front.Position)
 			n("lever")
 		elseif f.kind == "paper" then
-			local at = foot(f.c, f.r, f.side, 2)
-			model("Desk", at * CFrame.new(0, 2.3, -1.3), marks, "P" .. string.sub(f.id, 2))
+			local at = seat(foot(f.c, f.r, f.side, 2), 2.6, 0.5, 1.6)
+			model("Desk", at * CFrame.new(0, 2.38, -1.3), marks, "P" .. string.sub(f.id, 2))
 			take(at.Position)
 			n("paper")
 		elseif f.kind == "bell" then
@@ -853,41 +972,101 @@ local function things(): string
 			local out = at.LookVector
 			local m = model("Bell", CFrame.fromMatrix(p, out, V3(0, 1, 0)), marks, f.id)
 			local beam = m:FindFirstChild("Beam") :: Part
-			if beam then
-				beam.Size = V3(11.6, 0.6, 0.55)
-				beam.CFrame = CFrame.fromMatrix(p + out * 3.9 + V3(0, beam.Position.Y - p.Y, 0) + V3(-out.Z, 0, out.X) * -0.5, out, V3(0, 1, 0))
+			local bell = m:FindFirstChild("BellHang_Iron", true) :: BasePart
+			local rope = m:FindFirstChild("BellRope_Rope", true) :: BasePart
+			if beam and bell and rope then
+				-- the beam goes over the bell from earth to earth the shortest way there is: across a passage, or over a corner from the
+				-- one wall to the other (at the corner of bell 1 one end of it hung in the air)
+				local over = V3(bell.Position.X, beam.Position.Y, bell.Position.Z)
+				local best, way, l1, l2 = math.huge, out, 5, 5
+				for a = 0, 170, 10 do
+					local dir = CFrame.Angles(0, rad(a), 0):VectorToWorldSpace(out)
+					local one, two = wallFrom(over.X, over.Z, dir.X, dir.Z, over.Y - FLOOR), wallFrom(over.X, over.Z, -dir.X, -dir.Z, over.Y - FLOOR)
+					if one + two < best - 0.4 then
+						best, way, l1, l2 = one + two, dir, one, two
+					end
+				end
+				beam.Size = V3(l1 + l2 + 1.6, 0.6, 0.55)
+				beam.CFrame = CFrame.fromMatrix(over + way * (l1 - l2) / 2, way, V3(0, 1, 0))
+				--[[
+					The rope ended in the air over the beam, tied to nothing. It does not ring the bell above it but one far off (the
+					hunter goes there), so it hangs over the end of an arm and goes on into the wall. The walls lean in: where the earth
+					is lower than the rope is long (bell 1: its upper third was in the wall), the rope is shorter.
+				]]
+				local foot = V3(rope.Position.X, rope.Position.Y - rope.Size.Y / 2, rope.Position.Z)
+				local over2 = cast(foot + V3(0, 1, 0), V3(0, 12, 0))
+				local room = if over2 then over2.Position.Y - 0.5 - foot.Y else 99
+				if room < rope.Size.Y then
+					rope.Size = V3(rope.Size.X, room, rope.Size.Z)
+					rope.CFrame = rope.CFrame.Rotation + foot + V3(0, room / 2, 0)
+				end
+				local top = foot + V3(0, rope.Size.Y + 0.1, 0)
+				local back = math.min(wallFrom(top.X, top.Z, -out.X, -out.Z, top.Y - FLOOR), 5)
+				local arm = beam:Clone()
+				arm.Name = "RopeArm"
+				arm.Size = V3(back + 0.8, 0.34, 0.34) -- a hand before the rope, half a stud into the earth
+				arm.CFrame = CFrame.fromMatrix(top - out * (back + 0.2) / 2, out, V3(0, 1, 0))
+				arm.Parent = m
+				local from, to = top + V3(0, 0.12, 0), top - out * (back + 0.5) + V3(0, 0.35, 0)
+				local line = part(m, "RopeLine", V3((to - from).Magnitude, 0.16, 0.16), CFrame.lookAt((from + to) / 2, to) * CFrame.Angles(0, rad(90), 0), rope.Color, rope.Material, false)
+				line.Shape = Enum.PartType.Cylinder
 			end
 			take(at.Position)
 			n("bell")
 		elseif f.kind == "pocket" then
 			local x, z = holeAt(f)
 			local d = DIR[f.side]
-			local out = V3(-d[1], 0, -d[2])
-			-- the ring of stones, in the wall beside the hole's own opening
+			local into = V3(d[1], 0, d[2])
 			local across = V3(-d[2], 0, d[1])
-			local side1 = x + across.X * 4.6
-			local w1 = wallFrom(side1, z + across.Z * 4.6, d[1], d[2], 2.5)
-			local w2 = wallFrom(x - across.X * 4.6, z - across.Z * 4.6, d[1], d[2], 2.5)
-			local far = math.clamp(math.min(w1, w2) - 0.1, 3.8, 6)
-			local ring = V3(x + d[1] * far, FLOOR, z + d[2] * far)
-			local at = CFrame.lookAt(ring, ring + out)
-			mesh("Hole_Stone", at, ways, V3(1.12, 1.08, 1.5))
-			-- one goes in with bent knees
-			body(ways, V3(7, 4, 1.4), at * CFrame.new(0, 6.3, 0.2))
-			for _, k in { -1, 1 } do
-				body(ways, V3(1.6, 5, 1.4), at * CFrame.new(k * 3.2, 2.5, 0.2))
+			local throat = THROAT[f.id]
+			-- a point `far` studs in and `side` studs beside the middle line; on the floor
+			local function spot(far: number, side: number): Vector3
+				return V3(x, FLOOR, z) + into * far + across * side
 			end
-			local p = V3(x + d[1] * 12.7, 0, z + d[2] * 12.7)
-			p = V3(p.X, groundAt(p.X, p.Z, FLOOR + 3), p.Z)
-			model("Chest", CFrame.lookAt(p + V3(0, 0.75, 0), p + V3(0, 0.75, 0) + out), marks, f.id)
-			mark(marks, f.id .. "_hole", ring + V3(0, 2, 0))
+			-- the same between the two walls as they came out
+			local function between(far: number): Vector3
+				local p = spot(far, 0)
+				local dl, dr = wallFrom(p.X, p.Z, across.X, across.Z, 2.5), wallFrom(p.X, p.Z, -across.X, -across.Z, 2.5)
+				return spot(far, math.clamp((dl - dr) / 2, -0.6, 0.6))
+			end
+			-- what holds the throat up, inside it, let into the earth on both sides and under the roof; one goes in with bent knees
+			if f.id == "pocket4" or f.id == "pocket5" then
+				-- beside the built halls: a mason's arch
+				local p = between(throat + 1.6)
+				local at = CFrame.lookAt(p, p - into)
+				mesh("Arch_Stone", at, ways, V3(0.60, 0.51, 0.8))
+				for _, k in { -1, 1 } do
+					body(ways, V3(1.4, 5, 1.7), at * CFrame.new(k * 3.25, 2.5, 0))
+				end
+				body(ways, V3(6, 1.7, 1.7), at * CFrame.new(0, 5.35, 0))
+			else
+				-- a miner's: two frames, and three boards along the way on their caps
+				local places = { between(throat + 1.2), between(throat + 4.0) }
+				local free = timber(places, into, function(): Vector3
+					return V3(0.68, 0.545, 0.8)
+				end, ways)
+				for _, p in places do
+					body(ways, V3(6.6, 1, 0.8), CFrame.lookAt(p, p + into) * CFrame.new(0, free + 0.5, 0))
+				end
+				local middle = (places[1] + places[2]) / 2 + V3(0, CAP_TOP * 0.545 - 0.03, 0)
+				for k = -1, 1 do
+					local p = middle + across * k * 1.75
+					mesh("CoffinLid_Wood", CFrame.lookAt(p, p + into * (if k == 0 then -1 else 1)), ways, V3(0.78, 1.1, 0.82))
+				end
+			end
+			-- the room behind it: the chest, its back to the end wall, some bones, a candle in the corner
+			local p = spot(throat + ROOM + 0.3, 0)
+			local at = seat(CFrame.lookAt(p, p - into), 2.7, -0.9, 1.8, 0)
+			model("Chest", at * CFrame.new(0, 0.79, 0), marks, f.id)
+			mark(marks, f.id .. "_hole", spot(throat + 1.6, 0) + V3(0, 2, 0))
 			for _ = 1, 3 do
-				local q = V3(x + d[1] * rng:NextNumber(9, 12), 0, z + d[2] * rng:NextNumber(9, 12)) + across * rng:NextNumber(-2.4, 2.4)
+				local q = spot(rng:NextNumber(throat + 5.4, throat + 7), rng:NextNumber(-2.2, 2.2))
 				bone(V3(q.X, groundAt(q.X, q.Z, FLOOR + 3), q.Z))
 			end
-			local q = V3(x + d[1] * 11.5, 0, z + d[2] * 11.5) + across * 2.3
+			local q = spot(throat + 7.4, 2.3)
 			candle(V3(q.X, groundAt(q.X, q.Z, FLOOR + 3), q.Z), ways)
-			take(ring)
+			take(spot(4, 0))
+			take(spot(throat, 0))
 			n("pocket")
 		elseif f.kind == "nest" then
 			local at = foot(f.c, f.r, f.side, 1.4)
@@ -900,7 +1079,7 @@ local function things(): string
 			n("nest")
 		elseif f.kind == "picture" then
 			-- a stone tomb along the wall: a picture lies on its lid (Server/World/AlbumService)
-			local at = foot(f.c, f.r, f.side, 2)
+			local at = seat(foot(f.c, f.r, f.side, 2), 6.6, 0.45, 3.1, 1.2)
 			local stand = at * CFrame.new(0, 0, -2.0) * CFrame.Angles(0, rad(90), 0)
 			model("Tomb", stand, inHalls)
 			body(inHalls, V3(3.1, 2.8, 6.6), stand * CFrame.new(0, 1.4, 0))
@@ -968,7 +1147,7 @@ local function things(): string
 	end
 	-- his room
 	do
-		local at = foot(5, 5, "N", 2.5)
+		local at = seat(foot(5, 5, "N", 2.5), 6.2, 0.7, 3, 1.2)
 		local top = at * CFrame.new(0, 0, -2.2)
 		model("Table", top * CFrame.new(0, 3.2, 0), inHalls, "WorkTable")
 		local y = 5.35 -- the top of the trestle over its foot (measured below)
@@ -988,8 +1167,8 @@ local function things(): string
 		model("Jar2", CFrame.new(on(2.3, 0.7)) * spin(), inHalls)
 		model("Book", CFrame.new(on(-0.7, 0.2)) * top.Rotation * CFrame.Angles(0, 0.3, 0), inHalls)
 		candle(on(1.5, 0.8), inHalls)
-		local seat = top * CFrame.new(-0.8, 0, -3.1) * CFrame.Angles(0, rad(200), 0)
-		model("Chair", CFrame.new(seat.X, groundAt(seat.X, seat.Z), seat.Z) * seat.Rotation, inHalls)
+		local stool = top * CFrame.new(-0.8, 0, -3.1) * CFrame.Angles(0, rad(200), 0)
+		model("Chair", seat(CFrame.new(stool.X, groundAt(stool.X, stool.Z), stool.Z) * stool.Rotation, 1.7, -0.9, 1.8, 0), inHalls)
 		take(at.Position)
 		local h = by.study
 		for _, s in { { -4.6, 1.5, 8 }, { 3.6, -3.0, -14 } } :: { any } do
@@ -1021,7 +1200,7 @@ local function things(): string
 		n("cell")
 	end
 	do
-		local at = foot(10, 8, "N", 2)
+		local at = seat(foot(10, 8, "N", 2), 5.9, 0.4, 2.6)
 		model("Cot", at * CFrame.new(0, 0, -1.7) * CFrame.Angles(0, rad(90), 0), inHalls)
 		body(inHalls, V3(5.9, 2.2, 2.6), at * CFrame.new(0, 1.1, -1.7))
 		take(at.Position)
@@ -1060,11 +1239,28 @@ local function things(): string
 	task.wait()
 
 	-- FEW WORDS ----------------------------------------------------------------------------------------------------------
-	for i, spec in { { 11, 6, "S" }, { 8, 3, "S" }, { 3, 3, "W" }, { 7, 6, "N" } } :: { any } do
+	-- (each before a wall: south of (11, 6) the way is open, and the lid that stood there leant on the cells' far wall)
+	for i, spec in { { 11, 6, "E" }, { 8, 3, "S" }, { 3, 3, "W" }, { 7, 6, "N" } } :: { any } do
 		lidWords(foot(spec[1], spec[2], spec[3], 2.5, 1.5), cfg.Writings[i + 1])
 	end
 
 	-- ALONG THE WAYS -----------------------------------------------------------------------------------------------------
+	-- the walls that have a small room behind them (what was laid "at the foot of the wall" there lay in the room)
+	local hollow: { [string]: boolean } = {}
+	for _, f in plan.Features do
+		if f.kind == "pocket" then
+			hollow[f.c .. "," .. f.r .. f.side] = true
+		end
+	end
+	local function farFromHoles(x: number, z: number): boolean
+		for _, h in holes do
+			local along = math.clamp((x - h.x) * h.dx + (z - h.z) * h.dz, 0, THROAT[h.id] + ROOM)
+			if V3(x - h.x - h.dx * along, 0, z - h.z - h.dz * along).Magnitude < 5 then
+				return false
+			end
+		end
+		return true
+	end
 	for r = 0, plan.Rows - 1 do
 		for c = 0, plan.Cols - 1 do
 			if maze:used(c, r) then
@@ -1074,15 +1270,20 @@ local function things(): string
 				if rng:NextNumber() < (if hall then 0.3 else 0.62) then
 					local px, pz = x + rng:NextNumber(-3, 3), z + rng:NextNumber(-3, 3)
 					local y = ceilingAt(px, pz)
-					if y - FLOOR < 14 and free(V3(px, 0, pz), 2.5) then
-						local k = rng:NextNumber(0.7, 1.15)
-						mesh("Roots_" .. rng:NextInteger(1, 2), CFrame.new(px, y + 0.35, pz) * spin(), ways, V3(k, k, k))
-						n("roots")
+					if y - FLOOR < 14 and free(V3(px, 0, pz), 2.5) and farFromHoles(px, pz) then
+						-- (never down into a face: a body that stands is 5.2 high)
+						local which = rng:NextInteger(1, 2)
+						local k = math.min(rng:NextNumber(0.7, 1.15), (y + 0.35 - FLOOR - 6) / (if which == 1 then 3.02 else 4.97))
+						if k > 0.35 then
+							local p = mesh("Roots_" .. which, CFrame.new(px, y + 0.35, pz) * spin(), ways, V3(k, k, k))
+							p.Color = p.Color:Lerp(Color3.new(), 0.4) -- (they had the colour of the timber: roots are nearly black)
+							n("roots")
+						end
 					end
 				end
 				-- at the foot of the walls: bones, a skull, fallen stone
 				for _, side in { "E", "S", "W", "N" } do
-					if not maze:isOpen(c, r, side) and rng:NextNumber() < 0.6 then
+					if not maze:isOpen(c, r, side) and not hollow[c .. "," .. r .. side] and rng:NextNumber() < 0.6 then
 						local at = foot(c, r, side, 1, rng:NextNumber(-3, 3))
 						if free(at.Position, 3.2) then
 							local roll = rng:NextNumber()

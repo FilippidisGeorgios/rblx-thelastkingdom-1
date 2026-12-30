@@ -67,6 +67,17 @@ One player can do all of it; more are only faster.
   hearing him, and nobody has him at the heels without a breath between. (Until now he was meant to stroll toward players and never did: the number for it did not exist.)
 - **The end:** his hands come up and are on you, the picture goes to his face and to black. Then he stands there for 2.6 seconds and goes home, so nobody gets up under him.
 
+## 3b. Wood and stone (2026-12-30, "the logic of how the wood was put there does not stand")
+
+- **The five holes** are dug narrower: a throat 5.2 wide and 5.4 high where one bends, a small room behind it, firm earth beside the mouth. What holds the throat up
+  stands INSIDE it and in the earth on both sides: miners' timber (two frames, three boards on their caps) in holes 1 to 3, a mason's arch beside the built halls in 4 and 5.
+- **The miners' timber of the ways** holds a roof now: six rows of three frames, four studs apart, with old coffin boards from cap to cap. No frame stands alone.
+- **Everything stands on the ground.** The earth rises to the walls over its last studs; what was set by one point of it hung in the air in front. Builder's rule: `seat()`.
+- **A bell's rope** hangs over an arm and goes on into the wall (it rings a bell far away). A doorway of a hall never has a foot in the mouth of a hole.
+- **Checked without Studio:** `node tools/luau/checks/tombs.js` digs and builds it all offline on the saved earth and measures it: feet on the ground, ends of beams in the earth,
+  8.1 studs free under the timber (his hat is at 7.3), every lever, bell, paper and chest reached, the chests only bent down and never by the Doctor.
+  `tools/luau/checks/tombs_look.js` takes photographs of it.
+
 ## 4. Built where
 
 | What | File |
@@ -78,7 +89,7 @@ One player can do all of it; more are only faster.
 | The map on the screen | `Client/UI/MapUi` |
 | Heart, rumble, the lantern's fear | `Client/Controllers/DreadController` |
 | The dark, the others' lanterns, flames far off | `Client/Controllers/LightZoneController`, `LanternShadeController`, `GlintController`; `Shared/LanternLight`, `Shared/LightZone` |
-| The earth, the hill, the stones | `tools/BuildTombs.luau`; the models `ServerStorage.Assets.TombKit` |
+| The earth, the hill, the stones | `tools/BuildTombs.luau` ("earth", then "things"); the models `ServerStorage.Assets.TombKit`; its check `tools/luau/checks/tombs.js` |
 
 ## 5. What was learned
 

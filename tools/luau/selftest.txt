@@ -1,0 +1,936 @@
+The checks of selftest.js. A check is: a line "-- what", some Luau, and "=> " with what its results print
+(or "=> error: " with the message it must end with). Lines outside of a check, like this one, are notes.
+
+######## The language
+
+-- if expressions
+local function f(n) return if n < 0 then "neg" elseif n == 0 then "zero" else "pos" end
+return f(-1), f(0), f(1)
+=> neg zero pos
+
+-- compound assignment, each place looked up once
+local calls, t = 0, { a = 2 }
+local function key() calls += 1 return "a" end
+t[key()] += 3
+t[key()] *= 4
+t[key()] -= 1
+t[key()] //= 2
+t[key()] ^= 2
+t[key()] %= 50
+t[key()] /= 4
+local s = "x"
+s ..= "y" .. 1
+return t.a, calls, s
+=> 7.75 7 xy1
+
+-- the locals of a repeat are seen by its until, with continue
+local seen, i = {}, 0
+repeat
+	i += 1
+	local done = i >= 5
+	if i % 2 == 0 then continue end
+	table.insert(seen, i)
+until done
+return table.concat(seen, ",")
+=> 1,3,5
+
+-- continue in for and while
+local out = ""
+for i = 1, 5 do if i == 3 then continue end out ..= i end
+local n = 0
+while n < 5 do n += 1 if n % 2 == 1 then continue end out ..= "w" .. n end
+return out
+=> 1245w2w4
+
+-- interpolated strings
+local name, t = "Edda", { 1, 2 }
+return `{name} has {#t + 1} \{braces\} and {`{name}!`} {if #t > 1 then "many" else "few"}`
+=> Edda has 3 {braces} and Edda! many
+
+-- numbers in every spelling
+return 1_000_000, 0xFF, 0b1010, 1e3, .5, 3., 0xFFFFFFFF, 1e-3
+=> 1000000 255 10 1000 0.5 3 4294967295 0.001
+
+-- strings in every spelling
+return "\x41\66\u{43}\z
+	D", 'it\'s', [[
+first]], [==[a]]b]==], #"\0\n\\\"", "\u{20AC}" == utf8.char(0x20AC)
+=> ABCD it's first a]]b 4 true
+
+-- comments
+--[[ long
+one ]] --[==[ with ]] inside ]==]
+return 1 --[[in the middle]] + 1 -- to the end
+=> 2
+
+-- types are dropped
+type Point<T> = { x: T, y: T?, [string]: any }
+export type Fn = (a: number, ...string) -> (number, ...string)
+type Both = Point<number> & { z: number } | nil
+local p: Point<number> = { x = 1 } :: any
+local function id<T, U...>(v: T, ...: any): (T, number) return v, select("#", ...) end
+local n: typeof(p.x) = (p.x :: any) :: number
+return id(n, 1, 2), (id(5))
+=> 1 5
+
+-- several results: only the last call of a list gives all of its own
+local function three() return 1, 2, 3 end
+local t = { three(), three() }
+local a, b, c, d = three(), 10
+return #t, a, b, c, d, (three())
+=> 4 1 10 nil nil 1
+
+-- several results in arguments
+local function count(...) return select("#", ...) end
+local function none() end
+local function three() return 1, 2, 3 end
+return count(three(), three()), count(none()), count(none(), 1), count((none())), count(three(), nil)
+=> 4 0 2 1 2
+
+-- varargs with nils
+local function f(...)
+	local t = { ... }
+	local p = table.pack(...)
+	return select("#", ...), p.n, (select(2, ...)), select(-1, ...)
+end
+return f(nil, 7, nil, 9)
+=> 4 4 7 9
+
+-- select from the end and out of range
+return select("#"), select(3, "a", "b"), select(-2, "a", "b", "c")
+=> 0 nil b c
+
+-- select with a bad place
+return select(-4, 1, 2)
+=> error: Luau:1: invalid argument #1 to 'select' (index out of range)
+
+-- and, or, not give values
+return nil and 1, false or "b", 0 and "zero is true", "" or 1, not nil, not 0, nil or false
+=> nil b zero is true  true false false
+
+-- every round of a loop has a variable of its own
+local fs = {}
+for i = 1, 3 do fs[#fs + 1] = function() i += 10 return i end end
+for _, v in { "a", "b" } do fs[#fs + 1] = function() return v end end
+local n = 0
+while n < 2 do n += 1 local m = n fs[#fs + 1] = function() return m end end
+local out = {}
+for i, f in fs do out[i] = tostring(f()) end
+return table.concat(out, " "), fs[1]()
+=> 11 12 13 a b 1 2 21
+
+-- a numeric loop: steps, ends, and a changed variable changes nothing
+local out = {}
+for i = 10, 1, -4 do table.insert(out, i) end
+for i = 1, 0 do table.insert(out, "never") end
+for x = 0, 1, 0.25 do table.insert(out, x) end
+for i = 1, 3 do local j = i i = 100 table.insert(out, j) end
+return table.concat(out, " ")
+=> 10 6 2 0 0.25 0.5 0.75 1 1 2 3
+
+-- a loop whose bounds are no numbers
+for i = 1, "x" do end
+=> error: Luau:1: invalid 'for' limit (number expected, got string)
+
+-- assignment works all out first
+local a, b = 1, 2
+a, b = b, a
+local i, t = 1, {}
+i, t[i] = i + 1, 20
+return a, b, i, t[1], t[2]
+=> 2 1 2 20 nil
+
+-- local functions see themselves, plain locals do not
+local function fact(n) return if n < 2 then 1 else n * fact(n - 1) end
+local x = 1
+do local x = x + 1 x += 1 end
+return fact(10), x
+=> 3628800 1
+
+-- methods, on tables and strings, and calls without brackets
+local o = { n = 1 }
+function o:add(k) self.n += k return self end
+function o.plain(k) return k end
+return o:add(2):add(3).n, o.plain "a", #o.plain { 1, 2 }, ("ab"):rep(2):upper(), ("%d%%"):format(5)
+=> 6 a 2 ABAB 5%
+
+-- precedence: ^ binds to the right and before the minus, .. to the right, comparisons before and/or
+return -2 ^ 2, 2 ^ 3 ^ 2, 1 .. 2 .. 3, 1 + 2 * 3 - 4 / 2, not 1 == 2, 1 < 2 and 2 < 3, 7 // 2 * 2, 2 * 3 % 4
+=> -4 512 123 5 false true 6 2
+
+######## Numbers
+
+-- integer division and modulo of negatives
+return -7 // 2, 7 // -2, -7 % 3, 7 % -3, 5.5 % 2, -5.5 // 1, 1 // 0, -6 % 3
+=> -4 -4 2 -2 1.5 -6 inf 0
+
+-- how numbers are written
+return 1, 1.5, -0.1, 1/3, 100, 1e15, 123456789012345, 2^53, 0.1 + 0.2, 1e300 * 1e10, -1/0, 0/0 ~= 0/0
+=> 1 1.5 -0.1 0.3333333333333333 100 1000000000000000 123456789012345 9007199254740992 0.30000000000000004 inf -inf true
+
+-- very large, very small, and nan
+return 1e20, 1e21, 1.5e300, 1e-5, 1e-7, 5e-324, tostring(0/0):gsub("-", ""), -0
+=> 100000000000000000000 1e+21 1.5e+300 0.00001 1e-07 5e-324 nan -0
+
+-- tonumber
+return tonumber("0x10"), tonumber("  12.5  "), tonumber("1e2"), tonumber("abc"), tonumber(""), tonumber("ff", 16), tonumber("zz", 36), tonumber("8", 8), tonumber("0b11"), tonumber(5), tonumber("1 2")
+=> 16 12.5 100 nil nil 255 1295 nil nil 5 nil
+
+-- round, floor, ceil, sign, clamp
+return math.round(0.5), math.round(-0.5), math.round(2.5), math.round(-2.4), math.floor(-1.5), math.ceil(-1.5), math.sign(-3), math.sign(0), math.clamp(5, 1, 3)
+=> 1 -1 3 -2 -2 -1 -1 0 3
+
+-- the rest of math
+return math.fmod(-7, 3), math.modf(-3.5), math.max(1, 3, 2), math.min(4, 2), math.abs(-2), math.sqrt(16), math.log(8, 2), math.log(100, 10), math.map(5, 0, 10, 0, 1), math.lerp(2, 4, 0.5), math.deg(math.pi)
+=> -1 -3 3 2 2 4 3 2 0.5 3 180
+
+-- modf gives both parts
+return math.modf(3.25)
+=> 3 0.25
+
+-- noise, as Luau's own tests have it
+return math.noise(0.5), math.noise(0.5, 0.5), math.noise(0.5, 0.5, -0.5), math.noise(455.7204209769105, 340.80410508750134, 121.80087666537628)
+=> 0 -0.25 0.125 0.5010709762573242
+
+-- a seeded math.random is the PCG32 of Roblox
+math.randomseed(123)
+return math.random(), math.random(), math.random()
+=> 0.5576342002772471 0.56777438777716 0.932357652636514
+
+-- clamp with its ends the wrong way round
+return math.clamp(1, 3, 2)
+=> error: Luau:1: invalid argument #3 to 'clamp' (max must be greater than or equal to min)
+
+-- bits
+return bit32.band(12, 10), bit32.bor(12, 10), bit32.bxor(12, 10), bit32.bnot(0), bit32.lshift(1, 31), bit32.rshift(256, 4), bit32.arshift(0x80000000, 31), bit32.extract(0xABCD, 4, 8), bit32.replace(0, 5, 4, 4), bit32.lrotate(0x80000001, 1), bit32.countlz(1), bit32.countrz(8), bit32.btest(3, 4)
+=> 8 14 6 4294967295 2147483648 16 4294967295 188 80 3 31 3 false
+
+######## Strings
+
+-- format
+return ("%5.2f|%-6s|%06.1f|%+d|%x|%X|%o|%c|%%|%5s|%.2s"):format(3.14159, "ab", 2.55, 7, 255, 255, 8, 65, "x", "abc")
+=>  3.14|ab    |0002.5|+7|ff|FF|10|A|%|    x|ab
+
+-- format: g, e, q, * and tostring
+return ("%g %g %g %e %q %* %*"):format(0.1, 1e20, 100, 12345.678, 'a "b"\n', nil, true)
+=> 0.1 1e+20 100 1.234568e+04 "a \"b\"\
+" nil true
+
+-- format with a wrong value
+return ("%d"):format("x")
+=> error: Luau:1: invalid argument #2 to 'format' (number expected, got string)
+
+-- sub, byte, char, rep, reverse, case, split
+return ("hello"):sub(2, -2), ("hello"):sub(-3), ("hello"):sub(4, 2), ("AB"):byte(1, -1), string.char(72, 105), ("ab"):rep(3), ("abc"):reverse(), ("aB"):upper(), #("a,b,,c"):split(","), table.concat(("abc"):split(""), "-")
+=> ell llo  65 Hi ababab cba AB 4 a-b-c
+
+-- find and match
+return ("hello world"):find("o w"), ("a.b"):find(".", 1, true), ("abc"):find("b()"), ("key = value"):match("^(%w+)%s*=%s*(%w+)$")
+=> 5 2 2 key value
+
+-- find gives its captures after the place
+return ("hello"):find("(l)(l)")
+=> 3 4 l l
+
+-- classes, lazy repeats, balance, frontier, sets
+return ("  trim me "):match("^%s*(.-)%s*$"), ("f(a(b)c)d"):match("%b()"), ("THE (quick) fox"):find("%f[%a]%a+%f[%A]"), ("x-1_y"):match("[%w_-]+"), ("a]b"):match("[]]"), ("2026-12-30"):match("(%d+)-(%d+)-(%d+)")
+=> trim me (a(b)c) 1 x-1_y ] 2026 12 30
+
+-- gsub with a string, a table, a function, a limit
+local a = ("hello world"):gsub("o", "0")
+local b = ("hello world"):gsub("(%w+)", "<%1>")
+local c = ("$name is $age"):gsub("%$(%w+)", { name = "Osric", age = 61 })
+local d = ("abc"):gsub("%w", function(ch) return if ch == "b" then nil else ch:upper() end)
+local e, n = ("aaaa"):gsub("a", "b", 2)
+return a, b, c, d, e, n, (("abc"):gsub("", "-")), (("x^2"):gsub("%^", "%%"))
+=> hell0 w0rld <hello> <world> Osric is 61 AbC bbaa 2 -a-b-c- x%2
+
+-- broken patterns and replacements
+local function say(...) return (select(2, pcall(...)):gsub("^Luau:%d+: ", "")) end
+return table.concat({ say(string.find, "a", "%"), say(string.find, "a", "%b"), say(string.find, "a", "%f"), say(string.find, "a", "%1"), say(string.gsub, "a", "a", function() return {} end), say(string.format, "%y", 1) }, "; ")
+=> malformed pattern (ends with '%'); malformed pattern (missing arguments to '%b'); missing '[' after '%f' in pattern; invalid capture index %1; invalid replacement value (a table); invalid option '%y' to 'format'
+
+-- gmatch, with captures and without
+local out = {}
+for k, v in ("a=1, b=2"):gmatch("(%w+)=(%w+)") do out[#out + 1] = k .. v end
+for w in ("one two"):gmatch("%a+") do out[#out + 1] = w end
+return table.concat(out, " ")
+=> a1 b2 one two
+
+-- a broken pattern
+return ("a"):find("[a")
+=> error: Luau:1: malformed pattern (missing ']')
+
+-- strings compare byte by byte
+return "a" < "b", "Z" < "a", "abc" < "abd", "" < "a", "10" < "9"
+=> true true true true true
+
+-- utf8
+local s = "aé€😀"
+local out = {}
+for at, code in utf8.codes(s) do out[#out + 1] = at .. ":" .. code end
+return #s, utf8.len(s), table.concat(out, " "), utf8.codepoint(s, 2), utf8.offset(s, 3), utf8.len("\xff"), utf8.char(72, 228)
+=> 10 4 1:97 2:233 4:8364 7:128512 233 4 nil Hä
+
+######## Tables
+
+-- the length after things were taken away
+local t = { 1, 2, 3, 4 }
+t[#t] = nil
+table.remove(t, 1)
+local a = #t
+t[#t + 1] = 9
+return a, #t, #{ 1, nil, 3 }, #{ nil, nil, 3 }, #{ n = 1 }, #{}
+=> 2 3 3 3 0 0
+
+-- insert and remove
+local t = { "a", "b", "c" }
+table.insert(t, 2, "x")
+table.insert(t, "end")
+local gone = table.remove(t, 1)
+return gone, table.concat(t, ""), table.remove({}), table.remove(t), #t
+=> a xbcend nil end 3
+
+-- an order that asks a function
+local t = { 5, 2, 8, 1 }
+table.sort(t)
+local a = table.concat(t, "")
+table.sort(t, function(x, y) return x > y end)
+local names = { "b", "a", "C" }
+table.sort(names)
+return a, table.concat(t, ""), table.concat(names, "")
+=> 1258 8521 Cab
+
+-- sorting what cannot be compared
+table.sort({ 1, "a" })
+=> error: Luau:1: attempt to compare string < number
+
+-- concat
+return table.concat({ 1, 2.5, "x" }, ", "), table.concat({ "a", "b", "c" }, "-", 2, 3), table.concat({}, "x")
+=> 1, 2.5, x b-c 
+
+-- concat of what is no string
+return table.concat({ 1, {}, 3 })
+=> error: Luau:1: invalid value (table) at index 2 in table for 'concat'
+
+-- create, find, move, clone, clear, pack, unpack
+local t = table.create(3, 0)
+local c = table.clone({ 1, 2, k = 3 })
+local m = table.move({ 1, 2, 3 }, 1, 3, 2, { 9 })
+local e = { 1, 2 }
+table.clear(e)
+return #t, table.find({ "a", "b" }, "b"), table.find({ "a" }, "z"), c.k, #c, table.concat(m, ""), #e, table.unpack({ 1, 2, 3 }, 2)
+=> 3 2 nil 3 2 9123 0 2 3
+
+-- a frozen table
+local t = table.freeze({ a = 1, inner = {} })
+t.inner.b = 2
+return table.isfrozen(t), t.inner.b, pcall(function() t.a = 2 end)
+=> true 2 false Luau:3: attempt to modify a readonly table
+
+-- a frozen table: insert, rawset, clear
+local t = table.freeze({ 1 })
+local function say(...) return (select(2, pcall(...)):gsub("^Luau:%d+: ", "")) end
+return say(table.insert, t, 2), say(rawset, t, 1, 2), say(table.clear, t)
+=> attempt to modify a readonly table attempt to modify a readonly table attempt to modify a readonly table
+
+-- iteration: the list first, then the names in the order they came
+local t = { 10, 20, b = 1, a = 2 }
+t.c = 3
+t[3] = 30
+local out = {}
+for k, v in t do out[#out + 1] = tostring(k) .. "=" .. v end
+return table.concat(out, " ")
+=> 1=10 2=20 3=30 b=1 a=2 c=3
+
+-- pairs, ipairs, next
+local out = {}
+for i, v in ipairs({ 1, 2, nil, 4 }) do out[#out + 1] = v end
+for k in pairs({ x = 1 }) do out[#out + 1] = k end
+return table.concat(out, " "), next({}), next({ 7 }), type(next)
+=> 1 2 x nil 1 function
+
+-- names can be cleared while one goes through them
+local t = { a = 1, b = 2, c = 3 }
+local n = 0
+for k in t do t[k] = nil n += 1 end
+return n, next(t)
+=> 3 nil
+
+-- a key is a value: numbers, booleans, vectors, tables
+local k = {}
+local t = { [1.5] = "f", [true] = "b", [k] = "t", [Vector3.new(1, 2, 3)] = "v", [-1] = "m" }
+return t[1.5], t[true], t[k], t[{}], t[Vector3.new(1, 2, 3)], t[-1], t[3 / 2]
+=> f b t nil v m f
+
+-- a key that is nil, a key that is nan
+local t = {}
+return t[nil], pcall(function() t[nil] = 1 end)
+=> nil false Luau:2: table index is nil
+
+######## Metatables
+
+-- __index by table, by function, in a chain
+local A = { a = 1 } A.__index = A
+local B = setmetatable({ b = 2 }, A) B.__index = B
+local o = setmetatable({}, B)
+local f = setmetatable({}, { __index = function(_, k) return k .. "?" end })
+return o.a, o.b, o.c, f.x, rawget(f, "x")
+=> 1 2 nil x? nil
+
+-- __newindex, __call, __len, __tostring
+local log = {}
+local t = setmetatable({}, { __newindex = function(self, k, v) rawset(self, k, v * 2) end, __call = function(self, a, ...) return a, select("#", ...) end, __len = function() return 42 end, __tostring = function() return "me" end })
+t.x = 5
+return t.x, t(1, 2, 3), #t, rawlen(t), tostring(t)
+=> 10 1 42 0 me
+
+-- every arithmetic one
+local function name(n) return function(a, b) return n end end
+local t = setmetatable({}, { __add = name "add", __sub = name "sub", __mul = name "mul", __div = name "div", __mod = name "mod", __pow = name "pow", __unm = name "unm", __idiv = name "idiv", __concat = name "concat" })
+return t + 1, 1 - t, t * t, t / 2, t % 2, t ^ 2, -t, t // 2, t .. "x", "x" .. t
+=> add sub mul div mod pow unm idiv concat concat
+
+-- comparing: __eq only between two tables, __lt, __le
+local mt = { __eq = function() return true end, __lt = function(a, b) return a.v < b.v end, __le = function(a, b) return a.v <= b.v end }
+local a, b = setmetatable({ v = 1 }, mt), setmetatable({ v = 2 }, mt)
+return a == b, a == 1, a ~= b, a < b, a > b, a <= b, a >= b, rawequal(a, b)
+=> true false false true false true false false
+
+-- __iter
+local t = setmetatable({}, { __iter = function() local n = 0 return function() n += 1 return if n <= 3 then n else nil end end })
+local sum = 0
+for n in t do sum += n end
+return sum
+=> 6
+
+-- a metatable that is hidden
+local t = setmetatable({}, { __metatable = "locked" })
+local function say(...) return (select(2, pcall(...)):gsub("^Luau:%d+: ", "")) end
+return getmetatable(t), say(setmetatable, t, {})
+=> locked cannot change a protected metatable
+
+######## Errors
+
+-- what pcall gives
+return pcall(function() return 1, 2 end)
+=> true 1 2
+
+-- an error that is a table comes back as itself
+local e = { code = 7 }
+local ok, got = pcall(error, e)
+return ok, got == e, got.code
+=> false true 7
+
+-- error levels
+local function where(level) error("x", level) end
+local function call() where(2) end
+return select(2, pcall(where, 1)), select(2, pcall(call)), select(2, pcall(where, 0)), select(2, pcall(error))
+=> Luau:1: x Luau:2: x x nil
+
+-- xpcall: the handler sees where it happened
+local ok, text = xpcall(function() local t = nil; return t.x end, function(e) return e .. " / " .. (debug.traceback():match("Luau:1") or "?") end)
+return ok, text
+=> false Luau:1: attempt to index nil with 'x' / Luau:1
+
+-- the messages of wrong operations
+local t = {}
+local n
+local function say(f) return (select(2, pcall(f)):gsub("^Luau:%d+: ", "")) end
+return table.concat({ say(function() return n.x end), say(function() return n() end), say(function() return t.a.b end), say(function() return 1 + nil end), say(function() return t + 1 end), say(function() return "a" < 1 end), say(function() return t < t end), say(function() return "a" .. nil end), say(function() return #5 end), say(function() for _ in 5 do end end), say(function() n.x = 1 end), say(function() t.f() end), say(function() t:go() end) }, "; ")
+=> attempt to index nil with 'x'; attempt to call a nil value; attempt to index nil with 'b'; attempt to perform arithmetic (add) on number and nil; attempt to perform arithmetic (add) on table and number; attempt to compare string < number; attempt to compare table < table; attempt to concatenate string with nil; attempt to get length of a number value; attempt to iterate over a number value; attempt to index nil with 'x'; attempt to call a nil value; attempt to call missing method 'go' of table
+
+-- the same, when both sides are of one kind, and when the key is no string
+local n
+local function say(f) return (select(2, pcall(f)):gsub("^Luau:%d+: ", "")) end
+return table.concat({ say(function() return {} + {} end), say(function() return n * n end), say(function() return n[1] end), say(function() return -{} end), say(function() return nil < 1 end), say(function() return {} .. "x" end), say(function() for i = "a", 2 do end end) }, "; ")
+=> attempt to perform arithmetic (add) on table; attempt to perform arithmetic (mul) on nil; attempt to index nil with number; attempt to perform arithmetic (unm) on table; attempt to compare nil < number; attempt to concatenate table with string; invalid 'for' initial value (number expected, got string)
+
+-- arguments that are missing or wrong
+local function say(...) return (select(2, pcall(...)):gsub("^Luau:%d+: ", "")) end
+return say(string.rep, nil), say(table.insert, nil, 1), say(math.floor, "x")
+=> invalid argument #1 to 'rep' (string expected, got nil) invalid argument #1 to 'insert' (table expected, got nil) invalid argument #1 to 'floor' (number expected, got string)
+
+-- assert
+return assert(1, "unused"), select(2, pcall(assert, false)), select(2, pcall(assert, nil, "why")), select(2, pcall(assert, false, { 5 }))[1]
+=> 1 assertion failed! why 5
+
+######## Coroutines and tasks
+
+-- values go in and out
+local co = coroutine.create(function(a, b)
+	local c = coroutine.yield(a + b)
+	local d, e = coroutine.yield(c * 2)
+	return d .. e
+end)
+return select(2, coroutine.resume(co, 1, 2)), select(2, coroutine.resume(co, 10)), select(2, coroutine.resume(co, "x", "y")), coroutine.status(co), coroutine.resume(co)
+=> 3 20 xy dead false cannot resume dead coroutine
+
+-- wrap in a for loop
+local function range(n) return coroutine.wrap(function() for i = 1, n do coroutine.yield(i, i * i) end end) end
+local out = {}
+for i, sq in range(3) do out[#out + 1] = i .. ":" .. sq end
+return table.concat(out, " ")
+=> 1:1 2:4 3:9
+
+-- a yield goes through pcall, through calls, through a for loop
+local function inner() return coroutine.yield("in") end
+local co = coroutine.wrap(function()
+	local ok, v = pcall(function() local got = inner() error("after " .. got, 0) end)
+	for _, x in { 1, 2 } do coroutine.yield(x) end
+	return tostring(ok) .. " " .. v
+end)
+return co(), co("here"), co(), co()
+=> in 1 2 false after here
+
+-- an error in a coroutine
+local co = coroutine.create(function() error("boom") end)
+local ok, e = coroutine.resume(co)
+return ok, e, coroutine.status(co), select(2, pcall(coroutine.wrap(function() error({ 9 }) end)))[1]
+=> false Luau:1: boom dead 9
+
+-- close, isyieldable, running, status
+local co = coroutine.create(function() coroutine.yield() end)
+coroutine.resume(co)
+local before = coroutine.status(co)
+local closed = coroutine.close(co)
+local inside
+local main = coroutine.running()
+task.spawn(function() inside = coroutine.running() ~= main and coroutine.status(main) end)
+return before, closed, coroutine.status(co), coroutine.isyieldable(), inside
+=> suspended true dead true normal
+
+-- task.spawn runs at once, defer after us, delay by time
+local out = {}
+local function note(v) return function() table.insert(out, v) end end
+task.delay(0.2, note "0.2")
+task.delay(0.1, note "0.1")
+task.delay(0, note "0")
+task.defer(note "deferred")
+task.spawn(note "spawned")
+table.insert(out, "main")
+task.wait(0.5)
+return table.concat(out, " ")
+=> spawned main deferred 0 0.1 0.2
+
+-- two delays of the same length keep their order
+local out = {}
+for i = 1, 5 do task.delay(0.1, table.insert, out, i) end
+task.wait(0.2)
+return table.concat(out, "")
+=> 12345
+
+-- task.wait gives the time that went by, on the clock of the place
+local from = os.clock()
+local got = task.wait(1)
+return got >= 1 and got < 1.02, math.abs((os.clock() - from) - got) < 1e-9, task.wait() < 0.02
+=> true true true
+
+-- task.cancel
+local out = {}
+local a = task.delay(0.1, table.insert, out, "cancelled")
+local b = task.spawn(function() task.wait(0.1) table.insert(out, "too") end)
+task.cancel(a)
+task.cancel(b)
+task.wait(0.3)
+return #out, coroutine.status(b)
+=> 0 dead
+
+-- a yielded thread is woken with values
+local got
+local thread = task.spawn(function() got = { coroutine.yield() } end)
+task.spawn(thread, 1, "two")
+return got[1], got[2]
+=> 1 two
+
+######## Vectors and frames
+
+-- a vector keeps floats of 32 bits
+local v = Vector3.new(0.1, 2, -3)
+return v, v.X, v.X == 0.1, -v, v * 2, v / 2, v + Vector3.one, v * Vector3.new(1, 0, 1), 2 * v, v // 1
+=> 0.100000001, 2, -3 0.10000000149011612 false -0.100000001, -2, 3 0.200000003, 4, -6 0.0500000007, 1, -1.5 1.10000002, 3, -2 0.100000001, 0, -3 0.200000003, 4, -6 0, 2, -3
+
+-- what a vector can do
+local a, b = Vector3.new(3, 4, 0), Vector3.new(0, 0, 2)
+return a.Magnitude, a.Unit, a:Dot(b), a:Cross(b), a:Lerp(b, 0.5), a == Vector3.new(3, 4, 0), a:Max(b), a:Min(b), Vector3.new(-1.5, 2.5, 0):Floor(), Vector3.new(-2, 0, 5):Sign(), Vector3.xAxis:Angle(Vector3.yAxis), a:FuzzyEq(a + Vector3.new(1e-6, 0, 0))
+=> 5 0.600000024, 0.800000012, 0 0 8, -6, 0 1.5, 2, 1 true 3, 4, 2 0, 0, 0 -2, 2, 0 -1, 0, 1 1.5707963705062866 true
+
+-- type and typeof
+return type(Vector3.new()), typeof(Vector3.new()), type(CFrame.new()), typeof(CFrame.new()), typeof(workspace), type(workspace), typeof(Enum.KeyCode.W), typeof(Enum.KeyCode), typeof(UDim2.new()), typeof(nil), typeof(task.spawn(function() end))
+=> vector Vector3 userdata CFrame Instance userdata EnumItem Enum UDim2 nil thread
+
+-- CFrame.Angles turns about X, then Y, then Z, each about the turned axes: Rx * Ry * Rz
+local a, b, c = 0.3, -0.7, 1.1
+local whole = CFrame.Angles(a, b, c)
+local parts = CFrame.Angles(a, 0, 0) * CFrame.Angles(0, b, 0) * CFrame.Angles(0, 0, c)
+return whole:FuzzyEq(parts, 1e-6), CFrame.fromEulerAnglesXYZ(a, b, c) == whole, whole:FuzzyEq(CFrame.Angles(0, 0, c) * CFrame.Angles(0, b, 0) * CFrame.Angles(a, 0, 0), 1e-3)
+=> true true false
+
+-- fromOrientation (and fromEulerAnglesYXZ) is Ry * Rx * Rz
+local x, y, z = 0.3, -0.7, 1.1
+local whole = CFrame.fromOrientation(x, y, z)
+local rx, ry, rz = whole:ToOrientation()
+return whole:FuzzyEq(CFrame.Angles(0, y, 0) * CFrame.Angles(x, 0, 0) * CFrame.Angles(0, 0, z), 1e-6), CFrame.fromEulerAnglesYXZ(x, y, z) == whole, math.abs(rx - x) + math.abs(ry - y) + math.abs(rz - z) < 1e-5
+=> true true true
+
+-- which way a turn goes: + about X looks up, + about Y looks left
+local function r(v) return Vector3.new(math.round(v.X), math.round(v.Y), math.round(v.Z)) end
+return r(CFrame.Angles(math.pi / 2, 0, 0).LookVector), r(CFrame.Angles(0, math.pi / 2, 0).LookVector), r(CFrame.Angles(0, 0, math.pi / 2).RightVector), CFrame.new().LookVector
+=> 0, 1, 0 -1, 0, 0 0, 1, 0 0, 0, -1
+
+-- the twelve numbers of a frame, row by row
+local cf = CFrame.Angles(0, math.rad(90), 0) + Vector3.new(1, 2, 3)
+local function r(...) local out = {} for i, v in { ... } do out[i] = math.round(v) end return table.concat(out, " ") end
+return r(cf:GetComponents()), r(CFrame.new(1, 2, 3, 0, 0, 1, 0, 1, 0, -1, 0, 0):GetComponents())
+=> 1 2 3 0 0 1 0 1 0 -1 0 0 1 2 3 0 0 1 0 1 0 -1 0 0
+
+-- into a frame and out of it
+local cf = CFrame.new(10, 0, 0) * CFrame.Angles(0, math.rad(90), 0)
+local function r(v) return Vector3.new(math.round(v.X), math.round(v.Y), math.round(v.Z)) end
+return r(cf * Vector3.new(0, 0, -5)), r(cf:PointToObjectSpace(Vector3.new(5, 0, 0))), r(cf:VectorToWorldSpace(Vector3.xAxis)), r((cf * cf:Inverse()).Position), (cf:ToObjectSpace(cf)):FuzzyEq(CFrame.identity, 1e-6), (cf * CFrame.new(1, 2, 3)):FuzzyEq(cf:ToWorldSpace(CFrame.new(1, 2, 3)), 1e-6)
+=> 5, 0, 0 0, 0, -5 0, 0, -1 0, 0, 0 true true
+
+-- lookAt, and lookAt straight up and down
+local a = CFrame.lookAt(Vector3.new(1, 2, 3), Vector3.new(1, 2, -7))
+local up = CFrame.lookAt(Vector3.zero, Vector3.new(0, 5, 0))
+local down = CFrame.lookAt(Vector3.zero, Vector3.new(0, -5, 0))
+return a.LookVector, a.Position, up.LookVector, down.LookVector, math.abs(up.RightVector:Dot(up.UpVector)) < 1e-6, CFrame.lookAlong(Vector3.one, Vector3.xAxis).LookVector, CFrame.new(Vector3.zero, Vector3.new(0, 0, -3)) == CFrame.new()
+=> 0, 0, -1 1, 2, 3 0, 1, 0 0, -1, 0 true 1, 0, 0 true
+
+-- lookAt with another up
+local cf = CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, -1), Vector3.xAxis)
+return cf.UpVector, cf.RightVector
+=> 1, 0, 0 0, -1, 0
+
+-- Lerp turns evenly
+local a, b = CFrame.new(), CFrame.new(4, 0, 0) * CFrame.Angles(0, math.rad(100), 0)
+local _, y = a:Lerp(b, 0.25):ToOrientation()
+return math.round(math.deg(y) * 1000) / 1000, a:Lerp(b, 0.25).Position, a:Lerp(b, 0) == a, a:Lerp(b, 1) == b
+=> 25 1, 0, 0 true true
+
+-- axis and angle, from and to
+local cf = CFrame.fromAxisAngle(Vector3.new(0, 2, 0), math.rad(60))
+local axis, angle = cf:ToAxisAngle()
+return axis, math.round(math.deg(angle)), cf:FuzzyEq(CFrame.Angles(0, math.rad(60), 0), 1e-6), (CFrame.new(0, 0, 0, 0, 0.7071068, 0, 0.7071068)):FuzzyEq(CFrame.Angles(0, math.rad(90), 0), 1e-5)
+=> 0, 1, 0 60 true true
+
+-- fromMatrix: the third axis is worked out
+local cf = CFrame.fromMatrix(Vector3.one, Vector3.zAxis, Vector3.yAxis)
+return cf.RightVector, cf.UpVector, cf.LookVector, cf.ZVector
+=> 0, 0, 1 0, 1, 0 1, 0, 0 -1, 0, 0
+
+-- frames with vectors, Rotation, Orthonormalize
+local cf = CFrame.new(1, 2, 3) * CFrame.Angles(0.1, 0.2, 0.3)
+return (cf + Vector3.xAxis).Position, (cf - Vector3.xAxis).Position, cf.Rotation.Position, cf:Orthonormalize():FuzzyEq(cf, 1e-6), select("#", cf:GetComponents())
+=> 2, 2, 3 0, 2, 3 0, 0, 0 true 12
+
+-- XYZ angles come back
+local x, y, z = CFrame.Angles(0.4, -0.5, 0.6):ToEulerAnglesXYZ()
+return math.abs(x - 0.4) + math.abs(y + 0.5) + math.abs(z - 0.6) < 1e-5
+=> true
+
+-- Vector2
+local a = Vector2.new(3, 4)
+return a, a.Magnitude, a.Unit, a * 2, a:Dot(Vector2.xAxis), a:Cross(Vector2.xAxis), a:Lerp(Vector2.zero, 0.5), a == Vector2.new(3, 4)
+=> 3, 4 5 0.600000024, 0.800000012 6, 8 3 -4 1.5, 2 true
+
+######## Colours, sizes, enums and the rest
+
+-- Color3
+local c = Color3.fromRGB(255, 128, 0)
+local h, s, v = Color3.new(0, 1, 0):ToHSV()
+return c, c:ToHex(), Color3.fromHex("#FF8000") == c, Color3.fromHSV(1 / 3, 1, 1), math.round(h * 360), s, v, Color3.new():Lerp(Color3.new(1, 1, 1), 0.5), Color3.fromHex("0f0")
+=> 1, 0.501961, 0 ff8000 true 0, 1, 0 120 1 1 0.5, 0.5, 0.5 0, 1, 0
+
+-- UDim and UDim2
+local a = UDim2.new(0.5, 10, 1, -20)
+return a, a.X.Scale, a.Y.Offset, a + UDim2.fromOffset(5, 5), UDim2.fromScale(1, 0), a:Lerp(UDim2.new(), 0.5), UDim.new(1, 2) + UDim.new(0, 3), a.Width == a.X
+=> {0.5, 10}, {1, -20} 0.5 -20 {0.5, 15}, {1, -15} {1, 0}, {0, 0} {0.25, 5}, {0.5, -10} 1, 5 true
+
+-- sequences and ranges
+local n = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0, 0.5) })
+local c = ColorSequence.new(Color3.new(1, 0, 0), Color3.new(0, 0, 1))
+return #n.Keypoints, n.Keypoints[2].Envelope, #c.Keypoints, c.Keypoints[2].Value, NumberRange.new(1, 2), NumberRange.new(3).Max, NumberSequence.new(0.5).Keypoints[2].Value
+=> 2 0.5 2 0, 0, 1 1 2  3 0.5
+
+-- a sequence that does not begin at 0
+return NumberSequence.new({ NumberSequenceKeypoint.new(0.1, 1), NumberSequenceKeypoint.new(1, 0) })
+=> error: Luau:1: NumberSequence must start at time=0.0
+
+-- enums are the same thing wherever they come from
+local item = Enum.Material.Plastic
+return item, item.Name, item.Value, item.EnumType, Enum.Material:FromName("Plastic") == item, Enum.Material:FromValue(256) == item, #Enum.HumanoidRigType:GetEnumItems(), Enum.KeyCode.W.Value, item:IsA("Material"), ({ [Enum.KeyCode.W] = "w" })[Enum.KeyCode.W]
+=> Enum.Material.Plastic Plastic 256 Material true true 2 119 true w
+
+-- an enum that is not there
+return Enum.Material.Cheese
+=> error: Luau:1: Cheese is not a valid member of "Enum.Material"
+
+-- a union is the box round its parts
+local a, b = Instance.new("Part"), Instance.new("Part")
+a.Size, b.Size, a.Color = Vector3.new(2, 2, 2), Vector3.new(2, 4, 2), Color3.new(1, 0, 0)
+a.CFrame, b.CFrame = CFrame.new(0, 1, 0), CFrame.new(4, 2, 0)
+local u = a:UnionAsync({ b })
+return u.ClassName, u.Size, u.Position, u.Color, u.Parent, u.UsePartColor, a:SubtractAsync({ b }).Size
+=> UnionOperation 6, 4, 2 2, 2, 0 1, 0, 0 nil false 2, 2, 2
+
+-- BrickColor
+return BrickColor.new("Bright red"), BrickColor.new("Bright red").Color:ToHex(), BrickColor.new(1, 1, 1), BrickColor.new("Bright red").Number
+=> Bright red c4281c Institutional white 21
+
+-- TweenInfo, Rect, Ray
+local i, r = TweenInfo.new(2), Rect.new(1, 2, 5, 10)
+return i.Time, i.EasingStyle, i.EasingDirection, i.RepeatCount, i.Reverses, i.DelayTime, r.Width, r.Height, r.Min, Ray.new(Vector3.zero, Vector3.xAxis):ClosestPoint(Vector3.new(5, 5, 0))
+=> 2 Enum.EasingStyle.Quad Enum.EasingDirection.Out 0 false 0 4 8 1, 2 5, 0, 0
+
+-- Random keeps its own row of numbers
+local a, b = Random.new(42), Random.new(42)
+local c = a:Clone()
+local x = a:NextNumber()
+local n = a:NextInteger(1, 6)
+return x == b:NextNumber(), x == c:NextNumber(), n >= 1 and n <= 6 and n % 1 == 0, n == b:NextInteger(1, 6), math.abs(a:NextUnitVector().Magnitude - 1) < 1e-5, a:NextNumber(5, 6) >= 5
+=> true true true true true true
+
+######## Instances
+
+-- a new part and what it is
+local p = Instance.new("Part")
+return p.Name, p.ClassName, p.Size, p.Anchored, p.CanCollide, p.Transparency, p.Material, p.Parent, p:IsA("BasePart"), p:IsA("Model"), p.Position, p.Shape
+=> Part Part 4, 1.20000005, 2 false true 0 Enum.Material.Plastic nil true false 0, 0, 0 Enum.PartType.Block
+
+-- defaults of things that are used much
+local function new(c) return Instance.new(c) end
+return new("PointLight").Range, new("PointLight").Brightness, new("Sound").Volume, new("Frame").BackgroundTransparency, new("TextLabel").Text, new("ScreenGui").Enabled, new("Humanoid").Health, new("Humanoid").MaxHealth, new("Humanoid").WalkSpeed, new("Attachment").CFrame == CFrame.new(), new("ParticleEmitter").Enabled, new("UIGradient").Rotation, new("Motor6D").C0 == CFrame.new()
+=> 8 1 0.5 0 Label true 100 100 16 true true 0 true
+
+-- a class that cannot be made, or is not there
+local function say(...) return (select(2, pcall(...)):gsub("^Luau:%d+: ", "")) end
+return say(Instance.new, "Workspace"), say(Instance.new, "Cheese")
+=> Unable to create an Instance of type "Workspace" Unable to create an Instance of type "Cheese"
+
+-- a member that is not there
+local p = Instance.new("Part")
+p.Name = "Door"
+return pcall(function() return p.Cheese end)
+=> false Luau:3: Cheese is not a valid member of Part "Door"
+
+-- a value of the wrong kind
+local p = Instance.new("Part")
+return select(2, pcall(function() p.Size = 5 end)), select(2, pcall(function() p.ClassName = "x" end))
+=> Luau:2: Unable to assign property Size. Vector3 expected, got number Luau:2: Unable to assign property ClassName. Property is read only
+
+-- the family of a thing
+local a, b, c = Instance.new("Folder"), Instance.new("Model"), Instance.new("Part")
+a.Name = "A" b.Parent = a c.Parent = b c.Name = "C"
+return a:FindFirstChild("C"), a:FindFirstChild("C", true), a:FindFirstChildOfClass("Model"), a:FindFirstChildWhichIsA("PVInstance"), c:FindFirstAncestor("A"), c:FindFirstAncestorOfClass("Model"), c:FindFirstAncestorWhichIsA("Instance"), #a:GetDescendants(), #a:GetChildren(), c:IsDescendantOf(a), a:IsAncestorOf(c), c:GetFullName(), a.Model.C == c
+=> nil C Model Model A Model Model 2 1 true true A.Model.C true
+
+-- a circle in the family
+local a, b = Instance.new("Folder"), Instance.new("Folder")
+b.Name = "B"
+b.Parent = a
+a.Parent = b
+=> error: Luau:4: Attempt to set parent of Folder to Folder.B would result in circular reference
+
+-- Clone: all but the parent; Archivable; joints point into the copy
+local m = Instance.new("Model")
+local a, b, w = Instance.new("Part"), Instance.new("Part"), Instance.new("Weld")
+a.Name, b.Name = "A", "B"
+a.Parent, b.Parent, w.Parent = m, m, a
+w.Part0, w.Part1 = a, b
+m.PrimaryPart = a
+m:SetAttribute("Kind", "x")
+local c = m:Clone()
+return c.Parent, c.PrimaryPart == c.A, c.A ~= a, c.A.Weld.Part1 == c.B, c:GetAttribute("Kind"), #c:GetDescendants()
+=> nil true true true x 3
+
+-- Destroy: gone with all its children, its connections cut, its parent locked
+local p, child = Instance.new("Part"), Instance.new("Part")
+child.Parent = p
+p.Parent = workspace
+local fired = 0
+p.Destroying:Connect(function() fired += 1 end)
+local connection = p.Changed:Connect(function() end)
+p:Destroy()
+return p.Parent, child.Parent, fired, connection.Connected, select(2, pcall(function() p.Parent = workspace end))
+=> nil nil 1 false Luau:8: The Parent property of Part is locked, current parent: NULL, new parent Workspace
+
+-- attributes and their signals
+local p, log = Instance.new("Part"), {}
+p:GetAttributeChangedSignal("Hp"):Connect(function() table.insert(log, p:GetAttribute("Hp") or "nil") end)
+p.AttributeChanged:Connect(function(name) table.insert(log, name) end)
+p:SetAttribute("Hp", 5)
+p:SetAttribute("Hp", 5)
+p:SetAttribute("Hp", nil)
+local function say(...) return (select(2, pcall(...)):gsub("^Luau:%d+: ", "")) end
+return #log, p:GetAttribute("Hp"), next(p:GetAttributes()), say(p.SetAttribute, p, "bad", {})
+=> 4 nil nil table is not a supported attribute type
+
+-- what changes is told, what stays is not
+local p, log = Instance.new("Part"), {}
+p:GetPropertyChangedSignal("Transparency"):Connect(function() table.insert(log, p.Transparency) end)
+p.Changed:Connect(function(name) table.insert(log, name) end)
+p.Transparency = 0.5
+p.Transparency = 0.5
+p.Name = "x"
+return #log, table.concat(log, " "):find("0.5") ~= nil, log[3]
+=> 3 true Name
+
+-- children that come and go
+local f, p, log = Instance.new("Folder"), Instance.new("Part"), {}
+f.ChildAdded:Connect(function(c) table.insert(log, "+" .. c.Name) end)
+f.ChildRemoved:Connect(function(c) table.insert(log, "-" .. c.Name) end)
+f.DescendantAdded:Connect(function(c) table.insert(log, "d" .. c.Name) end)
+p.AncestryChanged:Connect(function(who, parent) table.insert(log, tostring(parent)) end)
+p.Parent = f
+p.Parent = nil
+table.sort(log)
+return table.concat(log, " ")
+=> +Part -Part Folder dPart nil
+
+-- WaitForChild waits for what comes later
+local f = Instance.new("Folder")
+task.delay(0.5, function() local p = Instance.new("Part") p.Name = "Late" p.Parent = f end)
+local from = os.clock()
+local late = f:WaitForChild("Late")
+return late, math.round((os.clock() - from) * 10) / 10, f:WaitForChild("Never", 0.2)
+=> Late 0.5 nil
+
+-- signals: Connect, Once, Wait, Disconnect
+local e = Instance.new("BindableEvent")
+local log = {}
+local c = e.Event:Connect(function(v) table.insert(log, "c" .. v) end)
+e.Event:Once(function(v) table.insert(log, "o" .. v) end)
+e:Fire(1)
+e:Fire(2)
+c:Disconnect()
+e:Fire(3)
+task.delay(0.1, function() e:Fire("w", 4) end)
+local a, b = e.Event:Wait()
+table.sort(log)
+return table.concat(log, " "), a, b, c.Connected, typeof(e.Event), typeof(c)
+=> c1 c2 o1 w 4 false RBXScriptSignal RBXScriptConnection
+
+-- a part's place, said in three ways
+local p = Instance.new("Part")
+p.CFrame = CFrame.new(1, 2, 3) * CFrame.Angles(0, math.rad(90), 0)
+local a = p.Orientation
+p.Position = Vector3.new(5, 5, 5)
+local b = p.CFrame.Position
+p.Orientation = Vector3.new(0, 45, 0)
+return a, b, math.round(math.deg(select(2, p.CFrame:ToOrientation()))), p.Position
+=> 0, 90, 0 5, 5, 5 45 5, 5, 5
+
+-- a model moves as one
+local m = Instance.new("Model")
+local a, b = Instance.new("Part"), Instance.new("Part")
+a.Parent, b.Parent = m, m
+b.Position = Vector3.new(0, 10, 0)
+m.PrimaryPart = a
+m:PivotTo(CFrame.new(100, 0, 0) * CFrame.Angles(0, 0, math.rad(90)))
+local p = b.Position
+local cf, size = m:GetBoundingBox()
+return a.Position, Vector3.new(math.round(p.X), math.round(p.Y), math.round(p.Z)), m:GetPivot().Position, math.round(size.Magnitude * 10) / 10
+=> 100, 0, 0 90, 0, 0 100, 0, 0 12.1
+
+-- tags
+local CollectionService = game:GetService("CollectionService")
+local log = {}
+CollectionService:GetInstanceAddedSignal("Torch"):Connect(function(p) table.insert(log, "+" .. p.Name) end)
+CollectionService:GetInstanceRemovedSignal("Torch"):Connect(function(p) table.insert(log, "-" .. p.Name) end)
+local p = Instance.new("Part")
+p:AddTag("Torch")
+local before = #CollectionService:GetTagged("Torch")
+p.Parent = workspace
+local during = #CollectionService:GetTagged("Torch")
+p:Destroy()
+return before, during, #CollectionService:GetTagged("Torch"), table.concat(log, " "), p:HasTag("Torch")
+=> 0 1 0 +Part -Part true
+
+######## Services
+
+-- services are there once, and every place has the usual names
+return game:GetService("Workspace") == workspace, game.Workspace == workspace, game:GetService("RunService"):IsServer(), game:GetService("RunService"):IsClient(), game:GetService("RunService"):IsStudio(), game:GetService("Cheese").ClassName, select(2, pcall(game.GetService, game, "Part"))
+=> true true true false true Cheese Luau:1: 'Part' is not a valid Service name
+
+-- a tween moves the value on the clock of the place
+local TweenService = game:GetService("TweenService")
+local p = Instance.new("Part")
+local tween = TweenService:Create(p, TweenInfo.new(1, Enum.EasingStyle.Linear), { Transparency = 1, Position = Vector3.new(10, 0, 0) })
+tween:Play()
+task.wait(0.5)
+local half = p.Transparency
+local state = tween.Completed:Wait()
+return math.abs(half - 0.5) < 0.05, p.Transparency, p.Position, state, tween.PlaybackState
+=> true 1 10, 0, 0 Enum.PlaybackState.Completed Enum.PlaybackState.Completed
+
+-- a tween of what is not there
+return game:GetService("TweenService"):Create(Instance.new("Part"), TweenInfo.new(1), { Cheese = 1 })
+=> error: Luau:1: TweenService:Create no property named 'Cheese' for object 'Part'
+
+-- the signals of a frame come in their order
+local RunService, log = game:GetService("RunService"), {}
+for _, name in { "Heartbeat", "PostSimulation", "Stepped", "PreSimulation", "PreAnimation" } do
+	(RunService :: any)[name]:Once(function() table.insert(log, name) end)
+end
+task.wait()
+task.wait()
+return table.concat(log, " ")
+=> PreAnimation PreSimulation Stepped PostSimulation Heartbeat
+
+-- JSON
+local Http = game:GetService("HttpService")
+local t = Http:JSONDecode('{"a":[1,2,{"b":null}],"s":"\\u20ac","t":true}')
+return Http:JSONEncode({ 1, 2, 3 }), Http:JSONEncode({ a = "x\n" }), #t.a, t.a[3].b, t.s, t.t, #Http:GenerateGUID(), #Http:GenerateGUID(false), select(2, pcall(Http.JSONDecode, Http, "{"))
+=> [1,2,3] {"a":"x\n"} 3 nil € true 38 36 Luau:3: Can't parse JSON
+
+-- a data store keeps what it was given, not the table itself
+local store = game:GetService("DataStoreService"):GetDataStore("Test")
+local t = { gold = 5, list = { 1, 2 } }
+store:SetAsync("k", t)
+t.gold = 99
+local got = store:GetAsync("k")
+local new = store:UpdateAsync("k", function(old) old.gold += 1 return old end)
+return got.gold, #got.list, new.gold, store:GetAsync("nobody"), select(2, pcall(store.SetAsync, store, "bad", { Vector3.one }))
+=> 5 2 6 nil Luau:7: 104: Cannot store Vector3 in data store. Data stores can only accept valid UTF-8 characters.
+
+-- an ordered store sorts
+local store = game:GetService("DataStoreService"):GetOrderedDataStore("Best")
+store:SetAsync("a", 5) store:SetAsync("b", 9) store:SetAsync("c", 7)
+local out = {}
+for _, row in store:GetSortedAsync(false, 2):GetCurrentPage() do table.insert(out, row.key .. row.value) end
+return table.concat(out, " ")
+=> b9 c7
+
+-- what goes through a remote is a copy without functions and metatables
+local e, got = Instance.new("RemoteEvent"), nil
+e.OnClientEvent:Connect(function(v) got = v end)
+local t = setmetatable({ n = 1, f = print, inner = { 2 } }, { __index = { x = 1 } })
+e:FireAllClients(t)
+return got ~= t, got.n, got.f, got.inner[1], got.x
+=> true 1 nil 2 nil
+
+-- a body that is hurt and dies
+local h, log = Instance.new("Humanoid"), {}
+h.HealthChanged:Connect(function(v) table.insert(log, v) end)
+h.Died:Connect(function() table.insert(log, "died") end)
+h:TakeDamage(30)
+h.Health = 500
+h:TakeDamage(1000)
+h.Health = 50
+return table.concat(log, " "), h.Health, h:GetState()
+=> 70 100 0 died 0 Enum.HumanoidStateType.Dead
+
+-- Debris takes away later
+local p = Instance.new("Part")
+p.Parent = workspace
+game:GetService("Debris"):AddItem(p, 1)
+task.wait(0.5)
+local before = p.Parent
+task.wait(0.6)
+return before, p.Parent
+=> Workspace nil
+
+-- a ray meets nothing unless a test says what is there
+return workspace:Raycast(Vector3.zero, Vector3.xAxis), #workspace:GetPartBoundsInBox(CFrame.new(), Vector3.one)
+=> nil 0

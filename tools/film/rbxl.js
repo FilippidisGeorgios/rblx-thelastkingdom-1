@@ -102,6 +102,13 @@ function values(r, type, n, shared) {
 		case 0x17: for (let i = 0; i < n; i++) out[i] = [r.f32(), r.f32()]; return out;
 		case 0x1a: { const a = r.bytes(n), b = r.bytes(n), c = r.bytes(n); for (let i = 0; i < n; i++) out[i] = [a[i] / 255, b[i] / 255, c[i] / 255]; return out; }
 		case 0x1c: { const w = r.words(n); for (let i = 0; i < n; i++) out[i] = shared[w[i]]; return out; }
+		case 0x1e: { // a CFrame that may not be there (the pivot of a model): the frames, then which of them count
+			r.u8();
+			const at = frames(r, n);
+			r.u8();
+			for (let i = 0; i < n; i++) out[i] = r.u8() !== 0 ? at[i] : null;
+			return out;
+		}
 		case 0x22: { // Content: what kind each is, then the addresses, then objects
 			const kinds = r.ints(n), k = r.u32(), uris = [];
 			for (let i = 0; i < k; i++) uris.push(r.str().toString('utf8'));

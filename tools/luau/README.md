@@ -1,0 +1,45 @@
+# tools/luau: the game's code without Roblox
+
+Runs the Luau of this repository in Node 24, offline: no Studio, no packages, nothing to download. The code is turned
+into JavaScript, the tree of a place is built from its Rojo project file, and a stand-in plays the engine: instances,
+signals, services, vectors and frames, and a clock that moves only when it is told to.
+
+    node tools/luau/specs.js                        all specs of scripts/Tests, in both places (about 2 seconds each)
+    node tools/luau/specs.js world Sword --quiet    one place, specs with this in their name, only what fails
+    node tools/luau/run.js world my.luau a b        one file inside a place (--client --boot --boxes --seconds=5)
+    node tools/luau/selftest.js                     checks the tool itself: run it after any change in this folder
+    node tools/luau/checks/tombs.js --say           builds the Catacombs offline and measures them (15 seconds)
+
+From a script of your own:
+
+    const { open } = require('./tools/luau/place.js');   // its options and methods are told there
+    const place = open('world', { side: 'server', boxes: true });
+    place.boot();                                        // the game's own scripts start
+    const player = place.addPlayer({ name: 'Edda' });
+    const Enemies = place.require('ServerScriptService.Server.World.EnemyService');
+    const [id] = place.call(place.get(Enemies, 'spawn'), 'undead_shambler', place.make('Vector3', 0, 3, -60));
+    place.run(5);                                        // five seconds of game time
+    console.log(id, place.get(player, 'Character', 'Humanoid', 'Health'), place.output);
+
+## The saved place, its earth and a camera
+
+- `saved.js` brings things of a saved place (`backups/`) into the offline one: `saved('ForgottenLands').into(place, 'ServerStorage.Assets.TombKit')`.
+- `earth.js` is its terrain: `earth('ForgottenLands', { x: [..], y: [..], z: [..] }).under(place)`; tools read, write and fill it, rays meet it.
+- `shapes.js` gives the real triangles of our own meshes, `look.js` takes a photograph of all that, on the processor.
+- `checks/` holds one check to a builder tool: it runs the tool offline and measures what came out.
+
+## What it does not do
+
+- **No physics.** Nobody walks or falls by himself, and a part that is moved does not take along what is joined to it
+  (`place.solveJoints(part)` does that when asked). A ray meets nothing, unless the place is opened with `boxes: true`
+  (every part is its box, meshes too), an earth lies under it, or a script puts its own function into `place.hooks`.
+- **No picture and no sound.** Nothing is drawn or laid out in rows, the size of a text is an estimate, and every sound
+  and animation lasts one second.
+- **Only what Rojo knows.** What lives in the Studio file alone (`Workspace.Gameplay`, `ServerStorage.Assets`, the
+  lobby) is not there unless `saved.js` brings it, so services that look for it warn or wait.
+- **One side at a time.** A server and a client are two places that do not hear each other: what goes over a remote is
+  noted in `place.sent`, and `place.fire(signal, ...)` plays the other side.
+- **No web.** Data stores live in memory; shops, groups and `LoadAsset` give an error.
+- **Not every method.** One that nobody wrote gives nil and is named at the end of a run (`--strict` makes it an error).
+
+A spec that passes here must still pass in Studio once: the quirks of the engine are not here.

@@ -60,7 +60,7 @@ chapter, with a rule that can be learnt, and the next chapter breaks the rule of
 - [~] 15. Catacombs: the blind one 15 to 20% faster, 15 to 20% wider (his look, not his reach)
 - [~] 16. Catacombs: the lantern reaches 2/5 of what it did; low graphics do not see far; many lanterns do not light it all
 - [ ] 17. Catacombs: jump scares; ten times more frightening from every side
-- [ ] 18. Catacombs: wood and stones where one crouches put right
+- [~] 18. Catacombs: wood and stones where one crouches put right
 - [ ] 19. The wood: ten times more frightening
 - [ ] 20. Kitchens: the pit with its ring of stone ("the royal tomb of Vergina")
 

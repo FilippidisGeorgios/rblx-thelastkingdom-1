@@ -64,6 +64,7 @@ export type Move = {
 	hit: number, -- when the edge gets there
 	back: number, -- from here on it gives way to the living guard
 	heard: number, -- when the blade is heard in the air
+	thrown: boolean?, -- the hand does not turn it: the edge stays as it was when the move began
 	times: { number },
 	still: { boolean },
 	p: Line,
@@ -88,6 +89,11 @@ local function across(v: Vector3, along: Vector3, fallback: Vector3): Vector3
 	end
 	w = fallback - along * fallback:Dot(along)
 	return if w.Magnitude > 1e-3 then w.Unit else unit(along:Cross(V(0.3, 0.9, 0.3)), Vector3.xAxis)
+end
+
+-- The edge `x` of a blade that is brought from `u` to `v` the shortest way and not turned in the hand.
+local function carried(x: Vector3, u: Vector3, v: Vector3): Vector3
+	return across(x - (u + v) * (x:Dot(v) / math.max(1 + u:Dot(v), 0.05)), v, x)
 end
 
 -- The hilt's own frame: +Y along the blade, +X its leading edge.
@@ -142,7 +148,7 @@ end
 --==========================================================================
 -- Making a move from its keys
 --==========================================================================
-local function make(name: string, guard: Key, spec: { hit: number, back: number, heard: number }, keys: { Key }): Move
+local function make(name: string, guard: Key, spec: { hit: number, back: number, heard: number, thrown: boolean? }, keys: { Key }): Move
 	-- it begins and ends in the guard
 	local all: { Key } = { table.clone(guard) }
 	all[1].t = 0
@@ -167,6 +173,7 @@ local function make(name: string, guard: Key, spec: { hit: number, back: number,
 		hit = spec.hit,
 		back = spec.back,
 		heard = spec.heard,
+		thrown = spec.thrown,
 		times = times,
 		still = still,
 		p = { value = p, slope = slopes(times, p, still, Vector3.zero) },
@@ -254,7 +261,7 @@ local EYE_MOVES: { [string]: Move } = {
 		{ t = 0.39, p = V(0.12, -1.50, -2.02), d = V(-0.05, -0.36, -0.93) },
 		{ t = 0.48, still = true, p = V(0.05, -1.72, -1.90), d = V(-0.06, -0.56, -0.83) }, -- it bites, and stands
 		{ t = 0.64, p = V(0.12, -1.74, -1.86), d = V(-0.04, -0.42, -0.91) },
-		{ t = 0.9, p = V(0.92, -1.68, -1.78), d = V(0.20, 0.34, -0.92) },
+		{ t = 0.9, p = V(0.92, -1.68, -1.78), d = V(0.20, 0.34, -0.92), e = V(-0.45, -0.60, -0.66) }, -- (else the edge of the way home, and the guard's stands nearly opposite)
 	}),
 	sword_thrust = make("sword_thrust", EYE_GUARD, { hit = 0.255, back = 0.58, heard = 0.18 }, {
 		{ t = 0.14, still = true, p = V(1.55, -1.04, -0.86), d = V(-0.17, 0.11, -0.98), e = V(-0.35, -0.9, 0) },
@@ -303,10 +310,11 @@ local BODY_MOVES: { [string]: Move } = {
 		{ t = 0.277, p = V(0.58, 1.86, -0.95), d = V(0.02, 0.90, -0.43), yaw = -5, lean = 0, side = 0, lunge = 0.14, dip = 0.1, step = 0 },
 		{ t = 0.31, p = V(0.44, 1.05, -1.80), d = V(0.02, 0.28, -0.96), yaw = 4, lean = 12, side = 0, lunge = 0.46, dip = 0.18, step = 0.6 },
 		{ t = 0.345, p = V(0.30, 0.22, -1.74), d = V(0.0, -0.32, -0.95), yaw = 9, lean = 20, side = 0, lunge = 0.6, dip = 0.28, step = 1 },
-		{ t = 0.405, p = V(0.18, -0.24, -1.42), d = V(-0.03, -0.50, -0.87), yaw = 11, lean = 25, side = 0, lunge = 0.62, dip = 0.36, step = 1 },
-		{ t = 0.5, still = true, p = V(0.15, -0.30, -1.34), d = V(-0.04, -0.47, -0.88), yaw = 11, lean = 24, side = 0, lunge = 0.58, dip = 0.36, step = 1 },
+		-- (the longest sword is 5.4: its point stops a finger over the ground)
+		{ t = 0.405, p = V(0.18, -0.20, -1.42), d = V(-0.03, -0.43, -0.90), yaw = 11, lean = 25, side = 0, lunge = 0.62, dip = 0.36, step = 1 },
+		{ t = 0.5, still = true, p = V(0.15, -0.24, -1.34), d = V(-0.04, -0.41, -0.91), yaw = 11, lean = 24, side = 0, lunge = 0.58, dip = 0.36, step = 1 },
 		{ t = 0.64, p = V(0.18, -0.26, -1.30), d = V(-0.02, -0.36, -0.93), yaw = 8, lean = 17, side = 0, lunge = 0.42, dip = 0.26, step = 0.8 },
-		{ t = 0.9, p = V(0.62, -0.10, -1.18), d = V(-0.08, 0.36, -0.93), yaw = -6, lean = 7, side = 0, lunge = 0.1, dip = 0.12, step = -0.1 },
+		{ t = 0.9, p = V(0.62, -0.10, -1.18), d = V(-0.08, 0.36, -0.93), e = V(-0.25, -0.68, -0.69), yaw = -6, lean = 7, side = 0, lunge = 0.1, dip = 0.12, step = -0.1 },
 	}),
 	sword_thrust = make("sword_thrust", BODY_GUARD, { hit = 0.255, back = 0.58, heard = 0.18 }, {
 		{ t = 0.14, still = true, p = V(1.10, 0.04, 0.05), d = V(-0.14, 0.07, -0.99), e = V(-0.35, -0.9, 0), yaw = -50, lean = -3, side = 2, lunge = -0.24, dip = 0.18, step = -0.9 },
@@ -422,22 +430,39 @@ end
 
 --[[
 	A move begun by a hand that is wherever `from` is, with the speed it has: what is played (`sample`) from then on.
+	A blade that is THROWN back (from stone) bounces: it goes back the way it came, whatever cut that was, with less than half the
+	speed, and its first key is only half of what is written there.
 ]]
+local BOUNCE = 0.4 -- of the speed it had
 function SwordMoves.begin(move: Move, from: Hand): Run
 	local run = table.clone(move)
-	local function start(line: Line, value: any, speed: any): Line
+	local vp, vd = capped(from.vp, 16), capped(from.vd, 9)
+	local nextP: Vector3?, nextD: Vector3? = nil, nil
+	if move.thrown then
+		nextP = from.p:Lerp(move.p.value[2], 0.45) - vp * 0.02
+		nextD = unit(from.d:Lerp(move.d.value[2], 0.4) - vd * 0.06, from.d)
+		vp, vd = vp * -BOUNCE, vd * -BOUNCE
+	end
+	local function start(line: Line, value: any, speed: any, second: any?): Line
 		local values, slope = table.clone(line.value), table.clone(line.slope)
 		values[1], slope[1] = value, speed
+		values[2] = if second ~= nil then second else values[2]
 		if not move.still[2] then
 			local h0, h1 = move.times[2] - move.times[1], move.times[3] - move.times[2]
 			slope[2] = ((values[2] - values[1]) / h0 * h1 + (values[3] - values[2]) / h1 * h0) / (h0 + h1)
 		end
 		return { value = values, slope = slope }
 	end
-	run.p = start(move.p, from.p, capped(from.vp, 16))
-	run.d = start(move.d, from.d, capped(from.vd, 9))
+	run.p = start(move.p, from.p, vp, nextP)
+	run.d = start(move.d, from.d, vd, nextD)
 	run.x = table.clone(move.x)
 	run.x[1] = from.x
+	if move.thrown then
+		-- (its keys would lead with the edge the way it is thrown: that turned the blade over in the hand in a hundredth of a second)
+		for i = 2, #run.x - 1 do
+			run.x[i] = carried(run.x[i - 1], run.d.value[i - 1], run.d.value[i])
+		end
+	end
 	run.body = {}
 	for field, line in move.body do
 		run.body[field] = start(line, from.body[field] or line.value[1], 0)
@@ -499,11 +524,11 @@ BODY_MOVES.sword_draw = make("sword_draw", BODY_GUARD, { hit = 0, back = 0.42, h
 	{ t = 0.24, p = V(1.30, 0.62, -0.30), d = V(0.34, 0.72, 0.60), yaw = -26, lean = 1, step = -0.5 },
 	{ t = 0.38, p = V(1.00, 0.34, -1.00), d = V(0.04, 0.96, -0.26), yaw = -20, lean = 3, step = -0.7 },
 })
-EYE_MOVES.sword_stone = make("sword_stone", EYE_GUARD, { hit = 0, back = 0.2, heard = 0 }, {
+EYE_MOVES.sword_stone = make("sword_stone", EYE_GUARD, { hit = 0, back = 0.2, heard = 0, thrown = true }, {
 	{ t = 0.05, p = V(0.95, -0.72, -1.72), d = V(0.42, 0.50, -0.76) },
 	{ t = 0.14, p = V(1.55, -0.95, -1.36), d = V(0.62, 0.74, -0.28) },
 })
-BODY_MOVES.sword_stone = make("sword_stone", BODY_GUARD, { hit = 0, back = 0.2, heard = 0 }, {
+BODY_MOVES.sword_stone = make("sword_stone", BODY_GUARD, { hit = 0, back = 0.2, heard = 0, thrown = true }, {
 	{ t = 0.05, p = V(0.72, 0.64, -1.38), d = V(0.34, 0.42, -0.84), yaw = 4, lean = 2 },
 	{ t = 0.14, p = V(1.18, 0.62, -0.92), d = V(0.46, 0.80, -0.38), yaw = -20, lean = -3 },
 })
@@ -608,6 +633,6 @@ end
 -- Where a hand is before a sword is drawn.
 SwordMoves.HIP_EYE = V(1.60, -2.70, -0.50)
 SwordMoves.HIP_BODY = V(1.10, -0.60, 0.02)
-SwordMoves.HIP_LOOK = V(0.05, -0.50, 0.86)
+SwordMoves.HIP_LOOK = V(0.05, -0.45, 0.89) -- (the point of the longest sword just clears the ground)
 
 return SwordMoves
