@@ -2,9 +2,9 @@
 --[[
 	Config: Trials
 	What each chamber ASKS of the party (docs/systems/Trials.md). One entry per
-	chamber that has a data-driven trial; chambers 1 and 2 predate this and run
-	their own services (BarricadeService, WinchService), which still call
-	AreaService.clear themselves.
+	chamber that has a data-driven trial. Chamber 2 predates this and runs its own
+	service (WinchService), which still calls AreaService.clear itself; so did
+	chamber 1 (BarricadeService), and it does again when its row here is taken out.
 
 	Read via: Config.get("Trials")
 
@@ -31,6 +31,7 @@
 
 local Catacombs = require(script.Parent.Catacombs)
 local Forest = require(script.Parent.Forest)
+local PestHouse = require(script.Parent.PestHouse)
 
 -- Nine pages in the Catacombs, each on a little table that the builder named Paper1 .. Paper9.
 local CatacombPages = {}
@@ -45,6 +46,29 @@ for _, page in Forest.Pages do
 end
 
 local Trials = {
+	--======================================================================
+	-- 1 — The Pest House (2026-12-30; the barred passage it replaces is World/BarricadeService and still works: take this row out).
+	--
+	-- The sick were brought here, and one woman stayed with them. She fears fire. A torch from the ring by the door burns down in your
+	-- hand; four fever fires open the way out. Everything is one task (`Trial/PestHouse`, docs/systems/PestHouse.md), its numbers and
+	-- words are `configs/PestHouse`.
+	--======================================================================
+	[1] = {
+		-- the sleepers get up by themselves, and there is the Nurse: no wave in the yard
+		ownsWaves = true,
+
+		phases = {
+			{
+				id = "house",
+				hint = PestHouse.Lines.Torch, -- (the task writes its own line from there on)
+				tasks = { { id = "house", kind = "pesthouse" } },
+			},
+		},
+
+		pressure = {},
+		deeds = {},
+	},
+
 	--======================================================================
 	-- 3 — Kitchens. The supper bell (2026-12-27; the cook's broth and the villagers it cured are kept in `RetiredTrials`).
 	--

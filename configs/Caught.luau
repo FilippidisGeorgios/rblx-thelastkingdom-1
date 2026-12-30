@@ -1,6 +1,6 @@
 --[[
 	Config: Caught (2026-12-27)
-	The second in which one of the two that cannot be killed has you (Client/Controllers/CaughtController). One table for
+	The second in which one of those that cannot be killed has you (Client/Controllers/CaughtController). One table for
 	each: how his face fills the picture, how hard it shakes, and what is heard.
 
 	  FaceUp       where on his head the eyes go (0 its middle, in heads)
@@ -14,6 +14,17 @@
 ]]
 
 local Caught = {
+	-- (the quiet one: she does not leap, she bends down to them; her song is at their ear, and it stops)
+	nurse = {
+		FaceUp = -0.05,
+		From = 3.9,
+		To = 1.7,
+		Fov = 40,
+		Shake = 0.3,
+		Glow = Color3.fromRGB(206, 208, 212),
+		Rush = { Id = "rbxassetid://138785903528862", Volume = 1.1, Speed = 0.72, Start = 2, Cut = 1.0 }, -- her hum, close
+		Blow = { Id = "rbxassetid://9119388384", Volume = 1.7, Speed = 0.5, Start = 0.2, Cut = 2.6 },
+	},
 	doctor = {
 		FaceUp = 0,
 		From = 3.6,

@@ -187,23 +187,43 @@ return function(t: any)
 	--======================================================================
 	-- the dark comes from pair to pair, as Trial/PestHouse makes it, and stops before a torch
 	local function darkness(S: any, body: Body?): (now: number) -> ()
-		local C = House.Corridor
-		local pair, due = #House.Pairs, 0
+		local dusk = NurseBrain.dusk(House)
 		return function(now: number)
 			if S.brain.state == "Wait" then
 				S.brain:enter()
-				S.front = House.Pairs[pair]
-				due = now + C.First
-			elseif S.brain.state == "Scene" and pair > 1 and now >= due then
-				local to = House.Pairs[pair - 1]
-				if not body or not body.lit or to < body.at.X - House.Torch.Ring then
-					pair -= 1
-					S.front = to
-					due = now + C.Every
-				end
+			end
+			if S.brain.state == "Scene" then
+				dusk:step(now, if body and body.lit then body.at.X else nil)
+				S.front = dusk.front
 			end
 		end
 	end
+
+	t.test("the dark: the farthest pair at once, a moment alone, then one after the other, and it stops before a torch", function()
+		local C, pairsAt = House.Corridor, House.Pairs
+		local dusk = NurseBrain.dusk(House)
+		assert(dusk.front == nil)
+		assert(dusk:step(0, -25) == #pairsAt and dusk.front == pairsAt[#pairsAt], "the farthest first")
+		assert(dusk:step(C.First - 0.05, -25) == nil, "alone for a moment")
+		assert(dusk:step(C.First, -25) == #pairsAt - 1)
+		assert(dusk:step(C.First + C.Every - 0.05, -25) == nil)
+		local now = C.First
+		for _ = 1, 40 do
+			now += C.Every
+			dusk:step(now, -25)
+		end
+		local front = dusk.front :: number
+		assert(front < -25 - House.Torch.Ring, "what burns in the ring burns on")
+		assert(pairsAt[dusk.pair - 1] >= -25 - House.Torch.Ring, "and everything before it is dark")
+		-- he goes back: the dark comes after him; his torch goes out: it takes all of them
+		now += C.Every
+		assert(dusk:step(now, 10) ~= nil)
+		for _ = 1, 40 do
+			now += C.Every
+			dusk:step(now, nil)
+		end
+		assert(dusk.pair == 1 and dusk.front == pairsAt[1])
+	end)
 
 	t.test("before the corridor she is not there, whatever they do", function()
 		local S = stage()

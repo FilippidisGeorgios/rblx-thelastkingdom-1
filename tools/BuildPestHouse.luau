@@ -910,6 +910,7 @@ local function leaf(parent: Instance, name: string, hinge: Vector3, dir: number,
 	end
 	local ring = part(g, "Ring", V3(0.14, 0.8, 0.8), CFrame.new(hinge + V3(dir * (wide - 0.6), 3.7, 0.26)) * CFrame.Angles(0, rad(90), 0), "iron")
 	ring.Shape = Enum.PartType.Cylinder
+	g:SetAttribute("HingeAt", hinge) -- (Trial/PestHouse turns it about here)
 	return g
 end
 
@@ -1189,6 +1190,29 @@ local function wash(): Instance
 		end
 	end
 	stand(R, "Props/Firewood", CFrame.new(26.4, F, -106) * CFrame.Angles(0, rad(90), 0), 0.8, "Firewood")
+
+	-- the tub of torches by the hearth
+	local tub = solidOf("bundle", cfg.Hearth.Bundle.X, cfg.Hearth.Bundle.Z)
+	if tub then
+		local at = V3(tub.x, F, tub.z)
+		local w = piece(R, "PropsRaw/castle_props_v1/Bucket_Wood_Node/Bucket_Wood", CFrame.new(at), 1.5, "Tub")
+		if w then
+			dress(w, "oakPale")
+		else
+			drum(R, "Tub", at, 1.7, 1.6, "oakPale")
+		end
+		for i = 0, 4 do
+			local a = rad(72 * i + 20)
+			local out = V3(math.cos(a), 0, math.sin(a))
+			local foot, top = at + out * 0.3 + V3(0, 0.3, 0), at + out * (0.62 + 0.06 * (i % 3)) + V3(0, 2.5 + 0.22 * (i % 3), 0)
+			pole(R, "Torch", foot, top, 0.18, "oakPale")
+			local brand = piece(R, "TombKit/Torch/Torch_Brand", CFrame.new(), nil, "Brand")
+			if brand then
+				brand.Size = V3(0.42, 0.74, 0.46)
+				brand.CFrame = CFrame.lookAt(top, top + (top - foot)) * CFrame.Angles(rad(-90), 0, 0)
+			end
+		end
+	end
 	return R
 end
 

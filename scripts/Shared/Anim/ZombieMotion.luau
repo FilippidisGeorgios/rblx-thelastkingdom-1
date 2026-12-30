@@ -121,6 +121,7 @@ local BY_KIND: { [string]: string } = {
 	the_king = "king",
 	the_huntsman = "stalk",
 	plague_doctor = "king",
+	the_nurse = "king", -- (only where nobody poses her: Client/Controllers/NurseController does)
 	cured_villager = "living",
 	cured_villager_bow = "living",
 	prisoner_villager = "living",

@@ -239,8 +239,8 @@ return function(t: any)
 		end
 	end)
 
-	t.test("seven sleepers; each has a place to stand up in, and none gets up in a ring of a fever fire", function()
-		assert(#H.Sleepers.List == 7)
+	t.test("a sleeper for every one that a full party meets; each has a place to stand up in, and none lies in the ring of a fever fire", function()
+		assert(#H.Sleepers.List == H.Sleepers.Many.full and H.Sleepers.Many.count == 7)
 		for _, s in H.Sleepers.List do
 			assert(people:isFree(s.up.X, s.up.Z), s.id .. " stands in something")
 			assert(people:way(s.up.X, s.up.Z, -60, -103), s.id .. " is shut in")

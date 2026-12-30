@@ -93,6 +93,38 @@ export type Brain = typeof(setmetatable(
 	NurseBrain
 ))
 
+--[[
+	THE DARK COMES WITH HER: by this rule the candles of the corridor go out, the farthest pair first, then one after the other towards
+	whoever carries fire. It stops before the ring of his torch: what burns in there burns on.
+	`step(now, lead)`: `lead` is x of the foremost burning torch in the corridor (nil: there is none); it returns the number of the pair that
+	goes out now, or nil. `front` is x of the last one that went out: `Sight.front`.
+]]
+export type Dusk = { pair: number, due: number, front: number?, step: (Dusk, number, number?) -> number? }
+
+function NurseBrain.dusk(house: any): Dusk
+	local C = house.Corridor
+	local dusk: Dusk = {
+		pair = #house.Pairs + 1,
+		due = -math.huge,
+		front = nil,
+		step = function(self: Dusk, now: number, lead: number?): number?
+			if self.pair <= 1 or now < self.due then
+				return nil
+			end
+			local to = house.Pairs[self.pair - 1]
+			if self.front and lead and to >= lead - house.Torch.Ring then
+				return nil
+			end
+			self.pair -= 1
+			-- (the very first is alone for a moment: they must see it)
+			self.due = now + (if self.front then C.Every else C.First)
+			self.front = to
+			return self.pair
+		end,
+	}
+	return dusk
+end
+
 local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
 end

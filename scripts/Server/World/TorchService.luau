@@ -363,16 +363,18 @@ end
 --==========================================================================
 -- What a place asks of it
 --==========================================================================
--- A burning torch into the left hand of `player`; the one he has is lit anew.
-function TorchService.give(player: Player): boolean
+-- A burning torch into the left hand of `player`; the one he has is lit anew. `burntOut`: a dead one, to be lit somewhere.
+function TorchService.give(player: Player, burntOut: boolean?): boolean
 	if held[player] then
-		return TorchService.light(player)
+		return if burntOut then true else TorchService.light(player)
 	end
 	local full = newFull()
-	if not put(player, true, full, full) then
+	if not put(player, not burntOut, if burntOut then 0 else full, full) then
 		return false
 	end
-	Cue.play(held[player].core.Position, Config.get("PestHouse").Sounds.Take)
+	if not burntOut then
+		Cue.play(held[player].core.Position, Config.get("PestHouse").Sounds.Take)
+	end
 	run()
 	return true
 end
@@ -433,10 +435,13 @@ function TorchService.core(player: Player): BasePart?
 	return if h and h.model.Parent then h.core else nil
 end
 
--- Whether its bearer may take fire anew.
-function TorchService.mayTake(player: Player): boolean
+-- Whether what a flame or a ring offers is for him just now (TorchFlame.offers).
+function TorchService.offers(player: Player, needs: string): boolean
 	local h = held[player]
-	return h ~= nil and TorchFlame.mayTake(h.lit, h.left, h.full, rules())
+	if h then
+		return TorchFlame.offers(needs, true, h.lit, h.left, h.full, rules())
+	end
+	return TorchFlame.offers(needs, false, false, 0, 1, rules())
 end
 
 -- Whether a torch burns down where its bearer stands: `rule(player, at)`; nil: everywhere.

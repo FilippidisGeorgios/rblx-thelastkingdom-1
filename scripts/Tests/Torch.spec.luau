@@ -88,6 +88,27 @@ return function(t: any)
 		assert(not TorchFlame.mayTake(true, T.Full * 0.9, T.Full, T))
 	end)
 
+	t.test("a flame is offered only to whoever can use it", function()
+		local full = T.Full
+		local none = function(needs: string): boolean
+			return TorchFlame.offers(needs, false, false, 0, full, T)
+		end
+		local new = function(needs: string): boolean
+			return TorchFlame.offers(needs, true, true, full, full, T)
+		end
+		local low = function(needs: string): boolean
+			return TorchFlame.offers(needs, true, true, full * 0.4, full, T)
+		end
+		local dead = function(needs: string): boolean
+			return TorchFlame.offers(needs, true, false, 0, full, T)
+		end
+		assert(none("torch") and not new("torch") and not low("torch") and not dead("torch"), "a stick for whoever has none")
+		assert(not none("fire") and not new("fire") and low("fire") and dead("fire"), "fire for a stick that needs it")
+		assert(not none("flame") and new("flame") and low("flame") and not dead("flame"), "a dead candle is lit by a burning torch")
+		assert(none("any") and not new("any") and low("any") and dead("any"), "the ring by the door serves both")
+		assert(none("") and new("") and dead(""), "and what asks for nothing is for everybody")
+	end)
+
 	t.test("the flame stands upright when she is far, and lies over at twelve studs", function()
 		assert(FlameBend.degrees(60, L) == 0 and FlameBend.degrees(400, L) == 0)
 		assert(math.abs(FlameBend.degrees(12, L) - 55) < 1e-6 and FlameBend.degrees(3, L) == FlameBend.degrees(12, L))

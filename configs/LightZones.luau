@@ -108,6 +108,38 @@ local LightZones = {
 			FadeOut = 2.4,
 		},
 
+		--[[
+			The Pest House (docs/systems/PestHouse.md): the wards are as black as the Catacombs, and what is lit there is lit by a flame
+			that somebody carried in. A little farther to see than under the ground: the rooms are wide, a torch lights eighteen
+			studs, and what stands just beyond it must be guessed.
+		]]
+		PestHouse = {
+			Ambient = Color3.fromRGB(0, 0, 0),
+			OutdoorAmbient = Color3.fromRGB(0, 0, 0),
+			Brightness = 0,
+			ExposureCompensation = 0.55,
+			EnvironmentDiffuseScale = 0,
+			EnvironmentSpecularScale = 0,
+			AtmosphereDensity = 0,
+			Fog = { Start = 8, End = 34, Color = Color3.fromRGB(0, 0, 0) },
+			FadeIn = 1.4,
+			FadeOut = 1.6,
+		},
+		-- its washing room and the corridor of the candles: the same dark, but one sees to the far end of it. What goes out there is seen
+		-- to go out
+		PestCorridor = {
+			Ambient = Color3.fromRGB(0, 0, 0),
+			OutdoorAmbient = Color3.fromRGB(0, 0, 0),
+			Brightness = 0,
+			ExposureCompensation = 0.55,
+			EnvironmentDiffuseScale = 0,
+			EnvironmentSpecularScale = 0,
+			AtmosphereDensity = 0,
+			Fog = { Start = 60, End = 170, Color = Color3.fromRGB(0, 0, 0) },
+			FadeIn = 1.2,
+			FadeOut = 1.6,
+		},
+
 		-- under the ground: black but for what burns
 		Cellar = {
 			Ambient = Color3.fromRGB(6, 6, 8),

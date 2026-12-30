@@ -15,6 +15,7 @@ local Encounters: any = require(Config.Encounters)
 local Works: any = require(Config.Works)
 local Forest: any = require(Config.Forest)
 local Catacombs: any = require(Config.Catacombs)
+local PestHouse: any = require(Config.PestHouse)
 local Maze: any = require(Config.CatacombsMaze)
 local Trials: any = require(Config.Trials)
 local Enemies: any = require(Config.Enemies)
@@ -37,10 +38,13 @@ local function sentBy(n: number): { Group }
 			end
 		end
 	end
-	if Encounters["area_" .. n] then
+	-- (an area whose trial calls its own dead has no waves beside them: World/AreaWaveService)
+	if Encounters["area_" .. n] and not (Trials[n] and Trials[n].ownsWaves) then
 		all(Encounters["area_" .. n].waves)
 	end
-	if n == 3 then
+	if n == 1 and Trials[1] then
+		add(PestHouse.Sleepers.Id, PestHouse.Sleepers.Many)
+	elseif n == 3 then
 		all(Works.Supper.Courses)
 	elseif n == 4 then
 		add("undead_crawler", Catacombs.Crawlers.Many)

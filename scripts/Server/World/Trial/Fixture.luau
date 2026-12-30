@@ -26,6 +26,8 @@ local TAG = "TLK_Fixture"
 -- Opens a lid or throws a lever, for good (until `rest`).
 function Fixture.turn(thing: Instance?)
 	if thing and not thing:GetAttribute("Turned") then
+		thing:SetAttribute("Shut", nil)
+		thing:SetAttribute("Rate", nil)
 		thing:SetAttribute("At", Workspace:GetServerTimeNow())
 		thing:SetAttribute("Turned", true)
 	end
@@ -41,6 +43,8 @@ end
 -- As it was built: a second run in the same server.
 function Fixture.rest(thing: Instance?)
 	if thing then
+		thing:SetAttribute("Shut", nil)
+		thing:SetAttribute("Rate", nil)
 		thing:SetAttribute("At", nil)
 		thing:SetAttribute("Turned", nil)
 	end
@@ -103,6 +107,19 @@ function Fixture.unlock(leaves: { Instance? })
 			Fixture.open(leaf)
 		end
 	end)
+end
+
+-- An open door falls shut again, and everybody sees it and hears it (`shut` puts it back at once). `rate`: so many times quicker than
+-- the door of a castle goes. Nobody may be standing in its way: that is for whoever calls this to look at.
+function Fixture.close(thing: Instance?, rate: number?)
+	if not thing or not thing:GetAttribute("Turned") then
+		return
+	end
+	thing:SetAttribute("Turned", nil)
+	thing:SetAttribute("Shut", true)
+	thing:SetAttribute("Rate", rate)
+	thing:SetAttribute("At", Workspace:GetServerTimeNow()) -- (last: the screens begin when this changes)
+	solid(thing, true)
 end
 
 function Fixture.shut(thing: Instance?)

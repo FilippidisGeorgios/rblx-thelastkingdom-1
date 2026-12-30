@@ -30,8 +30,9 @@
 	}
 	A PRESSURE module has the same shape (`start`/`stop`) and a ctx without `done`.
 
-	Chambers 1 and 2 predate this and run their own services; they still call
-	AreaService.clear. They are not listed in configs/Trials.
+	Chamber 2 predates this and runs its own service, which still calls
+	AreaService.clear. It is not listed in configs/Trials. (Chamber 1's rests while
+	it is listed: World/BarricadeService.)
 
 	Place: Forgotten Lands ONLY (Server/World). Phase: Areas.
 ]]
@@ -85,6 +86,7 @@ local TASKS: { [string]: any } = {
 	cellar = require(script.Parent.Trial.Cellar),
 	catacombs = require(script.Parent.Trial.Catacombs),
 	forest = require(script.Parent.Trial.Forest),
+	pesthouse = require(script.Parent.Trial.PestHouse),
 	supper = require(script.Parent.Trial.Supper),
 	home = require(script.Parent.Trial.Home),
 	breach = require(script.Parent.Trial.Breach),

@@ -139,7 +139,7 @@ local PALETTE = {
 	they are shown in game; the Greek names live in the tools and the docs.
 ]]
 local AREAS = {
-	{ label = "OUTER WARD", subtitle = "Barricaded from the inside." },
+	{ label = "PEST HOUSE", subtitle = "Keep your fire alive." }, -- the Outer Ward (docs/systems/PestHouse.md)
 	{ label = "STABLES", subtitle = "Whatever left did not use the door." },
 	{ label = "KITCHENS", subtitle = "Cold ovens. A boarded well." },
 	{ label = "CATACOMBS", subtitle = "Do not run. Do not speak." },

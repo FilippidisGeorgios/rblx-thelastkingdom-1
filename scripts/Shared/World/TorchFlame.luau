@@ -78,4 +78,24 @@ function TorchFlame.mayTake(lit: boolean, left: number, full: number, rules: Rul
 	return not lit or left <= full * rules.Low
 end
 
+--[[
+	WHO IS OFFERED WHAT. Sixty flames of the house can be used, but by one at a time and for one thing: a candle gives fire only to somebody
+	who needs it, a dead one takes it only from somebody who has it. What a prompt asks for is written on it (`Needs`); a screen shows only
+	what applies to its own player (Controllers/FlameController), and the server asks the same question again when E was held.
+	  torch   he carries none               fire    he carries one, and it is out or low
+	  flame   his is burning                any     he carries none, or one that is out or low
+]]
+function TorchFlame.offers(needs: string, has: boolean, lit: boolean, left: number, full: number, rules: Rules): boolean
+	if needs == "torch" then
+		return not has
+	elseif needs == "flame" then
+		return has and lit
+	elseif needs == "fire" then
+		return has and TorchFlame.mayTake(lit, left, full, rules)
+	elseif needs == "any" then
+		return not has or TorchFlame.mayTake(lit, left, full, rules)
+	end
+	return true
+end
+
 return TorchFlame

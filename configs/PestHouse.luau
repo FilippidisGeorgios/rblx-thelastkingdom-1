@@ -10,7 +10,7 @@
 
 	WORDS. *Ring* = the circle round a flame she never enters. *Fever fire* = an iron basket on a stand, to be lit; four of them open the
 	way out. *The gesture* = in the corridor they take a step forward, and she takes one back. *The gust* = the wind through the window
-	when the third fire burns. *Sleeper* = one of the seven common dead who lie in the beds.
+	when the third fire burns. *Sleeper* = one of the common dead who lie in the beds: seven get up for one player, ten for eight.
 
 	Compass: the party walks toward -z ("north" in the plan of the house). West is -x. Lengths in studs, times in seconds. The ground
 	is at y 2, the floor of the house at y 2.3.
@@ -70,10 +70,10 @@ local WARD_POSTS = { -146.5, -132.5, -107.5, -86.5 }
 	Who lies where, from the way in to the far end, one letter for each place between two posts:
 	  .  the bed is made, nobody           o  somebody lies in it (a shape under a blanket)      x  the curtain is drawn before it
 	  c  no bed: a chair and a chest       h  somebody whose head shows: when the fever fire burns he draws the blanket over it
-	  1 2 3  a sleeper: he gets up         -  nothing (the way out is there)
+	  1 2 3 4  a sleeper: he gets up       -  nothing (the way out is there)
 ]]
 local WARD_ROWS = {
-	{ x = -154.1, head = -1, row = "oxo.xoho", wall = -158 },
+	{ x = -154.1, head = -1, row = "ox4.xoho", wall = -158 },
 	{ x = -124.1, head = 1, row = ".oxo1x2h", wall = -120.4 },
 	{ x = -115.9, head = -1, row = "xo.3oxoh", wall = -119.6 },
 	{ x = -78.9, head = 1, row = "-ocxo.oh", wall = -75 },
@@ -201,7 +201,7 @@ local biers: { Bier } = {
 	{ x = 148.6, z = -121 },
 	{ x = 107, z = -144.5 },
 	{ x = 120.8, z = -144.5 },
-	{ x = 134.6, z = -144.5 },
+	{ x = 134.6, z = -144.5, who = "sleeper" },
 	{ x = 148.6, z = -144.5 },
 	{ x = 134.6, z = -167.5 },
 	{ x = 148.6, z = -167.5 },
@@ -225,6 +225,7 @@ solid("stand", 0, -98.4, 3.2, 2.6, 4.2)
 solid("cupboard", -12, -90.2, 8, 2, 7)
 solid("bench", 22, -90.2, 8, 1.6, 1.9)
 solid("bucket", -15.4, -96, 2, 2, 2)
+solid("bundle", 31.4, -91, 2.2, 2.2, 2.4) -- a tub of torches by the hearth: for whoever came in without one
 
 --==========================================================================
 -- THE FLAMES
@@ -391,6 +392,7 @@ local PestHouse = {
 		Brightness = 1.9,
 		Color = Color3.fromRGB(255, 164, 88),
 		Reach = 9,
+		Bundle = V(31.4, FLOOR, -91), -- the tub of torches beside it
 	},
 
 	--======================================================================
@@ -411,8 +413,6 @@ local PestHouse = {
 	-- THE CORRIDOR: the ten seconds the whole game is taught in
 	--======================================================================
 	Corridor = {
-		-- the door of the yard falls shut behind them: all in, or so long after the first
-		DoorAfter = 20,
 		-- a burning torch is so many studs inside: so long after that the farthest candle goes out
 		In = 5,
 		After = 1.6,
@@ -523,12 +523,17 @@ local PestHouse = {
 	Last = { Door = 3.2 },
 
 	--======================================================================
-	-- THE SLEEPERS (7: the count is a law, scripts/Tests/Dead.spec)
+	-- THE SLEEPERS. Seven for one player, ten for eight (the law of every area: scripts/Tests/Dead.spec): the first so many of the
+	-- list get up; the others of it lie there all the same, and nobody knows which they are
 	--======================================================================
 	Sleepers = {
 		Id = "undead_shambler",
+		Many = { count = 7, full = 10 },
 		Near = 14, -- a living body so near, and dark round it for so long: he gets up
 		Dark = 2,
+		-- up, he finds whoever is so near, and goes so far after them
+		Sees = 38,
+		Leash = 70,
 		-- where they lie; `up`: where he stands when he has got up
 		List = {
 			{ id = "ward1", lies = "bed", at = V(-124.1, FLOOR, FIRST - BAY * 4.5), up = V(-132.6, FLOOR, FIRST - BAY * 4.5) },
@@ -538,6 +543,10 @@ local PestHouse = {
 			{ id = "still", lies = "floor", at = V(26, FLOOR, -149.6), up = V(26, FLOOR, -153) },
 			{ id = "cold1", lies = "bier", at = V(93.1, FLOOR, -144.5), up = V(97.6, FLOOR, -146) },
 			{ id = "cold2", lies = "bier", at = V(120.8, FLOOR, -167.5), up = V(116.4, FLOOR, -168) },
+			-- (for more than one)
+			{ id = "ward4", lies = "bed", at = V(-154.1, FLOOR, FIRST - BAY * 2.5), up = V(-145.4, FLOOR, FIRST - BAY * 2.5) },
+			{ id = "linen2", lies = "floor", at = V(-52, FLOOR, -209.4), up = V(-52, FLOOR, -205) },
+			{ id = "cold3", lies = "bier", at = V(134.6, FLOOR, -144.5), up = V(130.2, FLOOR, -146) },
 		},
 	},
 
@@ -590,6 +599,7 @@ local PestHouse = {
 		Fears = "She fears fire.",
 		Wind = "The wind has taken every flame.",
 		Hand = "The torch needs that hand.", -- (a bow or a spear wants both)
+		Cold = "Your torch is out. Take fire from a candle.", -- (at a cold basket, without a flame)
 		Lamb = "\"Papa...\"",
 	},
 	-- what stands beside the key: the act, the thing
