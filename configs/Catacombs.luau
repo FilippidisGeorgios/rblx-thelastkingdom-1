@@ -60,21 +60,31 @@ local Catacombs = {
 	--======================================================================
 	-- LIGHT AND DARK
 	--======================================================================
-	-- Below this height (studs) nothing a body carries gives light but the lantern: a blade's glow is put out (LanternService).
+	-- Below this height (studs) a body is under the ground: the rumble, the heart, the Doctor's hearing.
 	DarkBelow = -20,
+	-- Where the dark is (Catacombs.isDark): the box of the passages and of both stairs, from the second step down. In it nothing a
+	-- body carries gives light but the lantern, and the lantern gives all of its own. (Until 2026-12-30 this was DarkBelow too:
+	-- the light zone is black from the first step on, and for eighteen studs of each stair the lantern gave a third.)
+	Dark = { From = Vector3.new(-177.5, -80, -1000), To = Vector3.new(167.5, -2, -730) },
 	-- The lantern the table gives (it is carried for the rest of the run: the forest will need it). It reaches 2/5 of what it
 	-- did (2026-12-30, the developer: "if 5/5 was how far the lamp reached, take 3/5 away"; it was 23.6, and 29.5 before that).
 	-- So short a light cannot reach the next passage either, where a weak machine draws it without shadows.
 	Lantern = {
 		Item = "lantern",
 		Range = 9.4,
+		Least = 6.5, -- however he makes it shrink and gutter, it reaches this far: he is SEEN before his hands are on you
 		Brightness = 1.68,
 		Color = Color3.fromRGB(255, 224, 172),
 		-- the lanterns of the others, as each player's own screen shows them (Shared/LanternLight, LanternShadeController):
-		-- a share of their light and reach, and all within Near studs of you together no more than Sum lanterns
-		Others = { Share = 0.5, Reach = 0.75, Near = 40, Sum = 0.9 },
+		-- a share of their light and reach, and those that stand together (within Together studs of one another) no more than Sum
+		-- lanterns between them
+		Others = { Share = 0.5, Reach = 0.75, Together = 14, Sum = 0.9 },
+		Table = { Range = 9.4, Brightness = 1.0 }, -- the one that stands on the table, to be taken
 		Outside = 0.3, -- share of it that is left where there is other light (the yards, the houses), each player's own eyes: LanternShadeController
 		Shadows = true, -- the walls stop the light (without it the passages would glow through the earth)
+		-- which of its own iron throws a shadow (names that begin so): the four corner posts, whose stripes walk along the walls.
+		-- The plate, the rims, the pot and the dome round the flame would take seven tenths of the light, and all of the floor's.
+		Stripes = "Bar",
 	},
 	-- What a candle or a lamp at a table gives: only near.
 	Candle = { Range = 7, Brightness = 1.0, Color = Color3.fromRGB(255, 176, 96) },
@@ -127,6 +137,10 @@ local Catacombs = {
 		Pull = { Near = 46, Least = 0.15, Most = 0.9, Lonely = 70, Enough = 32, Forget = 1.5 },
 		SpawnHall = "study",
 		HomeHall = "study", -- after he has caught someone he goes back here
+		-- A pale, sick light before his mask (Domain/HunterGlow): your lantern reaches him half a second before he reaches you, and
+		-- nobody can fear what he never saw. With it he is a grey shape at fourteen studs, the face first.
+		-- His glass eyes are two points far down a passage: time to stand still.
+		Glow = { Range = 7, Brightness = 0.4, Color = Color3.fromRGB(150, 160, 175), Eyes = 44 },
 	},
 
 	--======================================================================
@@ -134,7 +148,7 @@ local Catacombs = {
 	--======================================================================
 	Crawlers = {
 		Many = { count = 7, full = 10 }, -- one to a niche: the plan has ten niches
-		Detection = 20, -- they notice you only this close
+		Detection = 14, -- they notice you only this close (20 until the lantern was made to reach 9.4: they came out of nothing)
 	},
 
 	--======================================================================
@@ -176,7 +190,7 @@ local Catacombs = {
 		Throb = 1.4, -- degrees the picture draws together with each beat
 		Dip = 0.34, -- how much of its light the lantern loses with each beat
 		Waver = 0.1, -- how much the lantern wavers all the time
-		Shrink = 0.4, -- how much of its reach it loses when he is at its feet
+		Shrink = 0.15, -- how much of its reach it loses when he is at its feet (0.4 of so short a light hid him until he touched you)
 	},
 
 	Sounds = {
@@ -255,5 +269,11 @@ local Catacombs = {
 		},
 	},
 }
+
+-- Whether `p` (the middle of a body) is where nothing but a flame gives light: the passages, and both stairs down to them.
+function Catacombs.isDark(p: Vector3): boolean
+	local from, to = Catacombs.Dark.From, Catacombs.Dark.To
+	return p.X > from.X and p.X < to.X and p.Y > from.Y and p.Y < to.Y and p.Z > from.Z and p.Z < to.Z
+end
 
 return table.freeze(Catacombs)

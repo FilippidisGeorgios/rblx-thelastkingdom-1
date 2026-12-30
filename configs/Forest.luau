@@ -81,8 +81,9 @@ local Forest = {
 		},
 		FarBeyond = 90,
 		-- one pair of eyes holds him: this far, this many degrees either side of where you face, along a clear line
-		-- (his eyes shine that far; the light of a lantern ends sooner)
+		-- (his eyes shine exactly that far; the light of a lantern ends sooner: who sees his eyes has him)
 		See = { Reach = 42, HalfAngle = 50 },
+		Glow = { Eyes = 42 }, -- Domain/HunterGlow
 		Wake = 0.45, -- seconds: a glance away is forgiven
 		KillReach = 3.1, -- he is on you
 		TouchReach = 1.9, -- you walked into him

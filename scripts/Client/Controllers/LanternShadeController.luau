@@ -11,8 +11,8 @@
 	white sheet, and the widow's house (area 7) had no night left in it. There a lantern gives `Lantern.Outside` of its light.
 
 	THE LANTERNS OF THE OTHERS (2026-12-30, the developer: with many players "the whole place is lit very easily"). In the dark each
-	of them gives a share of its light and of its reach on this screen, and all that are near share one amount
-	(Shared/LanternLight). They cast no shadow: so short a light does not reach through the earth, and eight shadow-casting
+	of them gives a share of its light and of its reach on this screen, and those that stand together share one amount
+	(Shared/LanternLight). While you lie fallen and look over a friend's shoulder, that friend's lantern is yours. They cast no shadow: so short a light does not reach through the earth, and eight shadow-casting
 	lights in one passage are dear. The player's own does cast one: a shape between your light and the wall is the size of the wall.
 
 	A blade is a SpecialMesh (VertexColor) or a mesh with a SurfaceAppearance (Color); a hand is drawn with the player's own
@@ -27,6 +27,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local LanternLight = require(Shared:WaitForChild("LanternLight"))
+local ViewController = require(script.Parent.ViewController)
 
 local LanternShadeController = {}
 
@@ -71,7 +72,7 @@ local function back()
 end
 
 local function isDark(at: Vector3): boolean
-	return at.Y < (Config.get("Catacombs").DarkBelow or -20) or Config.get("Forest").contains(at)
+	return Config.get("Catacombs").isDark(at) or Config.get("Forest").contains(at)
 end
 
 -- the lanterns of the others (the player's own is DreadController's, which also makes it waver)
@@ -79,6 +80,8 @@ local function lanterns()
 	local cfg = Config.get("Catacombs").Lantern
 	local lights: { PointLight } = {}
 	local at: { Vector3 } = {}
+	local friend = ViewController.watching()
+	local whole: number? = nil
 	for _, other in Players:GetPlayers() do
 		local body = if other ~= player then other.Character else nil
 		local held = body and body:FindFirstChild("HeldLantern")
@@ -86,21 +89,23 @@ local function lanterns()
 		if body and light and light:IsA("PointLight") then
 			table.insert(lights, light)
 			table.insert(at, body:GetPivot().Position)
+			if other == friend then
+				whole = #lights
+			end
 		end
 	end
 	if #lights == 0 then
 		return
 	end
-	local camera = workspace.CurrentCamera
-	local shares = LanternLight.shares(if camera then camera.CFrame.Position else Vector3.zero, at, cfg.Others)
+	local shares = LanternLight.shares(at, cfg.Others, whole)
 	for i, light in lights do
 		local deep = isDark(at[i])
 		local want = cfg.Brightness * (if deep then shares[i] else cfg.Outside)
 		if math.abs(light.Brightness - want) > 0.01 then
 			light.Brightness += (want - light.Brightness) * EASE
 		end
-		light.Range = cfg.Range * (if deep then cfg.Others.Reach else 1)
-		light.Shadows = cfg.Shadows and not deep
+		light.Range = cfg.Range * (if deep and i ~= whole then cfg.Others.Reach else 1)
+		light.Shadows = cfg.Shadows and (not deep or i == whole)
 	end
 end
 

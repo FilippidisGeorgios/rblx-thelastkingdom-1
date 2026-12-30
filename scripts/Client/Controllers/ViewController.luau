@@ -614,6 +614,11 @@ function ViewController.watch(friend: Player?)
 	watched = friend
 end
 
+-- Over whose shoulder you look just now (nil: you see with your own eyes).
+function ViewController.watching(): Player?
+	return watched
+end
+
 -- You are on your feet again, facing `look`: the eyes open.
 function ViewController.risen(look: Vector3?)
 	fallenAt, fallBody, watched, watchFrame = nil, nil, nil, nil

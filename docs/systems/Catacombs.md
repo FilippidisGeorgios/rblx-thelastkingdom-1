@@ -20,7 +20,7 @@ that can be heard.
 | A small round hole and a tiny room instead of the squares | five small rooms (`pocket1` to `5`): a ring of stones, a room of one cell, a chest |
 | Nothing to crawl through from one passage to the next | `CatacombsMaze.Low` is empty |
 | 60% fewer dead | about seven crawlers for one player |
-| Less light | the lantern gives 20% less light and reaches 20% less far (23.6); the dark itself is darker |
+| Less light | the lantern reaches **9.4 studs, two fifths** of the 23.6 it did (2026-12-30, the developer's word); see "2b. The dark" |
 | STAY QUIET smaller | one plank by the mouth |
 | Nobody crosses the yard above the ground | the whole yard is a burial hill from wall to wall, with two hollows: the way in and the way out |
 | He kills at a touch, small reach, a good end | see 3 |
@@ -37,12 +37,25 @@ that can be heard.
 
 One player can do all of it; more are only faster.
 
+## 2b. The dark (2026-12-30)
+
+- **Your own lantern** reaches 9.4 studs: both walls of a passage, and nothing of the next one. Of its own iron only the four corner posts throw a shadow (their stripes walk
+  along the walls); the plate and the pot under the flame would have kept the light from the floor.
+- **Sight ends at 20 studs**, black, on every machine (`configs/LightZones` `Fog`, `LightZoneController`). A weak machine draws lamps without shadows and saw far down a passage
+  that was black for the others.
+- **Flames far off are points of light** (`GlintController`): candles from 90 studs, a friend's lantern from 60, the Doctor's glass eyes from 44, when nothing stands between.
+- **Many lanterns do not light it all** (`Shared/LanternLight`): each of the others gives half its light and three quarters of its reach, and those that stand together share 0.9 of one
+  lantern. Reckoned for eight players in one place: 1.1 to 1.2 times the light of one alone (it was 7.3 times).
+- Whoever has fallen and looks over a friend's shoulder sees the friend's dark by the friend's lantern.
+- **He is seen before he touches you:** a faint light before his mask (`Domain/HunterGlow`), and your flame never shrinks under 6.5 studs.
+- *Reckoned and read, not yet seen in Studio* (all four picture qualities; two and more players).
+
 ## 3. The Doctor
 
 - **He hears** (`Domain/Hearing`, along the passages; earth stops it): a walking step 26 studs, a running one 52, **a crouched one 5, measured straight**. A body
   that stands still makes no sound at all.
 - He goes to the loudest thing he heard in the last 8 seconds, stands and listens there for 5, then goes on his round. His steps are heard from far, a
-  heart beats faster as he comes near, and the lantern shrinks at his feet.
+  heart beats faster as he comes near, and the lantern gutters at his feet. Far down a passage his two glass eyes are seen first: time to stand still.
 - **To be caught he has to touch you** (2.4 studs, middle to middle): standing against the wall of a passage he goes past. It should be hard to be caught, because it
   is the end at once.
 - **17% quicker** since 2026-12-30 (the developer: "15 to 20%"): 8.2 on his round, 12.3 toward a noise, 15.8 after somebody, 17 in the hunt after the last lever. You walk
@@ -64,6 +77,7 @@ One player can do all of it; more are only faster.
 | His body in the world, the errand | `Server/World/Trial/Doctor`, `Trial/Catacombs` |
 | The map on the screen | `Client/UI/MapUi` |
 | Heart, rumble, the lantern's fear | `Client/Controllers/DreadController` |
+| The dark, the others' lanterns, flames far off | `Client/Controllers/LightZoneController`, `LanternShadeController`, `GlintController`; `Shared/LanternLight`, `Shared/LightZone` |
 | The earth, the hill, the stones | `tools/BuildTombs.luau`; the models `ServerStorage.Assets.TombKit` |
 
 ## 5. What was learned
@@ -71,5 +85,5 @@ One player can do all of it; more are only faster.
 - The last step of each stair must stand in the doorway at its foot (turns 2.75 and 3.25).
 - A roughness picture made for one quality reads black on another: look at every material on Medium too, it is what most players have.
 - With streaming, a body set down far away waits for the ground: `RequestStreamAroundAsync` first.
-- Below the ground no light on a body but the lantern's.
+- Below the ground no light on a body but the lantern's. "Below the ground" for a light is `Catacombs.isDark`: the passages and both stairs from the second step down.
 - Not yet: a person who has not seen it before, walking it without help. That is the test that counts.

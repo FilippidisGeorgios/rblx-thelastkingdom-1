@@ -57,4 +57,27 @@ return function(t: any)
 			end
 		end
 	end)
+
+	t.test("a flame far off is a point: the flame itself near by, the point where the dark has it, nothing beyond its reach", function()
+		local G = Config.Glints
+		local share = LightZone.glint
+		assert(share(G.From - 1, 90, G.From, G.Full) == 0, "near by it is the flame that is seen")
+		assert(share(G.Full, 90, G.From, G.Full) == 1, "whole where the flame is lost")
+		assert(share(90, 90, G.From, G.Full) == 0, "gone at its end")
+		local before = 0
+		for d = G.From, G.Full, 0.5 do
+			local now = share(d, 90, G.From, G.Full)
+			assert(now >= before, "it only comes")
+			before = now
+		end
+		assert(G.Full <= Config.Profiles.Catacombs.Fog.End, "there would be a gap in which a candle is not seen at all")
+		for name, kind in G.Kinds do
+			assert(kind.Far > G.Full and kind.Size > 0 and kind.Flicker >= 0 and kind.Flicker < 1, name)
+		end
+	end)
+
+	t.test("who sees the Huntsman's eyes has him", function()
+		local Forest: any = require(ReplicatedStorage.Config.Forest)
+		assert(Forest.Huntsman.Glow.Eyes == Forest.Huntsman.See.Reach, "his eyes shine as far as a look holds him")
+	end)
 end

@@ -11,7 +11,10 @@
 
 	WHERE SIGHT ENDS (a profile's `Fog`, 2026-12-30). Roblox draws `Lighting.FogEnd` only while there is no Atmosphere in
 	Lighting: going in, the dark is set far away, the Atmosphere is taken out (on this screen) and the dark comes near; going
-	out, the dark goes far away again and the Atmosphere is put back.
+	out, the dark goes far away again and the Atmosphere is put back, thin at first (whole at once it was a jump).
+
+	WHOSE EYES. The zone is asked for the player's own body, and for the CAMERA when that is somewhere else: whoever has fallen in
+	the yard and looks over the shoulder of a friend under the ground must see the friend's dark.
 
 	Streaming: the boxes are found by their tag and follow it as they stream in and out.
 
@@ -23,6 +26,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local LightZone = require(ReplicatedStorage.Shared.LightZone)
@@ -41,6 +45,8 @@ local LIGHTING_KEYS = { "Ambient", "OutdoorAmbient", "Brightness", "ExposureComp
 local FOG_KEYS = { "FogStart", "FogEnd", "FogColor" }
 -- so far away that a dark which begins there is not seen: where it comes from and goes back to
 local FAR_START, FAR_END = 260, 700
+local HAZE_SECONDS = 1.2 -- in which the place's own haze comes back
+local ELSEWHERE = 14 -- studs from the body: from here on it is not its own eyes that see
 
 local cfg: any = nil
 local parts: { [BasePart]: { profile: string, priority: number } } = {}
@@ -110,8 +116,13 @@ local function setDark(fog: any?, density: number?, info: TweenInfo)
 			(Lighting :: any)[key] = baseline[key]
 		end
 		if atmosphere then
-			atmosphere.Density = density or baseline.AtmosphereDensity
+			atmosphere.Density = 0
 			atmosphere.Parent = Lighting
+			local haze = TweenService:Create(atmosphere, TweenInfo.new(HAZE_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+				Density = density or baseline.AtmosphereDensity,
+			})
+			table.insert(tweens, haze)
+			haze:Play()
 		end
 	end)
 end
@@ -154,7 +165,12 @@ local function step()
 			table.insert(list, { id = info.profile, cframe = part.CFrame, size = part.Size, priority = info.priority })
 		end
 	end
-	local zone = LightZone.pick(list, root.Position + Vector3.new(0, 2, 0))
+	local at = root.Position + Vector3.new(0, 2, 0)
+	local camera = Workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - at).Magnitude > ELSEWHERE then
+		at = camera.CFrame.Position
+	end
+	local zone = LightZone.pick(list, at)
 	local want = if zone then zone.id else nil
 	if want == current then
 		return

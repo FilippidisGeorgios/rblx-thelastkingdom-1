@@ -42,4 +42,12 @@ function LightZone.pick(zones: { Zone }, point: Vector3): Zone?
 	return best
 end
 
+-- How much of a flame's POINT is seen from `far` studs away (configs/LightZones.Glints): near by there is the flame itself, from `full`
+-- on it is lost in the dark and the point is all there is, and near the end of its `reach` the point goes out too.
+function LightZone.glint(far: number, reach: number, from: number, full: number): number
+	local come = math.clamp((far - from) / math.max(full - from, 0.01), 0, 1)
+	local go = math.clamp((reach - far) / math.max(reach * 0.25, 0.01), 0, 1)
+	return come * come * (3 - 2 * come) * go
+end
+
 return LightZone

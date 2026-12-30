@@ -28,6 +28,7 @@ local Server = script.Parent.Parent.Parent
 local CatacombMaze = require(Server.Domain.CatacombMaze)
 local Hearing = require(Server.Domain.Hearing)
 local DoctorBrain = require(Server.Domain.DoctorBrain)
+local HunterGlow = require(Server.Domain.HunterGlow)
 local Pace = require(Server.Domain.Pace)
 local EnemyService = require(script.Parent.Parent.EnemyService)
 local CombatService = require(script.Parent.Parent.CombatService)
@@ -398,6 +399,7 @@ function Doctor.create(ctx: any, maze: any, cfg: any, plan: any)
 		m:SetAttribute("Seq", 0)
 		m:SetAttribute("Move", 0)
 		m:SetAttribute("Doctor", true)
+		HunterGlow.put(m, dcfg.Glow)
 
 		local stops: { CatacombMaze.Cell } = {}
 		local dist = maze:spread(cell, false)

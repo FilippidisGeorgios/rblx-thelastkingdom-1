@@ -36,6 +36,24 @@
 local LightZones = {
 	Tag = "TLK_LightZone",
 
+	--[[
+		FLAMES FAR OFF (2026-12-30, Client/Controllers/GlintController). Where sight ends in the dark a candle would end too, and in a
+		real dark a flame is the one thing that is seen a long way: a point, with nothing round it. So each is drawn as a point from
+		From studs on (whole from Full on, where the flame itself is lost in the dark) until Far, when nothing stands between.
+		`Front`: only from before it (eyes). A part with the tag and the attribute `Glint` = one of the kinds is one; the candles
+		under the ground and the lanterns of the others are found without a tag. The attribute `GlintFar` is a Far of its own.
+	]]
+	Glints = {
+		Tag = "TLK_Glint",
+		From = 9,
+		Full = 17,
+		Kinds = {
+			candle = { Far = 90, Size = 3, Color = Color3.fromRGB(255, 184, 104), Flicker = 0.4 },
+			lantern = { Far = 60, Size = 4, Color = Color3.fromRGB(255, 214, 152), Flicker = 0.18 },
+			eyes = { Far = 42, Size = 3, Color = Color3.fromRGB(206, 210, 178), Flicker = 0, Front = true },
+		},
+	},
+
 	Profiles = {
 		-- the Catacombs (docs/systems/Catacombs.md): NOTHING lights the place. The lantern each body carries and the odd candle
 		-- by a letter are all there is, so a corridor ends where the lantern's light does.
@@ -47,8 +65,9 @@ local LightZones = {
 			EnvironmentDiffuseScale = 0,
 			EnvironmentSpecularScale = 0,
 			AtmosphereDensity = 0,
-			-- (a candle or a friend's lantern is a glow at one cell and gone at two)
-			Fog = { Start = 7, End = 32, Color = Color3.fromRGB(0, 0, 0) },
+			-- (what your own lantern lights is dimmed a little; beyond a cell and a quarter there is nothing. Flames farther off are
+			-- points of light: Client/Controllers/GlintController)
+			Fog = { Start = 7, End = 20, Color = Color3.fromRGB(0, 0, 0) },
 			FadeIn = 1.6,
 			FadeOut = 2.2,
 		},

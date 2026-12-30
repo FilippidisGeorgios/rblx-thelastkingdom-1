@@ -58,7 +58,7 @@ chapter, with a rule that can be learnt, and the next chapter breaks the rule of
 - [~] 13. The heart: stronger, and felt on the screen when a hunter is near
 - [ ] 14. Catacombs: faces in the walls again
 - [~] 15. Catacombs: the blind one 15 to 20% faster, 15 to 20% wider (his look, not his reach)
-- [ ] 16. Catacombs: the lantern reaches 2/5 of what it did; low graphics do not see far; many lanterns do not light it all
+- [~] 16. Catacombs: the lantern reaches 2/5 of what it did; low graphics do not see far; many lanterns do not light it all
 - [ ] 17. Catacombs: jump scares; ten times more frightening from every side
 - [ ] 18. Catacombs: wood and stones where one crouches put right
 - [ ] 19. The wood: ten times more frightening

@@ -183,7 +183,7 @@ function DreadController.Start()
 		if not root then
 			return
 		end
-		local below = root.Position.Y < (cfg.DarkBelow or -20)
+		local below = root.Position.Y < cfg.DarkBelow
 		-- he has you: the heart stops, the dark is quiet, and the lantern is CaughtController's to put out
 		local caught = player:GetAttribute("Caught") == true
 
@@ -234,12 +234,12 @@ function DreadController.Start()
 		local light = held and held:FindFirstChild("LanternLight", true) :: PointLight?
 		if light and not caught then
 			local baseRange, baseBright = cfg.Lantern.Range, cfg.Lantern.Brightness
-			if below or inWood then
+			if cfg.isDark(root.Position) or inWood then
 				local waver = math.noise(t * 2.3, 7) * 0.5 + math.noise(t * 9, 3) * 0.25
 				-- a hard flicker when he is near: bursts, not a smooth change
 				local gutter = near * (math.noise(t * 21, 5) * 0.5 + 0.5) ^ 2
 				local dip = 1 - dread.Dip * near * beat
-				light.Range = baseRange * (1 + waver * dread.Waver) * (1 - near * dread.Shrink) * (1 - gutter * 0.25)
+				light.Range = math.max(cfg.Lantern.Least, baseRange * (1 + waver * dread.Waver) * (1 - near * dread.Shrink) * (1 - gutter * 0.25))
 				light.Brightness = if now < outUntil then 0 else baseBright * (1 + waver * dread.Waver * 1.5) * (1 - gutter * 0.7) * dip
 			else
 				-- among other lights (the yards, a house) it gives a third of itself: see LanternShadeController

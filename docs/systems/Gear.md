@@ -88,7 +88,7 @@ model. Everybody carries it: on the left arm, or on the back while a bow is in h
 
 ## The lantern's belt (`World/LanternService`, `Controllers/LanternController`)
 
-**Since 0.65.0:** it gives 20% less light and reaches 23.6 studs; its shutter (G) is gone, because the Huntsman no longer hunts light; and where there is other light (yards,
+**Since 2026-12-30** it reaches 9.4 studs (two fifths of 23.6); how the lanterns of others look: `docs/systems/Catacombs.md` 2b. **Since 0.65.0** its shutter (G) is gone, because the Huntsman no longer hunts light; and where there is other light (yards,
 houses) each player's own eyes see only 30% of it (`configs/Catacombs.Lantern.Outside`): held 2 studs from a pale wall it washed the wall white. The glow of one's own blade is
 seen at a third for the same reason (`LanternShadeController`); friends see it as before.
 

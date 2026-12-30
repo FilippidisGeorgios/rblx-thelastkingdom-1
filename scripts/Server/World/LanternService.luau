@@ -57,6 +57,8 @@ local function part(parent: Instance, name: string, size: Vector3, color: Color3
 	p.CanQuery = false
 	p.CanTouch = false
 	p.Massless = true
+	-- (the flame stands in the middle of all this iron: only the corner posts may throw a shadow)
+	p.CastShadow = string.find(name, Config.get("Catacombs").Lantern.Stripes, 1, true) == 1
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Parent = parent
@@ -172,8 +174,9 @@ function LanternService.display(parent: Instance, at: CFrame): Model
 	anchor.Parent = model
 	local light = model:FindFirstChild("LanternLight", true)
 	if light and light:IsA("PointLight") then
-		light.Range = 12
-		light.Brightness = 1.2
+		local spec = Config.get("Catacombs").Lantern.Table
+		light.Range = spec.Range
+		light.Brightness = spec.Brightness
 		light.Shadows = false
 	end
 	model.Parent = parent
@@ -194,10 +197,8 @@ end
 -- Below the ground and in the King's Wood the lantern is the only light a body carries: the glow of a blade or a charm
 -- is put out while they are there, and lit again as they come out. (The lantern's own light is never touched.)
 local function quietOtherLights(character: Model)
-	local cfg = Config.get("Catacombs")
-	local below = (cfg.DarkBelow or -20) :: number
 	local at = character:GetPivot().Position
-	local quiet = at.Y < below or Config.get("Forest").contains(at)
+	local quiet = Config.get("Catacombs").isDark(at) or Config.get("Forest").contains(at)
 	local held = character:FindFirstChild(MODEL)
 	for _, d in character:GetDescendants() do
 		if d:IsA("Light") and not (held and d:IsDescendantOf(held)) then

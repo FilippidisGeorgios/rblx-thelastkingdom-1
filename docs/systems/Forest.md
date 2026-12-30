@@ -27,6 +27,8 @@ is the light; a lit watch-fire is the only other.
 The King's Master of the Hunt: tall, thin, hood and short cape over a wool coat, a stag's skull with antlers set into the hood, long empty hands, two pale eyes that are seen
 from far (`dead_huntsman`).
 
+- **His eyes are two points of light, seen exactly as far as a look holds him** (42 studs, `Forest.Huntsman.Glow`): who sees them has him. (A lantern reaches 9.4 studs since 2026-12-30, so
+  without them he stood held and nobody knew it.)
 - **He moves only while nobody looks at him.** One pair of eyes holds him: within 42 studs, 50 degrees either side of where you face, along a clear line. A glance away of
   0.45 seconds is forgiven.
 - To light a fire you must turn your back to the wood for 3 seconds. That is the whole tension of the place.
