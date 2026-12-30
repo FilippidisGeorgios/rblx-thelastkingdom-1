@@ -279,7 +279,7 @@ return function(t: any)
 		withHead(function()
 			for seed = 1, 6 do
 				local s = visit(0, { seed = seed })
-				s.w.rows = { Walls = { { 4, -65, -18, "W" } } }
+				s.w.rows = { Walls = { { 4, -65, -18, "W" } :: { any } } }
 				s.w.around.ahead = 20 -- (no wall at the end of the passage)
 				s.feet = Vector3.new(0, FLOOR, 9)
 				local reel = Watcher.begin(s.w)
@@ -474,7 +474,7 @@ return function(t: any)
 							least = math.min(least, to.Magnitude)
 							seen += if math.deg(math.acos(s.look:Dot(to.Unit))) < 50 then 1 else 0
 						end
-						eyes = eyes or ((f.look.sleep or 0) == 0 and f.look.grin == 0 and f.look.eyes > 0.4)
+						eyes = eyes or ((f.look.sleep or 0) < 0.05 and f.look.grin == 0 and f.look.gape == 0 and f.look.eyes > 0.4)
 					end
 				end)
 				assert(seen > 30, "pictures in which they see its mouth: " .. seen)

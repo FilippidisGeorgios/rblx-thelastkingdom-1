@@ -60,7 +60,7 @@ local DOWN: Key = { at = Vector3.new(0.78, -0.36, -0.54), fingers = Vector3.new(
 local JOINT = Vector3.new(1.36, -0.5, 0.72) -- its own shoulder, behind his
 local ASLANT = 27 -- degrees its chest is turned from the way he looks (its head stays the farther from his)
 
-local LIGHT = Color3.fromRGB(255, 214, 170)
+local LIGHT = Color3.fromRGB(170, 186, 190) -- (cold: under a warm one it is the hand of a living man)
 
 local UP = Vector3.yAxis
 local flat = Vector3.new(1, 0, 1)
@@ -215,7 +215,7 @@ local function newHand(w: Fright.World, s: any, side: number): Hand
 	s.looks = false
 	local h: Hand = {
 		s = s,
-		arm = { s = s, out = Vector3.zAxis },
+		arm = { s = s, out = Vector3.zAxis, unseen = {} },
 		side = side,
 		name = if side > 0 then "Left" else "Right",
 		yaw = yaw,
@@ -229,6 +229,7 @@ local function newHand(w: Fright.World, s: any, side: number): Hand
 		glow = nil,
 	}
 	s.k = h.k * 1.06 -- (its arm is all but straight)
+	Arms.bare(h.arm, { h.name .. "UpperArm", h.name .. "LowerArm", h.name .. "Hand" }) -- (of the rest nothing shows itself beside it)
 	return h
 end
 
@@ -276,7 +277,7 @@ local function draw(w: Fright.World, h: Hand, dt: number)
 	fingers(h)
 	-- (his own flame is before him and does not reach the back of it: a little light goes with it, for it alone)
 	if not h.glow then
-		h.glow = w.shades.glow(eye.Position, LIGHT, 2, 0.6, false)
+		h.glow = w.shades.glow(eye.Position, LIGHT, 2, 1.1, false)
 	end
 	h.glow.point.WorldPosition = eye.Position + there(Vector3.new(0.2, 0.36, -0.5))
 end
@@ -286,6 +287,7 @@ local function letGo(w: Fright.World, h: Hand)
 		f.axis = axis
 	end
 	table.clear(h.axes)
+	Arms.bare(h.arm, nil)
 	h.s.k = h.k
 	if h.glow then
 		h.glow.off(0.04)

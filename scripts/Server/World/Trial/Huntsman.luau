@@ -17,8 +17,12 @@
 	and the trunk he stands behind (`TrunkAt`: its place, its thickness in the middle number). Every screen draws the same still in
 	the same place (Client/Controllers/HuntsmanController). Now and then he stands half behind a trunk; now and then he is gone.
 
+	THE FIRST MEETING (`reads`): he stands behind whoever reads the gamekeepers' board; or behind them on the way they came.
+
 	WHILE YOU LIGHT A FIRE (`whileLighting`): at the first one he comes up behind you; at the second there is only a silence; at the
 	third his steps come up behind you, and nobody is there.
+
+	THE LAST ROAD (`lastRoad`): when three fires burn, he comes after them all the way to the gate, and never falls behind.
 
 	LEGS. The pathfinder, with a body as wide and tall as his, walks him round the trunks; where it finds no way he goes
 	straight. He never steps into a lit fire's glow: he goes round it, or out of it, or waits at its edge. His feet follow the
@@ -101,6 +105,14 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 	local cameUp = false
 	local cameUpFire: Vector3? = nil
 	local silent: { [Vector3]: boolean } = {}
+	local tookAt = -math.huge -- when he last had somebody
+	-- the first meeting: until when he waits to be looked at, and then until when he is gentle
+	type Meeting = { waits: number, till: number? }
+	local meeting: Meeting? = nil
+	local meets = false -- there has been one, or there is none any more
+	-- the last road
+	type Road = { began: number?, over: boolean, stood: { [Player]: number }, broke: { [number]: boolean } }
+	local road: Road? = nil
 
 	local groundParams = RaycastParams.new()
 	groundParams.FilterType = Enum.RaycastFilterType.Include
@@ -256,7 +268,19 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 		local to = flat(toward - at)
 		m:PivotTo(if to.Magnitude > 0.1 then CFrame.lookAt(at, at + to) else CFrame.new(at))
 		path, pathGoal, pace = nil, nil, 0
+		behindTrunk = nil
 		setVisual("Idle", 0)
+	end
+
+	-- In this still, whatever the dice say.
+	local function standAs(name: string, far: number)
+		for _, row in H.Stills do
+			if row.name == name and model then
+				still, stillFar, behindTrunk = row, far, nil
+				model:SetAttribute("Pose", name)
+				model:SetAttribute("TrunkAt", nil)
+			end
+		end
 	end
 
 	--======================================================================
@@ -327,6 +351,192 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 	end
 
 	--======================================================================
+	-- The first meeting, and the last road
+	--======================================================================
+	local function world(list: { Body }, params: RaycastParams): HuntsmanWays.World
+		return {
+			ground = groundAt,
+			free = function(from: Vector3, to: Vector3): boolean
+				return clearLine(from, to, params)
+			end,
+			seen = function(at: Vector3): boolean
+				return watchedAt(list, standing(at), params)
+			end,
+		}
+	end
+	local function feetOf(b: Body): Vector3
+		local p = b.root.Position
+		return Vector3.new(p.X, groundY(p.X, p.Z, p.Y - 3), p.Z)
+	end
+	local function speedOf(b: Body): Vector3
+		return flat(b.root.AssemblyLinearVelocity)
+	end
+
+	-- Puts him behind `b`, who has their face to `before`, up the first free lane of these lengths. False: there is none.
+	local function putBehind(b: Body, before: Vector3, lengths: { number }, list: { Body }, params: RaycastParams): number?
+		local stand = feetOf(b)
+		for _, far in lengths do
+			local at = HuntsmanWays.behind(world(list, params), stand, before, far, H.Behind)
+			if at then
+				freeze(false)
+				brain:back()
+				moveTo(at, stand)
+				return far
+			end
+		end
+		return nil
+	end
+
+	-- True: this turn of the loop belongs to it.
+	local function meet(list: { Body }, targets: { HuntsmanBrain.Target }, feet: Vector3, watched: boolean, params: RaycastParams, now: number)
+		local M = H.Meeting
+		local one = meeting
+		if one then
+			if not one.till then
+				if watched then
+					one.till = now + M.Gentle
+					brain:gentle(M.Near, M.Gentle, now)
+				elseif now > one.waits then
+					meeting = nil
+				end
+			elseif now > (one.till :: number) then
+				meeting = nil
+				if brain.state ~= "Away" then
+					brain:vanish(feet, targets, M.Gone)
+				end
+			end
+			return
+		end
+		if meets then
+			return
+		elseif met then
+			meets = true
+			return
+		end
+		-- nobody has read the board: the first of them is well into the wood
+		local first: Body? = nil
+		local deep = M.Past.From
+		for _, b in list do
+			local far = flat(b.root.Position - cfg.WayIn).Magnitude
+			if far > deep then
+				first, deep = b, far
+			end
+		end
+		if first and speedOf(first).Magnitude > 5 then
+			local stand = feetOf(first)
+			local far = putBehind(first, stand + speedOf(first).Unit * 10, M.Past.Behind, list, params)
+			if far then
+				meets = true
+				meeting = { waits = now + M.Past.Wait }
+				standAs(M.Still, far)
+				brain:gentle(M.Near, M.Past.Wait + 1, now)
+				brain:waitSeen(M.Past.Wait, now)
+				Cue.play((model :: Model):GetPivot().Position - Vector3.new(0, pivotAbove, 0), cfg.Sounds.Branch)
+			end
+		end
+	end
+
+	-- Everybody who is alive, wherever they are (somebody at the gate looks back).
+	local function everybody(): { Body }
+		local out = {}
+		for _, player in Players:GetPlayers() do
+			local character = player.Character
+			local root, head = character and character:FindFirstChild("HumanoidRootPart"), character and character:FindFirstChild("Head")
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if root and root:IsA("BasePart") and head and head:IsA("BasePart") and humanoid and humanoid.Health > 0 then
+				table.insert(out, { player = player, root = root, head = head })
+			end
+		end
+		return out
+	end
+
+	-- The last road. True: nothing else is to be done in this turn of the loop.
+	local function follow(list: { Body }, feet: Vector3, watched: boolean, params: RaycastParams, now: number): boolean
+		local r, R = road, H.Road
+		if not r or r.over then
+			return false
+		end
+		local way: Vector3 = cfg.WayOut
+		if not r.began then
+			-- the last of them is on it
+			local last: Body? = nil
+			local far = 0
+			for _, b in list do
+				local d = flat(b.root.Position - way).Magnitude
+				if d > R.From or b.root.Position.X < cfg.Inner.X0 then
+					return false
+				elseif d > far then
+					last, far = b, d
+				end
+			end
+			if not last or now < holding or speedOf(last).Magnitude < 5 or flat(way - last.root.Position):Dot(speedOf(last)) <= 0 then
+				return false
+			end
+			local lane = putBehind(last, feetOf(last) + speedOf(last).Unit * 10, { R.Behind, R.Behind - 6, R.Behind - 12 }, list, params)
+			if not lane then
+				return false
+			end
+			r.began = now
+			meeting, meets = nil, true
+			standAs("post", lane)
+			brain:gentle(R.Near, R.Wait, now)
+			brain:waitSeen(R.Wait, now)
+			Cue.play((model :: Model):GetPivot().Position - Vector3.new(0, pivotAbove, 0), cfg.Sounds.Branch)
+			for _, b in list do
+				Net.getEvent("FrightEvent"):FireClient(b.player, { name = "fright", kind = "road" })
+			end
+			return true
+		end
+		if #list == 0 then
+			-- they are out: he stands at the edge of his wood and looks after them
+			r.over = true
+			local all = everybody()
+			local edge = Vector3.new(R.Edge.X, groundY(R.Edge.X, R.Edge.Z, R.Edge.Y), R.Edge.Z)
+			if flat(feet - edge).Magnitude > 6 and not watchedAt(all, (model :: Model):GetPivot(), params) and not watchedAt(all, standing(edge), params) then
+				moveTo(edge, edge + Vector3.new(0, 0, -20))
+				standAs("post", 30)
+			end
+			return true
+		end
+		if brain.state == "Away" then
+			return false -- (he has had somebody)
+		end
+		-- who moves is not taken
+		local nearest: Body? = nil
+		local least = math.huge
+		for _, b in list do
+			if speedOf(b).Magnitude > 4 then
+				r.stood[b.player] = now
+			end
+			local d = flat(b.root.Position - feet).Magnitude
+			if d < least then
+				nearest, least = b, d
+			end
+		end
+		local n = nearest :: Body
+		if now - (r.stood[n.player] or r.began :: number) < R.Stood then
+			brain:gentle(R.Near, 0.35, now)
+		end
+		for _, near in R.Breaks do
+			if least < near and not r.broke[near] then
+				r.broke[near] = true
+				Cue.play(feet, cfg.Sounds.Branch)
+			end
+		end
+		-- he never falls behind (nor out of the sight of whoever turns round at the first branch)
+		local lost = if now - (r.began :: number) > R.Wait then R.Lost else R.Behind + 5
+		if least > lost and not watched and now - brain.lastSeenAt > H.Wake then
+			local before = if speedOf(n).Magnitude > 2 then feetOf(n) + speedOf(n).Unit * 10 else way
+			local pacing = pace
+			if putBehind(n, before, { R.Again, R.Again + 4 }, list, params) then
+				pace = pacing -- (he comes as fast as he came)
+				brain.waitTill = -math.huge
+			end
+		end
+		return false
+	end
+
+	--======================================================================
 	-- The loop
 	--======================================================================
 	local function tick()
@@ -357,6 +567,16 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 			lastSeen = still.name
 			had[still.name] = true
 		end
+		meet(list, targets, feet, watched, params, now)
+		if follow(list, feet, watched, params, now) then
+			wasWatched = watched
+			return
+		end
+		feet = m:GetPivot().Position - Vector3.new(0, pivotAbove, 0)
+		if meeting and not (meeting :: Meeting).till and not watched then
+			-- (he waits as he was put there)
+			m:SetAttribute("Prey", if targets[1] then tonumber(targets[1].id) else nil)
+		end
 		-- the one he goes for, and how far they are
 		local prey: HuntsmanBrain.Target? = nil
 		local far = math.huge
@@ -368,7 +588,7 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 		end
 
 		-- they have looked away: now and then he is not there any more when they look again
-		if wasWatched and not watched and brain.state ~= "Away" and now > brain.gentleTill and far <= H.Vanish.Within and vanished < H.Vanish.Most and rng:NextNumber() < H.Vanish.Chance then
+		if wasWatched and not watched and not road and brain.state ~= "Away" and now > brain.gentleTill and far <= H.Vanish.Within and vanished < H.Vanish.Most and rng:NextNumber() < H.Vanish.Chance then
 			vanished += 1
 			brain:vanish(feet, targets, H.Vanish.Seconds)
 		end
@@ -392,7 +612,7 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 			if again then
 				-- (they walk on: he keeps to the edge that they will look at)
 				spot = HuntsmanWays.peek({ behindTrunk :: HuntsmanWays.Trunk }, at, feet, H.Peek)
-			elseif state == "Stalk" and action.goal and now - brain.lastSeenAt < H.Peek.Lately and now - peekedAt > H.Peek.Every then
+			elseif state == "Stalk" and not road and action.goal and now - brain.lastSeenAt < H.Peek.Lately and now - peekedAt > H.Peek.Every then
 				spot = HuntsmanWays.peek(allTrunks(), at, feet, H.Peek)
 			end
 			if spot and not watchedAt(list, standing(spot.at), params) then
@@ -405,7 +625,7 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 					brain:waitSeen(H.Peek.Wait, now)
 				end
 				return
-			elseif not again then
+			elseif not again and not (meeting and not (meeting :: Meeting).till) then
 				chooseStill(far)
 			end
 		end
@@ -432,6 +652,7 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 					freeze(false)
 					if Catch.take(m, id, b.player, "huntsman") then
 						caught += 1
+						tookAt = now
 						holding = now + Catch.SECONDS + 0.5
 						-- both hands come up to your face, and stay there (Shared/Anim/ZombieAnims: "seize")
 						setVisual("Windup", 0)
@@ -530,18 +751,48 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 	end
 
 	--======================================================================
-	-- While somebody has their hands at a fire
+	-- What the wood asks of him
 	--======================================================================
-	local function world(list: { Body }, params: RaycastParams): HuntsmanWays.World
-		return {
-			ground = groundAt,
-			free = function(from: Vector3, to: Vector3): boolean
-				return clearLine(from, to, params)
-			end,
-			seen = function(at: Vector3): boolean
-				return watchedAt(list, standing(at), params)
-			end,
-		}
+	--[[
+		Somebody has opened the gamekeepers' board (`board`: where it stands). If nobody has met him yet, he stands behind them now, and
+		stirs when he has been looked at. Their screen is told: his shadow lies on the board when they put the page down.
+	]]
+	function handle.reads(player: Player, board: Vector3)
+		local m = model
+		if not (m and brain) or meets or met or os.clock() < holding then
+			return
+		end
+		local M = H.Meeting
+		local list = bodies()
+		for _, b in list do
+			if b.player == player then
+				local now = os.clock()
+				local far = putBehind(b, board, M.Far, list, throughBodies())
+				if far then
+					meets = true
+					meeting = { waits = now + M.Wait }
+					standAs(M.Still, far)
+					m:SetAttribute("Prey", player.UserId)
+					brain:gentle(M.Near, M.Wait + 1, now, tostring(player.UserId))
+					brain:waitSeen(M.Wait, now)
+					Net.getEvent("FrightEvent"):FireClient(player, { name = "fright", kind = "board" })
+				end
+				return
+			end
+		end
+	end
+
+	-- Three fires burn and the gate is up: from now on he waits for them on the last road.
+	function handle.lastRoad()
+		if not road then
+			road = { began = nil, over = false, stood = {}, broke = {} }
+		end
+	end
+
+	-- Has anybody at all him before their eyes? (Nobody sees him taken away.)
+	function handle.looked(): boolean
+		local m = model
+		return m ~= nil and watchedAt(everybody(), m:GetPivot(), throughBodies())
 	end
 
 	-- Steps that come up behind them, quicker and quicker, and stop at their back. Nobody is there.
@@ -587,7 +838,9 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 		end
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if not (root and root:IsA("BasePart")) or os.clock() < holding or brain.state == "Away" then
+		-- (gone, because he has had somebody: then they have peace)
+		local gone = brain.state == "Away" and (cameUp or os.clock() - tookAt < H.AwaySeconds + 10)
+		if not (root and root:IsA("BasePart")) or os.clock() < holding or gone then
 			return
 		end
 		local params = throughBodies()
@@ -597,6 +850,8 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 			local from = HuntsmanWays.behind(world(list, params), stand, fire, B.Stop + B.Lead * brain:stalkSpeed(), B)
 			if from and not watchedAt(list, m:GetPivot(), params) then
 				cameUp, cameUpFire = true, fire
+				meeting, meets = nil, true
+				brain:back()
 				freeze(false)
 				moveTo(from, stand)
 				pace = brain:stalkSpeed()

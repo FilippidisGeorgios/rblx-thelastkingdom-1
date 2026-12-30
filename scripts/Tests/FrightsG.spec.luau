@@ -12,7 +12,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Fear = ReplicatedStorage.Shared.Fear
 local FeetBehind = require(Fear.Frights.FeetBehind) :: any
+local BehindTree = require(Fear.Frights.BehindTree) :: any
 local FallingSkull = require(Fear.Frights.FallingSkull) :: any
+local Reel = require(Fear.Reel) :: any
 local Stage = require(script.Parent.FrightStage)
 
 local FLOOR = -70
@@ -610,6 +612,407 @@ return function(t: any)
 				local s = skullWood(options)
 				assert(FallingSkull.begin(s.w) == nil, why)
 				assert(#s.copies == 0 and #s.all == 0 and #s.hush == 0 and #s.glows == 0, why)
+				Stage.close(s)
+			end
+		end
+	end)
+
+	--======================================================================
+	-- BehindTree
+	--======================================================================
+	-- An oak beside their way, on the left, sixteen studs ahead; they walk along -Z. (A trunk of the place is a part that lies along its
+	-- X, half a stud of it in the ground.)
+	local function oak(options: any): any
+		local trees = options.trees or { { at = Vector3.new(-5.5, FLOOR, 0) } }
+		local solids = table.clone(options.solids or {})
+		for _, tree in trees do
+			-- (a box that is nowhere wider than the round trunk)
+			local wide = (tree.thick or 2.4) / 2 * 0.75
+			table.insert(solids, { tree.at - Vector3.new(wide, 0, wide), tree.at + Vector3.new(wide, tree.high or 14, wide) })
+		end
+		local s = wood({
+			seen = options.seen, calm = options.calm, seed = options.seed, solids = solids, at = options.at or Vector3.new(0, FLOOR, 16),
+			walk = options.walk or 16, look = options.look,
+		})
+		for i, tree in trees do
+			local high, thick = tree.high or 14, tree.thick or 2.4
+			local stem = CFrame.new(tree.at + Vector3.new(0, high / 2 - 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90))
+			local p = Stage.put(s, ("MeshTrees.Tree%d.Trunk"):format(i), stem, Vector3.new(high, thick, thick))
+			p.Parent:SetAttribute("Look", tree.look or "Oak3")
+		end
+		return s
+	end
+	local OAK = Vector3.new(-5.5, FLOOR, 0)
+	-- (nobody turns round in one picture)
+	local function turnTo(s: any, at: Vector3, time: number, from: number)
+		if time >= from then
+			s.look = s.look:Lerp((at - s.eye().Position).Unit, math.clamp((time - from) / 0.35, 0.02, 1)).Unit
+		end
+	end
+	local TREE_WAYS: { [string]: (any, number) -> () } = {
+		["they walk on"] = function() end,
+		["they run"] = function(s)
+			s.walk = 24
+		end,
+		["they stand and look at it"] = function(s, time)
+			s.walk = if time < 0.2 then 16 else 0
+			turnTo(s, OAK + Vector3.new(0, 5, 0), time, 0.5)
+		end,
+		["they stand near it"] = function(s, time)
+			s.walk = if time < 0.45 then 16 else 0
+			turnTo(s, OAK + Vector3.new(0, 5, 0), time, 0.3)
+		end,
+		["they stand and look elsewhere"] = function(s, time)
+			s.walk = if time < 0.4 then 16 else 0
+			turnTo(s, Vector3.new(20, FLOOR + 5, -4), time, 0.6)
+		end,
+		["they look at it, and round"] = function(s, time)
+			s.walk = if time < 0.35 then 16 else 0
+			turnTo(s, if time < 2.6 then OAK + Vector3.new(0, 5, 0) else Vector3.new(10, FLOOR + 5, 40), time, if time < 2.6 then 0.4 else 2.6)
+		end,
+		["they turn round when they are past"] = function(s, time)
+			s.walk = if time < 1.7 then 16 else 0
+			turnTo(s, OAK + Vector3.new(0, 5, 0), time, 1.7)
+		end,
+		["they walk into it"] = function(s, time)
+			turnTo(s, OAK + Vector3.new(0, 4.6, 0), time, 0.1)
+			s.walk = if time < 3 then 16 else 0
+		end,
+		["they run into its arm"] = function(s, time)
+			turnTo(s, OAK + Vector3.new(3, 4.6, 0), time, 0.1)
+			s.walk = if time < 3 then 24 else 0
+		end,
+		["they walk slowly up to it"] = function(s, time)
+			turnTo(s, OAK + Vector3.new(0, 4.6, 0), time, 0.3)
+			s.walk = if time < 6 then 4 else 0
+		end,
+		["they crouch before it"] = function(s, time)
+			s.walk = if time < 0.4 then 16 else 0
+			s.crouched = time > 0.5
+			turnTo(s, OAK + Vector3.new(0, 4, 0), time, 0.4)
+		end,
+	}
+	-- Nobody comes and nobody goes before their eyes: only when it is dark, or behind something, or out of the picture.
+	local function magic(s: any): () -> string?
+		local was: { [any]: Vector3 } = {}
+		return function(): string?
+			local dark = s.w.dark.share() < 0.2
+			for _, b in s.bodies do
+				local head = if b.used then s.Shades.head(b) else nil
+				local at = if (head ~= nil) ~= (was[b] ~= nil) then head or was[b] else nil
+				was[b] = head :: any
+				if at and not dark then
+					local to = at - s.eye().Position
+					local off = math.deg(math.acos(math.clamp((to * LEVEL).Unit:Dot((s.look * LEVEL).Unit), -1, 1)))
+					if off < 58 and not s.cast(s.eye().Position, to) then
+						return ("%s %s before their eyes, %.1f studs from them, %.0f degrees aside"):format(b.name, if head then "came" else "went", to.Magnitude, off)
+					end
+				end
+			end
+			return nil
+		end
+	end
+	for how, each in TREE_WAYS do
+		for seen = 0, 3 do
+			t.test(("BehindTree, seen %d times: the rules, %s"):format(seen, how), function()
+				Stage.rules("BehindTree", function(calm)
+					local s = oak({ seen = seen, calm = calm })
+					return s, function()
+						return BehindTree.begin(s.w)
+					end
+				end, each, 24)
+				local s = oak({ seen = seen })
+				local reel = BehindTree.begin(s.w)
+				local ask = magic(s)
+				ask()
+				Stage.run(s, reel, 24, function(_, time)
+					if time > 0 then
+						local why = ask()
+						assert(not why, tostring(why))
+					end
+					each(s, time)
+				end)
+				Stage.close(s)
+			end)
+		end
+	end
+
+	-- From where they are the trunk hides it.
+	local function hidden(s: any, at: Vector3): boolean
+		return s.cast(s.eye().Position, at - s.eye().Position) ~= nil
+	end
+
+	t.test("BehindTree, the first time: whoever walks on has it lean out over the way, and then somebody behind them", function()
+		for _, speed in { 16, 24 } do
+			local s = oak({ walk = speed })
+			local reel = BehindTree.begin(s.w)
+			local first, farthest, hand = nil :: Vector3?, 0, false
+			local steps, alone = 0, true
+			Stage.run(s, reel, 24, function()
+				s.walk = speed
+				local b = inUse(s)
+				if b then
+					local head = s.Shades.head(b)
+					first = first or head
+					if s.feet.Z > 0 then
+						farthest = math.max(farthest, head.X - OAK.X)
+						hand = hand or (b.hands.Left ~= nil and b.hands.Left.weight == 1 and (b.hands.Left.at - s.eye().Position).Magnitude < (head - s.eye().Position).Magnitude)
+					elseif s.feet.Z < -6 then
+						alone = alone and s.look:Dot((head - s.eye().Position).Unit) < 0
+					end
+				end
+			end)
+			for _, one in s.all do
+				steps += if one.name == "BareStep" then 1 else 0
+			end
+			assert(first and first.X > OAK.X + 1, "its face is not on the side of the way at first")
+			assert(farthest > 2.8, ("it leans out only %.1f studs"):format(farthest))
+			assert(hand, "no hand is stretched out to them")
+			assert(steps == 4 and s.said.Breath and s.said.Breath.where == "behind", "nobody runs up behind them")
+			assert(alone, "somebody is before them when they are past")
+			assert(s.nearest > 2, ("it came to %.1f studs"):format(s.nearest))
+			Stage.close(s)
+		end
+	end)
+
+	t.test("BehindTree, the first time: whoever turns round when they are past sees it back at the tree, on the other side", function()
+		local s = oak({})
+		local reel = BehindTree.begin(s.w)
+		local seen, laid = 0, 0
+		Stage.run(s, reel, 24, function(_, time)
+			TREE_WAYS["they turn round when they are past"](s, time)
+			local b = inUse(s)
+			if b and time > 2.1 then
+				local head = s.Shades.head(b)
+				if not hidden(s, head) then
+					seen += 1 / 60
+					laid = math.max(laid, math.abs(b.tilt))
+					assert(((head - OAK) * LEVEL).Magnitude < 4, "it is not at its tree")
+				end
+			end
+		end)
+		assert(seen > 0.8 and seen < 3, ("they see it for %.1f s"):format(seen))
+		assert(laid > 25, "it does not lay its head over")
+		assert(not inUse(s))
+		Stage.close(s)
+	end)
+
+	t.test("BehindTree, the first time: whoever stands still sees it draw back, two hands, and the face on the other side", function()
+		local s = oak({})
+		local reel = BehindTree.begin(s.w)
+		local sides: { number } = {}
+		local held, back = 0, 0
+		Stage.run(s, reel, 24, function(_, time)
+			TREE_WAYS["they stand and look at it"](s, time)
+			local b = inUse(s)
+			if b then
+				local head = s.Shades.head(b)
+				local right = s.look:Cross(Vector3.yAxis)
+				local side = math.sign((head - OAK):Dot(right))
+				if not hidden(s, head) then
+					if sides[#sides] ~= side then
+						table.insert(sides, side)
+					end
+				else
+					back += 1 / 60
+					local two = b.hands.Left and b.hands.Right and b.hands.Left.weight > 0.9 and b.hands.Right.weight > 0.9
+					held += if two and not hidden(s, b.hands.Left.at) and not hidden(s, b.hands.Right.at) then 1 / 60 else 0
+				end
+			end
+		end)
+		assert(#sides == 2 and sides[1] == -sides[2], "it does not look out on the one side and then on the other: " .. table.concat(sides, " "))
+		assert(back > 1.5, "it does not hide")
+		assert(held > 0.5, ("both its hands are to be seen for %.1f s"):format(held))
+		assert(s.nearest > 6 and s.jolts == 0, "it came at them")
+		assert(not s.said.BareStep, "somebody runs up behind one who stands before it")
+		Stage.close(s)
+	end)
+
+	t.test("BehindTree: whoever goes to look behind the trunk meets its face, and then it is dark, and nobody is there", function()
+		for _, seen in { 0, 1, 3 } do
+			local s = oak({ seen = seen })
+			local reel = BehindTree.begin(s.w)
+			local dark = false
+			Stage.run(s, reel, 24, function(_, time)
+				TREE_WAYS["they walk slowly up to it"](s, time)
+				if s.w.dark.share() < 0.05 then
+					dark = true
+				end
+			end)
+			assert(s.said.CrySoft and dark and s.said.Leaves, "nothing is there")
+			assert(s.nearest < 4.5 and s.nearest > 1.2, ("its face was %.1f studs from theirs"):format(s.nearest))
+			assert(s.jolts == 1)
+			Stage.close(s)
+		end
+	end)
+
+	t.test("BehindTree, the second time: it stands there open and still, and its head comes to them", function()
+		local s = oak({ seen = 1 })
+		local reel = BehindTree.begin(s.w)
+		local b = inUse(s)
+		assert(b and b.name == "dead_burned" and not hidden(s, s.Shades.head(b)), "it is not before the trunk")
+		assert(b.stare < 0.05 and b.bow > 8, "it looks at them at once")
+		local woke = nil :: number?
+		Stage.run(s, reel, 1, function()
+			if b.stare > 0.95 then
+				woke = woke or ((s.feet - OAK) * LEVEL).Magnitude
+			end
+		end)
+		assert(woke and woke > 6 and woke < 14, "its head does not come to them: " .. tostring(woke))
+		assert(b.real.LookVector:Dot(Vector3.new(1, 0, 0)) > 0.4, "its back is not to the tree")
+		Stage.close(s)
+	end)
+
+	t.test("BehindTree, the second time: it points past whoever stands; when they have looked there, there is only a tree", function()
+		for _, looks in { true, false } do
+			local s = oak({ seen = 1 })
+			local reel = BehindTree.begin(s.w)
+			local arm, turned = 0, nil :: number?
+			Stage.run(s, reel, 24, function(_, time)
+				s.walk = if time < 0.35 then 16 else 0
+				local b = inUse(s)
+				if b and b.hands.Left then
+					for _, hand in b.hands do
+						arm = math.max(arm, ((hand.at - OAK) * LEVEL).Magnitude)
+					end
+				end
+				if looks and arm > 3.4 then
+					turned = turned or time + 0.6
+				end
+				if turned and time > turned then
+					turnTo(s, if time < turned + 1 then Vector3.new(6, FLOOR + 5, 60) else OAK + Vector3.new(0, 5, 0), time, if time < turned + 1 then turned else turned + 1)
+					assert(time < turned + 0.6 or not inUse(s), "it still stands there")
+				else
+					turnTo(s, OAK + Vector3.new(0, 5, 0), time, 0.4)
+				end
+			end)
+			assert(arm > 3.4, ("its arm goes %.1f studs from the tree"):format(arm))
+			assert((s.said.Breath ~= nil) == not looks, "whoever does not look must hear it come, and only they")
+			assert(s.nearest > 4 and s.jolts == 0)
+			Stage.close(s)
+		end
+	end)
+
+	t.test("BehindTree, the third time: it comes down the trunk with its head first, turns its face the right way up, and lets go", function()
+		for _, low in { false, true } do
+			local s = oak({ seen = 2 })
+			local reel = BehindTree.begin(s.w)
+			local top, was, pulls, lowest, turned = nil :: number?, math.huge, 0, math.huge, false
+			Stage.run(s, reel, 24, function(_, time)
+				TREE_WAYS[if low then "they crouch before it" else "they stand near it"](s, time)
+				local b = inUse(s)
+				if b then
+					local head = s.Shades.head(b)
+					top = top or head.Y
+					assert(b.real.UpVector.Y < -0.7, "its head is not down")
+					assert(head.Y < was + 0.4, "it goes up again")
+					pulls += if head.Y < was - 0.02 then 1 else 0
+					was, lowest = head.Y, math.min(lowest, head.Y)
+					turned = turned or b.tilt > 170
+				end
+			end)
+			assert(top and top - s.eye().Position.Y > 3, "it does not begin over them")
+			assert(math.abs(lowest - s.eye().Position.Y) < 1.2, ("its face ends %.1f studs over theirs"):format(lowest - s.eye().Position.Y))
+			assert(pulls > 8 and turned, "it does not turn its face up")
+			assert(s.said.Nails and s.crumbs > 0 and s.said.Neck and s.said.CrySoft and s.said.BodyDown)
+			assert(s.said.BodyDown.t > s.said.CrySoft.t)
+			Stage.close(s)
+		end
+	end)
+
+	t.test("BehindTree, the third time: whoever is past hears it fall behind them", function()
+		local s = oak({ seen = 2 })
+		local reel = BehindTree.begin(s.w)
+		Stage.run(s, reel, 24, function()
+			s.walk = 24
+		end)
+		assert(s.said.BodyDown and s.said.BodyDown.where.Z > s.feet.Z + 5, "nothing falls behind them")
+		assert(s.nearest > 2.5 and not s.said.CrySoft)
+		Stage.close(s)
+	end)
+
+	t.test("BehindTree, the fourth time: three of them, one over the other, one after the other", function()
+		local s = oak({ seen = 3, walk = 5 })
+		local reel = BehindTree.begin(s.w)
+		local came: { [string]: number } = {}
+		local heights: { [string]: number } = {}
+		Stage.run(s, reel, 1.4, function(_, time)
+			s.walk = 5.5
+			for _, b in s.bodies do
+				local head = s.Shades.head(b)
+				if b.used and not hidden(s, head) and not came[b.name] then
+					came[b.name], heights[b.name] = time, head.Y
+				end
+			end
+		end)
+		assert(came.dead_buried and came.dead_guard and came.dead_burned, "not all three look out")
+		assert(came.dead_buried < came.dead_guard and came.dead_guard < came.dead_burned, "they come all at once")
+		assert(heights.dead_buried < heights.dead_guard - 1 and heights.dead_guard < heights.dead_burned - 1, "they are not one over the other")
+		Stage.close(s)
+	end)
+
+	t.test("BehindTree: which trunk: a thick one beside the way, never the same twice; and where there is none nothing is touched", function()
+		local function asked(options: any, seen: number?): (boolean, any)
+			options.seen = seen or 0
+			local s = oak(options)
+			local reel = BehindTree.begin(s.w)
+			local at = if reel then s.Shades.head(inUse(s)) else nil
+			if reel then
+				Reel.stop(reel)
+			else
+				assert(not inUse(s) and #s.glows == 0 and #s.all == 0 and #s.hush == 0, "it touched something")
+			end
+			Stage.close(s)
+			return reel ~= nil, at
+		end
+		local near = Vector3.new(-5.5, FLOOR, 0)
+		assert(asked({}), "not at a good tree")
+		assert(not asked({ trees = {} }), "without a tree")
+		assert(not asked({ trees = { { at = near, thick = 1 } } }), "behind a thin one")
+		assert(not asked({ trees = { { at = near, look = "Fir2" } } }), "behind one with branches down to the ground")
+		assert(asked({ trees = { { at = near, look = "Fir1" } } }), "not behind a bare fir")
+		assert(not asked({ trees = { { at = Vector3.new(-1, FLOOR, 0) } } }), "on their way")
+		assert(not asked({ trees = { { at = Vector3.new(-20, FLOOR, 0) } } }), "far beside it")
+		assert(not asked({ trees = { { at = Vector3.new(-5.5, FLOOR, 12) } } }), "too near")
+		assert(not asked({ trees = { { at = Vector3.new(-5.5, FLOOR, 40) } } }), "behind them")
+		assert(not asked({ trees = { { at = near, high = 8 } } }, 2), "down a low one")
+		assert(not asked({ solids = { { Vector3.new(-12, FLOOR, 8), Vector3.new(-1.2, FLOOR + 12, 7) } } }), "behind a wall")
+		-- the better of two; on either side of the way it looks out over the way
+		local _, left = asked({ trees = { { at = Vector3.new(-5.5, FLOOR, 0) }, { at = Vector3.new(9, FLOOR, -6) } } })
+		assert(left.X < 0 and left.X > -5.5, "not at the nearer one, on the side of the way")
+		local _, right = asked({ trees = { { at = Vector3.new(-10, FLOOR, -6) }, { at = Vector3.new(5.5, FLOOR, 0) } } })
+		assert(right.X > 0 and right.X < 5.5, "not at the nearer one, on the side of the way")
+		-- the same place again: another tree, or none
+		local s = oak({ trees = { { at = Vector3.new(-5.5, FLOOR, 0) }, { at = Vector3.new(6, FLOOR, -1) } } })
+		local heads = {}
+		for i = 1, 3 do
+			local reel = BehindTree.begin(s.w)
+			assert(reel, "nothing the " .. i .. "th time")
+			table.insert(heads, s.Shades.head(inUse(s)).X)
+			Reel.stop(reel)
+		end
+		assert(heads[1] * heads[2] < 0 and heads[2] * heads[3] < 0, "the same tree twice")
+		Stage.close(s)
+	end)
+
+	t.test("BehindTree, less motion: nothing comes at their face", function()
+		for seen = 0, 3 do
+			for _, how in { "they walk into it", "they stand near it", "they walk on", "they run into its arm" } do
+				local s = oak({ seen = seen, calm = true })
+				local reel = BehindTree.begin(s.w)
+				local was: { [any]: Vector3 } = {}
+				local fastest = 0
+				Stage.run(s, reel, 24, function(_, time)
+					TREE_WAYS[how](s, time)
+					for _, b in s.bodies do
+						local head = if b.used then s.Shades.head(b) else nil
+						if head and was[b] and (head - s.eye().Position).Magnitude < 5 then
+							fastest = math.max(fastest, ((head - was[b]).Magnitude * 60))
+						end
+						was[b] = head :: any
+					end
+				end)
+				assert(fastest < 26, ("seen %d, %s: a face goes at %.0f studs a second before theirs"):format(seen, how, fastest))
 				Stage.close(s)
 			end
 		end

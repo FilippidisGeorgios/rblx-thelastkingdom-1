@@ -22,7 +22,9 @@
 	    gape   0 the teeth are together .. 1 the jaw hangs down to the breast
 	    gaze   which way the pupils look: right and up of the middle, -1 .. 1
 	    pupil  0 blank white eyes .. 1 they have seen you
-	    sleep  0 a bare wall .. 1 the head stands out of it (nil: 0: eyes and teeth in a bare wall)
+	    focus  a point: both eyes are turned to it (from close by the two of them do not look the same way)
+	    sleep  0 a bare wall .. 1 the head stands out of it (nil: 0: eyes and teeth in a bare wall; eyes alone: two cracks in its
+	           crust, and what looks out of them)
 	    turn, nod, tilt   degrees the head is turned to the right (as you see it), bowed, laid over to the right
 	    leap   0 it is in its wall .. 1 it is where `reach` has said: before somebody's eyes
 	    hole   0 or 1: the head is not in its wall any more, and where it was the wall is torn open (with sleep 0). Eyes and grin
@@ -43,6 +45,7 @@ export type Look = {
 	gape: number,
 	gaze: Vector2,
 	pupil: number,
+	focus: Vector3?,
 	sleep: number?,
 	turn: number?,
 	nod: number?,
@@ -59,6 +62,7 @@ export type Piece = {
 	out: number, -- how far it stands before the wall
 	show: number, -- 0 not there .. 1
 	drop: number, -- how far the falling jaw has carried it down (it is in `off` already)
+	lift: number?, -- a plate: how steeply its inner edge stands off the wall, degrees
 }
 
 --==========================================================================
@@ -140,6 +144,14 @@ local SLABS: { { number } } = {
 	{ 132, 0.98, 1.8, 0.95, 12, 18 }, { 164, 1.14, 2, 1.1, -10, 11 }, { 198, 1, 1.6, 1.1, 20, 17 }, { 228, 1.15, 1.7, 1.2, -13, 9 },
 	{ 259, 1, 1.75, 0.95, 11, 21 }, { 291, 1.13, 1.5, 1.15, -20, 12 }, { 326, 0.99, 2, 1.05, 16, 15 },
 }
+--[[
+	An eye that opens in a bare wall is a crack in its crust: four plates of it stand up round what looks out. Of our right eye (the
+	left one is the same, mirrored): right and up of its middle, how long, how broad, how it lies, how steeply it stands. The upper
+	edge comes down toward the nose.
+]]
+local CRACK: { { number } } = {
+	{ 0.32, 0.46, 0.95, 0.5, 104, 24 }, { -0.4, 0.2, 0.85, 0.46, 122, 18 }, { -0.3, -0.38, 0.8, 0.4, 258, 16 }, { 0.4, -0.22, 0.8, 0.44, 292, 22 },
+}
 -- and the black: nine pieces inside the rim, five round the middle
 local BLACK: { { number } } = {}
 for i = 1, 2 * ROW + 2 do
@@ -168,7 +180,7 @@ local function tear(list: { Piece }, hole: number)
 			local to = onRim(c[1], c[2])
 			piece.off = to * hole - SPOTS[piece.spot]
 			piece.size = Vector3.new(c[4] * hole, c[3] * hole, 0.3)
-			piece.turn, piece.out, piece.show = c[1] + c[5], 0.02 + bend(to.Y) * hole, 1
+			piece.turn, piece.out, piece.show, piece.lift = c[1] + c[5], 0.02 + bend(to.Y) * hole, 1, c[6]
 		elseif piece.kind == "socket" then
 			piece.show = 0
 		else
@@ -186,19 +198,25 @@ function WallFace.pieces(look: Look): { Piece }
 	local sleep = math.clamp(look.sleep or 0, 0, 1)
 	-- a head that stands out of its wall has a mouth: shut it is one crooked line, much too long
 	local lips = math.clamp(sleep * 4 - 2.2, 0, 1)
+	local hole = math.clamp(look.hole or 0, 0, 1)
+	local crack = if sleep < 0.02 and grin < 0.02 and hole < 0.02 then open else 0 -- eyes in a bare wall, and nothing else of a face
 	for i, side in { -1, 1 } do
 		-- shut it is a slit, wide it is nearly round; screaming the eyes are larger than they should be
 		local wide = 0.82 + 0.25 * gape
 		local high = (0.05 + 0.5 * open + 0.35 * gape * open)
-		table.insert(list, { kind = "socket", spot = i, off = Vector2.zero, size = Vector3.new(wide * 1.45, 0.35 + high * 1.35, 0.1), turn = side * 6, out = 0.02, show = math.min(1, open * 3), drop = 0 })
-		table.insert(list, { kind = "eye", spot = i, off = Vector2.zero, size = Vector3.new(wide, high, 0.14), turn = side * -7 * (1 - gape), out = 0.1, show = math.min(1, open * 6), drop = 0 })
+		if crack > 0 then
+			wide, high = 1, 0.16 + 0.5 * open
+		end
+		local hollow = if crack > 0 then Vector3.new(1.35, high * 1.2, 0.1) else Vector3.new(wide * 1.45, 0.35 + high * 1.35, 0.1)
+		table.insert(list, { kind = "socket", spot = i, off = Vector2.zero, size = hollow, turn = side * (if crack > 0 then 14 else 6), out = 0.02, show = math.min(1, open * 3), drop = 0 })
+		table.insert(list, { kind = "eye", spot = i, off = Vector2.zero, size = Vector3.new(wide, high, if crack > 0 then 0.06 else 0.14), turn = side * (if crack > 0 then 14 else 9 * (1 - gape)), out = if crack > 0 then 0.09 else 0.1, show = math.min(1, open * 6), drop = 0 })
 		local small = 0.15 * (1 - 0.35 * gape)
 		local reach = Vector2.new((wide - small) * 0.36, math.max(0, high - small) * 0.36)
 		table.insert(list, {
 			kind = "pupil", spot = i,
 			off = Vector2.new(math.clamp(look.gaze.X, -1, 1) * reach.X, math.clamp(look.gaze.Y, -1, 1) * reach.Y),
 			size = Vector3.new(small, math.min(small, high * 0.9), 0.1), turn = 0, out = 0.16,
-			show = if high > 0.2 then math.clamp(look.pupil, 0, 1) * math.min(1, open * 2) else 0,
+			show = if crack > 0 then (if open > 0.24 then math.clamp(look.pupil, 0, 1) else 0) elseif high > 0.2 then math.clamp(look.pupil, 0, 1) * math.min(1, open * 2) else 0,
 			drop = 0,
 		})
 	end
@@ -212,11 +230,11 @@ function WallFace.pieces(look: Look): { Piece }
 		local drop = gape * 2.2 * hang ^ 0.6
 		local up = if k % 2 == 0 then 0.08 else -0.08
 		if not t.gone then
-			table.insert(list, { kind = "tooth", spot = spot, off = Vector2.new(0, up + 0.12 * gape), size = Vector3.new(t.wide, t.long * (0.1 + 0.9 * here), 0.1), turn = t.turn, out = 0.12 + 0.13 * gape, show = math.min(1, here * 8), drop = 0 })
+			table.insert(list, { kind = "tooth", spot = spot, off = Vector2.new(0, up + 0.12 * gape), size = Vector3.new(t.wide * 1.35, t.long * 1.45 * (0.1 + 0.9 * here), 0.1), turn = t.turn, out = 0.12 + 0.13 * gape, show = math.min(1, here * 8), drop = 0 })
 		end
 		-- the teeth of the jaw are behind the upper ones until it falls
-		table.insert(list, { kind = "tooth", spot = spot, off = Vector2.new(EACH * 0.4, up - t.long * 0.5 - t.low * 0.5 - 0.1 - drop), size = Vector3.new(t.wide * 0.95, t.low * (0.4 + 0.6 * here), 0.1), turn = -t.turn * 0.7, out = 0.1 + 0.12 * gape, show = here * math.clamp(math.max(gape * 5, (grin - 0.7) * 5), 0, 1) * math.clamp(hang * 6 - 3.6, 0, 1), drop = drop })
-		table.insert(list, { kind = "maw", spot = spot, off = Vector2.new(0, up - drop * 0.5 - 0.2), size = Vector3.new(EACH * 1.9 + 0.3 * gape * hang, 0.07 + ((0.33 + t.long * 0.6 + t.low * 0.6) * (0.5 + 0.5 * hang)) * math.max(here, gape) + drop, 0.08 + 0.2 * gape), turn = RISE[n] * (1 - math.max(here, gape)), out = 0.03 + 0.04 * gape, show = math.max(math.min(1, here * 8), if math.abs(k) < ROW then lips else 0), drop = drop })
+		table.insert(list, { kind = "tooth", spot = spot, off = Vector2.new(EACH * 0.4, up - t.long * 0.5 - t.low * 0.5 - 0.1 - drop), size = Vector3.new(t.wide * 1.25, t.low * 1.4 * (0.4 + 0.6 * here), 0.1), turn = -t.turn * 0.7, out = 0.1 + 0.12 * gape + 0.3 * gape ^ 4, show = here * math.clamp(math.max(gape * 5, (grin - 0.7) * 5), 0, 1) * math.clamp(hang * 6 - 3.6, 0, 1), drop = drop })
+		table.insert(list, { kind = "maw", spot = spot, off = Vector2.new(0, up - drop * 0.5 - 0.2), size = Vector3.new(EACH * (1.9 - (k / ROW) ^ 4) + 0.3 * gape * hang, 0.07 + ((0.33 + t.long * 0.6 + t.low * 0.6) * (0.5 + 0.5 * hang)) * math.max(here, gape) + drop, 0.08 + 0.2 * gape), turn = RISE[n] * (1 - math.max(here, gape)), out = 0.03 + 0.04 * gape, show = math.max(math.min(1, here * 8), if math.abs(k) < ROW then lips else 0), drop = drop })
 	end
 	-- the throat, behind the teeth
 	table.insert(list, { kind = "maw", spot = ROW + 3, off = Vector2.new(0, -1.02 * gape), size = Vector3.new(2.15, 0.3 + 2.2 * gape, 1.5), turn = 0, out = -0.48, show = if gape > 0.05 then 1 else 0, drop = 2.2 * gape })
@@ -225,19 +243,25 @@ function WallFace.pieces(look: Look): { Piece }
 		-- (it grows out of the wall and sinks into it again: nothing fades in)
 		table.insert(list, { kind = "earth", spot = spot, off = off, size = size, turn = turn, out = -size.Z * 0.5 + size.Z * 0.38 * much, show = if much > 0.02 then 1 else 0, drop = 0 })
 	end
-	-- (eyes that open in a bare wall, and nothing else of a face, have lids too, of its earth)
-	local bare = if sleep < 0.02 and grin < 0.02 and (look.hole or 0) < 0.02 then 0.75 * math.min(1, open * 4) else 0
 	for i, side in { -1, 1 } do
-		lump(i, Vector2.new(0, 0.3 * open + 0.2 * gape + 0.12 * bare), Vector3.new(1.1, 0.8 - 0.5 * open, 0.62), side * -7, math.max(sleep, bare))
+		lump(i, Vector2.new(0, 0.3 * open + 0.2 * gape), Vector3.new(1.1, 0.8 - 0.5 * open, 0.62), side * -7, sleep)
 	end
 	lump(ROW + 3, Vector2.new(0, 1.2), Vector3.new(0.5, 1, 0.6), 0, sleep * (1 - gape))
 	for k = -4, 4, 2 do
 		lump(k + ROW + 3, Vector2.new(0, 0.1), Vector3.new(0.7, 0.32, 0.5), -k * 5, sleep * math.clamp(1 - grin * 2.5, 0, 1))
 	end
 	for i in SLABS do
-		table.insert(list, { kind = "slab", spot = i % 2 + 1, off = Vector2.zero, size = Vector3.new(0.9, 1.5, 0.3), turn = 0, out = 0, show = 0, drop = 0 })
+		local side = if i % 2 == 0 then -1 else 1
+		local c = CRACK[(i + 1) // 2]
+		local up = 0.42 + 0.58 * crack -- (the plates come apart as it opens)
+		table.insert(list, {
+			kind = "slab", spot = i % 2 + 1,
+			off = if c then Vector2.new(side * c[1], c[2] * up) else Vector2.zero,
+			size = if c then Vector3.new(c[4], c[3], 0.26) else Vector3.new(0.9, 1.5, 0.3),
+			turn = if not c then 0 elseif side > 0 then c[5] else 180 - c[5],
+			out = -0.1 + 0.14 * math.min(1, crack * 3), show = if c and crack > 0.02 then 1 else 0, drop = 0, lift = if c then c[6] else 0,
+		})
 	end
-	local hole = math.clamp(look.hole or 0, 0, 1)
 	if hole > 0.02 then
 		tear(list, hole)
 	end
@@ -267,7 +291,8 @@ local COLOR: { [string]: Color3 } = {
 	eye = Color3.fromRGB(255, 255, 255),
 	pupil = Color3.fromRGB(0, 0, 0),
 	socket = Color3.fromRGB(6, 5, 4),
-	tooth = Color3.fromRGB(206, 200, 180),
+	tooth = Color3.fromRGB(214, 207, 186),
+	stain = Color3.fromRGB(150, 138, 108),
 	maw = Color3.fromRGB(4, 3, 3),
 	slab = Color3.fromRGB(92, 76, 60),
 	earth = Color3.fromRGB(92, 76, 60),
@@ -312,20 +337,21 @@ function WallFace.new(parent: Instance): Face
 	local m = Instance.new("Model")
 	m.Name = "WallFace"
 	local parts: { Part } = {}
+	local stain = Random.new(41) -- (no tooth is as white as the next, and it is the same each time)
 	for i, piece in WallFace.pieces({ eyes = 1, grin = 1, gape = 1, gaze = Vector2.zero, pupil = 1, sleep = 1 }) do
 		local p = Instance.new("Part")
 		p.Name = piece.kind
 		p.Anchored = true
 		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
 		-- (a ball is always round: a flat one is a block with a ball's mesh that stretches with it)
-		if piece.kind ~= "tooth" and piece.kind ~= "slab" then
+		if piece.kind ~= "slab" then
 			local mesh = Instance.new("SpecialMesh")
 			mesh.MeshType = Enum.MeshType.Sphere
 			mesh.Parent = p
 		end
 		-- (black Neon is black in any light: a hole)
 		p.Material = if piece.kind == "earth" or piece.kind == "slab" then Enum.Material.Ground else Enum.Material.Neon
-		p.Color = COLOR[piece.kind]
+		p.Color = if piece.kind == "tooth" then COLOR.tooth:Lerp(COLOR.stain, stain:NextNumber()) else COLOR[piece.kind]
 		p.Transparency = 1
 		p.CFrame = AWAY
 		p.Parent = m
@@ -431,12 +457,13 @@ local NECK = CFrame.new(0, -0.9, 1.5)
 local KCEN = NECK:Inverse()
 
 -- Is it drawn so already? (Whoever stands before it sees the same face for seconds: then nothing is reckoned at all.)
-local function same(a: Look, b: Look): boolean
+local function same(a: Look, b: Look, middle: Vector3): boolean
 	return (a.leap or 0) == 0 and (b.leap or 0) == 0
 		and a.eyes == b.eyes and a.grin == b.grin and a.gape == b.gape and a.pupil == b.pupil
 		and (a.sleep or 0) == (b.sleep or 0) and (a.hole or 0) == (b.hole or 0)
 		and (a.turn or 0) == (b.turn or 0) and (a.nod or 0) == (b.nod or 0) and (a.tilt or 0) == (b.tilt or 0)
 		and (a.gaze - b.gaze).Magnitude < 0.01 -- (its pupils creep after you: a hair's breadth is nothing)
+		and (a.focus == b.focus or a.focus ~= nil and b.focus ~= nil and (a.focus - b.focus).Magnitude < 0.015 * (a.focus - middle).Magnitude)
 end
 
 function WallFace.set(face: Face, look: Look)
@@ -445,7 +472,7 @@ function WallFace.set(face: Face, look: Look)
 		face.look = look
 		return
 	end
-	if same(face.look, look) then
+	if same(face.look, look, face.middle) then
 		return
 	end
 	face.look = look
@@ -468,7 +495,9 @@ function WallFace.set(face: Face, look: Look)
 	end
 	face.at = up
 	local gums = (GUMS[ROW + 1][2] - EYE.Y) * LARGE.Y - 0.5
-	local low = up * CFrame.new(0, gums - (2.05 + 0.35 * leap) * gape, 0.4 * gape) * CFrame.Angles(math.rad(10 * gape), 0, 0) * CFrame.new(0, -gums, 0)
+	-- (it is a whole head: as it goes down its brow comes by behind the eyes above, and must lean back not to cover them)
+	local lean = 24 * math.min(1, gape * 9) * (1 - gape) + 10 * gape
+	local low = up * CFrame.new(0, gums - (2.05 + 0.35 * leap) * gape, 0.4 * gape) * CFrame.Angles(math.rad(lean), 0, 0) * CFrame.new(0, -gums, 0)
 	if mask and jaw then
 		-- (its foremost plane, between the eyes, against the middle of its box)
 		local box = CFrame.new(0, -EYE.Y * LARGE.Y, -FRONT * LARGE.Z)
@@ -476,6 +505,12 @@ function WallFace.set(face: Face, look: Look)
 		put(jaw, low * CFrame.new(0, 0, 0.02) * box, nil, if whole and gape > 0.01 then 1 else 0)
 	end
 	local lids, slabs, black = 0, 0, 0
+	local ball = eyes -- the middle of the eye that was laid last: its pupil comes next
+	-- (before the eye, on the way to whoever it looks at: else, from close by, the two of them squint outward)
+	local function pupil(out_: Vector3, before_: number): Vector3
+		local to = if look.focus then (look.focus - ball).Unit else out_
+		return ball + to * (before_ / math.max(0.4, to:Dot(out_)))
+	end
 	for i, piece in WallFace.pieces(look) do
 		local p = face.parts[i]
 		if not p then
@@ -495,12 +530,12 @@ function WallFace.set(face: Face, look: Look)
 			put(p, AWAY, nil, 0)
 		elseif piece.kind == "slab" then
 			-- its inner edge stands off the wall, its outer one is in it
-			local rim = face.rim
+			local rim = if (look.hole or 0) > 0.02 then face.rim else nil
 			local hit = if rim then rim[slabs] else hits[piece.spot]
 			local way = (hit.normal + face.out * 0.6).Unit
 			local at = hit.at + (if rim then Vector3.zero else face.right * piece.off.X + Vector3.new(0, piece.off.Y, 0) + way * piece.out)
 			local flat = CFrame.lookAt(at, at + way) * CFrame.Angles(0, 0, math.rad(-piece.turn))
-			put(p, flat * CFrame.Angles(0, math.rad(SLABS[slabs][6]), 0), piece.size, show)
+			put(p, flat * CFrame.Angles(0, math.rad(piece.lift or 0), 0), piece.size, show)
 		elseif face.rim and piece.kind == "maw" and (look.hole or 0) > 0.02 then
 			black += 1
 			local hit = face.rim[#SLABS + black]
@@ -525,16 +560,33 @@ function WallFace.set(face: Face, look: Look)
 			end
 			local wide = piece.size.X
 			if piece.kind == "socket" then
-				wide, high = math.min(wide, 1.15), math.min(high, 0.8) -- (the head has hollows of its own)
+				-- (the head has hollows of its own; and as it goes back into the earth there is only a line of black round its eyes)
+				local thin = math.min(1, relief * 1.3)
+				wide, high = math.min(wide, 1.15) * (0.78 + 0.22 * thin), math.min(high, 0.8) * (0.62 + 0.38 * thin)
 			end
 			local face_ = here.Rotation * spot.out
-			local at = here * Vector3.new(-piece.off.X, if piece.kind == "maw" then -0.2 + 0.55 * gape elseif piece.drop > 0 then piece.off.Y + piece.drop + 0.7 * gape else piece.off.Y, 0) + face_ * piece.out
+			local at = here * Vector3.new(-piece.off.X, if piece.kind == "maw" then -0.2 + 0.55 * gape elseif piece.drop > 0 then piece.off.Y + piece.drop + 0.7 * gape + 0.3 * gape ^ 4 else piece.off.Y, 0) + face_ * piece.out
+			if piece.spot <= 2 and piece.kind ~= "earth" then
+				-- the eyes never go into the earth: when the head sinks, they are the last of it
+				local hit = hits[piece.spot]
+				at += face.out * math.max(0, (hit.at - at):Dot(face.out) + piece.out) * (1 - leap)
+				if piece.kind == "eye" then
+					ball = at
+				elseif piece.kind == "pupil" then
+					at = pupil(face_, 0.06) + here.Rotation * Vector3.new(-piece.off.X, piece.off.Y, 0)
+				end
+			end
 			put(p, CFrame.lookAt(at, at + face_, here.UpVector) * CFrame.Angles(0, 0, math.rad(-piece.turn)), Vector3.new(wide, high, piece.size.Z), show)
 		else
 			local hit = hits[piece.spot]
 			-- it looks out of the wall as the wall looks, but never far to a side: half the wall's own turn
 			local way = (hit.normal + face.out * 1.2).Unit
 			local at = hit.at + face.right * piece.off.X + Vector3.new(0, piece.off.Y, 0) + way * piece.out
+			if piece.kind == "eye" then
+				ball = at
+			elseif piece.kind == "pupil" then
+				at = pupil(way, 0.05) + face.right * piece.off.X + Vector3.new(0, piece.off.Y, 0)
+			end
 			-- (no hollow round it: only a line of black)
 			local size = if piece.kind == "socket" then piece.size * Vector3.new(0.8, 0.62, 1) else piece.size
 			put(p, CFrame.lookAt(at, at + way) * CFrame.Angles(0, 0, math.rad(-piece.turn)), size, show)

@@ -55,6 +55,8 @@ function wood(seed) {
 		const frame = (h) => new X.CFrame(you.at[0], y + h, you.at[1], cs, 0, sn, 0, 1, 0, -sn, 0, cs);
 		const root = c.$children.find((q) => q.$name === 'HumanoidRootPart'), head = c.$children.find((q) => q.$name === 'Head');
 		place.set(root, 'CFrame', frame(3)); if (head) place.set(head, 'CFrame', frame(4.6));
+		const was = you.was || you.at; you.was = you.at.slice();
+		place.set(root, 'AssemblyLinearVelocity', new X.Vector3((you.at[0] - was[0]) / 0.05, 0, (you.at[1] - was[1]) / 0.05));
 	}
 	place.luau('local api = ... api.trial.start()', api);
 	const hunter = () => place.luau('local api = ... return api.trial.dev.hunter().model()', api)[0];
@@ -67,9 +69,23 @@ function wood(seed) {
 	const prompt = (name) => X.partsOf(place.luau('return (...).folder', api)[0]).filter((p) => p.$name === name).flatMap((p) => p.$children).find((q) => X.isA(q, 'ProximityPrompt'));
 	const signal = (p, name) => place.fire(place.luau(`return (...).${name}`, p)[0], me);
 	const notes = () => place.toJS(place.luau('return (...).notes', api)[0]) || [];
-	return { place, api, me, you, him, hunter, brain, far, run, lookAt, prompt, signal, notes, floor, errors, height };
+	/* On along these points, their face to where they go: `speed` studs a second, for so many seconds (or to the end). */
+	function walk(way, speed, seconds = 999, each) {
+		let leg = 0;
+		for (let t = 0; t < seconds - 1e-9 && leg < way.length; t += 0.05) {
+			const dx = way[leg][0] - you.at[0], dz = way[leg][1] - you.at[1], d = Math.hypot(dx, dz);
+			if (d < speed * 0.05 + 0.2) { leg++; continue; }
+			lookAt(...way[leg]); you.at[0] += dx / d * speed * 0.05; you.at[1] += dz / d * speed * 0.05;
+			run(0.05); if (each && each(t) === false) return t;
+		}
+		return leg;
+	}
+	/* What was said to the screens: the names of the frights, and the sounds everybody hears. */
+	const told = () => place.sent.filter((m) => /FrightEvent$/.test(m.remote) && m.method === 'FireClient').map((m) => place.toJS(m.args[0]));
+	const cues = (id) => { const f = place.find('Workspace.Cues'); return f ? f.$children.filter((p) => p.$children.some((s) => X.prop(s, 'SoundId') === id)).length : 0; };
+	return { place, api, me, you, him, hunter, brain, far, run, walk, lookAt, prompt, signal, notes, floor, errors, height, told, cues };
 }
-const STEP = 'rbxassetid://9114523358';
+const STEP = 'rbxassetid://9114523358', BRANCH = 'rbxassetid://9120800171';
 const attribute = (m, name) => X.classInfo('Instance').members.GetAttribute.fn(m, name);
 const FIRES = { orchard: [-96, -1268], camp: [96, -1436], hollow: [-266, -1436] };
 
@@ -101,6 +117,69 @@ const scenes = {
 		if (moved) bad(`he moved ${moved} times while they looked`);
 		if (stills.length < 4) bad(`only ${stills.length} looks: ${stills}`);
 		return stills.join(' ');
+	},
+	/* The first who reads the board has him behind them when they turn; he takes nobody for a while; then he is gone. */
+	board() {
+		const out = [];
+		for (const [name, at] of [['before it', [114.5, -1262]], ['behind it', [114.5, -1268.6]]]) {
+			const w = wood(), { you, place } = w, board = [114.5, -1266];
+			you.at = at.slice(); w.lookAt(...board); w.run(1);
+			const p = X.partsOf(place.find('Workspace')).flatMap((q) => q.$children).find((q) => X.isA(q, 'ProximityPrompt') && /Board|Read/.test(q.$parent.$name + (q.$parent.$parent ? q.$parent.$parent.$name : '')));
+			if (!p) { bad('no mark to read the board'); return ''; }
+			w.signal(p, 'Triggered'); w.run(0.3);
+			const far = w.far(), h = w.him(), told = w.told().map((m) => m.kind);
+			if (far > 19 || far < 12) bad(`${name}: he stands ${far.toFixed(0)} studs from the reader`);
+			if (!told.includes('board')) bad(`${name}: their screen was told ${JSON.stringify(told)}`);
+			w.run(6); if (Math.abs(w.far() - far) > 0.1) bad(`${name}: he did not wait`);
+			w.lookAt(...h.at); w.run(1.5);
+			if (!w.him().frozen || !w.notes().some((n) => /only moves/.test(n))) bad(`${name}: they turn round, and the rule is not told: ${w.notes()}`);
+			you.yaw += 180; w.run(6);
+			const near = w.far(), taken = place.luau('return _G.taken')[0];
+			if (near < 7.5 || taken) bad(`${name}: he was to be gentle: ${near.toFixed(1)} studs, taken ${taken}`);
+			w.run(7); const gone = w.far(); if (gone < 45) bad(`${name}: he was to be gone: ${gone.toFixed(0)} studs`);
+			out.push(`${name}: ${far.toFixed(1)} behind, ${h.pose}, then ${near.toFixed(1)}, then ${gone.toFixed(0)}`);
+		}
+		return out.join(' | ');
+	},
+	/* Nobody reads it: he stands on the way they came. */
+	past() {
+		const w = wood(), { you } = w;
+		you.at = [153, -1250];
+		let met = null;
+		w.walk([[128, -1290], [70, -1342], [88, -1400]], 14, 12, () => { if (w.told().length || w.cues(BRANCH)) { met = [w.far(), you.at.slice()]; return false; } });
+		if (!met) { bad('nobody read the board, and he did not come'); return ''; }
+		const h = w.him(); w.run(1.5); const wait = w.far();
+		w.lookAt(...h.at); w.run(0.6);
+		if (!w.him().frozen || Math.abs(wait - met[0]) > 0.5) bad(`he did not wait: ${met[0].toFixed(0)} -> ${wait.toFixed(0)}`);
+		return `at (${met[1].map((v) => v.toFixed(0))}) a branch, and he stands ${met[0].toFixed(0)} studs behind (${h.pose})`;
+	},
+	/* Three fires burn: he is after them all the way to the gate, and whoever runs or walks is not taken. */
+	road() {
+		const out = [], WAY = [[-30, -1392], [-96, -1440], [-153, -1462], [-153, -1490]];
+		for (const [name, speed, from] of [['running', 22, [4, -1330]], ['walking', 14, [4, -1330]], ['through the trees', 14, [-170, -1300]]]) {
+			const w = wood(), { you, place } = w;
+			you.at = from.slice(); w.lookAt(...(name === 'through the trees' ? WAY[2] : WAY[0]));
+			w.brain('brain.away = 0'); for (const f of ['orchard', 'camp', 'hollow']) w.place.luau('local api, f = ... api.trial.dev.light(f)', w.api, f);
+			w.run(5.3); place.luau('(...).trial.stop()', w.api);
+			let least = 999, most = 0, began = null, steps = 0, had = 0; const way = name === 'through the trees' ? WAY.slice(2) : WAY;
+			w.walk(way, speed, 60, () => { const n = w.told().filter((m) => m.kind === 'road').length; if (n && !began) began = you.at.slice(); if (began && you.at[1] > -1458) { const d = w.far(); least = Math.min(least, d); if (w.told().length) most = Math.max(most, d); const c = w.cues(STEP); if (c > had) steps += c - had; had = c; } });
+			if (!began) { bad(`${name}: the last road did not begin`); continue; }
+			w.run(0.3); const edge = w.him(), taken = place.luau('return _G.taken')[0];
+			if (taken) bad(`${name}: they were taken ${taken} times`);
+			if (most > 48) bad(`${name}: he fell ${most.toFixed(0)} studs behind`);
+			if (least < 5) bad(`${name}: he came within ${least.toFixed(1)} studs of somebody who moves`);
+			if (Math.hypot(edge.at[0] + 153, edge.at[1] + 1457) > 14) bad(`${name}: he does not stand at the edge of the wood but at ${edge.at.map((v) => v.toFixed(0))}`);
+			// they stand and look back: he stays as long as they look; then he is taken away
+			w.lookAt(...edge.at); w.run(14); if (!w.him()) bad(`${name}: he was taken away while they looked`);
+			you.yaw += 180; w.run(5); if (w.him()) bad(`${name}: he is still there`);
+			out.push(`${name}: from (${began.map((v) => v.toFixed(0))}), ${least.toFixed(0)} to ${most.toFixed(0)} behind, ${steps} steps`);
+		}
+		// who stands still with their back to him is taken
+		const w = wood(), { you, place } = w; you.at = [-40, -1400]; w.lookAt(...WAY[1]);
+		w.brain('brain.away = 0'); for (const f of ['orchard', 'camp', 'hollow']) w.place.luau('local api, f = ... api.trial.dev.light(f)', w.api, f);
+		w.run(5.3); w.walk([[-70, -1421]], 14); w.run(6);
+		if (!place.luau('return _G.taken')[0]) bad('somebody stands on the last road with their back to him, and he does not take them');
+		return out.join(' | ');
 	},
 	/* The first fire: he comes up behind them; the horn is blown there; when it burns he is gone. */
 	first() {

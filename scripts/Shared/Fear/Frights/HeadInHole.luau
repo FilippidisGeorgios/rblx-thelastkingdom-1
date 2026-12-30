@@ -218,14 +218,16 @@ function HeadInHole.begin(w: Fright.World, spot: any?): Reel.Reel?
 	local function deepOf(at: Vector3): number
 		return (at - mouth):Dot(into)
 	end
-	-- Earth falls out of the roof over `at`, two crumbs at a time. (From a hand under it: a ray that begins in the rock would find the
-	-- rock. Two at a time: those that wait for their turn would be seen hanging there.)
+	-- Earth falls out of the roof over `at`, two crumbs at a time: those that wait for their turn would be seen hanging there. (From a
+	-- hand under the roof: a ray that begins in the rock would find the rock. And not right before their eyes: there a crumb is as
+	-- large as a brick.)
 	local function earth(at: Vector3, many: number, seconds: number)
-		local from = at + UP * (roofAt(deepOf(at)) - 0.35)
 		local times = math.ceil(many / 2)
 		for i = 1, times do
 			r:at(r.t + seconds * (i - 1) / times, function()
-				w.shades.crumbs(from, 2, nil, 0.04)
+				local off = (at - w.eye().Position) * LEVEL
+				local from = at + (if off.Magnitude > 0.1 then off.Unit * math.max(0, 2.3 - off.Magnitude) else into * -2.3)
+				w.shades.crumbs(from + UP * (roofAt(deepOf(from)) - 0.35), 2, nil, 0.04)
 			end)
 		end
 	end
@@ -356,9 +358,7 @@ function HeadInHole.begin(w: Fright.World, spot: any?): Reel.Reel?
 			if s then
 				w.shades.away(s)
 			end
-			-- (not right before their eyes: there a crumb is as large as a brick)
-			local off = (from - w.eye().Position) * LEVEL
-			earth(from + (if off.Magnitude > 0.1 then off.Unit * math.max(0, 2.3 - off.Magnitude) else into * -2.3), 10, 1.1)
+			earth(from, 10, 1.1)
 			w.say("Crumbs", from + UP * high)
 		end)
 		peace(scrapes(0.35, deepOf(from)) + 0.5)

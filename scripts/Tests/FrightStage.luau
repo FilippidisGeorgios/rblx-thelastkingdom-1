@@ -134,6 +134,7 @@ function Stage.new(options: Options?): any
 		kicks = 0,
 		rumbles = 0,
 		hush = {} :: { boolean },
+		words = {} :: { string }, -- the large ones
 		crossed = 0,
 		crumbs = 0,
 		glows = {} :: { any },
@@ -461,6 +462,9 @@ function Stage.new(options: Options?): any
 		end,
 		rumble = function()
 			s.rumbles += 1
+		end,
+		word = function(text: string)
+			table.insert(s.words, text)
 		end,
 		hush = function(on: boolean)
 			table.insert(s.hush, on)

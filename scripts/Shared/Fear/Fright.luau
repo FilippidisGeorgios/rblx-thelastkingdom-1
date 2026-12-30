@@ -14,6 +14,8 @@
 	        -- and something is to come of it soon. As long as it is so the clock brings only small ones.
 	    end
 
+	ONE THAT IS TOLD (`Told` in its row): the server says when, for something real goes with it: `begin(w, message)`. No dice, no spot.
+
 	A THREAD (`Thread` in its row) is a reel that lasts for minutes beside all the others: a face that goes from wall to wall, a
 	child that counts. It does its quiet work by itself; a loud moment it must ask for: `w.loud(name, reel)` hands the reel over to be
 	run as the one fright there is, or answers false: not now.
@@ -87,6 +89,7 @@ export type World = {
 	jolt: (pitch: number, roll: number) -> (), -- the picture is thrown and springs back (degrees; up and right are +)
 	kick: (offset: Vector3, seconds: number) -> (), -- the eyes are moved for a moment (studs)
 	rumble: (share: number) -> (),
+	word: (text: string, seconds: number) -> (), -- one word, large, in the middle of the screen (hardly ever)
 	hush: (on: boolean) -> (), -- the sounds of the place go away and come back
 	lids: (cover: number) -> (), -- their eyelids: 0 open .. 1 shut
 	sheet: () -> GuiObject?, -- the page or the map they hold, as it lies on the screen, while it is open

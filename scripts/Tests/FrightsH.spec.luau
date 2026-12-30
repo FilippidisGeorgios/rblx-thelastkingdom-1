@@ -10,12 +10,18 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local Fear = ReplicatedStorage.Shared.Fear
 local Dark = require(Fear.Dark)
 local Reel = require(Fear.Reel)
 local SomebodyHome = require(Fear.Frights.SomebodyHome) :: any
+local TiredEyes = require(Fear.Frights.TiredEyes) :: any
 local WatchTrees = require(Fear.Frights.WatchTrees) :: any
+local Sight = require(ReplicatedStorage.Shared.World.Sight)
+local HuntsmanBrain = require(ServerScriptService.Server.Domain.HuntsmanBrain) :: any
+local Pace = require(ServerScriptService.Server.Domain.Pace)
+local Forest: any = require(ReplicatedStorage.Config.Forest)
 local Stage = require(script.Parent.FrightStage)
 
 local FLOOR = 2 -- the ground of the wood
@@ -865,6 +871,405 @@ return function(t: any)
 		local long = Stage.run(s, SomebodyHome.begin(s.w, spot), 5)
 		assert(long < 3 and #s.all == n + 1 and s.said.KnockWood.where.X == 44, "one knock, from the hut")
 		assert(SomebodyHome.spot(s.w) == nil, "and again")
+		Stage.close(s)
+	end)
+
+	--======================================================================
+	-- He, for the two that are about him
+	--======================================================================
+	--[[
+		He as the game moves him. The server: his own mind (HuntsmanBrain) asks a little less than ten times a second whether they have
+		him before them, and his legs are his own (Pace); what it says comes to them `late` seconds later, and what they look at comes to
+		it as late. Their screen (HuntsmanController): whoever is before their eyes stands; when he is let go he is off the picture
+		(`him.till`), and is stood anew where he has come to. `at`: his feet. `friend(time)`: somebody else has him before them.
+		`safe`: they stand in a fire's light.
+	]]
+	local HIS = { "HumanoidRootPart", "Head" } -- (he goes about: that is no thing of the place that was moved)
+	local function huntsman(s: any, at: Vector3, options: any?): any
+		local o: any = options or {}
+		local late = o.late or 0
+		local H = Forest.Huntsman
+		local model = Instance.new("Model")
+		model.Name = "TheHuntsman"
+		local parts: { [string]: Part } = {}
+		for name, up in { HumanoidRootPart = 4, Head = if o.low then 2.4 else 6.9 } :: { [string]: number } do
+			local p = Instance.new("Part")
+			p.Name, p.Size, p.Anchored, p.CanCollide, p.CanQuery = name, Vector3.one, true, false, false
+			p.CFrame = CFrame.lookAt(at + Vector3.new(0, up, 0), Vector3.new(s.feet.X, at.Y + up, s.feet.Z))
+			p.Parent = model
+			parts[name] = p
+		end
+		model.PrimaryPart = parts.HumanoidRootPart
+		model:SetAttribute("Hunter", true)
+		model:SetAttribute("Move", 0)
+		model.Parent = s.root
+		local him: any = { model = model, at = at, pace = 0, gutters = 0, drawn = CFrame.lookAt(at + Vector3.new(0, 4, 0), s.feet + Vector3.new(0, at.Y + 4 - s.feet.Y, 0)) }
+		s.hunter, s.hunterAt, s.hunterFar = model, at, flat(at - s.feet).Magnitude
+		local brain = HuntsmanBrain.new(H, H.Hides)
+		brain.state, brain.away = "Still", 0
+		him.brain = brain
+		local news: { any } = {}
+		local looks: { any } = {}
+		local nextTick = 0
+		-- Told at every picture, before it.
+		him.step = function(time: number)
+			table.insert(looks, { t = time, eye = s.eye(), feet = s.feet })
+			while looks[2] and looks[2].t <= time - late do
+				table.remove(looks, 1)
+			end
+			if time >= nextTick then
+				nextTick = time + 0.108
+				local see = looks[1]
+				local watched = HuntsmanBrain.inView(H.See, see.eye.Position, see.eye.LookVector, him.at)
+				watched = watched or (o.friend ~= nil and o.friend(time))
+				local action = brain:update(0.1, time, him.at, watched, { { id = "1", at = see.feet, safe = o.safe == true } })
+				him.gutters += if action.gutter then 1 else 0
+				local frozen, move = watched or action.state == "Still", 0
+				if action.goal then
+					him.pace = Pace.next(him.pace, action.speed, 0.1)
+					local to = flat(action.goal - him.at)
+					him.at += to.Unit * math.min(him.pace * 0.1, to.Magnitude)
+					frozen, move = false, action.speed
+				else
+					him.pace = 0
+				end
+				table.insert(news, { t = time + late, at = him.at, face = see.feet, frozen = frozen, gutters = him.gutters, move = move })
+			end
+			while news[1] and news[1].t <= time do
+				local one = table.remove(news, 1) :: any
+				local up = one.at + Vector3.new(0, 4, 0)
+				him.drawn = CFrame.lookAt(up, Vector3.new(one.face.X, up.Y, one.face.Z))
+				model:SetAttribute("Frozen", if one.frozen then true else nil)
+				model:SetAttribute("Move", one.move)
+				if one.gutters > (model:GetAttribute("Gutter") or 0) then
+					model:SetAttribute("Gutter", one.gutters)
+					him.till = time + H.Gutter.Seconds + H.Screen.Dark
+				end
+				s.hunterAt, s.hunterFar = one.at, flat(one.at - s.feet).Magnitude
+			end
+			local eye = s.eye()
+			local back = him.till and time >= him.till
+			if back or not (him.till or Sight.has(H.See, eye.Position, eye.LookVector, model:GetPivot().Position)) then
+				him.till = nil
+				model:PivotTo(him.drawn)
+			end
+			parts.Head.LocalTransparencyModifier = if him.till then 1 else 0
+		end
+		return him
+	end
+
+	--======================================================================
+	-- TiredEyes
+	--======================================================================
+	-- how often the lids sank, and how deep each time: the lowest points
+	local function sinkings(covers: { number }): { number }
+		local all, most = {}, 0
+		for _, c in covers do
+			most = math.max(most, c)
+			if c < 0.12 then
+				if most > 0.25 then
+					table.insert(all, most)
+				end
+				most = 0
+			end
+		end
+		return all
+	end
+	local STARES: { [string]: { any } } = {
+		["they look at him"] = { nil, nil },
+		["they look away now and then"] = { function(s: any, time: number)
+			s.look = toward(if time % 5 > 4.2 then 150 else 0)
+		end, nil },
+		["they turn to and fro"] = { function(s: any, time: number)
+			s.look = toward(if time % 1.4 < 0.8 then 0 else 120)
+		end, nil },
+		["they walk away from him, and look back"] = { function(s: any, time: number)
+			s.look = toward(if time % 6 > 5 then 180 else 0)
+			s.walk = if time % 6 > 5 then 14 else 0
+		end, nil },
+		["a friend looks at him too"] = { function(s: any, time: number)
+			s.look = toward(if time % 9 < 5.5 then 180 else 0)
+		end, function()
+			return true
+		end },
+	}
+	for how, does in STARES do
+		for seen = 0, 3 do
+			t.test(("TiredEyes, seen %d times: the rules, %s"):format(seen, how), function()
+				Stage.rules("TiredEyes", function(calm)
+					local s = wood({ calm = calm, seen = seen })
+					s.him = huntsman(s, Vector3.new(0, FLOOR, -26), { late = 0.1, friend = does[2] })
+					return s, function()
+						local reel = TiredEyes.begin(s.w)
+						reel:ends(17)
+						return reel
+					end
+				end, function(s, time)
+					if does[1] then
+						does[1](s, time)
+					end
+					s.him.step(time)
+				end, 18, HIS)
+			end)
+		end
+	end
+
+	t.test("TiredEyes: nobody ever sees that he is off the picture, however late the server's word comes; and never long is it black", function()
+		for _, late in { 0, 0.07, 0.16, 0.3 } do
+			for _, how in { "stares", "glances", "a friend" } do
+				local s = wood()
+				local him = huntsman(s, Vector3.new(0, FLOOR, -34), { late = late, friend = if how == "a friend" then function()
+					return true
+				end else nil })
+				local reel = TiredEyes.begin(s.w)
+				local black, most, blind, since, there = 0, 0, 0, 0, 0
+				Stage.run(s, reel, 34, function(_, time)
+					if how == "glances" then
+						s.look = toward(if time % 6.5 > 6.1 then 100 else 0)
+					elseif how == "a friend" then
+						s.look = toward(if time % 8 > 2 then 0 else 170)
+					end
+					-- (what the last picture showed: he is moved after it)
+					if s.lids > 0.9 then
+						black += 1 / 60
+						most = math.max(most, black)
+					else
+						black = 0
+					end
+					local eye = s.eye()
+					local off = him.till and Sight.has(Forest.Huntsman.See, eye.Position, eye.LookVector, him.model:GetPivot().Position)
+					since = if off then since + 1 / 60 else 0
+					-- (the lids need a twelfth of a second, and a tenth more of somebody who turns to him just then)
+					if since > 0.2 then
+						blind += 1
+						assert(s.lids > 0.95, ("late by %.2f, %s: he is gone before their eyes, the lids are at %.2f"):format(late, how, s.lids))
+					end
+					there = if s.lids > 0.9 and not him.till then there + 1 / 60 else 0
+					assert(there < 0.25, ("late by %.2f, %s: he is there, and they are shut"):format(late, how))
+					him.step(time)
+				end)
+				assert(him.gutters >= 2 and blind > 40, ("late by %.2f, %s: %d breaths, %d pictures without him"):format(late, how, him.gutters, blind))
+				assert(most < 1.25, ("late by %.2f, %s: black for %.2f s"):format(late, how, most))
+				Reel.stop(reel)
+				Stage.close(s)
+			end
+		end
+	end)
+
+	t.test("TiredEyes: shut only when the server lets him go, and then he is nearer", function()
+		local s = wood()
+		local him = huntsman(s, Vector3.new(0, FLOOR, -26), { late = 0.1 })
+		local reel = TiredEyes.begin(s.w)
+		local covers: { number }, shut, opened, near = {}, nil :: number?, nil :: number?, 0
+		local began = s.t
+		Stage.run(s, reel, 11.5, function(_, time)
+			him.step(time)
+			table.insert(covers, s.lids)
+			if s.lids > 0.9 and not shut then
+				shut = time
+				assert((him.model:GetAttribute("Gutter") or 0) == 1, ("shut at %.1f, and the server has said nothing"):format(time))
+				near = s.hunterFar
+			elseif shut and not opened and s.lids < 0.5 then
+				opened = time
+			end
+		end)
+		local deep = sinkings(covers)
+		assert(#deep == 3, ("they sank %d times"):format(#deep))
+		assert(deep[1] > 0.3 and deep[1] < 0.45 and deep[2] > 0.7 and deep[2] < 0.8 and deep[3] > 0.99, ("they sank by %.2f, %.2f, %.2f"):format(deep[1], deep[2], deep[3]))
+		assert(shut and opened and opened - shut > 0.9 and opened - shut < 1.9, "they do not open again in time")
+		assert(26 - s.hunterFar > 3, ("he is no nearer: %.1f"):format(s.hunterFar))
+		assert(near > 25.5, "he had walked before they were shut")
+		assert(s.said.Breath and s.said.BreathIn and s.jolts == 3, "they do not start")
+		local cry = heard(s, "CrySoft")
+		assert(#cry == 1 and cry[1].t - began >= (opened :: number) - 0.1, "the cry does not come with his face")
+		Reel.stop(reel)
+		Stage.close(s)
+	end)
+
+	t.test("TiredEyes: the second time in one night one sinking comes before it, the third time none", function()
+		local s = wood()
+		local him = huntsman(s, Vector3.new(0, FLOOR, -38), {})
+		local reel = TiredEyes.begin(s.w)
+		local covers: { number }, counts, n, open = {}, {}, 0, true
+		Stage.run(s, reel, 40, function(_, time)
+			him.step(time)
+			if open then
+				table.insert(covers, s.lids)
+			end
+			if s.lids > 0.99 and open then
+				n += 1
+				counts[n] = #sinkings(covers)
+				covers, open = {}, false
+			elseif s.lids == 0 then
+				open = true
+			end
+		end)
+		assert(n >= 4 and counts[1] == 2 and counts[2] == 1 and counts[3] == 0 and counts[4] == 0, ("%d times shut; before each: %s"):format(n, table.concat(counts, ", ")))
+		Reel.stop(reel)
+		Stage.close(s)
+	end)
+
+	t.test("TiredEyes: they look away, and their eyes are open at once", function()
+		for _, at in { 4, 5.6, 7.3, 7.9 } do
+			local s = wood()
+			local him = huntsman(s, Vector3.new(0, FLOOR, -26), {})
+			local reel = TiredEyes.begin(s.w)
+			local before = 0
+			Stage.run(s, reel, at + 1.2, function(_, time)
+				if time >= at then
+					s.look = toward(170)
+				else
+					before = s.lids
+				end
+				him.step(time)
+				if time > at + 0.2 then
+					assert(s.lids == 0, ("away since %.2f s, and the lids are at %.2f"):format(time - at, s.lids))
+				end
+			end)
+			assert(before > 0.2, ("at %.1f they were open anyway"):format(at))
+			assert(s.hush[#s.hush] ~= true, "the wood is still silent")
+			Reel.stop(reel)
+			Stage.close(s)
+		end
+	end)
+
+	t.test("TiredEyes: nobody before them, or not to be feared: nothing happens at all", function()
+		local cases: { [string]: any } = {
+			["he stands behind them"] = { at = Vector3.new(0, FLOOR, 26) },
+			["he is too far off"] = { at = Vector3.new(0, FLOOR, -60), friend = function()
+				return true
+			end },
+			["a trunk stands between"] = { at = Vector3.new(0, FLOOR, -26), solids = { { Vector3.new(-3, FLOOR, -12), Vector3.new(3, 40, -10) } }, friend = function(time: number)
+				return time % 5 < 4
+			end },
+			["there is nobody"] = {},
+		}
+		for name, case in cases do
+			local s = wood({ solids = case.solids })
+			local him = if case.at then huntsman(s, case.at, { friend = case.friend }) else nil
+			local reel = TiredEyes.begin(s.w)
+			Stage.run(s, reel, 12, function(_, time)
+				if him and case.solids then
+					him.at = case.at -- (the made-up trunk is nothing to him: he is kept behind it)
+				end
+				if him then
+					him.step(time)
+				end
+				if name == "he stands behind them" then
+					him.at = case.at
+				end
+			end)
+			assert(s.mostLids == 0 and #s.all == 0 and #s.hush == 0, name .. ", and their eyes close")
+			Reel.stop(reel)
+			Stage.close(s)
+		end
+	end)
+
+	t.test("TiredEyes: in a fire's light, and when he has gone away, the breath does not come and no lid sinks for it", function()
+		local s = wood({ at = Vector3.new(-96, FLOOR, -1262), hollows = { { Vector3.new(-200, FLOOR, -1400), Vector3.new(60, 60, -1150) } }, facts = { fires = 1 } })
+		local fire = Stage.put(s, "Marks.Fire_orchard", CFrame.new(-96, 7, -1268))
+		fire:SetAttribute("Burns", true)
+		local him = huntsman(s, Vector3.new(-96, FLOOR, -1290), { safe = true })
+		local reel = TiredEyes.begin(s.w)
+		Stage.run(s, reel, 14, function(_, time)
+			him.step(time)
+		end)
+		assert(s.mostLids == 0 and him.gutters == 0, "their eyes close in the firelight")
+		Reel.stop(reel)
+		Stage.close(s)
+		-- he stands where he goes when he has gone away
+		local hide = Forest.Huntsman.Hides[1]
+		local s2 = wood({ at = hide * Vector3.new(1, 0, 1) + Vector3.new(0, FLOOR, 20), hollows = { { Vector3.new(-100, FLOOR, -1400), Vector3.new(160, 60, -1150) } } })
+		local him2 = huntsman(s2, hide * Vector3.new(1, 0, 1) + Vector3.new(0, FLOOR, 0), {})
+		him2.model:SetAttribute("Frozen", true)
+		local reel2 = TiredEyes.begin(s2.w)
+		Stage.run(s2, reel2, 14)
+		assert(s2.mostLids == 0, "their eyes close, and he is not to come")
+		Reel.stop(reel2)
+		Stage.close(s2)
+	end)
+
+	t.test("TiredEyes: the breath that does not come: the lids are not shut, and come up again", function()
+		local s = wood()
+		huntsman(s, Vector3.new(0, FLOOR, -26), {}).model:SetAttribute("Frozen", true)
+		local reel = TiredEyes.begin(s.w)
+		Stage.run(s, reel, 14, function(_, time)
+			assert(time < 10 or s.lids == 0, "they are still half shut")
+		end)
+		assert(s.mostLids > 0.7 and s.mostLids < 0.86, ("shut by %.2f, and the server has said nothing"):format(s.mostLids))
+		Reel.stop(reel)
+		Stage.close(s)
+	end)
+
+	t.test("TiredEyes: he is as near as he may come: a blink, and he stands", function()
+		local s = wood()
+		local him = huntsman(s, Vector3.new(0, FLOOR, -8), {})
+		local reel = TiredEyes.begin(s.w)
+		local shut = 0
+		Stage.run(s, reel, 10.5, function(_, time)
+			him.step(time)
+			shut += if s.lids > 0.9 then 1 / 60 else 0
+		end)
+		assert(him.gutters == 1 and math.abs(s.hunterFar - 8) < 0.1, "he walked")
+		assert(shut > 0.8 and shut < 1.2, ("shut for %.2f s"):format(shut))
+		Reel.stop(reel)
+		Stage.close(s)
+	end)
+
+	t.test("TiredEyes: he crouches, and it is his face that is in the slit: they start at once", function()
+		local after: { [string]: number } = {}
+		for _, low in { false, true } do
+			local s = wood()
+			local him = huntsman(s, Vector3.new(0, FLOOR, -20), { low = low })
+			local reel = TiredEyes.begin(s.w)
+			local open = 0
+			Stage.run(s, reel, 10.5, function(_, time)
+				him.step(time)
+				open = if him.gutters == 1 and s.lids > 0.97 then s.t else open
+			end)
+			local gasps = heard(s, "BreathIn", open)
+			assert(#gasps == 1, "they do not start")
+			after[tostring(low)] = gasps[1].t - open
+			Reel.stop(reel)
+			Stage.close(s)
+		end
+		assert(after["true"] < 0.4 and after["false"] > 0.6, ("%.2f and %.2f s"):format(after["true"], after["false"]))
+	end)
+
+	t.test("TiredEyes: a friend has held him, and they look up in the last moment: no sinking, one blink", function()
+		local s = wood({ look = Vector3.new(0, 0, 1) })
+		local him = huntsman(s, Vector3.new(0, FLOOR, -26), { friend = function()
+			return true
+		end })
+		local reel = TiredEyes.begin(s.w)
+		local before = 0
+		Stage.run(s, reel, 9.5, function(_, time)
+			if time > 7 then
+				s.look = Vector3.new(0, 0, -1)
+			end
+			him.step(time)
+			if him.gutters == 0 then
+				before = math.max(before, s.lids)
+			end
+		end)
+		assert(him.gutters == 1 and before == 0 and s.mostLids > 0.99, ("%d, %.2f before, %.2f"):format(him.gutters, before, s.mostLids))
+		Reel.stop(reel)
+		Stage.close(s)
+	end)
+
+	t.test("TiredEyes, less motion: only the edges, and slowly", function()
+		local s = wood({ calm = true })
+		local him = huntsman(s, Vector3.new(0, FLOOR, -34), { late = 0.1 })
+		local reel = TiredEyes.begin(s.w)
+		local was = 0
+		Stage.run(s, reel, 30, function(_, time)
+			him.step(time)
+			assert(math.abs(s.lids - was) < 0.01, "they jump")
+			was = s.lids
+		end)
+		assert(him.gutters >= 3 and s.mostLids > 0.2 and s.mostLids < 0.36, ("%d, %.2f"):format(him.gutters, s.mostLids))
+		assert(s.jolts == 0 and s.rumbles == 0, "the picture is thrown")
+		Reel.stop(reel)
 		Stage.close(s)
 	end)
 end

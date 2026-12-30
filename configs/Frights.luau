@@ -95,6 +95,7 @@ local Frights = {
 	--   Card = { first visit, later }: dealt when the place is entered; one that was dealt comes for certain when its place does
 	--   Deal: of all kinds with the same name here only ONE is dealt
 	--   Through: what is not in its way ("page", "hand", "stair", "hole", "hunter")
+	--   Told: the server says when (something real goes with it: World/Trial/Huntsman)
 	--   Thread: it lasts for minutes beside the others and asks for its own loud moments
 	--   With: its own numbers
 	--======================================================================
@@ -199,6 +200,10 @@ local Frights = {
 				dark = { size = "big", weight = 2, most = 1, from = 100, Module = "LightsOut", needs = { ahead = 6, friend = false, far = 60, moved = 40 } },
 				-- a stag's skull on a rope
 				skull = { size = "big", weight = 2, most = 1, from = 60, Module = "FallingSkull", needs = { walks = 1.5, ahead = 8, far = 45, moved = 40 } },
+
+				-- the first page of the wood, and whose shadow lies on it; and the road to the gate when three fires burn
+				board = { size = "mid", weight = 0, most = 1, Module = "ShadowOnBoard", Told = true, Through = { "page", "hand", "panel", "hunter", "window", "idle" } },
+				road = { size = "mid", weight = 0, most = 1, Module = "LastRoad", Told = true, Through = { "page", "hand", "panel", "hunter", "fight", "window", "idle", "slow" } },
 
 				-- the eyes round the fire that has just caught
 				eyes = { size = "mid", weight = 0, most = 3, from = 0, Module = "WatchTrees", Chance = { 1, 1 }, Through = { "hand", "hunter", "fight" } },

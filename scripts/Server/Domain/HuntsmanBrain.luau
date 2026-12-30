@@ -21,7 +21,7 @@
 	AND WHAT THE WOOD MAY ASK OF HIM (2026-12-30; Trial/Forest, Trial/Huntsman)
 	  * `gentle`: for some seconds he takes nobody and comes only so near (he has walked up behind somebody who lights a fire).
 	  * `waitSeen`: he stands where he was put until somebody has looked at him.
-	  * `vanish`: he is gone, for so long.
+	  * `vanish`: he is gone, for so long. `back`: he is here again, now.
 
 	STATES
 	  Away    gone: at the far end of the wood until the time is up.
@@ -143,6 +143,16 @@ end
 function HuntsmanBrain.vanish(self: Brain, here: Vector3, targets: { Target }, seconds: number)
 	self:leave(here, targets)
 	self.away = seconds
+end
+
+-- He is here again, before his time is up (the wood wants him somewhere).
+function HuntsmanBrain.back(self: Brain)
+	if self.state == "Away" then
+		self.state = "Still"
+	end
+	self.away = 0
+	self.hide = nil
+	self.gutterLeft = 0
 end
 
 -- For `seconds` from `now` on he takes nobody and comes no nearer than `near` studs; `only`: he goes for this one, wherever they are.

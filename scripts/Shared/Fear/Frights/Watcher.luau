@@ -233,13 +233,24 @@ end
 --==========================================================================
 -- THE LOUD MOMENTS
 --==========================================================================
--- Earth falls from all round the place where it is, or was: `many` crumbs over `seconds`.
-local ROUND = { Vector2.new(-1.3, 1.1), Vector2.new(0.3, 1.9), Vector2.new(1.5, 0.6), Vector2.new(-0.6, -0.9), Vector2.new(0.9, -1.3) }
-local function rain(w: Fright.World, face: WallFace.Face, many: number, seconds: number)
-	-- (off the face itself, not off the wall: a wall below the ground is wider at its foot, and they would lie on that)
-	local from = face.middle + face.out * math.max(1.2, face.stand * 0.8)
+-- Earth breaks loose beside the face (`x`, `y` studs from its middle) and falls.
+local function fall(w: Fright.World, face: WallFace.Face, x: number, y: number, many: number)
+	-- (a wall below the ground is wider at its foot: they fall from where the floor is under them, or they would hang on its slope)
+	for _, out in { math.max(1.2, face.stand * 0.8), 2.4 } do
+		local at = face.middle + face.out * out + face.right * x + Vector3.new(0, y, 0)
+		if (w.ground(at - Vector3.new(0, 1.5, 0)) or -math.huge) < face.middle.Y - 3 then
+			w.shades.crumbs(at, many, face.out)
+			return
+		end
+	end
+end
+-- And from all round the place where it is, or was, one after the other.
+local ROUND = { Vector2.new(-1.3, 1.1), Vector2.new(0.9, -1.3), Vector2.new(0.3, 1.9), Vector2.new(-0.6, -0.9), Vector2.new(1.5, 0.6) }
+local function rain(w: Fright.World, r: Reel.Reel, face: WallFace.Face, many: number, seconds: number)
 	for i, at in ROUND do
-		w.shades.crumbs(from + face.right * at.X + Vector3.new(0, at.Y, 0), math.ceil(many / #ROUND), face.out, seconds * (0.6 + 0.2 * (i % 3)))
+		r:at(r.t + seconds * (i - 1) / #ROUND, function()
+			fall(w, face, at.X, at.Y, math.ceil(many / #ROUND))
+		end)
 	end
 end
 
@@ -254,11 +265,57 @@ local function pupils(face: WallFace.Face, eye: Vector3, left: number): Vector2
 	return Vector2.new(math.clamp(left / 32, -1, 1), math.clamp(to.Y / math.max(to:Dot(face.out), 1) * 1.4, -1, 1))
 end
 
-local function show(face: WallFace.Face, s: State, more: { gaze: Vector2?, turn: number?, tilt: number?, nod: number?, leap: number?, hole: number? })
+local function show(w: Fright.World, face: WallFace.Face, s: State, more: { gaze: Vector2?, turn: number?, tilt: number?, nod: number?, leap: number?, hole: number? })
 	WallFace.set(face, {
-		eyes = s.eyes, grin = s.grin, gape = s.gape, pupil = s.pupil, sleep = s.sleep,
+		eyes = s.eyes, grin = s.grin, gape = s.gape, pupil = s.pupil, sleep = s.sleep, focus = w.eye().Position,
 		gaze = more.gaze or Vector2.zero, turn = more.turn, tilt = more.tilt, nod = more.nod, leap = more.leap, hole = more.hole,
 	})
+end
+
+-- The head goes back into the earth (`k` from 0 to 1): its mouth shuts first, its eyes stay, half shut, and are the last of it.
+local function sink(w: Fright.World, face: WallFace.Face, was: State, k: number, lids: number, gaze: Vector2, turn: number)
+	local left = 1 - Fright.ease(math.min(1, k))
+	show(w, face, {
+		eyes = lids * (0.5 + 0.5 * left), grin = was.grin * math.clamp(left * 3 - 2, 0, 1), gape = was.gape * math.clamp(left * 2 - 1, 0, 1), pupil = 1,
+		sleep = math.max(0.03, was.sleep * left),
+	}, { gaze = gaze, turn = turn * left })
+end
+
+-- With less motion: it stays in its wall and only opens its mouth. Before whoever comes near, or when it has been seen, it goes back.
+local function onlyOpens(w: Fright.World, r: Reel.Reel, face: WallFace.Face)
+	local was = face.look
+	local gape, sleep, from = was.gape, was.sleep or 0, was.turn or 0
+	local gaze, turn, now = was.gaze, from, LOOKS[#LOOKS]
+	w.say("CrySoft", face.middle, 0.8)
+	w.rumble(0.4)
+	w.dark.dim(0.5, 1.1, 1.4, 0.7)
+	r:during(0, 1.75, function(_, t)
+		local at = w.eye().Position
+		local up, to, all = Fright.ease(math.min(1, t * 2.2)), toward(face, at)
+		turn = from + (to - from) * up
+		gaze = pupils(face, at, all - turn)
+		now = { eyes = math.max(was.eyes, up), grin = math.max(was.grin, up), gape = gape + (1 - gape) * Fright.ease(math.min(1, t / 1.1)), pupil = 1, sleep = sleep + (1 - sleep) * up }
+		show(w, face, now, { gaze = gaze, turn = turn, hole = if up < 0.5 then was.hole else 0 })
+	end)
+	local function back()
+		r:cut()
+		r:during(0, 1.3, function(_, t)
+			sink(w, face, now, t / 0.55, math.clamp((1.3 - t) / 0.14, 0, 1), gaze, turn)
+		end)
+		r:at(0.5, function()
+			w.say("StoneShut", face.middle, 0.5)
+		end)
+		r:at(1.32, function()
+			WallFace.hide(face)
+		end)
+		r:at(1.7, function()
+			w.hush(false)
+		end)
+		r:ends(1.9)
+	end
+	r:when(0.1, 1.7, function(): boolean
+		return (w.eye().Position - face.middle).Magnitude < face.stand + 4.2
+	end, back, back)
 end
 
 --[[
@@ -266,48 +323,14 @@ end
 	chapter; `near`, `aside`: where it ends (WallFace.reach).
 ]]
 local function breakOut(w: Fright.World, r: Reel.Reel, face: WallFace.Face, near: number, aside: number)
-	local was = face.look
-	local gape, turn, gaze, sleep = was.gape, was.turn or 0, was.gaze, was.sleep or 0
-	local eye = w.eye()
-	local side = if (face.middle - eye.Position):Dot(eye.RightVector) > 0 then 1 else -1
 	if w.calm then
-		-- it stays where it is and only opens its mouth; and it goes back into the earth, its eyes last
-		local hole = was.hole or 0
-		local function look(eyes: number, grin: number, gapes: number, stands: number, closes: number)
-			local at = w.eye().Position
-			local to, all = toward(face, at)
-			local round = turn + (to - turn) * stands
-			show(face, { eyes = eyes, grin = grin, gape = gapes, pupil = 1, sleep = stands }, { gaze = pupils(face, at, all - round), turn = round, hole = closes })
-		end
-		w.say("CrySoft", face.middle, 0.8)
-		w.rumble(0.4)
-		w.dark.dim(0.5, 1.1, 1.4, 0.7)
-		r:during(0, 1.1, function(k)
-			local up = Fright.ease(math.min(1, k * 2.4))
-			look(math.max(was.eyes, up), math.max(was.grin, up), gape + (1 - gape) * Fright.ease(k), sleep + (1 - sleep) * up, if k * 2.4 < 0.5 then hole else 0)
-		end)
-		r:during(1.1, 1.6, function()
-			look(1, 1, 1, 1, 0)
-		end)
-		r:during(1.6, 2.3, function(k)
-			local left = 1 - Fright.ease(k)
-			look(1, math.clamp(left * 3 - 2, 0, 1), left, left, 0)
-		end)
-		r:at(2.25, function()
-			w.say("StoneShut", face.middle, 0.5)
-		end)
-		r:during(2.3, 3, function(k)
-			look(0.5 * math.clamp((1 - k) * 6, 0, 1), 0, 0, 0, 0)
-		end)
-		r:at(3.02, function()
-			WallFace.hide(face)
-		end)
-		r:at(3.3, function()
-			w.hush(false)
-		end)
-		r:ends(3.5)
+		onlyOpens(w, r, face)
 		return
 	end
+	local was = face.look
+	local gape, turn, gaze = was.gape, was.turn or 0, was.gaze
+	local eye = w.eye()
+	local side = if (face.middle - eye.Position):Dot(eye.RightVector) > 0 then 1 else -1
 	WallFace.reach(face, eye, near, aside)
 	local goal = face.goal or CFrame.new(eye.Position)
 	local from = goal.Position - eye.Position
@@ -318,16 +341,16 @@ local function breakOut(w: Fright.World, r: Reel.Reel, face: WallFace.Face, near
 	w.say("Cry", face.middle, 1)
 	w.say("EarthBreaks", face.middle, 0.9)
 	w.say("Tear", face.middle, 0.7)
-	rain(w, face, 14, 0.12)
+	rain(w, r, face, 14, 0.12)
 	Fright.strike(w, 3, side * -2.6)
 	r:during(0, 0.13, function(k)
 		before()
-		show(face, { eyes = 1, grin = 1, gape = gape + (1 - gape) * k, pupil = 1, sleep = 1 }, { gaze = gaze * (1 - k), turn = turn * (1 - k), leap = 1 - (1 - k) ^ 2 })
+		show(w, face, { eyes = 1, grin = 1, gape = gape + (1 - gape) * k, pupil = 1, sleep = 1 }, { gaze = gaze * (1 - k), turn = turn * (1 - k), leap = 1 - (1 - k) ^ 2 })
 	end)
 	local n = w.random
 	r:during(0.13, 0.5, function()
 		before()
-		show(face, { eyes = 1, grin = 1, gape = n:NextNumber(0.86, 1), pupil = 1, sleep = 1 }, { turn = n:NextNumber(-4, 4), tilt = n:NextNumber(-5, 5), nod = n:NextNumber(-3, 3), leap = 1 })
+		show(w, face, { eyes = 1, grin = 1, gape = n:NextNumber(0.86, 1), pupil = 1, sleep = 1 }, { turn = n:NextNumber(-4, 4), tilt = n:NextNumber(-5, 5), nod = n:NextNumber(-3, 3), leap = 1 })
 	end)
 	r:at(0.4, function()
 		w.dark.out(0.34, 0.5)
@@ -337,7 +360,7 @@ local function breakOut(w: Fright.World, r: Reel.Reel, face: WallFace.Face, near
 	end)
 	r:at(0.72, function()
 		w.say("Crumbs", face.middle, 1)
-		rain(w, face, 10, 1.2)
+		rain(w, r, face, 10, 1.1)
 	end)
 	r:at(1.7, function()
 		w.hush(false)
@@ -417,21 +440,21 @@ function Watcher.scream(w: Fright.World, face: WallFace.Face, how: string): Reel
 			w.say("StoneSlide", face.middle, 0.5)
 			w.say("BreathIn", face.middle, 1)
 			r:during(0, wait, function(k)
-				show(face, { eyes = 1, grin = 1, gape = 0.62 * Fright.ease(k), pupil = 1, sleep = 1 }, { gaze = gaze, turn = turn, nod = -4 * k })
+				show(w, face, { eyes = 1, grin = 1, gape = 0.62 * Fright.ease(k), pupil = 1, sleep = 1 }, { gaze = gaze, turn = turn, nod = -4 * k })
 			end)
 		elseif how == "shut" then
 			-- the lids go up, all at once; and then for a moment there is nothing but that
 			w.say("Neck", face.middle, 0.9)
 			r:during(0, 0.06, function(k)
-				show(face, { eyes = k, grin = 0, gape = 0, pupil = 1, sleep = was.sleep or 0.86 }, { gaze = gaze, turn = turn })
+				show(w, face, { eyes = k, grin = 0, gape = 0, pupil = 1, sleep = was.sleep or 0.86 }, { gaze = gaze, turn = turn })
 			end)
 			r:during(0.4, wait, function(k)
-				show(face, { eyes = 1, grin = k, gape = 0, pupil = 1, sleep = 0.86 + 0.14 * k }, { gaze = gaze, turn = turn })
+				show(w, face, { eyes = 1, grin = k, gape = 0, pupil = 1, sleep = 0.86 + 0.14 * k }, { gaze = gaze, turn = turn })
 			end)
 		else
 			-- it has never been away: its eyes open in the hole
 			local function out(eyes: number)
-				show(face, { eyes = eyes, grin = 0, gape = 0, pupil = 1, sleep = 0 }, { gaze = WallFace.gazeAt(face, w.eye().Position), hole = 1 })
+				show(w, face, { eyes = eyes, grin = 0, gape = 0, pupil = 1, sleep = 0 }, { gaze = WallFace.gazeAt(face, w.eye().Position), hole = 1 })
 			end
 			r:during(0, 0.05, function(k)
 				out(0.45 * k)
@@ -475,6 +498,7 @@ type Here = { -- since it is in this wall
 	caught: number, -- how often its eyes were open at the edge of the picture, and then not
 	open: boolean,
 	near: number, -- studs they are from its wall
+	waits: number, -- seconds it has been all there at the edge of their eye, and they have not looked
 	goes: number?, -- seconds since it began to go back, before whoever comes near
 	free: { boolean }, -- is the sight free to its middle, to its right ear, to its left?
 	ray: number,
@@ -535,7 +559,7 @@ function Watcher.begin(w: Fright.World): Reel.Reel?
 		h.hole = { from = m.t, seen = 0, crumb = 0, fallen = 0, hush = nil, comes = 0 }
 		now = table.clone(BARE)
 		WallFace.tear(face, w.cast)
-		show(face, now, { hole = 1 })
+		show(w, face, now, { hole = 1 })
 	end
 
 	-- Into the wall that `into` leads to. `bare`: they may see that wall: it is still bare, and then it grows.
@@ -549,7 +573,7 @@ function Watcher.begin(w: Fright.World): Reel.Reel?
 			return false
 		end
 		local h: Here = {
-			row = row, since = m.t, seen = 0, ever = false, out = 0, straight = 0, at = 90, caught = 0, open = false, near = 99, goes = nil,
+			row = row, since = m.t, seen = 0, ever = false, out = 0, straight = 0, at = 90, caught = 0, open = false, near = 99, waits = 0, goes = nil,
 			free = { bare, bare, bare }, ray = 0, ask = 0, told = 0, fell = false, hole = nil,
 		}
 		here, tries, turn, gaze = h, 0, 0, Vector2.zero
@@ -561,7 +585,7 @@ function Watcher.begin(w: Fright.World): Reel.Reel?
 		if m.story == 1 and not m.done then
 			now.eyes = 0
 		end
-		show(face, now, {})
+		show(w, face, now, {})
 		return true
 	end
 
@@ -678,7 +702,7 @@ function Watcher.begin(w: Fright.World): Reel.Reel?
 		if o.fallen < 8 and m.t >= o.crumb and far < 14 then
 			o.fallen += 1
 			o.crumb = m.t + n:NextNumber(0.4, 1)
-			w.shades.crumbs(face.middle + face.out * 1.1 + Vector3.new(0, 1.3, 0) + face.right * n:NextNumber(-1.2, 1.2), 2, face.out, 0.2)
+			fall(w, face, n:NextNumber(-1.2, 1.2), 1.3, 2)
 			if o.fallen % 2 == 1 then
 				w.say("Crumbs", face.middle, 0.7)
 			end
@@ -730,29 +754,36 @@ function Watcher.begin(w: Fright.World): Reel.Reel?
 		end
 	end
 
-	-- Whoever comes to touch it finds earth.
+	--[[
+		Whoever comes to touch it finds earth.
+		    0.00  the head goes back into the wall; its eyes stay, half shut, and are the last of it
+		    0.37  they shut. The wall is bare
+		    0.95  two cracks open in it, an arm's length from their nose, and it looks at them out of those
+		    1.45  they narrow, and are shut. A breath
+	]]
 	local function goesBack(h: Here, was: number, dt: number)
 		local t = was + dt
 		h.goes = t
-		if h.out > 0.3 or t > 1.62 then
+		if h.out > 0.3 or t > 1.7 then
 			leave(n:NextNumber(5, 10))
 			return
 		end
 		local function at(second: number): boolean
 			return was < second and t >= second
 		end
-		if at(0.36) then
+		if at(0.3) then
 			w.say("StoneShut", face.middle, 0.5)
-			rain(w, face, 8, 0.4)
-		elseif at(1.5) then
-			w.say("Breath", face.middle, 0.8)
+			rain(w, r, face, 8, 0.3)
+		elseif at(0.93) then
+			w.say("Grains", face.middle, 1)
+		elseif at(1.4) then
+			w.say("Breath", face.middle, 0.9)
 		end
-		local eyes = math.clamp((t - 0.8) / 0.08, 0, 1) * math.clamp((1.56 - t) / 0.1, 0, 1)
-		if t < 0.36 then
-			local k = 1 - Fright.ease(t / 0.36)
-			show(face, { eyes = now.eyes, grin = now.grin * math.clamp(k * 3 - 2, 0, 1), gape = now.gape * k, pupil = now.pupil, sleep = now.sleep * k }, { gaze = gaze, turn = turn * k })
+		if t < 0.45 then
+			sink(w, face, now, t / 0.32, math.clamp((0.45 - t) / 0.08, 0, 1), gaze, turn)
 		else
-			show(face, { eyes = 0.5 * eyes, grin = 0, gape = 0, pupil = 1, sleep = 0 }, { gaze = WallFace.gazeAt(face, w.eye().Position) })
+			local eyes = math.min((t - 0.95) / 0.07, 1, 1 - (t - 1.42) * 2.4, (1.64 - t) / 0.06)
+			show(w, face, { eyes = 0.85 * math.max(0, eyes), grin = 0, gape = 0, pupil = 1, sleep = 0 }, {})
 		end
 	end
 
@@ -807,6 +838,13 @@ function Watcher.begin(w: Fright.World): Reel.Reel?
 				w.say("Grains", face.middle, 0.9)
 			end
 			turn = step(turn, goal, dt * 30)
+			if isOut and far < 9 and not pretends then
+				-- (whoever stands and will not look hears that somebody is there)
+				if h.waits < 1.6 and h.waits + dt >= 1.6 then
+					w.say("Breath", face.middle, 1)
+				end
+				h.waits += dt
+			end
 		elseif pretends and now.eyes > 0 then
 			now.eyes = step(now.eyes, 0, dt * 13)
 		end
@@ -835,7 +873,7 @@ function Watcher.begin(w: Fright.World): Reel.Reel?
 			return
 		end
 		if h.out < 0.5 then
-			show(face, { eyes = now.eyes * lids, grin = now.grin, gape = now.gape, pupil = now.pupil, sleep = now.sleep }, { gaze = gaze, turn = turn })
+			show(w, face, { eyes = now.eyes * lids, grin = now.grin, gape = now.gape, pupil = now.pupil, sleep = now.sleep }, { gaze = gaze, turn = turn })
 		end
 
 		-- the little noise it makes when it has just gone out of the picture, so that they look back
@@ -848,7 +886,7 @@ function Watcher.begin(w: Fright.World): Reel.Reel?
 				-- (they went by and have not seen it)
 				h.fell = true
 				w.say("Crumbs", face.middle, 0.8)
-				w.shades.crumbs(face.middle + face.out * 1.2 + Vector3.new(0, 1.6, 0), 6, face.out, 0.5)
+				fall(w, face, 0, 1.6, 5)
 			end
 		end
 

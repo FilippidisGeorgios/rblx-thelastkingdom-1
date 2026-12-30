@@ -36,6 +36,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local UI = script.Parent.Parent.UI
+local BigWord = require(UI.BigWord)
 local Rumble = require(UI.Rumble)
 local ScreenEdges = require(UI.ScreenEdges)
 local AudioController = require(script.Parent.AudioController)
@@ -727,6 +728,7 @@ local function clearAll()
 	end
 	setHush(false)
 	ViewController.lids(0)
+	BigWord.clear()
 end
 
 local function enter(name: string, now: number)
@@ -1019,6 +1021,7 @@ local function makeWorld()
 		rumble = function(share: number)
 			Rumble.play("fright", share)
 		end,
+		word = BigWord.show,
 		hush = setHush,
 		lids = ViewController.lids,
 		sheet = DocumentController.sheet,
@@ -1083,6 +1086,22 @@ local function playByName(name: string)
 	else
 		log:info(("%s: %s"):format(name, if ok then "no room for it here" else tostring(reel)))
 	end
+end
+
+-- The server says when: something real goes with it. It takes the place of whatever runs.
+local function fromServer(message: any)
+	local v = visit
+	local kind = v and v.area.Kinds[message.kind]
+	if not (v and kind and kind.Told) then
+		return
+	end
+	local why = inTheWay(kind)
+	if why then
+		say(("%s was told, but in its way is: %s"):format(message.kind, why))
+		return
+	end
+	breakOff(message.kind .. " was told")
+	play(v, message.kind, message, os.clock())
 end
 
 -- What is so just now, for a check or a test (nothing in the game asks).
@@ -1158,10 +1177,14 @@ function FrightController.Start()
 		end
 	end)
 
-	-- the server: a cold fire's wood is taken hold of near them (World/Trial/Huntsman.whileLighting)
+	-- the server: a cold fire's wood is taken hold of near them, somebody reads the board, the last road (World/Trial/Huntsman)
 	Net.getEvent("FrightEvent").OnClientEvent:Connect(function(message: any)
-		if type(message) == "table" and message.name == "hush" and type(message.seconds) == "number" then
+		if type(message) ~= "table" then
+			return
+		elseif message.name == "hush" and type(message.seconds) == "number" then
 			FrightController.silence(message.seconds)
+		elseif message.name == "fright" and type(message.kind) == "string" then
+			fromServer(message)
 		end
 	end)
 

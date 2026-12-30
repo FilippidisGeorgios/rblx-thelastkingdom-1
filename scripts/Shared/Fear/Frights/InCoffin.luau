@@ -64,17 +64,25 @@ local COLD = Color3.fromRGB(196, 206, 222)
 local UP = Vector3.yAxis
 local FAR_UNDER = CFrame.new(0, -320, 0)
 
+-- (What is known in one visit: `visit` is its table of facts.)
 local coffins: { Coffin } = {}
 local lookedAt = -math.huge
--- When each was last seen, and for how long (this visit).
+local visit: any = nil
+-- When each was last seen, and for how long.
 local known: { [Instance]: { last: number, long: number } } = {}
-local knownOf: any = nil
 
 local function level(p: Vector3): Vector3
 	return Vector3.new(p.X, 0, p.Z)
 end
 
-local function all(w: Fright.World): { Coffin }
+-- The coffins that lean by the walls, and who lies in them. (Looked for once; Knocks asks it too.)
+function InCoffin.coffins(w: Fright.World): { Coffin }
+	if visit ~= w.facts then
+		visit = w.facts
+		table.clear(known)
+		table.clear(coffins)
+		lookedAt = -math.huge
+	end
 	for i = #coffins, 1, -1 do
 		if not coffins[i].wood.Parent then
 			table.remove(coffins, i)
@@ -109,7 +117,7 @@ local function all(w: Fright.World): { Coffin }
 	return coffins
 end
 
-local function placeOf(c: Coffin): Place
+function InCoffin.place(c: Coffin): Place
 	local cf = c.wood.CFrame
 	local up, out = -cf.LookVector, cf.UpVector
 	return { coffin = c, up = up, out = out, right = out:Cross(up), before = cf.Position + out * 1.8 + up * 1.2 }
@@ -236,7 +244,6 @@ local function springs(w: Fright.World, r: Reel.Reel, him: Him, dark: () -> ())
 	local from: CFrame = s.real or s.at
 	local gap = level(from.Position - w.eye().Position).Magnitude
 	local long = math.clamp(gap / 34, 0.13, 0.34) -- seconds until he is there
-	local head0 = from:PointToObjectSpace(w.shades.head(s))
 	local foot0 = from:PointToWorldSpace(Vector3.new(0, -s.sole, 0))
 	local hands0, open = s.hands, { Right = -0.8, Left = -0.8 }
 	local bow0, stare0, tilt0 = s.bow, s.stare, s.tilt
@@ -248,7 +255,7 @@ local function springs(w: Fright.World, r: Reel.Reel, him: Him, dark: () -> ())
 		Fright.strike(w, 3.5, -2.5 * him.side, 1)
 		w.say("Whoosh", w.eye().Position + UP, 0.8)
 	end)
-	r:during(0, long + 0.3, function(_, t)
+	r:during(0, long + 0.35, function(_, t)
 		local e = w.eye()
 		local k = math.min(1, t / long)
 		k = 1 - (1 - k) * (1 - k)
@@ -269,7 +276,9 @@ local function springs(w: Fright.World, r: Reel.Reel, him: Him, dark: () -> ())
 		up = up.Unit
 		local back = (dir - up * dir:Dot(up)).Unit
 		local turn = CFrame.fromMatrix(Vector3.zero, up:Cross(back), up, back)
-		local there = turn + (want - turn:VectorToWorldSpace(head0))
+		-- (where his head hangs just now: it comes forward as he bends)
+		local hangs = (s.real or from):PointToObjectSpace(w.shades.head(s))
+		local there = turn + (want - turn:VectorToWorldSpace(hangs))
 		s.real = from:Lerp(there, k)
 		s.bow, s.stare = bow0 + (14 - bow0) * k, stare0 + (0.73 - stare0) * k
 		s.tilt = tilt0 + (11 * him.side - tilt0) * k + 3 * math.sin(t * 71) * on
@@ -294,7 +303,8 @@ local function springs(w: Fright.World, r: Reel.Reel, him: Him, dark: () -> ())
 	r:at(long + 0.24, function()
 		w.dark.out(0.65, 0.75)
 	end)
-	r:at(long + 0.3, function()
+	-- (not before it is black)
+	r:at(long + 0.35, function()
 		r:cut()
 		unlit(him, 0.03)
 		w.shades.away(s)
@@ -374,7 +384,6 @@ local function isBehind(w: Fright.World, r: Reel.Reel, him: Him, steps: number)
 	r:at(last + 1.2, function()
 		w.hush(false)
 	end)
-	r:ends(last + 1.4)
 end
 
 --==========================================================================
@@ -392,7 +401,7 @@ local function wasEmpty(w: Fright.World, p: Place): Reel.Reel?
 		lay(w, p, him)
 	end)
 	r:at(0.15, function()
-		w.say("Creak", wood.Position, 1.7)
+		w.say("Creak", wood.Position, 1.3)
 	end)
 	r:during(0.02, 6, function()
 		lies(w, p, him, 0, 0, 0, 0)
@@ -419,16 +428,10 @@ local function wasEmpty(w: Fright.World, p: Place): Reel.Reel?
 			r:at(3, function()
 				w.hush(false)
 			end)
-			r:ends(3.2)
 		end)
 	end, function()
 		-- they have not looked round
 		w.say("Creak", wood.Position, 1.2, 1.3)
-		isBehind(w, r, him, 3)
-	end)
-	r:when(0.5, 6, function()
-		return gapTo(w, p.before) > 17
-	end, function()
 		isBehind(w, r, him, 3)
 	end)
 	return r
@@ -677,13 +680,11 @@ local function wrapped(w: Fright.World, p: Place): Reel.Reel?
 				w.say("KnockWood", p.coffin.wood.Position + p.up, 0.8)
 				w.hush(false)
 			end)
-			r:ends(1.6)
 		end, function()
 			-- (they cannot take their eyes off it: then the flame does it)
 			r:cut()
 			w.dark.dim(0, 0.5, 0.8, 0)
 			r:at(if w.calm then 0.7 else 0.05, over)
-			r:ends(1.9)
 		end)
 	end
 	local function fallsOnThem(f: Vector3)
@@ -715,7 +716,6 @@ local function wrapped(w: Fright.World, p: Place): Reel.Reel?
 				w.say("Creak", p.coffin.wood.Position, 1)
 				w.hush(false)
 			end)
-			r:ends(2.6)
 		end
 		if w.calm then
 			r:during(0, 1.55, function(_, t)
@@ -813,20 +813,15 @@ local function openTo(w: Fright.World, at: Vector3): boolean
 end
 
 function InCoffin.spot(w: Fright.World): Spot?
-	if knownOf ~= w.facts then
-		knownOf = w.facts
-		table.clear(known)
-		table.clear(coffins)
-		lookedAt = -math.huge
-	end
+	local list = InCoffin.coffins(w)
 	local eye = w.eye().Position
 	local now, which = w.now(), w.seen % 3
-	for _, c in all(w) do
+	for _, c in list do
 		local gap = level(c.wood.Position - eye).Magnitude
 		if gap > 17 or math.abs(c.wood.Position.Y - eye.Y) > 8 then
 			continue
 		end
-		local p = placeOf(c)
+		local p = InCoffin.place(c)
 		-- (from behind or from the side one does not see who is in it)
 		if (eye - c.wood.Position):Dot(p.out) < 2.2 then
 			continue

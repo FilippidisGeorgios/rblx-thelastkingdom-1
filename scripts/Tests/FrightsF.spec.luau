@@ -1,8 +1,8 @@
 --!strict
 --[[
 	FrightsF.spec
-	The frights of what is heard, of the child, and of the one that runs (Shared/Fear/Frights: Runs, Counts), each played in a made-up place
-	(Tests/FrightStage) with the rules that hold for all of them, and then asked for what it is there for.
+	The frights of what is heard, of the child, of the one that runs, and of the coffins (Shared/Fear/Frights: Runs, Counts, InCoffin, Knocks), each
+	played in a made-up place (Tests/FrightStage) with the rules that hold for all of them, and then asked for what it is there for.
 
 	Location: TestService.Tests.FrightsF.spec
 ]]
@@ -13,6 +13,8 @@ local Frights = ReplicatedStorage.Shared.Fear.Frights
 local Stage = require(script.Parent.FrightStage)
 
 local Counts = require(Frights.Counts)
+local InCoffin = require(Frights.InCoffin) :: any
+local Knocks = require(Frights.Knocks) :: any
 local Runs = require(Frights.Runs)
 
 local V = Vector3.new
@@ -45,6 +47,17 @@ local function said(s: any, name: string): number
 	return n
 end
 
+-- Each time it was heard: { name, where, share, t }.
+local function heard(s: any, name: string): { any }
+	local list = {}
+	for _, one in s.all do
+		if one.name == name then
+			table.insert(list, one)
+		end
+	end
+	return list
+end
+
 -- The chalk on the walls: how many plates of it can be seen, and where their middle is; `which`: the n-th drawing (nil: the last).
 local function chalk(s: any, which: number?): (number, Vector3?)
 	local n, sum, i = 0, Vector3.zero, 0
@@ -69,6 +82,52 @@ end
 -- They look at `at`.
 local function looksAt(s: any, at: Vector3)
 	s.look = (at - s.eye().Position).Unit
+end
+
+--[[
+	A passage ten wide, and a coffin on its foot by the left wall, open to the right; `leans`: degrees its head leans into the passage
+	(below 0: on to the wall); `dead`: somebody wrapped lies in it. Before it is the point `s.before`.
+]]
+local HALL = { { V(-5, -70, 60), V(5, -60.4, -60) } }
+local function coffin(options: any, z: number, dead: boolean?, leans: number?): any
+	options.hollows = options.hollows or HALL
+	local s = Stage.new(options)
+	local a = math.rad(leans or 13)
+	local up, out = V(math.sin(a), math.cos(a), 0), V(math.cos(a), -math.sin(a), 0)
+	local at = V(-3.6, -66.6, z)
+	s.wood = Stage.put(s, "Halls.Coffin_Wood", CFrame.fromMatrix(at, out:Cross(up), out, up), V(2.6, 1.34, 6.77))
+	if dead then
+		s.linen = Stage.put(s, "Halls.Shroud_Linen", CFrame.fromMatrix(at - up * 0.15, -up, out, out:Cross(up)), V(5.7, 1.16, 1.58))
+	end
+	s.up, s.out, s.before = up, out, at + out * 1.8 + up * 1.2
+	return s
+end
+
+-- They look at `at` for `seconds` while a fright (InCoffin) is asked, as the controller asks it. The last answer.
+local function asked(s: any, at: Vector3, seconds: number, fright: any?): any
+	looksAt(s, at)
+	local spot = nil
+	for _ = 1, math.round(seconds / 0.2) do
+		s.t += 0.2
+		spot = (fright or InCoffin).spot(s.w)
+	end
+	return spot
+end
+
+-- The three times it comes, each with its moment: 0 they have looked into it and are past; 1 it comes before them far off; 2 they look
+-- at the wrapped one.
+local function coffinTime(seen: number, calm: boolean?, leans: number?): (any, any)
+	if seen % 3 == 0 then
+		local s = coffin({ seen = seen, seed = 31 + seen, calm = calm, at = V(0.5, -70, -1) }, -6, false, leans)
+		assert(not asked(s, s.before, 1), "it begins while they look into it")
+		s.feet = V(0.5, -70, -12)
+		return s, asked(s, V(0.5, -65.4, -40), 0.2)
+	elseif seen % 3 == 1 then
+		local s = coffin({ seen = seen, seed = 31 + seen, calm = calm, at = V(0.5, -70, 9) }, -6.6, false, leans)
+		return s, asked(s, V(0, -66, -40), 0.2)
+	end
+	local s = coffin({ seen = seen, seed = 31 + seen, calm = calm, at = V(1.6, -70, -2) }, -6, true, leans)
+	return s, asked(s, s.before, 0.8)
 end
 
 return function(t: any)
@@ -255,6 +314,398 @@ return function(t: any)
 			assert(reel and side < 0.5, "through the pillar: " .. side)
 			Stage.close(s)
 		end
+	end)
+
+	--======================================================================
+	-- THE COFFINS
+	--======================================================================
+	t.test("the coffin: every time it comes, whatever they do", function()
+		for seen = 0, 3 do
+			for how, each in {
+				["goes on"] = function(s: any)
+					s.walk = if s.feet.Z > -34 then 9 else 0
+				end,
+				["looks at it"] = function(s: any, at: number)
+					if at > 0.8 then
+						looksAt(s, s.before)
+					end
+				end,
+				["looks round, and away, and again"] = function(s: any, at: number)
+					looksAt(s, if at % 2.4 < 1.2 then s.before else V(3, -65, -40))
+				end,
+				["goes up to it"] = function(s: any)
+					looksAt(s, s.before)
+					s.walk = if (s.before - s.eye().Position).Magnitude > 1.2 then 10 else 0
+				end,
+				["turns round when something is behind him"] = function(s: any, at: number)
+					if at > 3 then
+						local copy = s.copies[1]
+						looksAt(s, if copy and copy.Parent and copy.Position.Y > -100 then copy.Position + V(0, 2, 0) else V(1.6, -65, 12))
+					end
+				end,
+			} :: { [string]: any } do
+				-- (they lean into the room as they stand there today, and on to the wall as they should)
+				for _, leans in { 13, -9 } do
+					Stage.rules(("InCoffin %d, who %s"):format(seen, how), function(calm: boolean): (any, any)
+						local s, spot = coffinTime(seen, calm, leans)
+						assert(spot, "it does not see its moment, the " .. seen .. ". time")
+						return s, function()
+							return InCoffin.begin(s.w, spot)
+						end
+					end, each, 32)
+				end
+			end
+		end
+	end)
+
+	t.test("the coffin: it was empty; whoever looks round finds him in it, and he wakes, springs, and is gone", function()
+		local s, spot = coffinTime(0)
+		assert(spot.how == "was empty", spot.how)
+		local reel = InCoffin.begin(s.w, spot)
+		local lay, woke, sprang, dark, after = nil :: CFrame?, nil :: number?, nil :: number?, false, false
+		local long = Stage.run(s, reel, 12, function(x, at)
+			if at > 1.5 then
+				looksAt(x, x.before)
+			end
+			local b = body(x)
+			if b and b.real then
+				if at < 2 then
+					lay = lay or b.real
+					assert((b.real.Position - (lay :: CFrame).Position).Magnitude < 0.01 and b.stare == 0, "he stirs before he is seen")
+					assert((x.wood.Position - b.real.Position):Dot(x.out) < 0.4 and (x.wood.Position - b.real.Position).Magnitude < 1.5, "he is not in the coffin")
+				end
+				woke = woke or (if b.stare > 0.5 then at else nil)
+				sprang = sprang or (if (b.real.Position - x.wood.Position).Magnitude > 3 then at else nil)
+			end
+			dark = dark or x.w.dark.share() < 0.03
+			after = after or (dark and x.w.dark.share() > 0.2 and b ~= nil)
+		end)
+		assert(s.hush[1] == true and s.said.Creak, "nothing tells them that there is somebody")
+		assert(woke and woke > 2.1 and woke < 2.6, "his head came up at " .. tostring(woke))
+		assert(sprang and sprang > (woke :: number) + 1.2, "he sprang at " .. tostring(sprang))
+		assert(s.said.Cry and s.jolts == 1 and s.nearest < 1.8 and s.near > 0.15, ("his face came to %.2f, for %.2f s"):format(s.nearest, s.near))
+		assert(dark and not after, "he is still there when the light comes back")
+		assert(long > 6 and s.said.Breath.where == "behind", "nobody breathes behind them")
+		Stage.close(s)
+	end)
+
+	t.test("the coffin: who looks away while he wakes has him behind; who never looks round hears him come", function()
+		for _, looks in { true, false } do
+			local s, spot = coffinTime(0)
+			local before = nil :: number?
+			Stage.run(s, InCoffin.begin(s.w, spot), 14, function(x, at)
+				looksAt(x, if looks and at > 1 and at < 2.4 then x.before else V(0.5, -65.4, -40))
+				if looks and at > 2.6 then
+					before = before or steps(x)
+					assert(not body(x), "he is still in it")
+				end
+			end)
+			assert(not s.said.Cry and s.jolts == 0 and s.nearest > 2.5, "he sprang")
+			assert(s.said.Breath and s.said.Breath.where == "behind", "no breath")
+			local feet = {}
+			for _, one in s.all do
+				if one.name == "BareStep" then
+					table.insert(feet, one.where.Z - s.feet.Z)
+				end
+			end
+			assert(#feet == (if looks then 1 else 3) and feet[#feet] > 2 and feet[#feet] < 3 and feet[1] >= feet[#feet], "his steps: " .. table.concat(feet, ", "))
+			Stage.close(s)
+		end
+	end)
+
+	t.test("the coffin: the second time he stirs only while nobody looks, and lies there dead when all is over", function()
+		local s, spot = coffinTime(1)
+		assert(spot.how == "lies in it", spot.how)
+		local reel = InCoffin.begin(s.w, spot)
+		local stages, was, looking, sprang, dead = 0, nil :: any, true, false, 0
+		Stage.run(s, reel, 30, function(x, at)
+			-- (they go up to seven studs; two seconds they look, one they look away)
+			x.walk = 0
+			if not sprang then
+				looking = at % 3 < 2
+				looksAt(x, if looking then x.before else V(4, -65, 60))
+				if looking and (x.before - x.feet).Magnitude * 1 > 8.6 and at < 2 then
+					x.walk = 9
+				end
+			else
+				looksAt(x, if dead < 2 then x.before else V(4, -65, 60))
+			end
+			local b = body(x)
+			if x.said.Cry then
+				sprang = true
+			end
+			if b and b.real and not sprang then
+				local now_ = math.round(b.stare * 10) + math.round(b.bow)
+				if was and now_ ~= was then
+					stages += 1
+					assert(at % 3 >= 2 or at % 3 < 0.05, ("he moves before their eyes, at %.2f"):format(at))
+				end
+				was = now_
+			end
+			if sprang and b and b.real and x.w.dark.share() > 0.5 and (b.real.Position - x.wood.Position).Magnitude < 1.5 then
+				dead += 1 / 60
+				assert(b.stare == 0, "he is not dead")
+			end
+		end)
+		assert(stages >= 2, "he does not get on: " .. stages)
+		assert(sprang and s.said.Neck and s.said.KnockWood, "he does not spring in the end")
+		assert(dead > 1 and not body(s), ("he lay there for %.1f s after it"):format(dead))
+		Stage.close(s)
+	end)
+
+	t.test("the coffin: the third time the wrapped one falls together, stands behind them, and falls on them", function()
+		local s, spot = coffinTime(2)
+		assert(spot.how == "wrapped", spot.how)
+		local size, at_ = s.linen.Size, s.linen.CFrame
+		local low, stood, turned = 9, nil :: Vector3?, nil :: number?
+		local fell, back = 0, false
+		Stage.run(s, InCoffin.begin(s.w, spot), 20, function(x, at)
+			low = math.min(low, x.linen.Size.X)
+			local copy = x.copies[1]
+			local there = copy and copy.Parent and copy.Position.Y > -100
+			if there and not turned then
+				stood = copy.Position
+				local to = (copy.Position - x.eye().Position) * V(1, 0, 1)
+				assert(to.Magnitude > 2.4 and to.Magnitude < 4.8 and to.Unit:Dot((x.look * V(1, 0, 1)).Unit) < 0.3, "he does not stand behind them")
+				turned = if steps(x) >= 3 then at else nil
+			end
+			if turned and at > turned + 0.5 then
+				if there then
+					looksAt(x, copy.Position + V(0, 2, 0))
+					fell = math.max(fell, math.deg(math.acos(math.clamp(math.abs(copy.CFrame.RightVector.Y), 0, 1))))
+				else
+					looksAt(x, x.before)
+				end
+			end
+			back = back or (turned ~= nil and not there and x.linen.Size == size)
+		end)
+		assert(low < size.X * 0.3 and s.crumbs > 0, "the linen does not fall together: " .. low)
+		assert(stood and turned and fell > 25, "he does not fall: " .. fell)
+		assert(s.said.BodyDown and s.jolts >= 1 and s.dims >= 1, "it is no blow")
+		assert(back and (s.linen.CFrame.Position - at_.Position).Magnitude < 0.01, "he is not in the coffin again")
+		Stage.close(s)
+	end)
+
+	t.test("the coffin: only where they saw that it was empty, only out of their sight, and only with room", function()
+		-- never looked into it
+		local s = coffin({ seen = 0, at = V(0.5, -70, -12) }, -6)
+		assert(not asked(s, V(0.5, -65.4, -40), 2), "they have not looked into it")
+		-- looked, but long ago; looked, and it is too far off; looked, and a wall is between
+		s.feet = V(0.5, -70, -1)
+		asked(s, s.before, 1)
+		s.feet = V(0.5, -70, -12)
+		s.t += 14
+		assert(not asked(s, V(0.5, -65.4, -40), 0.2), "they have forgotten it")
+		s.feet = V(0.5, -70, -1)
+		asked(s, s.before, 1)
+		s.feet = V(0.5, -70, -20)
+		assert(not asked(s, V(0.5, -65.4, -40), 0.2), "it is too far off")
+		s.feet = V(0.5, -70, -12)
+		assert(asked(s, V(0.5, -65.4, -40), 0.2), "it does not see its moment")
+		Stage.close(s)
+		s = coffin({ seen = 0, at = V(0.5, -70, -1), solids = { { V(-5, -70, -9), V(-0.4, -60, -9.6) } } }, -6)
+		asked(s, s.before, 1)
+		s.feet = V(-1.5, -70, -12)
+		assert(not asked(s, V(0.5, -65.4, -40), 0.2), "through the wall")
+		Stage.close(s)
+		-- the second: not when they look at it already; the third: not with their back at a wall
+		s = coffin({ seen = 1, at = V(0.5, -70, 1) }, -6)
+		assert(not asked(s, s.before, 1), "he comes into it before their eyes")
+		Stage.close(s)
+		s = coffin({ seen = 2, at = V(1.6, -70, -2), hollows = { { V(-5, -70, -1), V(3, -60.4, -9) } } }, -6, true)
+		assert(not asked(s, s.before, 1), "there is no room behind them")
+		Stage.close(s)
+		-- without a coffin, without a body: nothing, and nothing is touched
+		for seen = 0, 2 do
+			s = Stage.new({ seen = seen })
+			assert(not InCoffin.spot(s.w) and not InCoffin.begin(s.w), "there is no coffin")
+			Stage.close(s)
+			local s2, spot = coffinTime(seen)
+			if seen < 2 then
+				s2.Shades.body = function()
+					return nil
+				end
+				assert(not InCoffin.begin(s2.w, spot) and #s2.all == 0 and #s2.glows == 0, "without a body")
+			end
+			Stage.close(s2)
+		end
+	end)
+
+	--======================================================================
+	-- SOMEBODY KNOCKS
+	--======================================================================
+	-- The wrapped one, and his moment: they are past him, or (every third time) before him.
+	local function knockTime(seen: number, calm: boolean?, leans: number?): (any, any)
+		local s = coffin({ seen = seen, seed = 71 + seen, calm = calm, at = V(1.4, -70, -1) }, -6, true, leans)
+		local spot = asked(s, s.before, 0.8, Knocks)
+		if seen % 3 ~= 2 then
+			assert(not spot, "it begins while they look at him")
+			s.feet = V(1.4, -70, -12)
+			spot = asked(s, V(1.4, -65.4, -40), 0.2, Knocks)
+		end
+		return s, spot
+	end
+	-- Degrees he leans out of the boards of his coffin.
+	local function leaning(s: any): number
+		local along = s.linen.CFrame.RightVector
+		return math.deg(math.acos(math.clamp(math.abs(along:Dot(s.up)), 0, 1)))
+	end
+
+	t.test("the knocks: every time, whatever they do", function()
+		for seen = 0, 2 do
+			for how, each in {
+				["goes on"] = function(s: any)
+					s.walk = if s.feet.Z > -30 then 9 else 0
+				end,
+				["looks at him"] = function(s: any, at: number)
+					if at > 0.7 then
+						looksAt(s, s.before)
+					end
+				end,
+				["looks round, and away, and again"] = function(s: any, at: number)
+					looksAt(s, if at % 2 < 1 then s.before else V(3, -65, -40))
+				end,
+				["goes up to him"] = function(s: any)
+					looksAt(s, s.before)
+					s.walk = if (s.before - s.eye().Position).Magnitude > 1.2 then 10 else 0
+				end,
+			} :: { [string]: any } do
+				for _, leans in { 13, -9 } do
+					Stage.rules(("Knocks %d, who %s"):format(seen, how), function(calm: boolean): (any, any)
+						local s, spot = knockTime(seen, calm, leans)
+						assert(spot, "it does not see its moment, the " .. seen .. ". time")
+						return s, function()
+							return Knocks.begin(s.w, spot)
+						end
+					end, each, 26)
+				end
+			end
+		end
+	end)
+
+	t.test("the knocks: it stops in the middle of one; he hangs there, and is snatched back before their eyes", function()
+		for _, leans in { 13, -9 } do
+			local s, spot = knockTime(0, false, leans)
+			local still, back, at_ = 0, nil :: number?, nil :: CFrame?
+			local long = Stage.run(s, Knocks.begin(s.w, spot), 12, function(x, at)
+				if at > 1.3 then
+					looksAt(x, x.before)
+				end
+				if at > 1.4 and not back then
+					at_ = at_ or x.linen.CFrame
+					if (x.linen.CFrame.Position - (at_ :: CFrame).Position).Magnitude < 0.001 then
+						still += 1 / 60
+						-- (far from upright, whichever way the coffin leans)
+						local up = math.deg(math.acos(math.abs(x.linen.CFrame.RightVector.Y)))
+						assert(up > 33 and up < 48 and leaning(x) > 25, ("he hangs %.1f degrees from upright"):format(up))
+					else
+						back = at
+					end
+				end
+			end)
+			assert(said(s, "KnockDull") == 2, "he goes on knocking while they look: " .. said(s, "KnockDull"))
+			assert(still > 1.1 and back and back < 2.9 and said(s, "KnockWood") == 1, ("he hung there for %.1f s"):format(still))
+			assert(leaning(s) < 0.01 and long < 7, "he is not in his coffin")
+			Stage.close(s)
+		end
+	end)
+
+	t.test("the knocks: they come nearer, they look away, they never look round", function()
+		local s, spot = knockTime(0)
+		local back = Stage.run(s, Knocks.begin(s.w, spot), 12, function(x, at)
+			looksAt(x, x.before)
+			x.walk = if at > 1.2 and (x.before - x.eye().Position).Magnitude > 2 then 6 else 0
+		end)
+		assert(said(s, "KnockWood") == 1 and back < 4, "he lets them come up to him: " .. back)
+		Stage.close(s)
+		s, spot = knockTime(0)
+		Stage.run(s, Knocks.begin(s.w, spot), 12, function(x, at)
+			looksAt(x, if at > 1.3 and at < 2.2 then x.before else V(1.4, -65.4, -40))
+		end)
+		local dull = heard(s, "KnockDull")
+		assert(#dull == 3 and dull[3].t - dull[2].t > 1 and said(s, "KnockWood") == 0, "no knock behind them")
+		Stage.close(s)
+		s, spot = knockTime(0)
+		Stage.run(s, Knocks.begin(s.w, spot), 12)
+		dull = heard(s, "KnockDull")
+		assert(#dull == 4 and dull[4].t - dull[3].t > 2 and leaning(s) < 0.01, "no last knock: " .. #dull)
+		Stage.close(s)
+	end)
+
+	t.test("the knocks: the second time the coffin is empty, and it is the empty one that knocks", function()
+		local s, spot = knockTime(1)
+		local was, wood = s.linen.CFrame, s.wood.CFrame
+		local jerks, empty, there, lit = 0, 0, 0, 0
+		Stage.run(s, Knocks.begin(s.w, spot), 14, function(x, at)
+			-- (round by way of the wall: nobody turns in no time)
+			looksAt(x, if at > 1.6 and at < 4.6 then x.before elseif at > 4.6 and at < 4.75 then V(40, -65.4, 6) else V(1.4, -65.4, -40))
+			local far = (x.linen.Position - x.wood.Position).Magnitude
+			if at > 1.7 and at < 4.6 then
+				assert(far > 100, "he is in it")
+				empty += 1 / 60
+				assert((x.wood.Position - wood.Position).Magnitude < 0.6, "the coffin is not where it was")
+				jerks += if (x.wood.CFrame.LookVector - wood.LookVector).Magnitude > 0.004 then 1 else 0
+			elseif at > 4.8 and far > 1 then
+				-- he stands before them, upright, on the ground
+				local to = x.linen.Position - x.eye().Position
+				assert(math.abs(x.linen.CFrame.RightVector.Y) > 0.999 and math.abs(x.linen.Position.Y + 70 - 2.8) < 0.1, "he does not stand")
+				assert(to.Magnitude > 8 and to.Unit:Dot(x.look) > 0.8, "he is not before them")
+				there += 1 / 60
+			elseif at > 4.8 then
+				lit += if x.w.dark.share() > 0.9 then 1 / 60 else 0
+			end
+		end)
+		assert(there > 0.8 and there < 1.1 and s.dims == 1 and lit > 0.1, ("he stood there for %.1f s"):format(there))
+		assert(empty > 2 and jerks > 10 and jerks < 90, "the empty one does not jerk: " .. jerks)
+		assert(said(s, "KnockDull") == 5, "knocks: " .. said(s, "KnockDull"))
+		assert(s.linen.CFrame == was and s.wood.CFrame == wood, "it is not as it was")
+		Stage.close(s)
+	end)
+
+	t.test("the knocks: the third time somebody answers him, and he listens", function()
+		for _, turns in { true, false } do
+			local s, spot = knockTime(2)
+			local out, before = 0, nil :: number?
+			Stage.run(s, Knocks.begin(s.w, spot), 16, function(x, at)
+				if turns and at > 3.4 and at < 4.8 then
+					looksAt(x, V(4, -65, 60))
+				else
+					looksAt(x, x.before)
+				end
+				out = math.max(out, leaning(x))
+				if at > 4.9 then
+					before = before or leaning(x)
+				end
+			end)
+			local mine, theirs = 0, 0
+			for _, one in heard(s, "KnockDull") do
+				if (one.where - s.wood.Position).Magnitude < 5 then
+					mine += 1
+				else
+					theirs += 1
+					local far = one.where - s.eye().Position
+					assert(far.Magnitude > 9 and far:Dot(s.before - s.eye().Position) < 0, "the answer does not come from far behind them")
+				end
+			end
+			assert(mine == 3 and theirs >= 1 and theirs <= 3, ("he knocks %d times, it answers %d"):format(mine, theirs))
+			assert(out > 19 and before and (before > 19) == turns and said(s, "KnockWood") == 1, "he does not listen: " .. tostring(before))
+			Stage.close(s)
+		end
+	end)
+
+	t.test("the knocks: only one whom they have looked at, only when they are past him", function()
+		local s = coffin({ seen = 0, at = V(1.4, -70, -12) }, -6, true)
+		assert(not asked(s, V(1.4, -65.4, -40), 2, Knocks), "they have never seen him")
+		s.feet = V(1.4, -70, -1)
+		asked(s, s.before, 0.8, Knocks)
+		s.feet = V(1.4, -70, -20)
+		assert(not asked(s, V(1.4, -65.4, -40), 0.4, Knocks), "too far off")
+		Stage.close(s)
+		s = coffin({ seen = 0, at = V(1.4, -70, -1) }, -6, false)
+		asked(s, s.before, 0.8, Knocks)
+		s.feet = V(1.4, -70, -12)
+		assert(not asked(s, V(1.4, -65.4, -40), 0.4, Knocks) and not Knocks.begin(s.w), "nobody lies in it")
+		Stage.close(s)
 	end)
 
 	--======================================================================

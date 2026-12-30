@@ -27,7 +27,7 @@ return function(t: any)
 				local at = area .. "." .. name
 				assert(sizes[kind.size], at .. ": what size is " .. tostring(kind.size))
 				assert(type(kind.weight) == "number", at)
-				assert(kind.weight > 0 or kind.Chance or kind.Card or not kind.Module, at .. ": nobody ever asks for it")
+				assert(kind.weight > 0 or kind.Chance or kind.Card or kind.Told or not kind.Module, at .. ": nobody ever asks for it")
 				assert(kind.Module or kind.weight == 0, at .. ": what does it do?")
 				if kind.Module == "Nothing" then
 					for _, row in kind.With do

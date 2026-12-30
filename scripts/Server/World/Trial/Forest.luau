@@ -169,6 +169,7 @@ function Forest.create(ctx: any, def: any)
 				finished = true
 				Cue.play(cfg.WayOut, cfg.Sounds.Gate)
 				ctx.note("Three fires burn. Far off, a gate groans up.", 5)
+				hunter.lastRoad()
 				ctx.done()
 			else
 				ctx.note("It burns. He does not come into this light.", 3.5)
@@ -231,7 +232,9 @@ function Forest.create(ctx: any, def: any)
 			-- the gamekeepers' rule, on their board
 			Read.place(ctx, MARKS .. "Board", cfg.Rule.title, cfg.Rule.sign, function()
 				return cfg.Rule.lines
-			end, function() end, { cut = true })
+			end, function(player: Player)
+				hunter.reads(player, Util.position(mark("Board") :: Instance))
+			end, { cut = true })
 			for _, f in cfg.Fires do
 				setUpFire(f)
 			end
@@ -259,7 +262,8 @@ function Forest.create(ctx: any, def: any)
 						end
 					end
 					empty = if anyone then 0 else empty + 2
-					if empty >= 10 then
+					-- (nobody sees him go: somebody may stand at the gate and look back)
+					if empty >= 10 and (empty >= 90 or not hunter.looked()) then
 						hunter.stop()
 					end
 				end

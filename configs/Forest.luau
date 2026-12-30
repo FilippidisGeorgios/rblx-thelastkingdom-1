@@ -103,6 +103,43 @@ local Forest = {
 			for `Gone` seconds when nobody looks. `Least`: while it catches he comes this near, if they do not look at him.
 		]]
 		Behind = { Stop = 9.5, Least = 4, Lead = 2.4, Side = 54, Wide = 1.8, Over = 3, Rise = 4, Gone = 12 },
+		--[[
+			THE FIRST MEETING (Trial/Huntsman.reads, .goesPast): where the rule is learnt. Whoever reads the gamekeepers' board first has
+			him behind them when they put it down, up a free lane so many studs long (`Far`: the first that is free); he does not
+			stir until somebody has looked at him, or for `Wait` seconds. On the board lies his shadow (Shared/Fear/Frights/ShadowOnBoard).
+			If nobody reads it: when the first of them is `From` studs into the wood a branch breaks, and he stands on the way they
+			came, so many studs `Behind`. Then, for `Gentle` seconds, he walks as he always does and takes nobody (`Near`: so near he
+			comes); and then he is gone for `Gone`.
+		]]
+		Meeting = {
+			Still = "tilt",
+			Far = { 16, 14, 18, 12.5 },
+			Wait = 75,
+			Near = 9,
+			Gentle = 12,
+			Gone = 12,
+			Past = { From = 58, Behind = { 32, 28, 36, 24 }, Wait = 10 },
+		},
+		--[[
+			THE LAST ROAD (Trial/Huntsman.lastRoad). Three fires burn, the gate is up, and the last of the living comes within `From` studs
+			of it: a branch breaks, and he stands so many studs `Behind` them. Now they must run. He is quick, and they are quicker;
+			but whenever he is farther than `Lost` behind and nobody looks, he is put down `Again` behind them. Who moves is not taken:
+			only who has stood still for `Stood` seconds (`Near`: so near he comes to the others). `Breaks`: a branch, the first time he is
+			so near. At the `Edge` of the wood he stops, and looks after them. `Way`: the road (the eyes beside it, on every
+			screen: Shared/Fear/Frights/LastRoad).
+		]]
+		Road = {
+			From = 126,
+			Behind = 34,
+			Wait = 2.2,
+			Lost = 30,
+			Again = 22,
+			Near = 7,
+			Stood = 1.5,
+			Breaks = { 26, 20, 14 },
+			Edge = Vector3.new(-153, 2, -1457),
+			Way = { Vector3.new(4, 2, -1330), Vector3.new(-30, 2, -1392), Vector3.new(-96, 2, -1440), Vector3.new(-153, 2, -1462) },
+		},
 		-- half behind a trunk (Domain/HuntsmanWays.peek): the thinnest that hides him, how far from him it may be, how far from you;
 		-- he waits there so long to be looked at, and does it no more often than this
 		Peek = { Radius = 0.8, Within = 8, From = 13, To = 34, Wait = 4, Every = 12, Lately = 8 },
@@ -165,6 +202,7 @@ local Forest = {
 		Horn = { Id = "rbxassetid://111200933621897", Speed = 1, Volume = 0.6, Reach = 420 }, -- the hunting horn: everyone hears it
 		Catch = { Id = "rbxassetid://9114463219", Speed = 0.8, Volume = 1.1, Reach = 120 }, -- a fire catching: one breath of flame
 		Step = { Id = "rbxassetid://9114523358", Speed = 0.6, Volume = 1.7, Reach = 60 }, -- his step
+		Branch = { Id = "rbxassetid://9120800171", Speed = 0.95, Volume = 0.5, Reach = 90, To = 0.6 }, -- a branch breaks under it
 		Gate = { Id = "rbxassetid://9119077404", Speed = 0.6, Volume = 1.3, Reach = 400 }, -- a ratchet, far off
 	},
 

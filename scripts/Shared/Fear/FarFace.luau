@@ -146,7 +146,10 @@ function FarFace.set(far: Far, look: WallFace.Look, tilt: number?, much: number?
 		f.Visible = true
 	end
 	local any, open = false, 0
-	for i, piece in WallFace.pieces(look) do
+	-- (it has a head: without this its eyes, when it shuts its mouth, would be the cracks in a bare wall that they are near by)
+	local whole = table.clone(look)
+	whole.sleep = 0.1
+	for i, piece in WallFace.pieces(whole) do
 		local own = far.frames[i]
 		if not own then
 			continue
