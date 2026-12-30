@@ -2,9 +2,9 @@
 --[[
 	Fear.FarFace (2026-12-30)
 	The face at the end of a long passage: two white eyes and a crooked grin, in a dark where nothing else is to be seen. Sight ends
-	at twenty studs below the ground (configs/LightZones), so what is meant to be seen farther off is drawn on this player's own
-	screen, as far flames are (Client/Controllers/GlintController): it stands at its place on the wall, as large as it would be
-	there, and whoever shows it must ask by a ray of his own whether something stands between.
+	at twenty studs below the ground (configs/LightZones), so what is meant to be seen farther off is hung near this player's eyes, as
+	far flames are (Shared/Nearer): it is where it would be on the wall, as large as it would be there, and whoever shows it must ask by
+	a ray of his own whether something stands between. `draw` belongs at the end of every picture, after the camera.
 
 	The same pieces as the face that lies IN a wall near by (Fear/WallFace.pieces), without the hollows: they are black on black. It has
 	a head too, though nobody sees it: what of the face there is goes round it when it turns (`turn` of the look), so that at forty
@@ -17,12 +17,15 @@
 	Location: ReplicatedStorage.Shared.Fear.FarFace (client only)
 ]]
 
+local Nearer = require(script.Parent.Parent.Nearer)
 local WallFace = require(script.Parent.WallFace)
 
 local FarFace = {}
 
 export type Far = {
-	part: Part,
+	part: Part, -- where it hangs
+	goal: Vector3, -- and where it is
+	small: number, -- how much smaller it is drawn there
 	gui: BillboardGui,
 	frames: { [number]: { Frame } }, -- by the number of their piece: an eye and its two lids; a pupil; two teeth
 	jaw: { [number]: boolean }, -- these are teeth of the jaw
@@ -94,7 +97,6 @@ function FarFace.new(parent: Instance, screen: Instance): Far
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "FarFace"
 	gui.Adornee = part
-	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.ResetOnSpawn = false
 	gui.Size = UDim2.fromScale(WIDE, HIGH)
@@ -118,12 +120,25 @@ function FarFace.new(parent: Instance, screen: Instance): Far
 		end
 	end
 	gui.Parent = screen
-	return { part = part, gui = gui, frames = frames, jaw = jaw, shown = false }
+	return { part = part, goal = Vector3.zero, small = 1, gui = gui, frames = frames, jaw = jaw, shown = false }
 end
 
 -- At this place of a wall (between the eyes).
 function FarFace.at(far: Far, at: Vector3)
-	far.part.Position = at
+	far.goal = at
+end
+
+-- At the end of every picture, when the camera stands where it will be drawn from.
+function FarFace.draw(far: Far, eye: Vector3)
+	if not far.shown then
+		return
+	end
+	local k = Nearer.put(far.part, eye, far.goal)
+	if math.abs(k - far.small) > 1e-3 * k then
+		far.small = k
+		far.gui.Size = UDim2.fromScale(WIDE * k, HIGH * k)
+		far.gui.StudsOffsetWorldSpace = Vector3.new(0, (DOWN - HIGH / 2) * k, 0)
+	end
 end
 
 --[[

@@ -114,7 +114,7 @@ local function shown(s: any): (boolean, number, number)
 			teeth += if f.Name == "tooth" then 1 else 0
 		end
 	end
-	return eyes, teeth, (far.part.Position - s.eye().Position).Magnitude
+	return eyes, teeth, (far.goal - s.eye().Position).Magnitude
 end
 
 -- THE LIDS. One stands across the passage, six studs before them; `TO`: they look at it, `FROM`: it is at their back.
@@ -865,7 +865,7 @@ return function(t: any)
 			s.look = WAYS[n]
 			local eyes, _, studs = shown(s)
 			if eyes and time % 1.6 > 1 and n > #far then
-				assert(((s.farFace.part.Position - s.eye().Position).Unit - WAYS[n]).Magnitude < 0.05, "it is not where they look")
+				assert(((s.farFace.goal - s.eye().Position).Unit - WAYS[n]).Magnitude < 0.05, "it is not where they look")
 				far[n] = studs
 			end
 		end)

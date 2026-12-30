@@ -162,6 +162,7 @@ type Set = {
 	lean: Vector3, -- degrees the flame leans: X to them, Z along the tomb
 	taken: Vector3?, -- the candle is in his hand: so far from where it stood
 	out: boolean, -- it does not burn
+	pale: any, -- the light on his hands
 }
 
 local function at(s: Set, x: number, y: number, z: number): Vector3
@@ -201,6 +202,14 @@ local function out(s: Set, seconds: number)
 	end
 end
 
+-- A pale light on his hands, for the candle is out and a lantern on a belt hangs lower than the edge: they were black on black (seen in
+-- Studio).
+local PALE = Color3.fromRGB(196, 200, 190)
+
+local function pale(s: Set, bright: number)
+	s.pale = s.pale or s.w.shades.glow(at(s, 2.3, 1.1, s.z), PALE, 3.8, bright, false)
+end
+
 local function setUp(w: Fright.World, t: Tomb, z: number): Set?
 	local arm = Arms.new(w, WHO, t.top * Vector3.new(0.7, -1.2, z), t.top.RightVector, w.eye().Position)
 	if not arm then
@@ -226,6 +235,7 @@ local function setUp(w: Fright.World, t: Tomb, z: number): Set?
 		lean = Vector3.zero,
 		taken = nil,
 		out = false,
+		pale = nil,
 	}
 	for _, p in t.candle do
 		s.was[p] = p.CFrame
@@ -240,6 +250,9 @@ local function setUp(w: Fright.World, t: Tomb, z: number): Set?
 		glows(s, true)
 		if s.out and t.light then
 			w.dark.one(t.light, 0, 0, 0.8)
+		end
+		if s.pale then
+			s.pale.off(0.2)
 		end
 		w.hush(false)
 		black:Destroy()
@@ -348,6 +361,10 @@ local function shut(s: Set)
 		from[side] = h.at
 	end
 	r:cut()
+	if s.pale then
+		s.pale.off(0.25)
+		s.pale = nil
+	end
 	if lift == 0 then
 		grinds(s, 0.6, 0.15)
 	end
@@ -474,6 +491,7 @@ local function fifthTap(s: Set)
 	end)
 	r:at(4.36, function()
 		out(s, 0.1)
+		pale(s, 0.9)
 		w.hush(true)
 		Arms.bare(a, { side .. "UpperArm", side .. "LowerArm", side .. "Hand" })
 	end)
@@ -551,6 +569,7 @@ local function lifts(s: Set)
 	end)
 	r:at(2.7, function()
 		w.say("BreathIn", at(s, 1.2, 0, s.z), 1.4)
+		pale(s, 0.6)
 		w.hush(true)
 		Arms.bare(s.arm, { "Right", "Left" })
 	end)
@@ -677,6 +696,7 @@ local function isOut(s: Set)
 	end)
 	r:at(2.36, function()
 		glows(s, true)
+		pale(s, 0.9)
 	end)
 	r:at(1.27, function()
 		s.slid, s.skew = OPEN, -2
@@ -708,6 +728,10 @@ local function isOut(s: Set)
 	r:at(4, function()
 		w.dark.out(0.95, 0.3)
 		out(s, 0)
+		if s.pale then
+			s.pale.off(0.02)
+			s.pale = nil
+		end
 	end)
 	r:at(4.08, function()
 		Arms.bare(s.arm, {})

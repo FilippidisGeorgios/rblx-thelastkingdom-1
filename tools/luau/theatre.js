@@ -244,26 +244,26 @@ function theatre({ area = 'tombs', say = false, print } = {}) {
 			const p = X.cframeOf(l.$parent), q = X.prop(l, 'Color');
 			if (Math.hypot(p.X - from[0], p.Y - from[1], p.Z - from[2]) < A.fog[1] + X.prop(l, 'Range')) lamps.push({ at: [p.X, p.Y, p.Z], range: X.prop(l, 'Range') * 1.4, power: X.prop(l, 'Brightness') * 0.8, color: [q.R, q.G, q.B] });
 		}
-		const gui = place.find(`Players.${me.$name}.PlayerGui.TLK_Frights.FarFace`);
+		const gui = place.find('Workspace.TLK_Frights.FarFace');
 		if (gui && X.prop(gui, 'Enabled')) {
-			const p = X.prop(gui, 'Adornee'), at = V(X.cframeOf(p)), size = [6, 8], off = X.prop(gui, 'StudsOffsetWorldSpace');
+			const p = X.prop(gui, 'Adornee'), at = V(X.cframeOf(p)), own = X.prop(gui, 'Size'), size = [own.X.Scale, own.Y.Scale], off = X.prop(gui, 'StudsOffsetWorldSpace');
 			sheets.push({ at: [at[0], at[1] + off.Y, at[2]], spots: gui.$children.filter((f) => X.isA(f, 'Frame') && X.prop(f, 'Visible')).sort((a, b) => X.prop(a, 'ZIndex') - X.prop(b, 'ZIndex')).map((f) => { const q = X.prop(f, 'Position'), s = X.prop(f, 'Size'), k = X.prop(f, 'BackgroundColor3'); return { x: (q.X.Scale - 0.5) * size[0], y: (0.5 - q.Y.Scale) * size[1], w: s.X.Scale * size[0], h: s.Y.Scale * size[1], turn: X.prop(f, 'Rotation'), color: [k.R * 255, k.G * 255, k.B * 255], show: 1 - X.prop(f, 'BackgroundTransparency'), round: f.$name !== 'tooth' }; }) });
 		}
 		const lantern = { ...A.lamp, power: A.lamp.power * share }, near = base.filter((p) => { const q = X.cframeOf(p); return Math.hypot(q.X - from[0], q.Z - from[2]) < (bright ? 60 : A.fog[1] + 6) && p.$parent !== null; });
 		const picture = look({ ground, kit, parts: [...near, ...parts], meshes, sheets, from, to, lamp: bright ? { ...lantern, range: 40, power: 1.3 * bright } : lantern, lamps, even: bright ? 0.2 : A.even, fog: bright ? null : A.fog, far: bright ? 60 : A.fog[1] + 4, fov: X.prop(camera, 'FieldOfView'), width: wide, height: high });
 		const pane = place.find(`Players.${me.$name}.PlayerGui`);
-		points(picture, c, pane.$children.find((q) => q.$name === 'TLK_Glints'));
+		points(picture, c, place.service('Workspace').$children.find((q) => q.$name === 'TLK_Glints'));
 		for (const g of pane.$children.filter((q) => X.isA(q, 'ScreenGui') && FLAT.has(q.$name)).sort((a, b) => X.prop(a, 'DisplayOrder') - X.prop(b, 'DisplayOrder'))) flat(picture, g);
 		return picture;
 	}
 	/* Flames and eyes far off, as Client/Controllers/GlintController draws them: a point, never smaller than one of the picture's. */
 	function points(picture, c, folder) {
 		const { width: w, height: h, rgb } = picture, k = h / 2 / Math.tan(X.prop(camera, 'FieldOfView') * Math.PI / 360);
-		for (const g of folder ? folder.$children : []) {
+		for (const g of folder ? folder.$children.filter((q) => X.isA(q, 'BillboardGui')) : []) {
 			if (!X.prop(g, 'Enabled')) continue;
 			const q = X.prop(g, 'Adornee'); if (!q || !q.$parent) continue;
 			const d = X.pointToObject(c, X.prop(q, 'Position')); if (d.Z > -0.5) continue;
-			const x = w / 2 + d.X / -d.Z * k, y = h / 2 - d.Y / -d.Z * k, core = g.$children.filter((f) => X.isA(f, 'Frame')).pop(), show = 1 - X.prop(core, 'BackgroundTransparency'), col = X.prop(core, 'BackgroundColor3'), size = Math.max(0.8, X.prop(g, 'Size').X.Offset / 6 * h / 1080);
+			const x = w / 2 + d.X / -d.Z * k, y = h / 2 - d.Y / -d.Z * k, core = g.$children.filter((f) => X.isA(f, 'Frame')).pop(), show = 1 - X.prop(core, 'BackgroundTransparency'), col = X.prop(core, 'BackgroundColor3'), size = Math.max(0.8, X.prop(g, 'Size').X.Offset * X.prop(core, 'Size').X.Scale / 2 * h / 1080);
 			for (let j = Math.floor(y - size * 3); j <= y + size * 3; j++) for (let i = Math.floor(x - size * 3); i <= x + size * 3; i++) {
 				if (i < 0 || j < 0 || i >= w || j >= h) continue;
 				const far = Math.hypot(i + 0.5 - x, j + 0.5 - y), a = show * (far < size ? 1 : far < size * 3 ? 0.16 : 0), p = (j * w + i) * 3;

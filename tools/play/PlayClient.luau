@@ -7,6 +7,11 @@
 	    _G.lookAt = Vector3                     the view turns there and stays (nil: free)
 	    _G.walk({ points }, { near, t, keepLook })     _G.walkTo(goal)     _G.hop(at, look)
 	    _G.shown()  _G.press(seconds?)          the prompt that is shown, held as long as it wants
+	    _G.holdE(name, seconds?)                the prompt on the part of that name, or whose ObjectText it is
+	    _G.dir(degrees)                         0 looks to -Z, 90 to +X, as in tools/luau/theatre.js
+	    _G.turn(degrees, seconds)  _G.look(Vector3, seconds)      the view goes there, evenly, and is free again
+	    _G.fright(kind, at, look, seconds, act?)      hops there, looks that way, calls up a fright, does something meanwhile
+	To see it afterwards: record it (video_capture), then node tools/play/strip.js.
 ]]
 local PathfindingService = game:GetService("PathfindingService")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
@@ -116,6 +121,63 @@ _G.press = function(seconds)
 	task.wait(seconds or s.HoldDuration + 0.25)
 	s:InputHoldEnd()
 	return (s.Parent and s.Parent.Name or "") .. " | " .. s.ObjectText .. " | " .. s.ActionText
+end
+_G.dir = function(deg)
+	local a = math.rad(deg)
+	return Vector3.new(math.sin(a), 0, -math.cos(a))
+end
+_G.turn = function(deg, seconds)
+	local from = cam.CFrame.LookVector
+	local yaw, pitch = math.atan2(from.X, -from.Z), math.asin(from.Y)
+	local t0 = os.clock()
+	repeat
+		local k = math.min(1, (os.clock() - t0) / seconds)
+		local y = yaw + math.rad(deg) * k * k * (3 - 2 * k)
+		_G.lookAt = cam.CFrame.Position + Vector3.new(math.sin(y) * math.cos(pitch), math.sin(pitch), -math.cos(y) * math.cos(pitch)) * 30
+		task.wait()
+	until k >= 1
+	task.wait()
+	_G.lookAt = nil
+end
+_G.look = function(goal, seconds)
+	local from = cam.CFrame.LookVector
+	local t0 = os.clock()
+	repeat
+		local k = math.min(1, (os.clock() - t0) / math.max(seconds, 0.01))
+		local at = cam.CFrame.Position
+		_G.lookAt = at + from:Lerp((goal - at).Unit, k * k * (3 - 2 * k)).Unit * 30
+		task.wait()
+	until k >= 1
+	task.wait()
+	_G.lookAt = nil
+end
+_G.holdE = function(name, seconds)
+	for _, d in workspace:GetDescendants() do
+		if d:IsA("ProximityPrompt") and (d.ObjectText == name or (d.Parent and d.Parent.Name == name)) then
+			d:InputHoldBegin()
+			task.wait(seconds or d.HoldDuration + 0.2)
+			d:InputHoldEnd()
+			return "held: " .. d.ActionText .. " " .. d.ObjectText
+		end
+	end
+	return "no prompt " .. name
+end
+_G.fright = function(kind, at, look, seconds, act)
+	_G.freecam()
+	_G.lookAt = nil
+	local goal = if typeof(look) == "Vector3" then look else at + Vector3.new(0, 1.5, 0) + _G.dir(look) * 40
+	ReplicatedStorage.TLKHop:FireServer(at, goal)
+	task.wait(1.5)
+	_G.lookAt = goal
+	task.wait(0.35)
+	_G.lookAt = nil
+	p:SetAttribute("PlayFright", kind)
+	local t0 = os.clock()
+	if act then
+		act()
+	end
+	task.wait(math.max(0, seconds - (os.clock() - t0)))
+	_G.moveDir, _G.lookAt = nil, nil
 end
 local HttpService = game:GetService("HttpService")
 local n = 0

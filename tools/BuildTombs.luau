@@ -1044,7 +1044,16 @@ local function things(): string
 			local beam = m:FindFirstChild("Beam") :: Part
 			local bell = m:FindFirstChild("BellHang_Iron", true) :: BasePart
 			local rope = m:FindFirstChild("BellRope_Rope", true) :: BasePart
+			local toll = m:FindFirstChild("Toll") :: Model
 			if beam and bell and rope then
+				-- it hangs right under the roof: at the height of the eyes the bell hid the rope from him who stands before it, and whoever
+				-- comes out of the wall there (seen in Studio, 30 Dec)
+				local roof = cast(bell.Position - V3(0, 2, 0), V3(0, 14, 0))
+				local lift = V3(0, if roof then math.clamp(roof.Position.Y - 0.35 - (beam.Position.Y + 0.3), 0, 1.5) else 0, 0)
+				beam.CFrame += lift
+				bell.CFrame += lift
+				toll:PivotTo(toll:GetPivot() + lift)
+				toll:SetAttribute("Hinge", (toll:GetAttribute("Hinge") :: any) + lift)
 				-- the beam goes over the bell from earth to earth the shortest way there is: across a passage, or over a corner from the
 				-- one wall to the other (at the corner of bell 1 one end of it hung in the air)
 				local over = V3(bell.Position.X, beam.Position.Y, bell.Position.Z)

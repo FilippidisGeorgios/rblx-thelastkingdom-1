@@ -911,6 +911,9 @@ local function step(dt: number)
 	end
 	Dark.step(eyeAt.Position, character and character:FindFirstChild("HeldLantern"))
 	Voice.step(eyeAt)
+	if far then
+		FarFace.draw(far, camera.CFrame.Position) -- (a fright may just have turned the camera)
+	end
 end
 
 --==========================================================================
@@ -1015,7 +1018,7 @@ local function makeWorld()
 			return f
 		end,
 		farFace = function(): FarFace.Far
-			local f = far or FarFace.new(Shades.folder(), screen or player:WaitForChild("PlayerGui"))
+			local f = far or FarFace.new(Shades.folder(), screen or Shades.folder())
 			far = f
 			return f
 		end,
@@ -1135,10 +1138,9 @@ function FrightController.Start()
 	forest = Config.get("Forest")
 	maze = CatacombMaze.new(Config.get("CatacombsMaze"), catacombs.Layout)
 
-	local gui = player:WaitForChild("PlayerGui")
-	local folder = Instance.new("Folder")
+	local folder = Instance.new("Folder") -- (in the world: a Folder in the PlayerGui is thrown away at every spawn)
 	folder.Name = "TLK_Frights"
-	folder.Parent = gui
+	folder.Parent = Workspace
 	screen = folder
 	makeWorld()
 

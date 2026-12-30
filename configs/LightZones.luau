@@ -43,17 +43,20 @@ local LightZones = {
 		`Front`: only from before it (eyes). A part with the tag and the attribute `Glint` = one of the kinds is one; the candles
 		under the ground and the lanterns of the others are found without a tag. The attribute `GlintFar` is a Far of its own; while
 		`GlintShut` is true it is not drawn (an eye that blinks).
+		`Size`: dots of the screen across, thirty studs off; nearer it grows a little, farther it shrinks a little. `Halo`: so many times as
+		wide is the light in the air round it (an eye has next to none: two of them stand close together). Judged in Studio on 30 Dec: a
+		candle of three dots nobody would have seen.
 	]]
 	Glints = {
 		Tag = "TLK_Glint",
 		From = 9,
 		Full = 17,
 		Kinds = {
-			candle = { Far = 90, Size = 3, Color = Color3.fromRGB(255, 184, 104), Flicker = 0.4 },
-			lantern = { Far = 60, Size = 4, Color = Color3.fromRGB(255, 214, 152), Flicker = 0.18 },
-			eyes = { Far = 42, Size = 3, Color = Color3.fromRGB(206, 210, 178), Flicker = 0, Front = true },
+			candle = { Far = 90, Size = 4.4, Halo = 7, Color = Color3.fromRGB(255, 184, 104), Flicker = 0.4 },
+			lantern = { Far = 60, Size = 5.6, Halo = 7, Color = Color3.fromRGB(255, 214, 152), Flicker = 0.18 },
+			eyes = { Far = 42, Size = 3, Halo = 2, Color = Color3.fromRGB(206, 210, 178), Flicker = 0, Front = true },
 			-- (what looks into the firelight in the wood: amber, small and low, so that nobody takes it for his)
-			beast = { Far = 48, Size = 2, Color = Color3.fromRGB(255, 178, 84), Flicker = 0 },
+			beast = { Far = 48, Size = 2.4, Halo = 2, Color = Color3.fromRGB(255, 178, 84), Flicker = 0 },
 		},
 	},
 

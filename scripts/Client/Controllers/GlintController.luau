@@ -11,11 +11,18 @@
 
 	`cross` puts one out for a moment: something has gone past in front of it (Client/Controllers/FrightController).
 
+	The other way round: the soft line round a letter (Server/Domain/PropModels.glow) shines through any dark, so from afar it hung there
+	as an empty ring in the black. It is drawn only as far as the place lets them see.
+
+	The points hang in the world, not in the PlayerGui: a Folder in there is thrown away at every spawn, with all that is in it (seen in
+	Studio on 30 Dec: none of them had ever been drawn). And near the eyes, before the fog (Shared/Nearer), so that a blade held up hides them.
+
 	Only a picture: it lights nothing and the server knows nothing of it. In a place without such things it does nothing.
 	Place: client (boots in both places). Folder: Client/Controllers, booted by the Loader.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -23,6 +30,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local LightZone = require(ReplicatedStorage.Shared.LightZone)
+local Nearer = require(ReplicatedStorage.Shared.Nearer)
 
 local GlintController = {}
 
@@ -31,17 +39,23 @@ GlintController.Name = "GlintController"
 local LOOK_EVERY = 0.2 -- seconds between two looks at what stands between
 local LANTERNS_EVERY = 1 -- and between two looks for the lanterns of the others
 local EASE = 14 -- how quickly a point comes and goes
+local NEAR_GLOW = "TLK_NearGlow" -- the lines round letters
+local SIGHT = 0.45 -- they are drawn as far as this share of where the fog is whole: no farther than a lantern shows the letter itself
+local AS_WIDE = 30 -- studs: there a point is as wide as its `Size` says
 local OWN = 1.4 -- studs: what a ray meets this near to the flame is its own candle or lantern
 
-type Kind = { Far: number, Size: number, Color: Color3, Flicker: number, Front: boolean? }
+type Kind = { Far: number, Size: number, Halo: number, Color: Color3, Flicker: number, Front: boolean? }
 export type Glint = {
 	part: BasePart,
 	kind: string,
 	spec: Kind,
 	far: number,
 	gui: BillboardGui,
+	hung: Part, -- where the point hangs, on the line to it
 	core: Frame,
-	halo: Frame,
+	ring: Frame, -- the light close about it
+	halo: Frame, -- and in the air
+	wide: number, -- how wide it is drawn (dots, with its halo)
 	want: number, -- how much of it should be seen
 	now: number,
 	out: number, -- until when something stands before it (os.clock)
@@ -73,13 +87,20 @@ local function add(part: BasePart, kind: string)
 	if not spec or glints[part] then
 		return
 	end
+	local hung = Instance.new("Part")
+	hung.Name = "GlintAt"
+	hung.Size = Vector3.new(0.05, 0.05, 0.05)
+	hung.Transparency = 1
+	hung.Anchored = true
+	hung.CanCollide, hung.CanQuery, hung.CanTouch, hung.CastShadow = false, false, false, false
+	hung.CFrame = part.CFrame
+	hung.Parent = holder
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Glint"
-	gui.Adornee = part
-	gui.AlwaysOnTop = true -- (nothing of the dark is laid over it; what hides it is our own ray)
+	gui.Adornee = hung
 	gui.LightInfluence = 0
 	gui.ResetOnSpawn = false
-	gui.Size = UDim2.fromOffset(spec.Size * 3, spec.Size * 3)
+	gui.Size = UDim2.fromOffset(spec.Size * spec.Halo, spec.Size * spec.Halo)
 	gui.Enabled = false
 	gui.Parent = holder
 	local own = part:GetAttribute("GlintFar")
@@ -89,8 +110,11 @@ local function add(part: BasePart, kind: string)
 		spec = spec,
 		far = if type(own) == "number" then own else spec.Far,
 		gui = gui,
+		hung = hung,
 		halo = dot(gui, 1, spec.Color),
-		core = dot(gui, 1 / 3, spec.Color),
+		ring = dot(gui, 0.42, spec.Color),
+		core = dot(gui, 1 / spec.Halo, spec.Color:Lerp(Color3.new(1, 1, 1), 0.35)),
+		wide = spec.Size * spec.Halo,
 		want = 0,
 		now = 0,
 		out = 0,
@@ -102,6 +126,7 @@ local function drop(part: BasePart)
 	local g = glints[part]
 	if g then
 		g.gui:Destroy()
+		g.hung:Destroy()
 		glints[part] = nil
 	end
 end
@@ -161,8 +186,24 @@ local function look(eye: Vector3)
 					want = 0
 				end
 			end
+			-- (as things far off do, only less: at ninety studs a flame would be less than a dot)
+			local wide = g.spec.Size * g.spec.Halo * math.clamp((AS_WIDE / far) ^ 0.6, 0.62, 1.6)
+			if want > 0 and math.abs(wide - g.wide) > 0.5 then
+				g.wide = wide
+				g.gui.Size = UDim2.fromOffset(wide, wide)
+			end
 		end
 		g.want = want
+	end
+end
+
+local function lines(eye: Vector3)
+	local far = Lighting.FogEnd * SIGHT
+	for _, h in CollectionService:GetTagged(NEAR_GLOW) do
+		local on = (h :: Highlight).Adornee
+		if on and on:IsA("PVInstance") then
+			(h :: Highlight).Enabled = (on:GetPivot().Position - eye).Magnitude < far
+		end
 	end
 end
 
@@ -227,7 +268,7 @@ function GlintController.Start()
 	catacombs = Config.get("Catacombs")
 	local f = Instance.new("Folder")
 	f.Name = "TLK_Glints"
-	f.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	f.Parent = Workspace
 	holder = f
 
 	for _, light in CollectionService:GetTagged("TLK_Lod") do
@@ -239,6 +280,19 @@ function GlintController.Start()
 	end
 	CollectionService:GetInstanceAddedSignal(cfg.Tag):Connect(tagged)
 
+	RunService:BindToRenderStep("TLK_Glints", Enum.RenderPriority.Camera.Value + 60, function() -- (after all that moves the camera)
+		local camera = Workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		local eye = camera.CFrame.Position
+		for part, g in glints do
+			if g.gui.Enabled then
+				Nearer.put(g.hung, eye, part.Position)
+			end
+		end
+	end)
+
 	local nextLook, nextLanterns, t = 0, 0, 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		local now = os.clock()
@@ -246,13 +300,14 @@ function GlintController.Start()
 			nextLanterns = now + LANTERNS_EVERY
 			lanterns()
 		end
-		if next(glints) == nil then
-			return
-		end
 		local camera = Workspace.CurrentCamera
 		if camera and now >= nextLook then
 			nextLook = now + LOOK_EVERY
 			look(camera.CFrame.Position)
+			lines(camera.CFrame.Position)
+		end
+		if next(glints) == nil then
+			return
 		end
 		t += dt
 		local k = 1 - math.exp(-dt * EASE)
@@ -270,7 +325,8 @@ function GlintController.Start()
 			g.gui.Enabled = true
 			local flame = 1 - g.spec.Flicker * math.clamp(0.5 + math.noise(t * 2.6, g.seed) + 0.6 * math.noise(t * 9, g.seed + 5), 0, 1)
 			g.core.BackgroundTransparency = 1 - g.now * flame
-			g.halo.BackgroundTransparency = 1 - g.now * flame * 0.16
+			g.ring.BackgroundTransparency = 1 - g.now * flame * 0.2
+			g.halo.BackgroundTransparency = 1 - g.now * flame * 0.07
 		end
 	end)
 end

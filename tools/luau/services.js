@@ -350,7 +350,12 @@ function setCharacter(player, model) {
 	if (old === model) return;
 	if (old !== undefined) player.$fire('CharacterRemoving', old);
 	store(player, 'Character', model);
-	if (model !== undefined) player.$fire('CharacterAdded', model);
+	if (model === undefined) return;
+	/* A body that is given sweeps the PlayerGui: only a gui with ResetOnSpawn = false stays. A Folder goes, with all that is in it (that is how the
+	   far lights were lost in the real game for a day). What StarterGui put there comes again: here it simply stays. */
+	const gui = childNamed(player, 'PlayerGui'), starter = player.$world.service('StarterGui').$children.map((c) => c.$name);
+	for (const child of gui === undefined ? [] : [...gui.$children]) if (!(isA(child, 'LayerCollector') && prop(child, 'ResetOnSpawn') === false) && !starter.includes(child.$name)) destroy(child);
+	player.$fire('CharacterAdded', model);
 }
 function loadCharacter(player, description) {
 	const world = player.$world;

@@ -119,6 +119,7 @@ function PropModels.glow(adornee: Instance): Highlight
 	h.DepthMode = Enum.HighlightDepthMode.Occluded
 	h.Adornee = adornee
 	h.Parent = adornee
+	h:AddTag("TLK_NearGlow") -- (drawn only as far as they can see: Client/Controllers/GlintController)
 	TweenService:Create(h, TweenInfo.new(2.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
 		FillTransparency = 0.99,
 		OutlineTransparency = 0.8,

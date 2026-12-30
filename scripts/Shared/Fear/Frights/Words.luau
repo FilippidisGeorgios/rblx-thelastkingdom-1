@@ -63,7 +63,7 @@ local READ = 8.5 -- studs: from there one reads it
 local DARK = 13.5 -- studs: farther off than this the lantern shows nothing of it
 local FRIEND = 14 -- studs: so near a friend is meant
 
-local FRESH = Color3.fromRGB(212, 196, 168) -- wood that has just been cut
+local FRESH = Color3.fromRGB(172, 145, 108) -- wood that has just been cut (lighter shone like a lamp in the light of the lantern)
 local DEEP = Color3.fromRGB(44, 31, 24) -- the dark side of a cut
 local WOOD = -0.04 -- the boards are so far behind the middle of the plate
 local EDGE = 0.2 -- so far from the edge of the wood he keeps

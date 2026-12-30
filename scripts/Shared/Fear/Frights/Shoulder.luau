@@ -60,7 +60,7 @@ local DOWN: Key = { at = Vector3.new(0.78, -0.36, -0.54), fingers = Vector3.new(
 local JOINT = Vector3.new(1.36, -0.5, 0.72) -- its own shoulder, behind his
 local ASLANT = 27 -- degrees its chest is turned from the way he looks (its head stays the farther from his)
 
-local LIGHT = Color3.fromRGB(170, 186, 190) -- (cold: under a warm one it is the hand of a living man)
+local LIGHT = Color3.fromRGB(190, 190, 166) -- (pale: under a warm one it is the hand of a living man, under a blue one a glove. Seen in Studio, 30 Dec)
 
 local UP = Vector3.yAxis
 local flat = Vector3.new(1, 0, 1)

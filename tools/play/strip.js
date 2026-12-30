@@ -59,10 +59,14 @@ server.listen(0, '127.0.0.1', async () => {
 		for (let i = 0; i < 50 && !page; i++) { page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((p) => p.type === 'page' && p.url.startsWith('http://127')); if (!page) await new Promise((ok) => setTimeout(ok, 100)); }
 		const ws = new WebSocket(page.webSocketDebuggerUrl);
 		await new Promise((ok) => { ws.onopen = ok; });
-		const answer = await new Promise((ok) => {
-			ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id === 1) ok(d); };
-			ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: `strip(${from}, ${to}, ${every}, ${cols}, ${wide}, ${JSON.stringify(cut)})`, awaitPromise: true, returnByValue: true } }));
+		let n = 0;
+		const ask = (expression) => new Promise((ok) => {
+			const id = ++n;
+			ws.addEventListener('message', (m) => { const d = JSON.parse(m.data); if (d.id === id) ok(d); });
+			ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));
 		});
+		while ((await ask('typeof strip')).result.result.value !== 'function') await new Promise((ok) => setTimeout(ok, 60)); // (the page is not there yet)
+		const answer = await ask(`strip(${from}, ${to}, ${every}, ${cols}, ${wide}, ${JSON.stringify(cut)})`);
 		const said = answer.result.exceptionDetails;
 		if (said) throw new Error(said.exception ? said.exception.description : said.text);
 		const r = JSON.parse(answer.result.result.value);

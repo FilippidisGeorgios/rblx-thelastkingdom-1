@@ -26,6 +26,7 @@ local Workspace = game:GetService("Workspace")
 
 local Anim = ReplicatedStorage.Shared.Anim
 local ClipPlayer = require(Anim.ClipPlayer)
+local Finite = require(Anim.Finite)
 local PoseStep = require(Anim.PoseStep)
 local Springs = require(Anim.Springs)
 local ZombieMotion = require(Anim.ZombieMotion)
@@ -323,6 +324,20 @@ local function walk(s: Shade, trip: Trip, dt: number)
 	end
 end
 
+-- A pose with a number in it that is none: it says so once for each body, and goes on with a motion that is new.
+local told: { [Shade]: boolean } = {}
+local function heal(s: Shade, p: Pose)
+	if not told[s] then
+		told[s] = true
+		warn(("[Shades] %s cannot be drawn: pose %s, motion %s, itself %s"):format(s.name, tostring(Finite.broken(p)), tostring(Finite.broken(s.motion)), tostring(Finite.broken({ at = s.at, real = s.real, hands = s.hands, bow = s.bow, lean = s.lean, k = s.k, t = s.t, trip = s.trip }))))
+	end
+	local style = s.motion.style
+	s.motion = ZombieMotion.new(s.rig, s.root, "undead_shambler", 2, random:NextInteger(1, 400))
+	s.motion.style = style
+	s.landed = s.motion.landed
+	table.clear(p)
+end
+
 local function pose(s: Shade, dt: number)
 	if s.trip then
 		walk(s, s.trip :: Trip, dt)
@@ -366,6 +381,9 @@ local function pose(s: Shade, dt: number)
 		Walkers.lead(rig, p, root, s.k, s.hands)
 	end
 	ZombieMotion.fingers(m, rig, dt, s.open or open)
+	if not Finite.pose(p) then
+		heal(s, p)
+	end
 	ClipPlayer.write(rig, p)
 	if clip and s.t >= clip.length then
 		s.clip, s.track = nil, nil
