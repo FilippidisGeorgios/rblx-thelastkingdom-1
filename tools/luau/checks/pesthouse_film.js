@@ -8,6 +8,7 @@
 		node tools/luau/checks/pesthouse_film.js corridor out.png 20 30 1.5         these seconds of it, a picture every one and a half
 
 	W, H, COLS (the environment): how large, how many beside one another. LOOK=90,-5: yaw and pitch instead of the scene's own.
+	LIFT=1.6: the dark of the finished picture lifted, for whoever looks at a strip by daylight (the game itself is as dark as without it).
 	A scene is played by the whole server once (pesthouse_tape.js: it is kept in $TEMP/film/pest; FRESH=1 plays it anew) and then given to
 	the whole client.
 
@@ -20,7 +21,8 @@ const { look, png } = require('../look.js');
 const { bodies } = require('../bodies.js');
 const { flat } = require('../flat.js');
 
-const FOLDER = `${process.env.TEMP}/film`, FLAT = new Set(['DocumentUi', 'ScreenEdges']);
+const FOLDER = `${process.env.TEMP}/film`, FLAT = new Set(['DocumentUi', 'ScreenEdges', 'Caught']);
+const LIFT = Number(process.env.LIFT || 1);
 const V = (v) => [v.X, v.Y, v.Z];
 const DIGITS = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 7, 1, 7], 4: [5, 5, 7, 1, 1], 5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 1, 2, 2], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7], '.': [0, 0, 0, 0, 2] };
 function write(rgb, width, x, y, text, size = 2) {
@@ -47,6 +49,7 @@ function camera(E) {
 		const lights = (o) => { for (const l of o.$children) if (X.isA(l, 'Attachment')) lights(l); else if (X.isA(l, 'PointLight') && X.prop(l, 'Enabled') && X.prop(l, 'Brightness') > 0.01) { const p = X.isA(o, 'Attachment') ? X.prop(o, 'WorldPosition') : X.cframeOf(o), q = X.prop(l, 'Color'); if (Math.hypot(p.X - from[0], p.Y - from[1], p.Z - from[2]) < far + X.prop(l, 'Range')) lamps.push({ at: [p.X, p.Y, p.Z], range: X.prop(l, 'Range') * 1.4, power: X.prop(l, 'Brightness') * 0.8, color: [q.R, q.G, q.B] }); } };
 		const add = (p) => { const q = X.cframeOf(p), s = X.prop(p, 'Size'); if (p.$parent && Math.hypot(q.X - from[0], q.Z - from[2]) - Math.hypot(s.X, s.Z) / 2 < far && shown(p)) parts.push(p); lights(p); };
 		base.forEach(add); rest.forEach(add);
+		place.service('Workspace').$children.filter((m) => X.isA(m, 'Terrain')).forEach(lights); // (the glow under a face that has them: Controllers/CaughtController)
 		for (const m of place.service('Workspace').$children) {
 			if (m === X.prop(E.me, 'Character')) { X.partsOf(m).forEach((p) => { if (p.$name !== 'HumanoidRootPart' && p.$name !== 'Head') add(p); else lights(p); }); continue; }
 			if (/^dead_|^living_/.test(m.$name) && X.isA(m, 'Model')) {
@@ -59,6 +62,7 @@ function camera(E) {
 		if (!bright) points(picture, X.prop(E.camera, 'CFrame'));
 		const pane = place.find(`Players.${E.me.$name}.PlayerGui`);
 		for (const g of pane ? pane.$children.filter((q) => X.isA(q, 'ScreenGui') && FLAT.has(q.$name)) : []) flat(picture, g);
+		if (LIFT !== 1) for (let i = 0; i < picture.rgb.length; i++) picture.rgb[i] = 255 * (picture.rgb[i] / 255) ** (1 / LIFT);
 		return picture;
 	};
 	/* Flames far off, as Client/Controllers/GlintController draws them: a point, never smaller than one of the picture's. */

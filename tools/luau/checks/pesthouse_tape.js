@@ -128,13 +128,15 @@ function record(script, { seed = 1, most = 90, danger = 0, people = ['puppet'], 
 	const G = new Game({ seed, people, danger, bad }), { place } = G, house = place.find(HOUSE);
 	const [list, ways] = place.luau(INDEX, house, WHAT.join(' ')), [tape] = place.luau(WATCH, list);
 	const ask = (name) => place.toJS(place.call(place.get(tape, name))[0]);
-	const me = G.people[0], frames = [], marks = {};
+	const me = G.people[0], frames = [], marks = {}; let heard = place.sent.length;
+	/* The moments the server tells this one screen: that she has them (Trial/Catch). */
+	const told = () => { const now = place.sent.slice(heard).filter((s) => s.to === me.player && /CaughtEvent$/.test(s.remote)).map((s) => ({ kind: String(place.get(s.args[0], 'kind')), seconds: place.get(s.args[0], 'seconds') })); heard = place.sent.length; return now; };
 	G.mark = (name, what) => { marks[name] = what === undefined ? G.time : what; };
 	me.does(() => script(G, me)); ask('look');
 	const end = G.time + most;
 	while (G.time < end && !G.people.every((p) => p.idle)) {
 		G.tick();
-		frames.push({ t: G.time, now: ask('now'), you: [me.at[0], me.at[1], me.yaw * 180 / Math.PI], alive: me.alive, caught: me.caught, torch: me.torch ? [me.torch.lit, me.torch.left, me.torch.full] : null, changes: ask('look'), dead: ask('dead'), body: ask('body') });
+		frames.push({ t: G.time, now: ask('now'), you: [me.at[0], me.at[1], me.yaw * 180 / Math.PI], alive: me.alive, caught: me.caught, torch: me.torch ? [me.torch.lit, me.torch.left, me.torch.full] : null, changes: ask('look'), dead: ask('dead'), body: ask('body'), told: told() });
 	}
 	return { ways: place.toJS(ways), frames, marks };
 }
@@ -180,6 +182,7 @@ const APPLY = `
 	end
 	function api.tag(n) CollectionService:AddTag(dead[n], "TLK_Undead") end
 	function api.gone(n) if dead[n] then dead[n]:Destroy() dead[n] = nil end end
+	function api.caught(by, kind, seconds) return game:GetService("ReplicatedStorage").Remotes.CaughtEvent.OnClientEvent, { kind = kind, by = by, seconds = seconds } end
 	return api`;
 
 /*
@@ -189,7 +192,7 @@ const APPLY = `
 function replay(E, tape, { from = 0, to = Infinity, look, each } = {}) {
 	const { place } = E;
 	if (!E.list) { const [list, ways] = place.luau(INDEX, E.house, WHAT.join(' ')); E.list = list; E.ways = new Map(place.toJS(ways).map((w, i) => [w, i + 1])); [E.apply] = place.luau(APPLY, list); }
-	const fn = Object.fromEntries(['set', 'dead', 'tag', 'gone'].map((n) => [n, place.get(E.apply, n)]));
+	const fn = Object.fromEntries(['set', 'dead', 'tag', 'gone', 'caught'].map((n) => [n, place.get(E.apply, n)]));
 	const map = tape.ways.map((w) => E.ways.get(w)), about = new Set();
 	const shift = () => E.now();
 	/* The attributes of a thing as they are now: new ones, and none that is not there any more. */
@@ -208,6 +211,7 @@ function replay(E, tape, { from = 0, to = Infinity, look, each } = {}) {
 			says(m, attrs); if (!about.has(n)) { about.add(n); place.call(fn.tag, n); }
 		}
 		for (const n of about) if (!here.has(n)) { about.delete(n); place.call(fn.gone, n); }
+		for (const c of f.told || []) if (E.her) place.fire(...place.call(fn.caught, E.her, c.kind, c.seconds));
 		const lit = f.torch && f.torch[0];
 		if (!f.torch) { if (E.held) E.torch(null); } else if (!E.held) E.torch({ left: f.torch[1], lit }); else if (lit !== E.burning) E.flame(lit, f.torch[1]); else if (lit && Math.abs(f.torch[1] - (E.left ?? 0)) > 0.4) E.flame(true, f.torch[1]);
 		if (f.torch && (lit !== E.burning || Math.abs(f.torch[1] - (E.left ?? 0)) > 0.4)) { E.burning = lit; E.left = f.torch[1]; }

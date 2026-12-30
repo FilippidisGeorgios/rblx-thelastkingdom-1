@@ -264,7 +264,14 @@ const tapes = {
 	gust: { from: 'fire', to: 'end', ask: (r, m) => {
 		const dark = r.rows.filter((q) => q.t > m.wind + 1 && q.t < m.star - 0.5); if (!dark.length || dark.some((q) => q.lit)) bad('gust: the torch burns on in the wind'); const lit = r.rows.filter((q) => q.t > m.lit + 0.5); if (!lit.length || !lit.every((q) => q.lit)) bad('gust: at the star the torch does not catch'); return `${(m.star - m.wind).toFixed(1)} s in the dark`;
 	} },
-	caught: { from: 'out', to: 'end', ask: (r, m) => { const near = least(r.rows.filter((q) => q.her && q.t <= m.caught + 0.1).map((q) => q.far)); if (near > 4.5) bad(`caught: she takes them from ${near.toFixed(1)} studs`); return `out ${(m.caught - m.out).toFixed(1)} s, she is ${near.toFixed(1)} off when she has them`; } },
+	/* She has them: from then on the picture is hers (Controllers/CaughtController). Her face is in the middle of it, comes nearer and nearer, and nothing of their own is before it. */
+	caught: { from: 'out', to: 'end', ask: (r, m) => {
+		const near = least(r.rows.filter((q) => q.her && q.t <= m.caught + 0.1).map((q) => q.far)); if (near > 4.5) bad(`caught: she takes them from ${near.toFixed(1)} studs`);
+		const seen = r.rows.filter((q) => q.face), turned = seen.filter((q) => q.t > seen[0].t + 0.35); if (!turned.length) return bad('caught: the picture never turns to her face');
+		const side = most(turned.map((q) => q.face.side)), ends = turned[turned.length - 1].face.off, first = turned[0].face.off; if (side > 14) bad(`caught: her face is ${side.toFixed(0)} degrees beside the middle`); if (ends > 2.4 || first < ends) bad(`caught: her face comes from ${first.toFixed(1)} to ${ends.toFixed(1)} studs`);
+		if (turned.some((q) => !q.face.bare)) bad('caught: their own torch stands before her face'); if (seen[0].t > m.caught + 0.25) bad('caught: the picture turns to her too late');
+		return `out ${(m.caught - m.out).toFixed(1)} s, she is ${near.toFixed(1)} off when she has them; her face comes from ${first.toFixed(1)} to ${ends.toFixed(1)} studs, at most ${side.toFixed(0)} degrees beside the middle`;
+	} },
 	sleeper: { from: 'out', to: 'end', ask: (r, m) => `up ${(m.up - m.out).toFixed(1)} s after the flame died` },
 	last: { from: 'fire', to: 'end', ask: () => {
 		const [far] = place.luau('return game:GetService("Lighting").FogEnd'); if (far < 100) bad(`last: the door is open, and one sees ${far.toFixed(0)} studs far`); const lamps = E.find('Lamps').$children.filter((l) => place.luau('local l = ... return l:GetAttribute("Lit") == true or (l:FindFirstChild("Flame") and l.Flame:GetAttribute("Lit") == true)', l)[0] === true).length; if (lamps < 4) bad(`last: ${lamps} of 4 lamps burn over the door`); return `${lamps} lamps burn; one sees ${far.toFixed(0)} studs far`;
@@ -277,7 +284,11 @@ function played(name) {
 		if (!there(name)) return false; if (E.held !== held) { held = E.held; since = 0; } since++; // (a new stick is put into a hand that is not drawn yet)
 		const lies = lit && E.left === told && since > 4 ? torchLean().by : null; told = E.left; // (a word of the server's about the torch stands it upright till the next picture is drawn)
 		if (lies !== null && last !== null) jump = Math.max(jump, Math.abs(lies - last)); last = lies;
-		rows.push({ t, her: about ? her : null, far: her ? flat(her, eye) : Infinity, lit, torch: lies }); return true;
+		let face = null; if (her && String(X.prop(E.camera, 'CameraType').Name) === 'Scriptable') {
+			const c = X.prop(E.camera, 'CFrame'), to = at(child(E.her, 'Head')).map((v, i) => v - [c.X, c.Y, c.Z][i]), off = Math.hypot(...to), stick = E.held && child(E.held, 'Stick');
+			if (!E.finite(c)) bad(`${name}: the picture is nowhere`); face = { off, side: Math.acos(Math.min(1, -(to[0] * c.$02 + to[1] * c.$12 + to[2] * c.$22) / off)) * 180 / Math.PI, bare: !stick || X.prop(stick, 'LocalTransparencyModifier') >= 0.99 };
+		}
+		rows.push({ t, her: about ? her : null, far: her ? flat(her, eye) : Infinity, lit, torch: lies, face }); return true;
 	} });
 	if (jump > 16) bad(`${name}: the flame jumps ${jump.toFixed(0)} degrees in one picture`); if (!rows.length) bad(`${name}: nothing was shown`);
 	return `${rows.length} pictures; ${T.ask({ rows }, tape.marks)}`;
