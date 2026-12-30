@@ -3,7 +3,7 @@
 	checks/pesthouse_play.js - the Pest House played on the whole real server, without Studio: its scenes one by one, and the way from door
 	to door by players who know nothing of it.
 
-		node tools/luau/checks/pesthouse_play.js                         the scenes (about a minute)
+		node tools/luau/checks/pesthouse_play.js                         the scenes (a minute and a half)
 		node tools/luau/checks/pesthouse_play.js gust two                only these
 		node tools/luau/checks/pesthouse_play.js whole careful           from door to door, three seeds: the time, the deaths, what was left of the flame
 		node tools/luau/checks/pesthouse_play.js whole runner stander careless lost careful,friend 2
@@ -167,6 +167,40 @@ const scenes = {
 			const c = G.cfg.Candles.find((q) => q.id === 'c01a').at; yield* b.walk([c[0], c[2]], 14, 3.5); yield* b.use('Candle_c01a'); yield* b.stay(1.6); yield* b.walk(a.at, 16, 3.4); yield* b.until(() => a.alive && a.torch && a.torch.lit, 40);
 		});
 		act(G, 240);
+	},
+
+	/* WHOEVER IS ALONE WAKES FREE (World/DeathService), at once and always; and so does one whose friend goes home while he lies there. */
+	wakes() {
+		const kill = (G, p) => { G.place.luau(`
+			local C = require(game:GetService("ServerScriptService").Server.World.CombatService)
+			local e = C.getEntityByInstance((...).Character)
+			C.applyDamage({ sourceId = "nobody", targetId = e.id, amount = e.health.current, damageType = "Physical", flags = { slay = true, ignoreInvulnerability = true } })`, p.player); };
+		const gold = (G, p, n) => G.place.luau('local p, n = ... local d = require(game:GetService("ServerScriptService").Server.Services.DataService).get(p) if n then d.currency = n end return d.currency', p.player, n)[0];
+		// what the one who lies there was last told
+		const told = (G, p) => G.place.sent.filter((s) => s.to === p.player && s.args[0] && G.place.get(s.args[0], 'kind') !== undefined && ['downed', 'waiting', 'reviveDenied', 'revived', 'leftRun', 'wiped'].includes(String(G.place.get(s.args[0], 'kind')))).map((s) => ({ kind: String(G.place.get(s.args[0], 'kind')), cost: G.place.get(s.args[0], 'reviveCost'), wait: G.place.get(s.args[0], 'canWait') })).at(-1) || {};
+		{
+			const G = start(['puppet']), [me] = G.people;
+			me.does(function* () {
+				yield* begins(me); later(G); gold(G, me, 0);
+				for (const nth of ['the first time', 'and again, seconds later']) {
+					yield* me.stay(1); kill(G, me); yield* me.until(() => !me.alive, 3); yield* me.stay(0.4); const t = told(G, me), from = G.time; G.choose(me, 'Revive'); yield* me.until(() => me.alive, 8);
+					say(me.alive && G.time - from < 1 && t.cost === 0 && t.wait === false, `alone, without a coin: asked for ${t.cost} gold, up ${f1(G.time - from)} s after his choice (${nth})`);
+				}
+				yield* me.stay(1); kill(G, me); yield* me.until(() => !me.alive, 3); const from = G.time; yield* me.until(() => me.alive, 80); say(me.alive && G.time - from < 65, `who does not choose wakes too, after ${f1(G.time - from)} s`); say(gold(G, me) === 0, 'and has not paid for it');
+			});
+			act(G, 160);
+		}
+		{
+			const G = start(['puppet', 'puppet']), [a, b] = G.people;
+			a.does(function* () {
+				yield* begins(a); later(G); gold(G, a, 250); yield* a.stay(1); kill(G, a); yield* a.until(() => !a.alive, 3); yield* a.stay(0.4); let t = told(G, a); say(t.cost === 100 && t.wait === true, `with a friend in the run it takes ${t.cost} gold, or he waits for him`);
+				G.choose(a, 'Revive'); yield* a.until(() => a.alive, 8); say(a.alive && gold(G, a) === 150, 'he pays, and is up'); yield* a.stay(1); kill(G, a); yield* a.until(() => !a.alive, 3); yield* a.stay(0.4); G.choose(a, 'Revive'); yield* a.stay(1); say(!a.alive && told(G, a).kind === 'reviveDenied', 'a second time within fifteen seconds he is told to wait');
+				G.choose(a, 'Wait'); yield* a.stay(1); say(told(G, a).kind === 'waiting', 'he waits for his friend'); G.place.removePlayer(b.player); b.out = true; yield* a.stay(0.5); t = told(G, a); say(t.kind === 'downed' && t.cost === 0 && t.wait === false, `the friend goes home: he is asked anew, for ${t.cost} gold`);
+				G.choose(a, 'Revive'); yield* a.until(() => a.alive, 8); say(a.alive && gold(G, a) === 150, 'and wakes free');
+			});
+			b.does(function* () { yield* b.until(() => b.out, 100); });
+			act(G, 160);
+		}
 	},
 };
 

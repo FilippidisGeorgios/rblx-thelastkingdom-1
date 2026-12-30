@@ -315,8 +315,9 @@ function DeathUi.open(down: Down, place: string?, choose: (choice: string) -> ()
 		1,
 		"GET UP",
 		if down.canAfford then "confirm" else "ghost",
-		if down.canAfford
-			then ("%d of your %d gold. You wake at the last camp."):format(down.cost, down.gold)
+		if down.cost <= 0
+			then "You wake at the last camp. It is free."
+			elseif down.canAfford then ("%d of your %d gold. You wake at the last camp."):format(down.cost, down.gold)
 			else ("It takes %d gold and you have %d."):format(down.cost, down.gold),
 		function()
 			choose("Revive")
@@ -360,7 +361,7 @@ function DeathUi.open(down: Down, place: string?, choose: (choice: string) -> ()
 	sand.BorderSizePixel = 0
 	sand.Parent = rail
 	TweenService:Create(sand, TweenInfo.new(down.seconds, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(0, 1) }):Play()
-	local then_ = text(ways, if down.canWait then "If you do not choose, you wait for a friend." else "If you do not choose, you leave the run.", 18, QUIET, Theme.Role.Body)
+	local then_ = text(ways, if down.canWait then "If you do not choose, you wait for a friend." else "If you do not choose, you wake at the last camp.", 18, QUIET, Theme.Role.Body)
 	then_.Position = UDim2.fromOffset(4, y + 12)
 	then_.Size = UDim2.fromOffset(462, 24)
 

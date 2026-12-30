@@ -213,8 +213,9 @@ by `Shared/Anim/Stills`: `Stills.new(rig, root, kind)`, `Stills.pose(s, row, at,
 | slower than you | `Hunt` 17 x 1.1 stays under 24 x 0.85 | `Stalk` 13 x 1.1 stays under 16 |
 | never | he goes past whoever stands still by the wall | he is never put down where somebody would see it happen |
 
-A death costs little: what is done stays done (levers, fires, what they carry). A friend within 10 studs lifts them in 3 s for nothing; 100 gold wakes them at the
-last camp, at most every 15 s; both with half their health. Who does neither for 60 s is out of the run.
+A death costs little: what is done stays done (levers, fires, what they carry). **Whoever is alone wakes free at the last camp, at once and always** (DeathSystem.md
+§7.1). With friends in the run one of them lifts them in 3 s for nothing, within 10 studs, or 100 gold wakes them at the last camp, at most every 15 s; both with half
+their health. Who does not choose for 60 s wakes if he is alone, and waits for a friend if he is not.
 
 ### 3.8 A new body must be entered here
 | File | What |
