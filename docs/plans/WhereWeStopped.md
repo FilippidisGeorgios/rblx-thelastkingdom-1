@@ -11,7 +11,8 @@ life bar, a small gap before the bag; of the sword only the ANIMATION matters. T
 - **The eight writers of the frights have ended**: all their tests are green one by one (A 31, B 61, C 159, D 28, E 61, F 39, G 181, H 125). To do: look at their strips, their wishes for shared files
   (theatre.js: calm; BuildTombs lines 739 and 757: lids and coffins lean the wrong way), all specs together, types, each fright once in Studio.
 - **New map: only begun.** Nine rooms are open again (the Catacombs, the wood and the King's throne stay). The design round was stopped before it gave anything.
-- Drafts there: `docs/systems/Hunters.md` (how an area with a hunter is made), `docs/plans/designs/story-child.md`, `story-player.md`.
+- Drafts there: `docs/systems/Hunters.md` (how an area with a hunter is made), `docs/plans/designs/story-child.md`, `story-home.md`,
+  `story-player.md` (three whole versions: judge them once the new map is decided). What is missing or wrong in today's code: [HuntersFindings.md](HuntersFindings.md).
 
 ---
 
