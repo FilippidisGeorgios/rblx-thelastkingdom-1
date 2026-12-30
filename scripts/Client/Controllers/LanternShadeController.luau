@@ -10,6 +10,11 @@
 	THE OTHER WAY ROUND (2026-12-27): in the yards and the houses, where there is other light, the same lantern made every pale wall a
 	white sheet, and the widow's house (area 7) had no night left in it. There a lantern gives `Lantern.Outside` of its light.
 
+	THE LANTERNS OF THE OTHERS (2026-12-30, the developer: with many players "the whole place is lit very easily"). In the dark each
+	of them gives a share of its light and of its reach on this screen, and all that are near share one amount
+	(Shared/LanternLight). They cast no shadow: so short a light does not reach through the earth, and eight shadow-casting
+	lights in one passage are dear. The player's own does cast one: a shape between your light and the wall is the size of the wall.
+
 	A blade is a SpecialMesh (VertexColor) or a mesh with a SurfaceAppearance (Color); a hand is drawn with the player's own
 	shirt and skin (Shirt.Color3, BodyColors).
 
@@ -19,7 +24,9 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local LanternLight = require(Shared:WaitForChild("LanternLight"))
 
 local LanternShadeController = {}
 
@@ -70,16 +77,30 @@ end
 -- the lanterns of the others (the player's own is DreadController's, which also makes it waver)
 local function lanterns()
 	local cfg = Config.get("Catacombs").Lantern
+	local lights: { PointLight } = {}
+	local at: { Vector3 } = {}
 	for _, other in Players:GetPlayers() do
 		local body = if other ~= player then other.Character else nil
 		local held = body and body:FindFirstChild("HeldLantern")
 		local light = held and held:FindFirstChild("LanternLight", true)
 		if body and light and light:IsA("PointLight") then
-			local want = cfg.Brightness * (if isDark(body:GetPivot().Position) then 1 else cfg.Outside)
-			if math.abs(light.Brightness - want) > 0.01 then
-				light.Brightness += (want - light.Brightness) * EASE
-			end
+			table.insert(lights, light)
+			table.insert(at, body:GetPivot().Position)
 		end
+	end
+	if #lights == 0 then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	local shares = LanternLight.shares(if camera then camera.CFrame.Position else Vector3.zero, at, cfg.Others)
+	for i, light in lights do
+		local deep = isDark(at[i])
+		local want = cfg.Brightness * (if deep then shares[i] else cfg.Outside)
+		if math.abs(light.Brightness - want) > 0.01 then
+			light.Brightness += (want - light.Brightness) * EASE
+		end
+		light.Range = cfg.Range * (if deep then cfg.Others.Reach else 1)
+		light.Shadows = cfg.Shadows and not deep
 	end
 end
 

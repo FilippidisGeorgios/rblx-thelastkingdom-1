@@ -44,7 +44,7 @@ return function(t: any)
 	t.test("every zone profile in the config sets only what changes how dark a room is", function()
 		local allowed = {
 			Ambient = true, OutdoorAmbient = true, Brightness = true, ExposureCompensation = true,
-			EnvironmentDiffuseScale = true, EnvironmentSpecularScale = true, AtmosphereDensity = true,
+			EnvironmentDiffuseScale = true, EnvironmentSpecularScale = true, AtmosphereDensity = true, Fog = true,
 			FadeIn = true, FadeOut = true,
 		}
 		for name, profile in Config.Profiles do
@@ -52,6 +52,9 @@ return function(t: any)
 				assert(allowed[key], ("profile %s sets '%s', which a light zone may not touch"):format(name, key))
 			end
 			assert(profile.FadeIn > 0 and profile.FadeOut > 0, name .. ": fades must take time")
+			if profile.Fog then
+				assert(profile.Fog.Start >= 0 and profile.Fog.End > profile.Fog.Start + 1 and typeof(profile.Fog.Color) == "Color3", name .. ": its dark begins and ends")
+			end
 		end
 	end)
 end

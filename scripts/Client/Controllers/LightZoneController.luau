@@ -9,6 +9,10 @@
 	only the properties `configs/LightZones` allows (a spec checks the list). It remembers the place's own values
 	when it starts and returns to exactly those.
 
+	WHERE SIGHT ENDS (a profile's `Fog`, 2026-12-30). Roblox draws `Lighting.FogEnd` only while there is no Atmosphere in
+	Lighting: going in, the dark is set far away, the Atmosphere is taken out (on this screen) and the dark comes near; going
+	out, the dark goes far away again and the Atmosphere is put back.
+
 	Streaming: the boxes are found by their tag and follow it as they stream in and out.
 
 	Place: client (boots in both places; the Hub has no zones, so it does nothing there).
@@ -34,6 +38,9 @@ local STEP_SECONDS = 0.2
 
 -- Lighting properties a zone may change, and where each lives.
 local LIGHTING_KEYS = { "Ambient", "OutdoorAmbient", "Brightness", "ExposureCompensation", "EnvironmentDiffuseScale", "EnvironmentSpecularScale" }
+local FOG_KEYS = { "FogStart", "FogEnd", "FogColor" }
+-- so far away that a dark which begins there is not seen: where it comes from and goes back to
+local FAR_START, FAR_END = 260, 700
 
 local cfg: any = nil
 local parts: { [BasePart]: { profile: string, priority: number } } = {}
@@ -41,9 +48,14 @@ local baseline: { [string]: any } = {}
 local atmosphere: Atmosphere? = nil
 local current: string? = nil -- the profile now applied, nil = the place's own light
 local tweens: { Tween } = {}
+local dark = false -- the Atmosphere is out and the dark ends the sight
+local darkToken = 0
 
 local function capture()
 	for _, key in LIGHTING_KEYS do
+		baseline[key] = (Lighting :: any)[key]
+	end
+	for _, key in FOG_KEYS do
 		baseline[key] = (Lighting :: any)[key]
 	end
 	atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
@@ -65,6 +77,45 @@ local function register(instance: Instance)
 	parts[instance] = { profile = profile, priority = if type(priority) == "number" then priority else 0 }
 end
 
+-- The dark at the end of sight: near (`fog`), or away (nil).
+local function setDark(fog: any?, density: number?, info: TweenInfo)
+	darkToken += 1
+	local token = darkToken
+	if fog then
+		if not dark then
+			dark = true
+			Lighting.FogColor = fog.Color
+			Lighting.FogStart, Lighting.FogEnd = FAR_START, FAR_END
+			if atmosphere then
+				atmosphere.Parent = nil
+			end
+		end
+		local near = TweenService:Create(Lighting, info, { FogStart = fog.Start, FogEnd = fog.End, FogColor = fog.Color })
+		table.insert(tweens, near)
+		near:Play()
+		return
+	end
+	if not dark then
+		return
+	end
+	local away = TweenService:Create(Lighting, info, { FogStart = FAR_START, FogEnd = FAR_END })
+	table.insert(tweens, away)
+	away:Play()
+	task.delay(info.Time + 0.05, function()
+		if token ~= darkToken then
+			return -- (in again before it was gone)
+		end
+		dark = false
+		for _, key in FOG_KEYS do
+			(Lighting :: any)[key] = baseline[key]
+		end
+		if atmosphere then
+			atmosphere.Density = density or baseline.AtmosphereDensity
+			atmosphere.Parent = Lighting
+		end
+	end)
+end
+
 -- Moves the light toward profile `name` (nil = the place's own) over `seconds`.
 local function apply(name: string?, seconds: number)
 	for _, tween in tweens do
@@ -82,8 +133,9 @@ local function apply(name: string?, seconds: number)
 	table.insert(tweens, tween)
 	tween:Play()
 
+	local density = if profile and profile.AtmosphereDensity ~= nil then profile.AtmosphereDensity else baseline.AtmosphereDensity
+	setDark(profile and profile.Fog, density, info)
 	if atmosphere and atmosphere.Parent and baseline.AtmosphereDensity ~= nil then
-		local density = if profile and profile.AtmosphereDensity ~= nil then profile.AtmosphereDensity else baseline.AtmosphereDensity
 		local atmo = TweenService:Create(atmosphere, info, { Density = density })
 		table.insert(tweens, atmo)
 		atmo:Play()

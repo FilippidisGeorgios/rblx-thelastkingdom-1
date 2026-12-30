@@ -62,13 +62,17 @@ local Catacombs = {
 	--======================================================================
 	-- Below this height (studs) nothing a body carries gives light but the lantern: a blade's glow is put out (LanternService).
 	DarkBelow = -20,
-	-- The lantern the table gives (it is carried for the rest of the run: the forest will need it). 20% less light since
-	-- 2026-12-27 (it was 29.5 and 2.1).
+	-- The lantern the table gives (it is carried for the rest of the run: the forest will need it). It reaches 2/5 of what it
+	-- did (2026-12-30, the developer: "if 5/5 was how far the lamp reached, take 3/5 away"; it was 23.6, and 29.5 before that).
+	-- So short a light cannot reach the next passage either, where a weak machine draws it without shadows.
 	Lantern = {
 		Item = "lantern",
-		Range = 23.6,
+		Range = 9.4,
 		Brightness = 1.68,
 		Color = Color3.fromRGB(255, 224, 172),
+		-- the lanterns of the others, as each player's own screen shows them (Shared/LanternLight, LanternShadeController):
+		-- a share of their light and reach, and all within Near studs of you together no more than Sum lanterns
+		Others = { Share = 0.5, Reach = 0.75, Near = 40, Sum = 0.9 },
 		Outside = 0.3, -- share of it that is left where there is other light (the yards, the houses), each player's own eyes: LanternShadeController
 		Shadows = true, -- the walls stop the light (without it the passages would glow through the earth)
 	},
@@ -80,7 +84,7 @@ local Catacombs = {
 	-- next passage is far away for the Doctor. A crouched step is so quiet that it is measured straight, from body to body.
 	--======================================================================
 	Noise = {
-		StepWalk = 26, -- an upright body walking: about as far as the lantern lights (he was too quick to find you at 33)
+		StepWalk = 26, -- an upright body walking (he was too quick to find you at 33): much farther than your light goes
 		StepRun = 52, -- running (speed over RunSpeed)
 		StepCrouch = 5, -- a crouched body that moves, measured straight. A body that is still makes nothing at all
 		RunSpeed = 17,

@@ -23,6 +23,11 @@
 	  ExposureCompensation                 how bright the picture is overall
 	  EnvironmentDiffuseScale, EnvironmentSpecularScale   how much of the sky is reflected into the room
 	  AtmosphereDensity                    the thickness of the haze
+	  Fog = { Start, End, Color }          where sight ENDS (2026-12-30): what is farther than End studs from the eyes is only
+	                                       Color, from Start on it goes there. A weak machine draws a light without shadows and
+	                                       every surface smooth, and a player on it saw far down a passage that is black for the
+	                                       others; this is drawn alike at every quality. (Roblox draws it only while there is no
+	                                       Atmosphere, so that one is taken out for as long as the player is in the zone.)
 	  FadeIn, FadeOut                      seconds to go into the room's light, and back to the place's own
 
 	Read via: Config.get("LightZones")
@@ -42,6 +47,8 @@ local LightZones = {
 			EnvironmentDiffuseScale = 0,
 			EnvironmentSpecularScale = 0,
 			AtmosphereDensity = 0,
+			-- (a candle or a friend's lantern is a glow at one cell and gone at two)
+			Fog = { Start = 7, End = 32, Color = Color3.fromRGB(0, 0, 0) },
 			FadeIn = 1.6,
 			FadeOut = 2.2,
 		},
