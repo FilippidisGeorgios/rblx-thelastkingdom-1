@@ -58,20 +58,41 @@ function TorchFlame.size(left: number, full: number): number
 	return 0.42 + 0.58 * share ^ 0.8
 end
 
+local BEATS = 1.4 -- dips in a second
+local HURRY = 0.25 -- by how much of itself the beat may hurry or linger
+local LOW = 0.18 -- where in a beat the flame is lowest
+
 --[[
 	The dips of its last seconds: 1 is a quiet flame, 0 none at all. They come more than once and less than twice in a second (never
-	quicker, docs/systems/Fear.md), and each is deeper than the one before.
+	quicker, docs/systems/Fear.md), and each is deeper than the one before. How deep, the flame that is `left` says; when, the seconds
+	until it is out (`ends`, else: as for one who walks). A run burns three seconds of flame in one, and must not dip three times as often.
 ]]
-function TorchFlame.gutter(left: number, rules: Rules): number
+function TorchFlame.gutter(left: number, rules: Rules, ends: number?): number
 	if left <= 0 then
 		return 0
 	elseif left >= rules.Gutter then
 		return 1
 	end
 	local gone = 1 - left / rules.Gutter -- 0 to 1 over the last seconds
-	local beat = (left * 1.4) % 1 -- (counted from the end: the last dip is the one that ends it)
-	local dip = math.max(0, 1 - math.abs(beat - 0.18) / 0.18)
+	-- (counted from the end: the last dip is the one that ends it, out of that one the flame does not come up again)
+	local to = (ends or left) * BEATS
+	local dip = if to >= 0 and to < LOW then 1 else math.max(0, 1 - math.abs(to % 1 - LOW) / LOW)
 	return 1 - dip * (0.3 + 0.45 * gone)
+end
+
+--[[
+	The seconds until it is out, as the dips count them (`was`: a moment ago, nil when they begin). Whoever begins to run has at once only
+	a third of them; the beat does not leap there: it goes on, and hurries or lingers a little until the last dip falls on the end again.
+]]
+function TorchFlame.ends(was: number?, left: number, rate: number, dt: number): number
+	local real = left / rate
+	if not was then
+		return real
+	end
+	local now = was - dt
+	local beside = ((real - now) * BEATS + 0.5) % 1 - 0.5 -- (in beats, the nearer way round)
+	beside -= math.clamp(beside, -dt * HURRY * BEATS, dt * HURRY * BEATS)
+	return real - beside / BEATS
 end
 
 -- Whether its bearer may take fire anew: it is out, or low enough.

@@ -146,6 +146,39 @@ return function(t: any)
 		assert(TorchFlame.gutter(0, T) == 0)
 	end)
 
+	t.test("a run eats the flame three times as fast, and its last dips come no quicker for it", function()
+		-- (how long they walk before they run, in the last five seconds)
+		for walked = 0, 45 do
+			local left, ends, time = T.Gutter, nil :: number?, 0
+			local at: { number }, down = {}, false
+			while left > 0 do
+				local rate = if time < walked / 10 then T.Rate else T.RunRate
+				left -= rate / 60
+				time += 1 / 60
+				ends = TorchFlame.ends(ends, left, rate, 1 / 60)
+				local g = TorchFlame.gutter(left, T, ends)
+				if g < 0.8 and not down then
+					down = true
+					table.insert(at, time)
+				elseif g > 0.9 then
+					down = false
+				end
+			end
+			for i = 3, #at do
+				assert(at[i] - at[i - 2] > 1, ("%.1f s walked: three dips within %.2f s"):format(walked / 10, at[i] - at[i - 2]))
+			end
+			if walked == 0 then
+				assert(#at >= 2, ("one who runs sees it dip %d times"):format(#at))
+			end
+		end
+		-- and whoever walks to the end sees the last dip end it
+		local ends: number? = nil
+		for i = T.Gutter * 60, 1, -1 do
+			ends = TorchFlame.ends(ends, i / 60, T.Rate, 1 / 60)
+		end
+		assert(math.abs((ends :: number) - 1 / 60) < 0.02)
+	end)
+
 	t.test("fire is taken anew when it is out or low, not while it is fresh", function()
 		assert(TorchFlame.mayTake(false, 0, T.Full, T))
 		assert(TorchFlame.mayTake(true, T.Full * 0.5, T.Full, T))

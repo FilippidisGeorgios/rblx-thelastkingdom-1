@@ -94,6 +94,7 @@ type Torch = {
 	x: number,
 	z: number,
 	run: number, -- 0..1: it is being carried at a run
+	ends: number?, -- the seconds until it is out, as its last dips count them
 	size: number, -- how large the flame is drawn
 	drawn: number, -- how large its pieces are
 	share: number, -- of its light, on this screen
@@ -375,6 +376,7 @@ local function torchOf(owner: Player): Torch?
 		x = 0,
 		z = 0,
 		run = 0,
+		ends = nil,
 		size = 1,
 		drawn = 1,
 		share = 1,
@@ -421,7 +423,8 @@ local function drawTorch(t: Torch, dt: number, now: number, calm: boolean)
 	local v = if root then root.AssemblyLinearVelocity else Vector3.zero
 	local running = math.sqrt(v.X * v.X + v.Z * v.Z) > T.Fast
 	t.run += ((if running then 1 else 0) - t.run) * (1 - math.exp(-7 * dt))
-	count(t, dt, if running then T.RunRate else T.Rate)
+	local rate = if running then T.RunRate else T.Rate
+	count(t, dt, rate)
 	if not lit(t) then
 		t.x, t.z = 0, 0
 		return
@@ -441,7 +444,8 @@ local function drawTorch(t: Torch, dt: number, now: number, calm: boolean)
 	local ax, az = alive(now, t.seed, t.x, t.z, math.max(tremble, t.run * 0.45), calm)
 	local x, z = t.x + ax, t.z + az
 
-	local dips = TorchFlame.gutter(t.left, T)
+	t.ends = if t.left < T.Gutter then TorchFlame.ends(t.ends, t.left, rate, dt) else nil
+	local dips = TorchFlame.gutter(t.left, T, t.ends)
 	t.size = TorchFlame.size(t.left, whole) * (1 - 0.26 * t.run) * (0.55 + 0.45 * dips)
 	resize(t, t.size)
 

@@ -161,6 +161,7 @@ local function build(hand: BasePart): (Model, BasePart)
 	-- where it burns: the light, the fire, the smoke of a dead one
 	local core = part(model, "Core", Vector3.new(0.2, 0.2, 0.2), FLAME[1], Enum.Material.Neon)
 	core.Transparency = 1
+	core:SetAttribute("GlintFar", Config.get("PestHouse").Torch.Glint)
 	weld(hand, core, grip * CFrame.new(0, top + 0.12, 0))
 	local light = Instance.new("PointLight")
 	light.Name = "TorchLight"

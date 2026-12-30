@@ -354,6 +354,7 @@ local PestHouse = {
 		Brightness = 2.1,
 		Color = Color3.fromRGB(255, 176, 96),
 		Shadows = true,
+		Glint = 90, -- a friend's is seen as a point so far off, when it is too far to light anything (Controllers/GlintController)
 		-- the ring that holds her
 		Ring = 9,
 		-- a new flame: how long E is held, how near, and only when this share of the old one or less is left (or it is out)

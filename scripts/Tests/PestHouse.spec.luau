@@ -3,7 +3,7 @@
 	PestHouse.spec
 	The ground plan of the Pest House (configs/PestHouse) as somebody finds it who walks through it (Shared/World/PestPlan): everything can
 	be reached, nothing closes anybody in, one flame is enough from fire to fire, the linen is a maze and no wall, and the place where the
-	wind comes shows both the window and the candle to run to.
+	wind comes shows both the window and the candle to run to. And how its sheets swing (Shared/Anim/SheetSwing).
 
 	Location: TestService.Tests.PestHouse.spec
 ]]
@@ -11,6 +11,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PestPlan = require(ReplicatedStorage.Shared.World.PestPlan)
+local SheetSwing = require(ReplicatedStorage.Shared.Anim.SheetSwing)
 local H: any = require(ReplicatedStorage.Config.PestHouse)
 
 local V = Vector3.new
@@ -275,5 +276,69 @@ return function(t: any)
 				check(text)
 			end
 		end
+	end)
+	--======================================================================
+	-- The sheets on their lines (Shared/Anim/SheetSwing)
+	--======================================================================
+	local L = H.Linen
+
+	t.test("a sheet gives way to whoever goes by, away from him, and hangs still for whoever stands", function()
+		local before_ = SheetSwing.touch(1, 0, 16, L.Touch)
+		local behind = SheetSwing.touch(-1, 0, 16, L.Touch)
+		assert(before_ < -math.rad(5) and math.abs(before_ + behind) < 1e-9, "one before it pushes it back, one behind it pushes it forward")
+		assert(SheetSwing.touch(1, 0, 0, L.Touch) == 0, "who stands beside it does not move it")
+		assert(SheetSwing.touch(L.Touch.Reach + 0.01, 0, 24, L.Touch) == 0 and SheetSwing.touch(0.5, L.Touch.Reach, 24, L.Touch) == 0)
+		local last = math.huge
+		for far = 0, 36 do
+			local push = math.abs(SheetSwing.touch(far / 10, 0, 16, L.Touch))
+			assert(push <= last + 1e-9, "nearer is more")
+			last = push
+		end
+	end)
+
+	t.test("it swings out and comes to rest, on a quick machine and on a slow one", function()
+		local at = {}
+		for _, dt in { 1 / 144, 1 / 60, 1 / 30, 1 / 12, 0.2 } do
+			local s = SheetSwing.new(3)
+			s.a = math.rad(30)
+			local moves, time, most = true, 0, 0
+			while moves and time < 40 do
+				time += dt
+				moves = SheetSwing.step(s, dt, 0, L.Swing)
+				most = math.max(most, math.abs(s.a))
+				assert(s.a == s.a and most <= math.rad(30.5), ("%.3f s a picture: %.1f degrees"):format(dt, math.deg(most)))
+			end
+			assert(not moves and s.a == 0 and time > 1.5 and time < 16, ("%.3f s a picture: still after %.1f s"):format(dt, time))
+			table.insert(at, time)
+		end
+		assert(math.abs(at[1] - at[3]) < 1.5, ("%.1f s and %.1f s"):format(at[1], at[3]))
+		-- held out by a shoulder it stays there, and no storm throws it over its line
+		local s = SheetSwing.new(1)
+		for _ = 1, 600 do
+			SheetSwing.step(s, 1 / 60, math.rad(20), L.Swing)
+		end
+		assert(math.abs(math.deg(s.a) - 20) < 0.5)
+		for _ = 1, 600 do
+			SheetSwing.step(s, 1 / 60, math.rad(400), L.Swing)
+			assert(math.abs(math.deg(s.a)) <= 70.001)
+		end
+	end)
+
+	t.test("the wind throws every sheet out, no two alike, and lets go of them", function()
+		assert(SheetSwing.wind(-0.1, 1, L.Wind) == 0 and SheetSwing.wind(0, 1, L.Wind) == 0)
+		local alike = 0
+		for seed = 1, 40 do
+			local most, last = 0, SheetSwing.wind(0.9, seed, L.Wind)
+			for i = 0, L.Wind.Seconds * 20 do
+				most = math.max(most, math.deg(SheetSwing.wind(i / 20, seed, L.Wind)))
+			end
+			assert(most > 12 and most < 70, ("sheet %d is thrown %.0f degrees"):format(seed, most))
+			local after = math.abs(math.deg(SheetSwing.wind(L.Wind.Seconds + 2, seed, L.Wind)))
+			assert(after < L.Wind.Left * 1.6 + 2, ("sheet %d, the wind is over: %.1f degrees"):format(seed, after))
+			if math.abs(last - SheetSwing.wind(0.9, seed + 1, L.Wind)) < math.rad(0.05) then
+				alike += 1
+			end
+		end
+		assert(alike < 6, alike .. " of 40 go like the one beside them")
 	end)
 end
