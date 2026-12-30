@@ -48,8 +48,9 @@ veterans  = 100 x (average level - 1) / 99  x  keep
 
 `Shared/Scaling.setRunDanger(total)` (called by `World/RunDifficultyService` when a run begins, the first one and every Play Again) folds it
 into `Scaling.forPlayers`, which the waves, the trials, the King and the loot already call. At 100 points (`AtFull`): the dead have **+60%
-health**, there are **+40% as many**, **+0.2 elite weight**, and the gold paid is **+50%**. Any lower figure is that share of it. Damage is
-NOT scaled: a hard run is long and tense, not a run where one blow is a down.
+health**, whoever hunts the players (the Doctor, the Huntsman) is **10% quicker** (`Scaling.paced`), **+0.2 elite weight**, and the gold
+paid is **+50%**. Any lower figure is that share of it. Damage is NOT scaled: a hard run is tense, not a run where one blow is a down.
+**No more of the dead come** (they did, +40%, until 0.67.0): an area has seven to ten, whatever the run ([Encounters.md](Encounters.md) section 4).
 
 The figure is left on the workspace (`RunDanger`, `RunMode`) and printed on the ending card ("Danger of the run: +32 (Hard)").
 
@@ -67,8 +68,8 @@ The figure is left on the workspace (`RunDanger`, `RunMode`) and printed on the 
 
 ## 5. Tuning and what is provisional
 
-- The old `PlayerCount` rows were tuned when Hard did nothing. Hard now also adds +25 points (about +15% health, +10% as many), so
-  five to eight players are a little harder than before: re-measure with a real party.
+- The old `PlayerCount` rows were tuned when Hard did nothing. Hard now also adds +25 points (about +15% health, a hunter 2.5% quicker),
+  so five to eight players are a little harder than before: re-measure with a real party.
 - `LevelPoints`, the shield's `Keep` (15%) and its two levels (5 and 20), `Mode.Hard` and `AtFull` are in one table.
 - A level is not power (power is the forge, `TeamPower`/Might): Danger makes a veteran's run harder because they are a veteran, which is
   what was asked. If it ever feels like a tax on playing, lower `LevelPoints`.

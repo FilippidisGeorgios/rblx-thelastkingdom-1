@@ -273,50 +273,8 @@ local Enemies = {
 		},
 	},
 
-	--[[
-		The archer. It never has to reach you at all, and `MinRange` is what
-		makes that true in practice — get inside 22 studs and it BACKS AWAY
-		rather than standing there being hit.
-
-		That single number is the whole character: it turns every fight with one
-		into a chase, and it is the reason cover in the chambers matters.
-	]]
-	undead_archer = {
-		DisplayName = "Archer",
-		Faction = "Enemies",
-		Archetype = "Undead",
-		MaxHealth = 55,
-		Stats = {},
-		DamageType = "Physical",
-		Resistances = {},
-		Tier = "Standard",
-		Abilities = {},
-		-- The bodies it may wear (ServerStorage.Assets.Undead); one is picked per spawn.
-		Body = { "dead_archer" },
-		AI = {
-			DetectionRadius = 145,
-			AttackRange = 70, -- it opens fire from here
-			MinRange = 22, -- and retreats if you get inside it
-			LeashRadius = 270,
-			ArrivalRadius = 3,
-			MoveSpeed = 9,
-			AttackCooldown = 2.8,
-			Windup = 0.9, -- the telegraph; damage lands at the strike, on whoever is still in front of it
-			Strike = 0.1,
-			Recover = 0.5, -- open to a counter
-			AttackDamage = 12, -- unused: the arrow carries the damage
-			AttackDamageType = "Physical",
-		},
-		Ranged = {
-			Projectile = "arrow",
-			Speed = 120,
-			Damage = 12,
-			DamageType = "Physical",
-			Spread = 0.055, -- radians at MaxSpreadRange; ~3 degrees
-			LeadFactor = 0.55, -- leads a moving target, but only partly
-			MaxRange = 160,
-		},
-	},
+	-- (The archer of the dead stood here until 2026-12-30: the developer wants none. His entry is in git before 0.67.0; his body
+	-- `dead_archer` stays in the place, among what is retired.)
 
 	--[[
 		The Hollow Knight (docs/systems/Bestiary.md §5.2). Full plate and two

@@ -883,7 +883,6 @@ local KIND: { [string]: string } = {
 	undead_runner = "lunge",
 	undead_brute_heavy = "overhead",
 	undead_spearman = "haul",
-	undead_archer = "draw",
 	undead_sentinel = "bash",
 	undead_knight = "overhead", -- two iron fists: his sword went with the spears (2026-12-26)
 	the_king = "kingCut",
@@ -1179,7 +1178,6 @@ end
 --            Attachment called "Grip2"
 ZombieAnims.STYLE = {
 	the_king = { hold = "sword" },
-	undead_archer = { hold = "bow" },
 	cured_villager_bow = { hold = "bow" },
 } :: { [string]: { hold: string, twoHands: string? } }
 

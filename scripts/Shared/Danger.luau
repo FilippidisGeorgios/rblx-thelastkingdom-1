@@ -30,7 +30,7 @@ export type Rules = {
 	LevelPoints: number,
 	Mode: { [string]: number },
 	Shield: Shield,
-	AtFull: { EnemyHealth: number, EnemyCount: number, Elite: number, Reward: number },
+	AtFull: { EnemyHealth: number, Hunter: number, Elite: number, Reward: number },
 }
 
 export type Breakdown = {
@@ -44,10 +44,10 @@ export type Breakdown = {
 }
 
 export type Multipliers = {
-	enemyCountMult: number,
 	enemyHealthMult: number,
 	eliteWeight: number,
 	rewardMult: number,
+	hunterMult: number, -- how much quicker whoever hunts the players is
 }
 
 local function round1(x: number): number
@@ -125,10 +125,10 @@ end
 function Danger.multipliers(total: number, rules: Rules): Multipliers
 	local share = math.clamp(total / rules.Max, 0, 1)
 	return {
-		enemyCountMult = 1 + rules.AtFull.EnemyCount * share,
 		enemyHealthMult = 1 + rules.AtFull.EnemyHealth * share,
 		eliteWeight = rules.AtFull.Elite * share,
 		rewardMult = 1 + rules.AtFull.Reward * share,
+		hunterMult = 1 + rules.AtFull.Hunter * share,
 	}
 end
 

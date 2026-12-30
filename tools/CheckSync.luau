@@ -67,7 +67,7 @@ local FINGERPRINTS = {
 	},
 	{
 		path = { "ReplicatedStorage", "Config", "Enemies" },
-		needle = "undead_archer",
+		needle = "undead_spearman",
 		why = "the undead roster",
 	},
 	{

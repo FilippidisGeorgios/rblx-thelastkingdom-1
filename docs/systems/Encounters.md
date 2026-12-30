@@ -44,9 +44,15 @@ The returned `stop()` fails the encounter and **despawns survivors**.
 
 ## 4. Difficulty scaling (`configs/Difficulty`)
 
-Per player count, **sub-linear** (8 players ≈ 3× enemies, not 8×): `EnemyCountMult`,
-`EnemyHealthMult`, `EliteWeight`, `RewardMult`. Extra units scaled in beyond a group's base
-count may become the encounter's `eliteEnemyId` with probability `EliteWeight`.
+**How many come (since 0.67.0): seven to ten of the dead in an area, all told** (the developer, 2026-12-30: "few zombies, 7 to
+10 in each area, and the rest is the main boss"). Every group says it itself: `count` for one player, `full` for eight, a
+straight line between (`Shared/Scaling.many`). Neither depth nor Danger adds a body. `Tests/Dead.spec` adds up everything an
+area calls (the waves of 1 and 2, the works of 3, 5, 7 and 8, the crawlers of 4, the fires of 6, a side room's crawlers).
+
+Per player count: `EnemyHealthMult`, `EliteWeight`, `RewardMult`. Extra units beyond a group's `count` may become the
+encounter's `eliteEnemyId` with probability `EliteWeight`.
+
+**No archers of the dead** (the same day). `undead_archer` is out of `configs/Enemies` and of every list. The King keeps his bow.
 
 ## 5. Elite / boss
 

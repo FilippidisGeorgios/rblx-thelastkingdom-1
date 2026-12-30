@@ -152,7 +152,7 @@ local Items = {
 		MaxStack = 9,
 		Rank = "Worn",
 		Use = "Eight arrows.",
-		Tip = "Eight arrows for a bow. Keep a bundle in reserve against the archers.",
+		Tip = "Eight arrows for a bow. Always keep one bundle in reserve.",
 		Look = look("Bar", Vector3.new(0.12, 0.12, 1.3), Color3.fromRGB(150, 118, 78), Enum.Material.Wood),
 	},
 	oil_pot = {

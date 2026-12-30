@@ -12,6 +12,12 @@
 	player in area 8 and a party of four in area 2 should both be working hard,
 	and only two numbers multiplied can say that.
 
+	NEITHER SAYS HOW MANY COME (2026-12-30, the developer: "7 to 10 of them in
+	each area, and the rest is the main boss"). That is written group by group,
+	`count` for one player and `full` for eight (Shared/Scaling.many), and
+	Tests/Dead.spec adds every area up. Depth and danger make a body harder to
+	put down; the fear is the hunter's work.
+
 	Read via: Config.get("Difficulty"). Values are PROVISIONAL.
 ]]
 
@@ -19,118 +25,101 @@ local Difficulty = {
 	--======================================================================
 	-- PLAYER COUNT
 	--
-	-- The "balanced, not linear" rule: more players => more and tougher
-	-- enemies and better rewards, but roughly the SAME completion time.
-	-- Eight players is NOT eight times the enemies — the multiplier tops out
-	-- at 3.0, because eight people in one doorway are not eight times as
-	-- effective either.
+	-- The "balanced, not linear" rule: more players => tougher enemies and
+	-- better rewards, but roughly the SAME completion time. Eight people in
+	-- one doorway are not eight times as effective as one.
 	--
 	-- Schema:
-	--   PlayerCount[count] = {
-	--       EnemyCountMult, EnemyHealthMult, EliteWeight, RewardMult
-	--   }
+	--   PlayerCount[count] = { EnemyHealthMult, EliteWeight, RewardMult }
 	--======================================================================
 	PlayerCount = {
-		[1] = { EnemyCountMult = 1.0, EnemyHealthMult = 1.0, EliteWeight = 0.0, RewardMult = 1.0 },
-		[2] = { EnemyCountMult = 1.4, EnemyHealthMult = 1.1, EliteWeight = 0.1, RewardMult = 1.3 },
-		[3] = { EnemyCountMult = 1.7, EnemyHealthMult = 1.15, EliteWeight = 0.15, RewardMult = 1.6 },
-		[4] = { EnemyCountMult = 2.0, EnemyHealthMult = 1.2, EliteWeight = 0.2, RewardMult = 1.9 },
-		[5] = { EnemyCountMult = 2.3, EnemyHealthMult = 1.25, EliteWeight = 0.25, RewardMult = 2.2 },
-		[6] = { EnemyCountMult = 2.5, EnemyHealthMult = 1.3, EliteWeight = 0.3, RewardMult = 2.5 },
-		[7] = { EnemyCountMult = 2.7, EnemyHealthMult = 1.35, EliteWeight = 0.35, RewardMult = 2.8 },
-		[8] = { EnemyCountMult = 3.0, EnemyHealthMult = 1.4, EliteWeight = 0.4, RewardMult = 3.1 },
+		[1] = { EnemyHealthMult = 1.0, EliteWeight = 0.0, RewardMult = 1.0 },
+		[2] = { EnemyHealthMult = 1.1, EliteWeight = 0.1, RewardMult = 1.3 },
+		[3] = { EnemyHealthMult = 1.15, EliteWeight = 0.15, RewardMult = 1.6 },
+		[4] = { EnemyHealthMult = 1.2, EliteWeight = 0.2, RewardMult = 1.9 },
+		[5] = { EnemyHealthMult = 1.25, EliteWeight = 0.25, RewardMult = 2.2 },
+		[6] = { EnemyHealthMult = 1.3, EliteWeight = 0.3, RewardMult = 2.5 },
+		[7] = { EnemyHealthMult = 1.35, EliteWeight = 0.35, RewardMult = 2.8 },
+		[8] = { EnemyHealthMult = 1.4, EliteWeight = 0.4, RewardMult = 3.1 },
 	},
 
 	--======================================================================
 	-- THE RUN, AREA BY AREA
 	--
-	-- This is the SHAPE of the game, written as numbers. Read the CountMult
+	-- This is the SHAPE of the game, written as numbers. Read the health
 	-- column down the page and you can see the run:
 	--
-	--     1-3   a ramp you can feel but not fear
-	--       4   the turn — it gets aggressive, and the heavy weapons arrive
-	--       5   THE SPIKE — the single biggest jump in the game
+	--     1-3   a ramp you can feel; the heavy ones arrive in 3
+	--       4   the turn — the Catacombs
+	--       5   THE SPIKE — the biggest jump: the smithy makes you stronger for
+	--           the rest of the run, so it has to cost something
 	--     6-8   relentless, no let-up
 	--       9   the King
 	--
-	-- The step from 4 to 5 is +0.55, and every other step is between +0.15 and
-	-- +0.30. That gap IS the design: area 5 is the smithy, it is the one place
-	-- that makes you permanently stronger, and it has the mine and the loot —
-	-- so it has to be the place that nearly takes you apart. A reward that
-	-- costs nothing is not a reward.
-	--
 	-- `Unlocks` is the single source of truth for WHEN each enemy first
-	-- appears. Content (Encounters/Waves) picks from what is unlocked; it does
-	-- not get to introduce an archer in area 1.
+	-- appears. Content (Encounters/Works) picks from what is unlocked; it does
+	-- not get to introduce a heavy one in area 1. (The archers of the dead went
+	-- on 2026-12-30, the developer's word.)
 	--
 	-- Schema:
 	--   Areas[index] = {
-	--       Label, EnemyCountMult, EnemyHealthMult, EnemyDamageMult,
+	--       Label, EnemyHealthMult, EnemyDamageMult,
 	--       Unlocks = { enemyId, ... },   -- FIRST seen here
 	--   }
 	--======================================================================
 	Areas = {
 		[1] = {
 			Label = "Outer Ward",
-			EnemyCountMult = 1.0,
 			EnemyHealthMult = 1.0,
 			EnemyDamageMult = 1.0,
 			Unlocks = { "undead_shambler" },
 		},
 		[2] = {
 			Label = "Stables",
-			EnemyCountMult = 1.15,
 			EnemyHealthMult = 1.05,
 			EnemyDamageMult = 1.05,
 			Unlocks = { "undead_runner" },
 		},
 		[3] = {
 			Label = "Kitchens",
-			EnemyCountMult = 1.3,
 			EnemyHealthMult = 1.1,
 			EnemyDamageMult = 1.1,
-			Unlocks = {},
+			Unlocks = { "undead_crawler", "undead_brute_heavy" },
 		},
 		[4] = {
-			-- The turn. Heavy weapons, and the graveyard keeps producing.
+			-- The turn: the Catacombs, and the first who cannot be killed.
 			Label = "Graveyard",
-			EnemyCountMult = 1.55,
 			EnemyHealthMult = 1.25,
 			EnemyDamageMult = 1.2,
-			Unlocks = { "undead_brute_heavy" },
+			Unlocks = { "plague_doctor" },
 		},
 		[5] = {
-			-- THE SPIKE. Iron and arrows arrive in the same room.
+			-- THE SPIKE.
 			Label = "Smithy",
-			EnemyCountMult = 2.1,
 			EnemyHealthMult = 1.5,
 			EnemyDamageMult = 1.45,
-			Unlocks = { "undead_spearman", "undead_archer" },
+			Unlocks = { "undead_spearman" },
 		},
 		[6] = {
 			Label = "Great Hall",
-			EnemyCountMult = 2.4,
 			EnemyHealthMult = 1.7,
 			EnemyDamageMult = 1.6,
-			Unlocks = {},
+			Unlocks = { "the_huntsman" },
 		},
 		[7] = {
 			Label = "The Rows",
-			EnemyCountMult = 2.6,
 			EnemyHealthMult = 1.85,
 			EnemyDamageMult = 1.7,
 			Unlocks = {},
 		},
 		[8] = {
 			Label = "Inner Ward",
-			EnemyCountMult = 2.85,
 			EnemyHealthMult = 2.0,
 			EnemyDamageMult = 1.85,
-			Unlocks = {},
+			Unlocks = { "undead_knight" },
 		},
 		[9] = {
 			Label = "Keep Steps",
-			EnemyCountMult = 3.0,
 			EnemyHealthMult = 2.2,
 			EnemyDamageMult = 2.0,
 			Unlocks = { "the_king" },
@@ -165,8 +154,9 @@ local Difficulty = {
 		  Example: four level-0 and four level-100 players, an average of 50, three or more rookies: the veterans
 		  add 50 x 0.15 = 7.5 points, plus Hard's 25 for eight players.
 
-		`AtFull` is what the enemies get at 100 points; any lower is a share of it. Health and numbers only: damage is
-		left alone so a hard run is long and tense, not a run where one hit is a down. Provisional, like all of this.
+		`AtFull` is what the enemies get at 100 points; any lower is a share of it. Damage is left alone, so a hard run is
+		tense and not a run where one hit is a down, and no more of the dead come (see the top of this file): what a hard
+		run changes for the nerves is `Hunter`, how much quicker whoever hunts you is. Provisional, like all of this.
 	]]
 	Danger = {
 		Max = 100,
@@ -174,7 +164,7 @@ local Difficulty = {
 		LevelPoints = 100, -- the points of a party whose average level is MaxLevel
 		Mode = { Normal = 0, Hard = 25 },
 		Shield = { Need = 3, RookieBelow = 5, FreeFrom = 20, Keep = 0.15 },
-		AtFull = { EnemyHealth = 0.6, EnemyCount = 0.4, Elite = 0.2, Reward = 0.5 },
+		AtFull = { EnemyHealth = 0.6, Hunter = 0.1, Elite = 0.2, Reward = 0.5 },
 	},
 }
 

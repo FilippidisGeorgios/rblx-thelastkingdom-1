@@ -100,7 +100,6 @@ local Audio = {
 		undead_crawler = 0.88,
 		undead_runner = 1.06,
 		undead_spearman = 0.9,
-		undead_archer = 0.95,
 		undead_brute = 0.8,
 		undead_brute_heavy = 0.76,
 		undead_knight = 0.8,

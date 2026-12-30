@@ -153,7 +153,7 @@ function Cellar.create(ctx: any, def: any)
 
 	local function wake()
 		local s = Scaling.combine(Scaling.forPlayers(#Players:GetPlayers()), Scaling.forArea(ctx.area))
-		local count = math.max(1, math.round(def.crawlers * s.enemyCountMult))
+		local count = Scaling.many(def.crawlers, #Players:GetPlayers())
 		remaining = count
 		diedConnection = CombatService.EntityDied:connect(function(entity: any)
 			if alive[entity.id] then

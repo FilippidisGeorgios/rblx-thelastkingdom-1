@@ -13,8 +13,8 @@
 	What stands where is put there by tools/BuildWorks.luau from these same numbers; how it moves is Shared/Anim/WorksMotion,
 	drawn by each player's own game (Client/Controllers/WorksController).
 
-	Groups of the dead: { id, count, from }: `count` is for one player in the first area; Trial/Horde multiplies it by the
-	party and the depth (configs/Difficulty). `flat` ones only by the party.
+	Groups of the dead: { id, count, full?, from }: `count` come for one player, `full` for eight (Shared/Scaling.many). Seven to
+	ten in an area, all told (2026-12-30, the developer's rule; Tests/Dead.spec adds them up).
 
 	Read via: Config.get("Works")
 ]]
@@ -47,23 +47,22 @@ local Works = {
 			{
 				say = "They heard it. Pull a chain: the fat burns whoever stands before it.",
 				groups = {
-					{ id = "undead_shambler", count = 3, from = "North" },
-					{ id = "undead_shambler", count = 2, from = "West" },
+					{ id = "undead_shambler", count = 1, full = 2, from = "North" },
+					{ id = "undead_shambler", count = 1, from = "West" },
 				},
 			},
 			{
 				say = "The bell rings by itself. More of them.",
 				groups = {
-					{ id = "undead_shambler", count = 3, from = "East" },
-					{ id = "undead_runner", count = 2, from = "West" },
+					{ id = "undead_shambler", count = 1, from = "East" },
+					{ id = "undead_runner", count = 1, full = 2, from = "West" },
 				},
 			},
 			{
 				say = "The last ones, and something heavy with them.",
 				groups = {
-					{ id = "undead_shambler", count = 3, from = "North" },
-					{ id = "undead_runner", count = 2, from = "East" },
-					{ id = "undead_brute_heavy", count = 1, from = "West", flat = true },
+					{ id = "undead_runner", count = 1, from = "East" },
+					{ id = "undead_brute_heavy", count = 1, from = "West" },
 				},
 			},
 		},
@@ -88,19 +87,19 @@ local Works = {
 		Surges = {
 			{
 				at = 0.16, say = "They hear the wheels.",
-				groups = { { id = "undead_shambler", count = 3, from = "East" }, { id = "undead_runner", count = 1, from = "North" } },
+				groups = { { id = "undead_shambler", count = 1, full = 2, from = "East" }, { id = "undead_runner", count = 1, from = "North" } },
 			},
 			{
 				at = 0.45, say = "More of them, from the wall.",
-				groups = { { id = "undead_spearman", count = 2, from = "East" }, { id = "undead_shambler", count = 2, from = "West" } },
+				groups = { { id = "undead_spearman", count = 1, full = 2, from = "East" }, { id = "undead_shambler", count = 1, from = "West" } },
 			},
 			{
 				at = 0.74, say = "Keep it rolling. Do not let them hold it.",
-				groups = { { id = "undead_runner", count = 3, from = "West" }, { id = "undead_archer", count = 1, from = "North" } },
+				groups = { { id = "undead_runner", count = 2, full = 3, from = "West" } },
 			},
 			{
 				blow = 1, say = "Something heavy heard that.",
-				groups = { { id = "undead_brute_heavy", count = 1, from = "West", flat = true }, { id = "undead_shambler", count = 2, from = "North" } },
+				groups = { { id = "undead_brute_heavy", count = 1, from = "West" } },
 			},
 		},
 	},
@@ -108,7 +107,6 @@ local Works = {
 	--======================================================================
 	-- 7: HOME
 	--======================================================================
-	-- (what comes is more than what stands here: a later area multiplies its numbers, configs/Scaling; alone, about eighteen in all)
 	Home = {
 		House = "Decorations.Area7.WidowsHouse",
 		Mother = V(47.2, 4.05, -1678.3), -- her feet: at the back window, looking out, her back to the door
@@ -120,9 +118,9 @@ local Works = {
 		Rise = 32, -- seconds the gate takes to go up
 		Between = V(104, 2, -1694), -- half way from the house to the gate: the dead come up round this
 		Surges = {
-			{ at = 0.5, groups = { { id = "undead_shambler", count = 3, from = "North" } } },
-			{ at = 11, groups = { { id = "undead_runner", count = 1, from = "West" }, { id = "undead_spearman", count = 1, from = "East" } } },
-			{ at = 21, groups = { { id = "undead_runner", count = 1, from = "North" }, { id = "undead_shambler", count = 1, from = "West" } } },
+			{ at = 0.5, groups = { { id = "undead_shambler", count = 3, full = 4, from = "North" } } },
+			{ at = 11, groups = { { id = "undead_runner", count = 1, full = 2, from = "West" }, { id = "undead_spearman", count = 1, from = "East" } } },
+			{ at = 21, groups = { { id = "undead_runner", count = 1, from = "North" }, { id = "undead_shambler", count = 1, full = 2, from = "West" } } },
 		},
 		Bell = { Id = "rbxassetid://98776183972329", Speed = 0.8, Volume = 0.7, Reach = 700 },
 		Gate = { Id = "rbxassetid://9119077404", Speed = 0.9, Volume = 0.8, Reach = 260 }, -- a ratchet, tooth by tooth
@@ -142,11 +140,11 @@ local Works = {
 		Surges = {
 			{
 				blow = 1, say = "A drum, far off in the ward. They heard the stone fall.",
-				groups = { { id = "undead_shambler", count = 2, from = "East" }, { id = "undead_runner", count = 1, from = "West" } },
+				groups = { { id = "undead_shambler", count = 2, full = 3, from = "East" }, { id = "undead_runner", count = 1, from = "West" } },
 			},
 			{
 				blow = 2, say = "Plate on stone. Something heavy is walking.",
-				groups = { { id = "undead_knight", count = 1, from = "East", flat = true }, { id = "undead_spearman", count = 1, from = "West" }, { id = "undead_shambler", count = 1, from = "North" } },
+				groups = { { id = "undead_knight", count = 1, from = "East" }, { id = "undead_spearman", count = 1, full = 2, from = "West" }, { id = "undead_shambler", count = 2, full = 3, from = "North" } },
 			},
 		},
 	},

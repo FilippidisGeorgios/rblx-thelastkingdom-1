@@ -116,7 +116,6 @@ local BY_KIND: { [string]: string } = {
 	undead_runner = "run",
 	undead_brute_heavy = "waddle",
 	undead_spearman = "stalk",
-	undead_archer = "stalk",
 	undead_sentinel = "heavy",
 	undead_knight = "heavy",
 	the_king = "king",

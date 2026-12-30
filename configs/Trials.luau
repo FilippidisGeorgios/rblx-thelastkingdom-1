@@ -89,7 +89,7 @@ local Trials = {
 				searches = 5,
 				radius = 24,
 				searchHold = 1.4,
-				crawlers = 3,
+				crawlers = { count = 2 },
 				larderPrize = "deed_kitchen_larder",
 				prize = "deed_kitchen_hoard",
 			},
@@ -318,6 +318,7 @@ local Trials = {
 						guard = {
 							id = "undead_spearman",
 							count = 2,
+							full = 3,
 							spawns = { "Battleground.Chamber9.Spawns.West", "Battleground.Chamber9.Spawns.East" },
 						},
 						release = 5,

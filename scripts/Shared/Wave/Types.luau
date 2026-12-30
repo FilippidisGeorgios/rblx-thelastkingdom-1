@@ -15,7 +15,8 @@
 -- N units of one enemy at a named spawn point.
 export type SpawnGroup = {
 	enemyId: string, -- key into configs/Enemies
-	count: number,
+	count: number, -- for one player
+	full: number?, -- for eight; between the two a straight line (Shared/Scaling.many)
 	spawnPoint: string, -- key into EncounterDef.spawnPoints
 	spread: number?, -- studs between spawned units (default 0)
 }

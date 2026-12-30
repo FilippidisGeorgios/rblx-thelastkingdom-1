@@ -12,7 +12,7 @@
 	WHAT THE TABLE MAY SAY (all optional):
 	    set      the movement set, 1..3                              (1)
 	    move     a clip of PlayerMoveAnims: "walk", "run", "duck", "roll", "walkLeft"...  ("idle")
-	    action   a clip of PlayerActionAnims laid over it ("sword_cut_a"...)
+	    action   a clip of PlayerActionAnims laid over it ("lantern_hold"...). The sword's strokes: tools/SwordStrip
 	    count    how many bodies                                     (8)
 	    from, to the stretch of the clip, seconds                    (the whole clip)
 	    gap      studs between two bodies                            (4.2)

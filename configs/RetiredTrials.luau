@@ -3,6 +3,8 @@
 	Config: RetiredTrials
 	Trials that are no longer played, kept so that nothing is lost. Nothing reads this file.
 
+	(`undead_archer`, named in two of them, has no entry in configs/Enemies since 0.67.0: the developer wants no archers of the dead.)
+
 	[4] The Graveyard, "carry the fire": four braziers, graves that open section by section, the belfry bell. It gave its place to the
 	Catacombs (2026-10-31, docs/systems/Catacombs.md): the burying ground is still in the yard behind the mountain, but its trial
 	is not run. To bring it back, move this entry into `Trials.luau` and say what happens to the Catacombs.

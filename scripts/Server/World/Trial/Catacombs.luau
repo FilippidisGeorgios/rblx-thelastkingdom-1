@@ -7,7 +7,7 @@
 	THE SURFACE. The table by the cave: a lantern for each who asks (`LanternService`), and a note left on it.
 
 	THE FOOT OF THE STAIR. When the first of the party reaches it the Catacombs wake: a few crawlers go to their places
-	(`Crawlers.Count`, scaled by the party) and the Doctor begins his round (`Trial/Doctor`).
+	(`Crawlers.Many`) and the Doctor begins his round (`Trial/Doctor`).
 
 	THE HALL. Straight on from the stair. On the pier in its middle hangs a MAP: whoever looks at it sees it large on their own
 	screen: which rooms there are and what is in them, not the way (2026-12-27).
@@ -260,8 +260,9 @@ function Catacombs.create(ctx: any, _def: any)
 	-- The foot of the stair: everything wakes
 	--======================================================================
 	local function spawnCrawlers()
-		local s = Scaling.combine(Scaling.forPlayers(#Players:GetPlayers()), Scaling.forArea(ctx.area))
-		local want = math.max(1, math.round(cfg.Crawlers.Count * s.enemyCountMult))
+		local players = #Players:GetPlayers()
+		local s = Scaling.combine(Scaling.forPlayers(players), Scaling.forArea(ctx.area))
+		local want = Scaling.many(cfg.Crawlers.Many, players)
 		local nests: { Instance } = {}
 		for _, f in plan.Features do
 			if f.kind == "nest" then

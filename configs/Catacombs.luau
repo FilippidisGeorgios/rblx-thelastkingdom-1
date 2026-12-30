@@ -126,10 +126,10 @@ local Catacombs = {
 	},
 
 	--======================================================================
-	-- THE CRAWLERS: 60% fewer since 2026-12-27 (they were 14 in a place six times as large: the first count of 6 met you at every turn)
+	-- THE CRAWLERS: 7 for one player, 10 for eight (2026-12-30: the developer's "7 to 10 in each area"; about 7 it was already)
 	--======================================================================
 	Crawlers = {
-		Count = 4, -- before Scaling: a player alone meets about seven
+		Many = { count = 7, full = 10 }, -- one to a niche: the plan has ten niches
 		Detection = 20, -- they notice you only this close
 	},
 

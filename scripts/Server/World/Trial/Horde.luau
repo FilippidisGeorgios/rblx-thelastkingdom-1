@@ -4,8 +4,8 @@
 	The dead that a work of the area calls (Trial/Supper, Trial/Ram, Trial/Breach, Trial/Home): it sends groups of them, knows
 	which are its own, how many still stand and how many have gone down.
 
-	A group: { id, count, from, spread?, flat? }. `from` is a spawn mark of the area ("North", "East", "West") or a place
-	(Vector3). `count` is multiplied by the party and the depth as the waves are (Shared/Scaling); a `flat` one by the party alone.
+	A group: { id, count, full?, from, spread? }. `from` is a spawn mark of the area ("North", "East", "West") or a place
+	(Vector3). `count` come for one player, `full` for eight (Shared/Scaling.many).
 
 	Sent `around` a place, they climb out of the ground on that side of it, 44 to 62 studs off, where the ground is bare: near
 	enough to be there soon and far enough to be only a shape in the dark. However far they are, they know where the party is.
@@ -111,7 +111,7 @@ local function climb(id: string, toward: Vector3)
 	EnemyAIService.hold(id, false)
 end
 
-export type Group = { id: string, count: number, from: any, spread: number?, flat: boolean? }
+export type Group = { id: string, count: number, full: number?, from: any, spread: number? }
 export type Horde = {
 	send: (groups: { Group }, around: Vector3?) -> number,
 	alive: () -> number,
@@ -141,16 +141,15 @@ function Horde.new(area: number, warn: (string) -> (), changed: ((number, number
 	return {
 		-- Sends them, a few at a time; says at once how many are coming.
 		send = function(groups: { Group }, around: Vector3?): number
-			local party = Scaling.forPlayers(#Players:GetPlayers())
-			local full = Scaling.combine(party, Scaling.forArea(area))
+			local players = #Players:GetPlayers()
+			local hard = Scaling.combine(Scaling.forPlayers(players), Scaling.forArea(area))
 			local coming: { { id: string, at: Vector3 } } = {}
 			for _, group in groups do
 				local at = if typeof(group.from) == "Vector3" then group.from else Markers.resolve(("Battleground.Chamber%d.Spawns.%s"):format(area, group.from))
 				if not at then
 					warn("horde: no mark " .. tostring(group.from))
 				else
-					local n = math.max(1, math.round(group.count * (if group.flat then party.enemyCountMult else full.enemyCountMult)))
-					for _ = 1, n do
+					for _ = 1, Scaling.many(group, players) do
 						local by = if around then placeBy(area, around, at) else nil
 						if by then
 							table.insert(coming, { id = group.id, at = by })
@@ -168,7 +167,7 @@ function Horde.new(area: number, warn: (string) -> (), changed: ((number, number
 					if cancelled then
 						return
 					end
-					local id = EnemyService.spawn(one.id, one.at, full.enemyHealthMult)
+					local id = EnemyService.spawn(one.id, one.at, hard.enemyHealthMult)
 					mine[id] = CombatService.getEntity(id)
 					EnemyAIService.tune(id, { detection = 600, leash = 900 }) -- they were called: they come
 					if around then

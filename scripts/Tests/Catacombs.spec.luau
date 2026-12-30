@@ -216,7 +216,7 @@ return function(t: any)
 
 	t.test("the developer's numbers of 2026-12-27", function()
 		assert(math.abs(Cfg.Lantern.Range / 29.5 - 0.8) < 0.01 and math.abs(Cfg.Lantern.Brightness / 2.1 - 0.8) < 0.01, "the lantern gives a fifth less")
-		assert(Cfg.Crawlers.Count <= 14 * 0.4 + 0.5, "sixty in the hundred fewer dead")
+		assert(Cfg.Crawlers.Many.count <= 7, "few of the dead")
 		assert(D.KillReach <= 3.5, "a small body, not a wide circle")
 		for _, page in Cfg.Pages do
 			assert(#page.lines <= 4, page.title .. " is too long")

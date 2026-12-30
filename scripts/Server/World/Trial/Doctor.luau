@@ -35,6 +35,7 @@ local ProjectileService = require(script.Parent.Parent.ProjectileService)
 local Catch = require(script.Parent.Catch)
 local Cue = require(script.Parent.Cue)
 local Constants = require(ReplicatedStorage.Shared.Constants)
+local Scaling = require(ReplicatedStorage.Shared.Scaling)
 
 local Doctor = {}
 
@@ -68,7 +69,9 @@ end
 	plan  configs/CatacombsMaze
 ]]
 function Doctor.create(ctx: any, maze: any, cfg: any, plan: any)
-	local dcfg = cfg.Doctor
+	-- (a run with more Danger makes him quicker: configs/Difficulty.Danger.AtFull.Hunter)
+	local dcfg: any = table.clone(cfg.Doctor)
+	dcfg.Speeds = Scaling.paced(cfg.Doctor.Speeds)
 	local ncfg = cfg.Noise
 	local floorY: number = cfg.Layout.FloorY
 

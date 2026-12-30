@@ -172,28 +172,6 @@ local Loot = {
 			},
 		},
 
-		undead_archer = {
-			Gold = { Chance = 0.45, Min = 2, Max = 4 },
-			Drops = {
-				{ Item = "wild_feather", Chance = 0.55, Min = 1, Max = 3 },
-				{ Item = "bone_dust", Chance = 0.3, Min = 1, Max = 2 },
-				{ Item = "rusted_iron", Chance = 0.2, Min = 1, Max = 1 },
-				{ Item = "arrow_bundle", Chance = 0.08, Min = 1, Max = 1 },
-			},
-			Sound = {
-				Chance = 0.03,
-				Pool = {
-					{ Item = "tallow", Weight = 30, Min = 1, Max = 2 },
-					{ Item = "grave_silver", Weight = 30, Min = 1, Max = 1 },
-					{ Item = "arrow_bundle", Weight = 40, Min = 1, Max = 2 },
-				},
-			},
-			Hallowed = {
-				Chance = 0.004,
-				Pool = { { Item = "hollow_ember", Weight = 1, Min = 1, Max = 1 } },
-			},
-		},
-
 		-- The Hollow Knight. The line's own guard in plate: a kill that has to be
 		-- earned, so it pays like one.
 		undead_knight = {

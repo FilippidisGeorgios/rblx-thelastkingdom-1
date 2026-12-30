@@ -112,8 +112,8 @@ function Forest.create(ctx: any, def: any)
 			return (a - at).Magnitude < (b - at).Magnitude
 		end)
 		local s = scaling()
-		local count = math.max(1, math.round(cfg.RisePerFire * s.enemyCountMult))
-		for i = 1, count do
+		local group = cfg.Rise[math.min(litCount, #cfg.Rise)]
+		for i = 1, Scaling.many(group, #Players:GetPlayers()) do
 			local spot = spots[((i - 1) % math.min(3, #spots)) + 1]
 			if spot then
 				local p = spot + Vector3.new(rng:NextNumber(-4, 4), 0, rng:NextNumber(-4, 4))

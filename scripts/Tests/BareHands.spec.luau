@@ -56,9 +56,9 @@ local function body(): Model
 end
 
 return function(t)
-	t.test("only a bow is held, by the archer and by the one who was cured of it; the King keeps his sword", function()
+	t.test("none of the dead holds anything but the King his sword (a bow is only for a living one)", function()
 		for unit, style in ZombieAnims.STYLE do
-			assert(style.hold == "bow" or unit == "the_king", unit .. " holds " .. style.hold)
+			assert(unit == "the_king" or (style.hold == "bow" and not string.find(unit, "^undead_")), unit .. " holds " .. style.hold)
 			assert(style.twoHands == nil, unit .. " holds something with both hands")
 		end
 	end)

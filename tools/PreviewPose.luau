@@ -19,7 +19,8 @@
 	    move     a movement clip: "idle", "walk", "walkLeft", "run", "duck"...  ("idle")
 	    moveT    seconds into it                                    (0)
 	    weapon   a key of configs/Gear.Weapons: it is put in the hand
-	    clip     a clip of PlayerActionAnims ("sword_cut_a", "armour_don", "lantern_hold"), with `t` seconds into it
+	    clip     a clip of PlayerActionAnims ("lantern_hold"), with `t` seconds into it. (The sword has no clips since 0.67:
+	             its strokes are Shared/Anim/SwordMoves, looked at with tools/SwordStrip)
 	    track    a track of PlayerActionAnims ("spear_thrust_a", "bow_draw"...), with `t`
 	    pitch    the look, degrees up                               (0)
 	    armour   true: the armour is worn; "back": it is carried
@@ -311,7 +312,7 @@ return function(args: { [string]: any }): string
 				WeaponPose.spear(rig, pose, values, hold, pitch, 1)
 			end
 			table.insert(notes, "asked hand " .. v3(values.hand))
-		elseif not args.clip then
+		elseif kind.hold and not args.clip then
 			ClipPlayer.sample(ActionAnims.clip(kind.hold), args.t or 0, pose, 1)
 		end
 		if kind.clips then

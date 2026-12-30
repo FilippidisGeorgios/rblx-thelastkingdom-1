@@ -165,7 +165,7 @@ provisional until tuned in play. "Windup" and "Recover" are new fields needed fo
 - *Tell:* the shoulder goes back and the feet plant.
 - *Counter:* step out of the long reach, then punish; iron rings on him, so a heavy blow does more than a quick one.
 
-**Wall Archer** — `undead_archer` **[BUILT]** · chambers 5+
+**Wall Archer** — `undead_archer` **[TAKEN OUT 2026-12-30, the developer: no archers of the dead]** · was in chambers 5+
 - HP 55 · speed 9 · arrow 12 · draw **0.9**
 - *Silhouette:* thin, hooded in a coif, a bow taller than its shoulders, a quiver at the back.
 - *Behaviour:* keeps its distance (backs off inside `MinRange`), prefers a firing step or a wall; the
@@ -235,7 +235,7 @@ the keep (`living_scribe`) are of the same family.
 
 ### 5.5 The dead carry nothing (the developer's rule, 2026-12-26)
 No sticks, no sceptres, no spears, nothing that stands out of the body: each of the dead is known by its *shape* (big, thin, iron,
-hooded, low) and by its *walk*. **One exception, because it is what he does:** the Wall Archer holds one plain bow and a quiver.
+hooded, low) and by its *walk*. (The one exception, the Wall Archer with his bow, was taken out on 2026-12-30.)
 The King has his sword and shield until the developer says otherwise. Older pages that give the dead spades, bells, lanterns or
 keys are overtaken by this rule.
 
@@ -248,7 +248,6 @@ keys are overtaken by this rule.
 | Gravedigger | slow, lethal | 4 | "do you know the gap?" |
 | Sexton | support, summoner | 4 | "who do you hit first?" |
 | Man-at-Arms | mail, a long step | 5 | "did you judge the step?" |
-| Wall Archer | range | 5 | "do you use cover?" |
 | Cinder | punishes piling | 5 | "where do you stand?" |
 | Shieldman | blocks the front | 6 | "can you get round?" |
 | Hollow Knight | armour | 8 | "can you break it?" |

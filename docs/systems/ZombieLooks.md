@@ -20,7 +20,7 @@ description in words. No plugin, nothing bought.
 | `dead_burned` | the walking dead | charred skin and rags; no lights, no smoke |
 | `dead_spearman` | the man at arms (and the crowd of the film) | kettle hat, a burgundy tunic over torn mail; no spear since 0.59.0 |
 | `dead_guard` | the man at arms | a bare skull over a rolled neckcloth, a grey surcoat, a padded coat gone to rags; he was the sentinel, without shield and sword |
-| `dead_archer` | the archer | quilted jack, bow, string, arrow and quiver: the one of the dead who holds something |
+| `dead_archer` | the archer (**out of the game since 0.67.0**, the developer's word; his body is kept) | quilted jack, bow, string, arrow and quiver |
 | `dead_gravedigger` | the gravedigger | a head over the rest, leather apron, rolled sleeves, great hands |
 | `dead_knight` | the Hollow Knight | breast-plate, iron sleeves and leggings, open helm, iron fists |
 | `dead_doctor` | the Doctor (area 4) | **0.65.0: nearer to what he was**, in the same one skin: his leather beak with its glasses and his wide hat are back, a dim light behind the glass; the same grey smock and apron, empty hands |

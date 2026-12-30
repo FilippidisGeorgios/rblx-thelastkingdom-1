@@ -25,12 +25,14 @@
 --
 --   1. `configs/Difficulty.Areas[n].Unlocks` is the single source of truth for
 --      which enemies exist yet. Nothing here may introduce a type earlier than
---      that table says — no archers in the outer ward.
+--      that table says.
 --
---   2. Counts are the BASE. WaveService multiplies them by the party curve and
---      the depth curve, so these numbers are what one player meets, and the
---      Areas table does the ramp. Do not pre-ramp them here as well or the
---      curve gets applied twice.
+--   2. SEVEN TO TEN OF THE DEAD IN AN AREA (2026-12-30, the developer: "few
+--      zombies, 7 to 10 in each area, and the rest is the main boss").
+--      `count` is what one player meets, `full` what eight meet; a party in
+--      between gets what lies between (Shared/Scaling.many). Nothing multiplies
+--      them any more: depth and danger make a body harder, never more of them.
+--      Tests/Dead.spec adds every area up.
 --
 -- Reference for tuning: a shambler is 60hp and dies to three hits of the
 -- starter sword; a runner is 40hp and dies to two.
@@ -50,271 +52,55 @@ end
 
 local Encounters = {
 	--======================================================================
-	-- 1 — Outer Ward. Shamblers only. A real number from the start: fifteen
-	-- of them, in three waves, which is about a minute of work for one player
-	-- and is meant to be felt while three ropes are still uncut.
+	-- 1 — Outer Ward. Shamblers only: seven of them for one player, ten for
+	-- eight, in three waves, while three ropes are still uncut.
 	--======================================================================
 	area_1 = chamber(1, {
-		{ id = "w1", groups = { { enemyId = "undead_shambler", count = 4, spawnPoint = "north", spread = 8 } } },
+		{ id = "w1", groups = { { enemyId = "undead_shambler", count = 2, full = 3, spawnPoint = "north", spread = 8 } } },
 		{
 			id = "w2",
 			groups = {
-				{ enemyId = "undead_shambler", count = 3, spawnPoint = "east", spread = 8 },
-				{ enemyId = "undead_shambler", count = 2, spawnPoint = "west", spread = 6 },
+				{ enemyId = "undead_shambler", count = 1, full = 2, spawnPoint = "east", spread = 8 },
+				{ enemyId = "undead_shambler", count = 1, spawnPoint = "west", spread = 6 },
 			},
 		},
 		{
 			id = "w3",
 			groups = {
-				{ enemyId = "undead_shambler", count = 4, spawnPoint = "north", spread = 10 },
-				{ enemyId = "undead_shambler", count = 2, spawnPoint = "west", spread = 6 },
+				{ enemyId = "undead_shambler", count = 2, spawnPoint = "north", spread = 10 },
+				{ enemyId = "undead_shambler", count = 1, full = 2, spawnPoint = "west", spread = 6 },
 			},
 		},
 	}),
 
 	--======================================================================
-	-- 2 — Stables. Runners arrive. Four waves rather than three, because the
-	-- winch takes longer than the ropes did and the room has to keep coming
-	-- for as long as the job lasts.
+	-- 2 — Stables. Runners arrive. Four small waves rather than three, because
+	-- the winch takes longer than the ropes did and somebody should still be
+	-- coming while it is wound. Seven for one player, ten for eight.
 	--======================================================================
 	area_2 = chamber(2, {
-		{ id = "w1", groups = { { enemyId = "undead_shambler", count = 5, spawnPoint = "west", spread = 8 } } },
+		{ id = "w1", groups = { { enemyId = "undead_shambler", count = 2, full = 3, spawnPoint = "west", spread = 8 } } },
 		{
 			id = "w2",
 			groups = {
-				{ enemyId = "undead_shambler", count = 3, spawnPoint = "north", spread = 8 },
-				{ enemyId = "undead_runner", count = 3, spawnPoint = "east", spread = 8 },
+				{ enemyId = "undead_shambler", count = 1, spawnPoint = "north", spread = 8 },
+				{ enemyId = "undead_runner", count = 1, full = 2, spawnPoint = "east", spread = 8 },
 			},
 		},
-		{
-			id = "w3",
-			groups = {
-				{ enemyId = "undead_runner", count = 4, spawnPoint = "west", spread = 10 },
-				{ enemyId = "undead_shambler", count = 3, spawnPoint = "east", spread = 8 },
-			},
-		},
+		{ id = "w3", groups = { { enemyId = "undead_runner", count = 1, full = 2, spawnPoint = "west", spread = 10 } } },
 		{
 			id = "w4",
 			groups = {
-				{ enemyId = "undead_shambler", count = 4, spawnPoint = "north", spread = 10 },
-				{ enemyId = "undead_runner", count = 4, spawnPoint = "west", spread = 10 },
+				{ enemyId = "undead_shambler", count = 1, spawnPoint = "north", spread = 10 },
+				{ enemyId = "undead_runner", count = 1, spawnPoint = "west", spread = 10 },
 			},
 		},
 	}),
 
 	--======================================================================
-	-- 3 — Kitchens. No new type; the mix just gets meaner while you are busy
-	-- reading a recipe and feeding five of them.
+	-- 3 to 8 have no waves: each has a work of its own that calls its dead (configs/Works, configs/Forest,
+	-- configs/Catacombs; `ownsWaves` in configs/Trials). The old waves are in git before 0.67.0.
 	--======================================================================
-	area_3 = chamber(3, {
-		{
-			id = "w1",
-			groups = {
-				{ enemyId = "undead_shambler", count = 5, spawnPoint = "north", spread = 8 },
-				{ enemyId = "undead_runner", count = 2, spawnPoint = "east", spread = 6 },
-			},
-		},
-		{
-			id = "w2",
-			groups = {
-				{ enemyId = "undead_runner", count = 5, spawnPoint = "west", spread = 10 },
-				{ enemyId = "undead_shambler", count = 3, spawnPoint = "east", spread = 8 },
-			},
-		},
-		{
-			id = "w3",
-			groups = {
-				{ enemyId = "undead_shambler", count = 6, spawnPoint = "north", spread = 12 },
-				{ enemyId = "undead_runner", count = 4, spawnPoint = "west", spread = 10 },
-			},
-		},
-	}),
-
-	--======================================================================
-	-- 4 — Graveyard. THE TURN. The heavy arrives, and the graveyard keeps
-	-- producing: four waves, and the last one has two of them.
-	--======================================================================
-	area_4 = chamber(4, {
-		{
-			id = "w1",
-			groups = {
-				{ enemyId = "undead_shambler", count = 6, spawnPoint = "north", spread = 12 },
-				{ enemyId = "undead_runner", count = 3, spawnPoint = "east", spread = 8 },
-			},
-		},
-		{
-			id = "w2",
-			groups = {
-				{ enemyId = "undead_brute_heavy", count = 1, spawnPoint = "north" },
-				{ enemyId = "undead_runner", count = 5, spawnPoint = "west", spread = 10 },
-			},
-		},
-		{
-			id = "w3",
-			groups = {
-				{ enemyId = "undead_shambler", count = 7, spawnPoint = "east", spread = 12 },
-				{ enemyId = "undead_runner", count = 4, spawnPoint = "west", spread = 10 },
-			},
-		},
-		{
-			id = "w4",
-			groups = {
-				{ enemyId = "undead_brute_heavy", count = 2, spawnPoint = "north", spread = 8 },
-				{ enemyId = "undead_shambler", count = 5, spawnPoint = "west", spread = 10 },
-			},
-		},
-	}),
-
-	--======================================================================
-	-- 5 — Smithy. THE SPIKE. Iron and arrows in the same room, on top of a
-	-- count multiplier that jumps by 0.55 where every other step is 0.15-0.30.
-	-- This is the room that is supposed to nearly take you apart.
-	--======================================================================
-	area_5 = chamber(5, {
-		{
-			id = "w1",
-			groups = {
-				{ enemyId = "undead_spearman", count = 3, spawnPoint = "north", spread = 8 },
-				{ enemyId = "undead_shambler", count = 5, spawnPoint = "east", spread = 10 },
-			},
-		},
-		{
-			id = "w2",
-			groups = {
-				{ enemyId = "undead_archer", count = 3, spawnPoint = "west", spread = 12 },
-				{ enemyId = "undead_runner", count = 5, spawnPoint = "east", spread = 10 },
-			},
-		},
-		{
-			id = "w3",
-			groups = {
-				{ enemyId = "undead_brute_heavy", count = 2, spawnPoint = "north", spread = 8 },
-				{ enemyId = "undead_spearman", count = 4, spawnPoint = "west", spread = 10 },
-			},
-		},
-		{
-			id = "w4",
-			groups = {
-				{ enemyId = "undead_archer", count = 4, spawnPoint = "east", spread = 12 },
-				{ enemyId = "undead_runner", count = 6, spawnPoint = "north", spread = 12 },
-				{ enemyId = "undead_shambler", count = 4, spawnPoint = "west", spread = 10 },
-			},
-		},
-	}),
-
-	--======================================================================
-	-- 6 — Great Hall. THE SIEGE. Not started when you walk in: the Great Hall's
-	-- trial (configs/Trials[6], `ownsWaves`) starts it after a pause, when the
-	-- doors have had their chance to be boarded. Three waves that come to the
-	-- DOORS and break them: men-at-arms and archers in numbers, because behind a
-	-- plank wall their weight and their arrows are what matter, with the heavy
-	-- ones to put a shoulder to the boards.
-	--======================================================================
-	area_6 = chamber(6, {
-		{
-			id = "w1",
-			groups = {
-				{ enemyId = "undead_shambler", count = 6, spawnPoint = "north", spread = 12 },
-				{ enemyId = "undead_spearman", count = 4, spawnPoint = "west", spread = 10 },
-				{ enemyId = "undead_archer", count = 2, spawnPoint = "east", spread = 10 },
-			},
-		},
-		{
-			id = "w2",
-			groups = {
-				{ enemyId = "undead_spearman", count = 6, spawnPoint = "east", spread = 10 },
-				{ enemyId = "undead_archer", count = 4, spawnPoint = "north", spread = 12 },
-				{ enemyId = "undead_brute_heavy", count = 1, spawnPoint = "west" },
-			},
-		},
-		{
-			id = "w3",
-			groups = {
-				{ enemyId = "undead_runner", count = 6, spawnPoint = "west", spread = 12 },
-				{ enemyId = "undead_archer", count = 5, spawnPoint = "east", spread = 12 },
-				{ enemyId = "undead_spearman", count = 5, spawnPoint = "north", spread = 10 },
-				{ enemyId = "undead_brute_heavy", count = 2, spawnPoint = "north", spread = 8 },
-			},
-		},
-	}),
-
-	--======================================================================
-	-- 7 — The Rows. Narrow, so fewer at once and more of them behind.
-	--======================================================================
-	area_7 = chamber(7, {
-		{
-			id = "w1",
-			groups = {
-				{ enemyId = "undead_runner", count = 6, spawnPoint = "north", spread = 10 },
-				{ enemyId = "undead_spearman", count = 3, spawnPoint = "east", spread = 8 },
-			},
-		},
-		{
-			id = "w2",
-			groups = {
-				{ enemyId = "undead_archer", count = 4, spawnPoint = "west", spread = 12 },
-				{ enemyId = "undead_shambler", count = 6, spawnPoint = "east", spread = 12 },
-			},
-		},
-		{
-			id = "w3",
-			groups = {
-				{ enemyId = "undead_brute_heavy", count = 2, spawnPoint = "north", spread = 8 },
-				{ enemyId = "undead_runner", count = 6, spawnPoint = "west", spread = 12 },
-			},
-		},
-		{
-			id = "w4",
-			groups = {
-				{ enemyId = "undead_spearman", count = 5, spawnPoint = "north", spread = 10 },
-				{ enemyId = "undead_archer", count = 4, spawnPoint = "east", spread = 12 },
-				{ enemyId = "undead_shambler", count = 6, spawnPoint = "west", spread = 12 },
-			},
-		},
-	}),
-
-	--======================================================================
-	-- 8 — Inner Ward. Where the line broke. Five waves and no let-up.
-	--======================================================================
-	area_8 = chamber(8, {
-		{
-			id = "w1",
-			groups = {
-				{ enemyId = "undead_shambler", count = 8, spawnPoint = "north", spread = 14 },
-				{ enemyId = "undead_runner", count = 5, spawnPoint = "east", spread = 12 },
-			},
-		},
-		{
-			id = "w2",
-			groups = {
-				{ enemyId = "undead_spearman", count = 5, spawnPoint = "west", spread = 10 },
-				{ enemyId = "undead_archer", count = 4, spawnPoint = "east", spread = 12 },
-			},
-		},
-		{
-			id = "w3",
-			groups = {
-				{ enemyId = "undead_brute_heavy", count = 3, spawnPoint = "north", spread = 10 },
-				{ enemyId = "undead_runner", count = 7, spawnPoint = "west", spread = 14 },
-			},
-		},
-		{
-			id = "w4",
-			groups = {
-				{ enemyId = "undead_archer", count = 5, spawnPoint = "west", spread = 14 },
-				{ enemyId = "undead_spearman", count = 5, spawnPoint = "east", spread = 12 },
-				{ enemyId = "undead_shambler", count = 6, spawnPoint = "north", spread = 14 },
-			},
-		},
-		{
-			id = "w5",
-			groups = {
-				{ enemyId = "undead_brute_heavy", count = 3, spawnPoint = "west", spread = 10 },
-				{ enemyId = "undead_runner", count = 8, spawnPoint = "north", spread = 14 },
-				{ enemyId = "undead_archer", count = 4, spawnPoint = "east", spread = 12 },
-			},
-		},
-	}),
 
 	--======================================================================
 	-- 9 is deliberately absent. The Keep Steps are the King, and a boss is
@@ -350,15 +136,5 @@ local Encounters = {
 		},
 	},
 }
-
---[[
-	The Inner Ward's "north" is the far end of the room, which is where the dead
-	come from in every other chamber and is where THE PASSAGE is here: the spot
-	the party digs at for a minute and a half. The marker stands at the mouth of
-	the trench, so the first wave would be born inside the heap. They come from
-	behind the fallen tower instead: along the strip between it and the wall, and
-	a long walk to the passage.
-]]
-;(Encounters.area_8.spawnPoints :: any).north = Vector3.new(40, 5, -1945)
 
 return table.freeze(Encounters)

@@ -396,9 +396,9 @@ function King.create(ctx: any, def: any)
 			return
 		end
 		ctx.note("A horn. Answered, from the dark at the edge of the court.", 5)
-		local party = Scaling.forPlayers(#Players:GetPlayers())
-		local count = math.max(1, math.round(g.count * party.enemyCountMult))
-		for i = 1, count do
+		local players = #Players:GetPlayers()
+		local party = Scaling.forPlayers(players)
+		for i = 1, Scaling.many(g, players) do
 			local at = Markers.resolve(g.spawns[((i - 1) % #g.spawns) + 1])
 			if at then
 				EnemyService.spawn(g.id, at + Vector3.new(rng:NextNumber(-4, 4), 0, rng:NextNumber(-4, 4)), party.enemyHealthMult)

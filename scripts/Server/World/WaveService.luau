@@ -4,8 +4,8 @@
 	The engine that RUNS an encounter (the "HOW"). Given an encounter id + a context,
 	it spawns waves through the generic EnemyService, tracks unit deaths via
 	CombatService.EntityDied, advances waves (sequential with rest, or parallel) via the
-	pure EncounterRun, applies player-count difficulty scaling (count + health + elite
-	substitution), and cleans up. It reports progress/completion/failure through the
+	pure EncounterRun, applies player-count difficulty scaling (health + elite
+	substitution; how many come is each group's own `count` and `full`), and cleans up. It reports progress/completion/failure through the
 	context callbacks — it knows nothing about missions.
 
 	The Mission System decides WHEN to call startEncounter; WaveService owns HOW it runs.
@@ -72,17 +72,14 @@ function WaveService.startEncounter(encounterId: string, ctx: Context): () -> ()
 	local stopped = false
 	local diedDisconnect: (() -> ())? = nil
 
-	local function scaledCount(base: number): number
-		if doScale then
-			return math.max(1, math.round(base * scale.enemyCountMult))
-		end
-		return base
+	local function howMany(group: any): number
+		return if doScale then Scaling.many(group, playerCount) else group.count
 	end
 
-	-- Precompute the total (scaled) enemy count for progress reporting.
+	-- Precompute how many there are in all, for progress reporting.
 	for _, wave in def.waves do
 		for _, group in wave.groups do
-			total += scaledCount(group.count)
+			total += howMany(group)
 		end
 	end
 
@@ -150,7 +147,7 @@ function WaveService.startEncounter(encounterId: string, ctx: Context): () -> ()
 				end
 			end
 			if pos then
-				local count = scaledCount(group.count)
+				local count = howMany(group)
 				local spread = group.spread or 0
 				for i = 1, count do
 					local offset = (i - 1) * spread - ((count - 1) * spread) / 2
@@ -207,12 +204,7 @@ function WaveService.startEncounter(encounterId: string, ctx: Context): () -> ()
 		spawnWave(index)
 	end
 
-	log:info(("encounter '%s' started (%d players, x%.2f count, ~%d enemies)"):format(
-		encounterId,
-		playerCount,
-		scale.enemyCountMult,
-		total
-	))
+	log:info(("encounter '%s' started (%d players, %d of the dead)"):format(encounterId, playerCount, total))
 
 	return function()
 		finish(false)

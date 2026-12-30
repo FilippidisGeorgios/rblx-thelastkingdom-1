@@ -51,7 +51,7 @@ chapter, with a rule that can be learnt, and the next chapter breaks the rule of
 - [~] 6. FPS in the settings: the live number, no upper limit
 - [~] 7. The sword: strokes like in the old battles of films
 - [~] 8. The shield straighter, in front of the chest
-- [ ] 9. The archers of the dead taken out
+- [~] 9. The archers of the dead taken out
 - [~] 10. Bow: a sound when it is drawn, a sound when it is let go; the sword when it is drawn
 - [~] 11. The edges of the screen when hit: about 10%, softly red, stronger on the side the blow came from. **Colour only, never blood** (their rule since 2026-12-30)
 - [~] 12. Life comes back by itself: 4 seconds out of a fight, then 3% every 2 seconds (easy), 1% (hard); no fire needed
@@ -79,7 +79,7 @@ chapter, with a rule that can be learnt, and the next chapter breaks the rule of
 - [ ] 30. Area 9: the King who cannot be hurt
 - [ ] 31. Area 2: the horses' graves and the Face Thief (alone: he wears the toymaker's face)
 - [ ] 32. Area 4: the Embalmer, a mummy who comes from behind and runs when he is looked at for a second
-- [ ] 33. 7 to 10 of the dead in an area; other shapes than today's where it is more frightening (ghosts, things in the water)
+- [ ] 33. 7 to 10 of the dead in an area (**written**: `Scaling.many`, `Dead.spec`); other shapes than today's where it is more frightening (ghosts, things in the water)
 - [ ] 34. Some areas run into each other; some are closed like a maze from the gate on
 
 ### Stage 4: the films

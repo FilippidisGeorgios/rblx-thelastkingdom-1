@@ -23,6 +23,7 @@
 
 local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Server = script.Parent.Parent.Parent
@@ -32,6 +33,7 @@ local EnemyService = require(script.Parent.Parent.EnemyService)
 local CombatService = require(script.Parent.Parent.CombatService)
 local Catch = require(script.Parent.Catch)
 local Cue = require(script.Parent.Cue)
+local Scaling = require(ReplicatedStorage.Shared.Scaling)
 
 local Huntsman = {}
 
@@ -318,7 +320,10 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 		m:SetAttribute("Seq", 0)
 		m:SetAttribute("Move", 0)
 		m:SetAttribute("Hunter", true)
-		brain = HuntsmanBrain.new(H, hides)
+		-- (a run with more Danger makes him quicker: configs/Difficulty.Danger.AtFull.Hunter)
+		local mind = table.clone(H)
+		mind.Speeds = Scaling.paced(H.Speeds)
+		brain = HuntsmanBrain.new(mind, hides)
 
 		task.spawn(function()
 			while running do
