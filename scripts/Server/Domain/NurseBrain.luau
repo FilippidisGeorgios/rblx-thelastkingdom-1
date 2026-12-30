@@ -608,7 +608,9 @@ local function skip(self: Brain, now: number, sight: Sight, events: { Event })
 			end
 		end
 	end
-	best = best or haunt(self, sight, near[1])
+	if shortest > self.cfg.Skip.Way then
+		best = haunt(self, sight, near[1])
+	end
 	if best then
 		self.at = Vector3.new(best.X, self.house.Floor, best.Z)
 		self.face = flat(p.at - self.at).Unit

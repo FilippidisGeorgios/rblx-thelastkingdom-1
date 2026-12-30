@@ -67,8 +67,8 @@ class Game {
 		this.blown = this.cfg.Doors.find((d) => d.id === this.cfg.Gust.Door);
 		this.map.shut(this.blown, this.cfg.Door.Wide);
 		this.fn = {};
-		for (const name of ['look', 'put', 'prompts', 'press', 'choose', 'trial']) this.fn[name] = place.get(this.api, name);
-		this.people = people.map((kind, i) => new Person(this, kind, ['Edda', 'Bram', 'Wulf', 'Osric'][i], i));
+		for (const name of ['look', 'put', 'prompts', 'press', 'choose', 'trial', 'light', 'take', 'gesture', 'more']) this.fn[name] = place.get(this.api, name);
+		this.people = people.map((kind, i) => new (kind === 'puppet' ? Puppet : Person)(this, kind, ['Edda', 'Bram', 'Wulf', 'Osric'][i], i));
 		this.tell = 0; this.seldom = 0;
 	}
 
@@ -496,6 +496,31 @@ class Person {
 	}
 }
 
+/* Somebody who does what a scene tells him, and nothing else: `does(function* (me) { yield* me.walk([x, z], 13); ... })`. */
+class Puppet extends Person {
+	constructor(G, kind, name, nth) { super(G, 'careful', name, nth); }
+	does(script) { this.steps = script(this); this.idle = false; return this; }
+	think() { this.v = [0, 0]; if (this.steps && this.steps.next().done) { this.steps = null; this.idle = true; } }
+	*stay(seconds) { const till = this.G.time + seconds; while (this.G.time < till) yield; }
+	*until(what, most = 60) { const till = this.G.time + most; while (!what()) { if (this.G.time > till) return false; yield; } return true; }
+	/* By the shortest way to within `near` of a place; at a steady pace. */
+	*walk(to, speed, near = 1.2) {
+		this.flood(() => true); const b = this.beside(to, near); if (!b) throw new Error(`${this.name}: no way from ${this.at.map((v) => v.toFixed(0))} to ${to}`);
+		this.plan = this.path(b.cell); while (this.plan && this.plan.length) { this.walkOn(speed); yield; }
+	}
+	walkOn(speed) { super.walk(DT, speed); }
+	/* Straight on, whatever is there. */
+	*step(dx, dz, speed) { let left = hyp(dx, dz); const n = left; while (left > 1e-6) { const d = Math.min(left, speed * DT); this.at = [this.at[0] + dx / n * d, this.at[1] + dz / n * d]; this.v = [dx / n * speed, dz / n * speed]; left -= d; yield; } }
+	*turn(at, seconds = 0.4) { const till = this.G.time + seconds; while (this.G.time < till) { this.face(at, DT, 6); yield; } }
+	/* Holds E at a prompt until it is done. False: it is not offered to him, or he is too far off. */
+	*use(name) {
+		this.G.prompts = readPrompts(this.G);
+		if (!this.press(name)) return false;
+		while (this.G.time < this.busy.till) { this.face(this.busy.at, DT); yield; }
+		this.busy = null; this.G.press(this, name); yield; return true;
+	}
+}
+
 function readPrompts(G) {
 	return Object.values(place_(G, 'prompts')).map((q) => {
 		if (q.owner === undefined) return q;
@@ -531,6 +556,23 @@ const LUA = `
 	end
 	local function list() local t = Players:GetPlayers() table.sort(t, function(a, b) return a.UserId < b.UserId end) return t end
 	function api.trial() return Trials.devHandle(1, "house") end
+	-- (for a scene that begins late in the house)
+	function api.light(id, i) local t = Trials.devHandle(1, "house") t.dev.light(id, i and list()[i] or nil) end
+	function api.take(i) local t = Trials.devHandle(1, "house") t.dev.take(list()[i]) end
+	function api.gesture() local t = Trials.devHandle(1, "house") local b = t.dev.nurse().brain() b.gesture = true b.state = "Far" b.till = os.clock() + 1e6 end
+	function api.more()
+		local house = workspace:FindFirstChild("PestHouse", true)
+		local out = { doors = {}, lamps = 0, up = {}, drawn = 0, takes = nil }
+		for _, id in { "front", "cold", "last" } do out.doors[id] = house.Doors[id].LeafW:GetAttribute("Turned") == true end
+		for i = 1, 4 do if house.Lamps["Lamp" .. i]:GetAttribute("Lit") then out.lamps += 1 end end
+		for _, h in house.Hiding:GetChildren() do if h:GetAttribute("Drawn") then out.drawn += 1 end end
+		for _, m in workspace:GetDescendants() do
+			if m:IsA("Model") and m:GetAttribute("EnemyId") == H.Sleepers.Id and m:FindFirstChild("HumanoidRootPart") then
+				table.insert(out.up, { x = m:GetPivot().Position.X, z = m:GetPivot().Position.Z, guard = m:GetAttribute("Guard") == true })
+			end
+		end
+		return out
+	end
 	function api.look()
 		local out = { people = {}, fires = {}, candles = {}, done = done, count = 0, risen = 0, wind = false, nurse = { here = false, state = "none" } }
 		for i, p in list() do
@@ -617,4 +659,4 @@ const LUA = `
 	return api
 `;
 
-module.exports = { Game, KINDS, X, DT };
+module.exports = { Game, KINDS, X, DT, place_ };

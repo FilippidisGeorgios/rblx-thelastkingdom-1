@@ -463,7 +463,7 @@ local PestHouse = {
 		Dark = 4,
 		-- she is farther than `Over` from him then, and nobody has her before his eyes: she is not there for a breath (`Gone`), and then she
 		-- is, so far from him (`Near`), behind something. Else the dark of a large house would be no danger at all
-		Skip = { Over = 46, Gone = 0.7, Near = { 24, 54 }, Look = 70 }, -- (`Look`: degrees off his look that are before his eyes) -- seconds without a ring before she comes
+		Skip = { Over = 46, Gone = 0.7, Near = { 24, 54 }, Way = 90, Look = 70 }, -- (`Way`: no longer than this to go; `Look`: degrees off his look that are before his eyes) -- seconds without a ring before she comes
 		Reach = 2.6, -- she takes whoever is so near
 		Burn = 0.6, -- so deep in a ring, and no way out of it: it has burnt her
 		Least = 6, -- before the gesture she comes so near and no nearer
@@ -481,6 +481,7 @@ local PestHouse = {
 			V(-139.5, FLOOR, -130), V(-139.5, FLOOR, -184), V(-150, FLOOR, -211), V(-97, FLOOR, -206), V(-88.5, FLOOR, -176), V(-105, FLOOR, -132),
 			V(-64, FLOOR, -115), V(-14, FLOOR, -120), V(-68, FLOOR, -150), V(-6, FLOOR, -151), V(-65, FLOOR, -187), V(-28, FLOOR, -187), V(-50, FLOOR, -206),
 			V(24, FLOOR, -202), V(55, FLOOR, -184), V(11, FLOOR, -172), V(33, FLOOR, -158), V(13, FLOOR, -128), V(38, FLOOR, -134),
+			V(-46, FLOOR, -103), V(-84, FLOOR, -103), V(-122, FLOOR, -103),
 			V(70, FLOOR, -121), V(100, FLOOR, -127), V(120.8, FLOOR, -133), V(153, FLOOR, -180), V(86.2, FLOOR, -174), V(113.9, FLOOR, -194), V(72, FLOOR, -196),
 		},
 	},
