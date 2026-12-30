@@ -116,6 +116,32 @@ return function(t)
 		model:Destroy()
 	end)
 
+	t.test("in a light it cannot bear: both hands before its face, the chest leant back, and so it stays", function()
+		local model = body()
+		local rig = ClipPlayer.rig(model) :: ClipPlayer.Rig
+		local motion = ZombieMotion.new(rig, model.PrimaryPart :: BasePart, "undead_shambler", 1, 3)
+		local set = ZombieAnims.build(ClipPlayer, {})
+		local track, clip = set.hands.shade :: any, set.attack.shade
+		local before: { [string]: Vector3 } = {}
+		for _, at in { 0.4, 1.5 } do
+			local pose: { [string]: CFrame } = {}
+			ClipPlayer.sample(clip, math.min(at, clip.length), pose, 1)
+			ZombieMotion.hands(motion, rig, pose, CFrame.new(), track, at, 1, nil)
+			local chest = ClipPlayer.chest(rig, pose)
+			local face = chest * ClipPlayer.link(rig, pose, "Head")
+			assert(chest.UpVector.Z > 0.08, "it does not lean back from the light")
+			for _, side in { "Right", "Left" } do
+				local hand = (chest * ClipPlayer.hand(rig, pose, side)).Position
+				local away = hand - face.Position
+				assert(hand.Z < face.Position.Z - 0.35, ("the %s hand is not before the face (%.2f)"):format(side, away.Z))
+				assert(away.Magnitude < 2.1, ("the %s hand is %.2f studs from the face"):format(side, away.Magnitude))
+				assert(before[side] == nil or (before[side] - hand).Magnitude < 0.02, "it does not stay so")
+				before[side] = hand
+			end
+		end
+		model:Destroy()
+	end)
+
 	t.test("a hand drawn aslant in its part is turned back; one that says nothing is its part", function()
 		local model = body()
 		local aslant = CFrame.Angles(0.4, 0.2, -0.7)

@@ -191,4 +191,4 @@ if (require.main === module) {
 	console.log(`${bad ? `${bad} NOT AS IT SHOULD BE` : 'all as it should be'}  (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 	process.exitCode = Math.min(bad, 99);
 }
-module.exports = { scenes, start, run, act, begins, later, off };
+module.exports = { scenes, start, run, act, begins, later, off, more };

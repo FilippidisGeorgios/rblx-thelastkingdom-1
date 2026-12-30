@@ -1,10 +1,10 @@
 'use strict';
 /*
 	checks/pesthouse_stage.js - the Pest House set up offline, for its checks and its pictures: the saved castle, the shelf, and the
-	house as tools/BuildPestHouse.luau builds it. Not a check by itself: checks/pesthouse.js and theatre.js (area=pest) ask for it.
+	house as tools/BuildPestHouse.luau builds it. Not a check by itself: pesthouse_house.js, pesthouse_people.js and pesthouse_eyes.js ask for it.
 
 		const { stage } = require('./pesthouse_stage.js');
-		const S = stage();        { place, castle, said, parts(), kit(), ground() }
+		const S = stage();        { place, castle, said, tool, house(), kit(), ground() }
 */
 const path = require('node:path');
 const { open } = require('../place.js');
@@ -14,7 +14,8 @@ const { shapes } = require('../shapes.js');
 const X = require('../roblox.js');
 
 const AREA = 'Workspace.Gameplay.Battleground.Decorations.Area1', WARD = 'Workspace.Gameplay.Battleground.Chamber1';
-const SHELF = ['TombKit', 'WorksKit', 'BodyKit', 'AlbumKit', 'Props', 'PropsRaw.castle_props_v1', 'Undead.dead_starved', 'Undead.living_woman'].map((n) => `ServerStorage.Assets.${n}`);
+const SHELF = ['TombKit', 'WorksKit', 'BodyKit', 'AlbumKit', 'Props', 'PropsRaw.castle_props_v1', 'Undead.dead_starved', 'Undead.living_woman',
+	'Undead.dead_soldier', 'Undead.dead_buried', 'Undead.dead_villager', 'Undead.dead_scullion', 'Undead.dead_burned'].map((n) => `ServerStorage.Assets.${n}`);
 /* The files our own meshes came from, and which of them a thing of the house is that the tool has given another name. */
 const FILES = ['tombs/tombs2', 'tombs/tombs', 'vault/vault', 'works/works', 'garth/garth', 'hall/hall', 'props/props', 'album/frame', 'body/body'].map((n) => `assets/Models/${n}.glb`);
 const NAMES = {

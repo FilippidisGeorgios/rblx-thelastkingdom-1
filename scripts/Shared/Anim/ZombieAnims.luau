@@ -876,6 +876,15 @@ ZombieAnims.BLOCK_GRIP = {
 } :: { [string]: GripPose }
 ZombieAnims.BLOCK_IN = 0.14
 
+-- THE ARMS BEFORE THE FACE (the sleepers of the Pest House in a light: the server says "Guard" = "face"). One forearm goes across
+-- the eyes, the other hand is held out against the light; the body leans back from it and the face is turned down and aside.
+local SHADE_BODY: Pose = { LowerTorso = move(0, -0.22, 0.16), UpperTorso = deg(9, 17, 0), Head = deg(-17, 24, -5), RightUpperLeg = deg(12, 0, 0), RightLowerLeg = deg(-20, 0, 0), LeftUpperLeg = deg(-6, 0, 0), LeftLowerLeg = deg(-12, 0, 0) }
+ZombieAnims.SHADE = {
+	Right = { p = V(-0.34, 5.42, -1.08), f = V(-0.95, 0.3, -0.1), n = V(0.05, -0.25, -1), e = V(1, -0.5, -0.55), open = -0.15 },
+	Left = { p = V(-0.62, 4.72, -1.78), f = V(0.16, 0.95, -0.3), n = V(0.12, -0.1, -1), e = V(-0.8, -1, 0.1), open = -0.75 },
+} :: { [string]: Reach }
+ZombieAnims.SHADE_IN = 0.24
+
 -- Which attack each type uses (a list: one is picked at each blow).
 local KIND: { [string]: string } = {
 	undead_shambler = "shove",
@@ -1293,6 +1302,22 @@ function ZombieAnims.build(ClipPlayer: any, timings: { [string]: Timing }): Set
 		{ time = ZombieAnims.BLOCK_IN, ease = "out", pose = BLOCK_BODY },
 		{ time = ZombieAnims.BLOCK_IN + 0.01, ease = "flat", pose = BLOCK_BODY },
 	}, false)
+	-- the arms before the face: up at once, and there as long as it is light
+	set.attack.shade = clip("ZombieShade", {
+		{ time = 0, ease = "smooth", pose = rest(SHADE_BODY) },
+		{ time = ZombieAnims.SHADE_IN, ease = "out", pose = SHADE_BODY },
+		{ time = ZombieAnims.SHADE_IN + 0.01, ease = "flat", pose = SHADE_BODY },
+	}, false)
+	local shade: { [string]: { HandKey } } = {}
+	for side, r in ZombieAnims.SHADE do
+		local function key(time: number, ease: Ease, w: number): HandKey
+			return { time = time, ease = ease, w = w, p = r.p, f = r.f.Unit, n = r.n.Unit, e = (r.e :: Vector3).Unit, open = r.open or 0, aim = 0 }
+		end
+		-- (the left hand a breath after the right)
+		local late = if side == "Left" then 0.08 else 0
+		shade[side] = { key(0, "smooth", 0), key(ZombieAnims.SHADE_IN + late, "out", 1), key(ZombieAnims.SHADE_IN + late + 0.01, "flat", 1) }
+	end
+	set.hands.shade = shade
 	for _, style in { "spear", "sword2h", "sword", "bow", "tool" } do
 		set.hold[style] = clip("ZombieHold_" .. style, holdFrames(style), true)
 	end

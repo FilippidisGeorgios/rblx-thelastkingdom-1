@@ -18,7 +18,7 @@ const EYES = 4.6; // the eyes over the floor (the root 3, the head 1.6 over it)
 
 function eyes({ bad = (text) => { throw new Error(text); }, print, quiet = false } = {}) {
 	const errors = new Set();
-	const S = stage({ bring: ['ServerStorage.Assets.Undead.dead_starved', 'ServerStorage.Assets.Undead.living_woman'], options: { side: 'client', whole: true, print: print || ((kind, text, trace) => {
+	const S = stage({ options: { side: 'client', whole: true, print: print || ((kind, text, trace) => {
 		if (kind === 'print' || (quiet && kind === 'warn')) return;
 		if (!errors.has(text)) { errors.add(text); bad(`${kind}: ${text}${trace ? `\n${trace}` : ''}`); }
 	}) } });

@@ -164,11 +164,11 @@ const APPLY = `
 			if own == "Fixture" then CollectionService:AddTag(d, "TLK_Fixture") end
 		else (d :: any)[own] = v end
 	end
-	local dead = {}
+	local dead, small = {}, { "dead_villager", "dead_soldier", "dead_buried", "dead_scullion", "dead_burned" }
 	function api.dead(n, name, ...)
 		local m = dead[n]
 		if not m then
-			m = (if name == cfg.Nurse.Id then shelf.dead_nurse else shelf.dead_starved):Clone() -- (the bodies this place has)
+			m = (if name == cfg.Nurse.Id then shelf.dead_nurse else shelf[small[n % #small + 1]]):Clone() -- (which of the five he was, the server did not say)
 			if name == cfg.Nurse.Id then require(game:GetService("ServerScriptService").Server.Domain.HunterGlow).put(m, cfg.Nurse.Glow) end
 			m.PrimaryPart.Anchored = true
 			m:PivotTo(CFrame.new(...))

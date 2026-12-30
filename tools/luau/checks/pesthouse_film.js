@@ -113,14 +113,14 @@ const scenes = {
 		yield* me.until(() => !me.torch.lit, 10); G.mark('out'); yield* me.until(() => me.caught || !me.alive, 40); G.mark('caught'); yield* me.stay(1.6); G.mark('end');
 	} },
 	/* beside a bed, in the dark: somebody gets up; and in the light again, he stands with his arms before his face */
-	sleeper: { from: 'out', to: 'end', every: 0.6, look: (t, f, m, her, up) => (up ? toward(f, up[0], up[2], 6) : toward(f, m.x, m.z, 4.6)), *play(G, me, { begins, later }) {
-		const s = G.cfg.Sleepers.List[0]; yield* begins(me); later(G); me.at = [s.up[0] + (s.up[0] < -115 ? 9 : -9), s.up[2] + 3]; G.mark('x', s.up[0]); G.mark('z', s.up[2]); yield* me.stay(1);
-		G.place.luau('local p = game:GetService("Players"):GetPlayers()[1] require(game:GetService("ServerScriptService").Server.World.TorchService).light(p, 1)'); yield* me.until(() => !me.torch.lit, 10); G.mark('out'); yield* me.until(() => G.risen > 0, 10); G.mark('up'); yield* me.stay(1.6);
+	sleeper: { from: 'up', to: 'end', every: 0.6, look: (t, f, m, her, up) => (up ? toward(f, up[0], up[2], 6) : toward(f, m.x, m.z, 4.6)), *play(G, me, { begins, later, more }) {
+		const s = G.cfg.Sleepers.List[0]; yield* begins(me); later(G); me.at = [s.up[0] - 4.2, s.up[2] + 4.6]; G.mark('x', s.up[0]); G.mark('z', s.up[2]); yield* me.stay(1);
+		G.place.luau('local p = game:GetService("Players"):GetPlayers()[1] require(game:GetService("ServerScriptService").Server.World.TorchService).light(p, 1)'); yield* me.until(() => !me.torch.lit, 10); G.mark('out'); yield* me.until(() => more(G).up.length > 0, 10); G.mark('up'); yield* me.stay(0.7);
 		G.place.luau('local p = game:GetService("Players"):GetPlayers()[1] require(game:GetService("ServerScriptService").Server.World.TorchService).light(p)'); G.mark('light'); yield* me.stay(3); G.mark('end');
 	} },
 	/* the last fire, and the last door */
-	last: { from: 'fire', to: 'end', every: 0.6, look: (t, f, m) => (t < m.fire + 1 ? toward(f, 151, -203.5, 6) : turning(toward(f, 151, -203.5, 6), toward(f, 153, -220, 7), t, m.fire + 1, 0.8)), *play(G, me, { begins, later }) {
-		yield* begins(me); later(G); for (const id of ['ward', 'linen', 'still']) G.place.call(G.fn.light, id); yield* me.until(() => G.windAt !== undefined, 5); me.at = [147, -201]; yield* me.stay(0.2); yield* me.use('Candle_star'); yield* me.walk([150, -199], 9, 1); yield* me.use('Fire_last'); G.mark('fire'); yield* me.stay(5); G.mark('end');
+	last: { from: 'fire', to: 'end', every: 0.6, look: (t, f, m) => (t < m.fire + 1 ? toward(f, 151, -203.5, 6) : t < m.fire + 2.4 ? turning(toward(f, 151, -203.5, 6), toward(f, 142.4, -211.6, 5), t, m.fire + 1, 0.6) : turning(toward(f, 142.4, -211.6, 5), toward(f, 153, -221, 7), t, m.fire + 2.4, 0.5)), *play(G, me, { begins, later }) {
+		yield* begins(me); later(G); for (const id of ['ward', 'linen', 'still']) G.place.call(G.fn.light, id); yield* me.until(() => G.windAt !== undefined, 5); me.at = [147, -201]; yield* me.stay(0.2); yield* me.use('Candle_star'); yield* me.walk([150, -199], 9, 1); yield* me.use('Fire_last'); G.mark('fire'); yield* me.stay(1); yield* me.walk([147.4, -205.4], 7, 0.6); yield* me.stay(3.6); G.mark('end');
 	} },
 };
 

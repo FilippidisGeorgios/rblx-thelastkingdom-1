@@ -580,7 +580,8 @@ function PestHouse.create(ctx: any, _def: any)
 				if lit ~= s.held then
 					s.held = lit
 					EnemyAIService.hold(s.entity, lit)
-					model:SetAttribute("Guard", if lit then true else nil)
+					-- (Client/Controllers/ZombieAnimController: the arms before the face)
+					model:SetAttribute("Guard", if lit then "face" else nil)
 					if lit then
 						model:SetAttribute("Move", 0)
 						model:SetAttribute("State", "Idle")

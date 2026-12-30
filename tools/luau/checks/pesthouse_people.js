@@ -569,7 +569,7 @@ const LUA = `
 		for _, h in house.Hiding:GetChildren() do if h:GetAttribute("Drawn") then out.drawn += 1 end end
 		for _, m in workspace:GetDescendants() do
 			if m:IsA("Model") and m:GetAttribute("EnemyId") == H.Sleepers.Id and m:FindFirstChild("HumanoidRootPart") then
-				table.insert(out.up, { x = m:GetPivot().Position.X, z = m:GetPivot().Position.Z, guard = m:GetAttribute("Guard") == true })
+				table.insert(out.up, { x = m:GetPivot().Position.X, z = m:GetPivot().Position.Z, guard = m:GetAttribute("Guard") == "face" })
 			end
 		end
 		return out
