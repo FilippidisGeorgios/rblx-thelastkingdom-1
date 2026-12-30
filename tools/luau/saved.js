@@ -9,7 +9,8 @@
 		castle.into(place, 'ServerStorage.Assets.TombKit');
 
 	What stands above the thing in the tree is made too (alone, without its other children). Properties, attributes, tags and
-	references come along; what the offline engine does not know is left out. The file is read once (2 seconds for the castle).
+	references come along; what the offline engine does not know is left out. The file is read once (2 seconds for the castle) and
+	is kept until `forget()`: a long run says that when it has what it needs, for a read castle takes half a gigabyte.
 	The earth is one lump of voxels: tools/luau/earth.js.
 */
 const fs = require('node:fs');
@@ -161,4 +162,7 @@ class Saved {
 	}
 }
 
-module.exports = { saved, fileOf: saved, attributes };
+/* The files that were read are half a gigabyte in memory: whoever has taken what they need says so. */
+function forget() { files.clear(); }
+
+module.exports = { saved, fileOf: saved, forget, attributes };

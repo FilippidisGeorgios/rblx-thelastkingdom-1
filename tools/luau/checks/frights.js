@@ -11,9 +11,10 @@
 	Exit code 1 when something went wrong: an error, a body left standing, the light away for too long, no fright at all.
 */
 const { open } = require('../place.js');
-const { saved } = require('../saved.js');
+const { saved, forget } = require('../saved.js');
 const { earth } = require('../earth.js');
 const X = require('../roblox.js');
+const { remotes, bodiesFollow, turn } = require('../theatre.js');
 
 const args = process.argv.slice(2), say = args.includes('--say'), again = args.includes('--again');
 const [minutes = 5, seed = 1] = args.filter((a) => /^[\d.]+$/.test(a)).map(Number);
@@ -32,29 +33,22 @@ const place = open('world', {
 	},
 });
 place.patience = 1e9;
+turn();
 const ROOM = 'Workspace.Gameplay.Battleground.Decorations.Area4';
 const castle = saved('ForgottenLands');
 castle.into(place, `${ROOM}.Catacombs`);
 castle.into(place, 'ServerStorage.Assets.Undead.dead_guard');
 castle.into(place, 'ServerStorage.Assets.Undead.dead_buried');
 const ground = earth('ForgottenLands', { x: [-200, 200], y: [-104, 60], z: [-1010, -720] }).under(place);
+forget();
 place.luau(`
 	local shelf = Instance.new("Folder")
 	shelf.Name = "TLK_Bodies"
 	for _, m in game:GetService("ServerStorage").Assets.Undead:GetChildren() do m:Clone().Parent = shelf end
 	shelf.Parent = game:GetService("ReplicatedStorage")
 `);
-// (the server makes the remotes; here is none: they are made from the same lists)
-const net = require('node:fs').readFileSync(require('node:path').join(place.root, 'scripts/Shared/Net.luau'), 'utf8');
-const names = (list) => [...(new RegExp(`local ${list}[^=]*= \\{([\\s\\S]*?)\\n\\}`).exec(net) || ['', ''])[1].matchAll(/^\s*"(\w+)"/gm)].map((m) => m[1]);
-const remotes = Object.entries({ RemoteEvent: names('EVENT_NAMES'), UnreliableRemoteEvent: names('UNRELIABLE_NAMES'), RemoteFunction: names('FUNCTION_NAMES') });
-if (!remotes[0][1].includes('FrightEvent')) bad('the lists of scripts/Shared/Net.luau could not be read');
-place.luau(`
-	local f = Instance.new("Folder")
-	f.Name = "Remotes"
-	${remotes.map(([kind, all]) => all.map((n) => `do local r = Instance.new("${kind}") r.Name = "${n}" r.Parent = f end`).join('\n')).join('\n')}
-	f.Parent = game:GetService("ReplicatedStorage")
-`);
+remotes(place);
+bodiesFollow(place);
 const started = Date.now();
 place.boot();
 const [me] = place.luau('return game:GetService("Players").LocalPlayer');

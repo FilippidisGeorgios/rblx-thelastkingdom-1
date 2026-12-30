@@ -5,7 +5,9 @@
 		const { shapes } = require('./tools/luau/shapes.js');
 		const kit = shapes(place, 'ServerStorage.Assets.TombKit', ['assets/Models/tombs/tombs.glb', 'assets/Models/tombs/tombs2.glb']);
 		kit.triangles(part)                 a part's triangles in the world (a box when it is no mesh of the kit)
-		kit.ray(o, way, max, parts)         { d, part } the first of these parts, or null
+		kit.ray(o, way, max, parts)         { d, part, t } the first of these parts and its triangle, or null
+		kit.solid(parts)                    from now on workspace:Raycast meets those of them that can be touched, by their true
+		                                    shapes, beside whatever it met before (the earth)
 
 	A mesh of the kit tells in its attribute `Own` where its own origin lies (the builders use it too), so a part that a tool
 	has set, turned and made larger can be put back over the model it was made from.
@@ -44,6 +46,21 @@ function meets(o, d, [A, B, C]) {
 	return v < 0 || u + v > 1 ? -1 : (e2x * qx + e2y * qy + e2z * qz) / det;
 }
 
+/* A ball or a drum of size 1 about its own middle: { points, faces }. */
+const ROUND = (() => {
+	const ball = { points: [], faces: [] }, drum = { points: [], faces: [] }, N = 12, M = 7;
+	for (let j = 0; j <= M; j++) for (let i = 0; i < N; i++) { const a = i / N * 2 * Math.PI, b = (j / M - 0.5) * Math.PI; ball.points.push([Math.cos(a) * Math.cos(b) / 2, Math.sin(b) / 2, Math.sin(a) * Math.cos(b) / 2]); }
+	for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N; ball.faces.push([a, b, a + N], [b, b + N, a + N]); }
+	for (const x of [-0.5, 0.5]) for (let i = 0; i < N; i++) { const a = i / N * 2 * Math.PI; drum.points.push([x, Math.cos(a) / 2, Math.sin(a) / 2]); }
+	for (let i = 0; i < N; i++) { const b = (i + 1) % N; drum.faces.push([i, b, i + N], [b, b + N, i + N]); if (i > 1) drum.faces.push([0, i - 1, i], [N, N + i - 1, N + i]); }
+	return { ball, drum };
+})();
+function roundOf(part) {
+	const mesh = part.$children.find((c) => X.isA(c, 'SpecialMesh'));
+	const kind = mesh ? X.prop(mesh, 'MeshType').Name : X.isA(part, 'Part') ? X.prop(part, 'Shape').Name : 'Block';
+	return kind === 'Sphere' || kind === 'Ball' ? ROUND.ball : kind === 'Cylinder' ? ROUND.drum : null;
+}
+
 function shapes(place, kitName, files) {
 	const kit = place.find(kitName), known = new Map(), done = new Map();
 	for (const f of files) for (const [name, m] of models(path.resolve(place.root, f))) if (!known.has(name)) known.set(name, m);
@@ -61,6 +78,10 @@ function shapes(place, kitName, files) {
 			const place2 = (p) => V(X.pointToWorld(c, X.vectorToObject(frame, new X.Vector3((p[0] - frame.X) * k[0], (p[1] - frame.Y) * k[1], (p[2] - frame.Z) * k[2]))));
 			world = model.points.map(place2);
 			faces = model.faces;
+		} else if (roundOf(part)) {
+			const shape = roundOf(part);
+			world = shape.points.map((p) => V(X.pointToWorld(c, new X.Vector3(p[0] * size[0], p[1] * size[1], p[2] * size[2]))));
+			faces = shape.faces;
 		} else {
 			const h = size.map((v) => v / 2);
 			world = [];
@@ -74,16 +95,40 @@ function shapes(place, kitName, files) {
 
 	function ray(o, way, max, parts) {
 		const long = Math.hypot(...way), d = way.map((v) => v / long);
-		let best = max, hit = null;
+		let best = max, hit = null, side = null;
 		for (const part of parts) {
 			const c = X.cframeOf(part), reach = Math.hypot(...V(X.prop(part, 'Size'))) / 2, to = [c.X - o[0], c.Y - o[1], c.Z - o[2]];
 			const along = Math.max(0, Math.min(best, to[0] * d[0] + to[1] * d[1] + to[2] * d[2]));
 			if (Math.hypot(to[0] - d[0] * along, to[1] - d[1] * along, to[2] - d[2] * along) > reach) continue;
-			for (const t of triangles(part)) { const s = meets(o, d, t); if (s > 1e-4 && s < best) { best = s; hit = part; } }
+			for (const t of triangles(part)) { const s = meets(o, d, t); if (s > 1e-4 && s < best) { best = s; hit = part; side = t; } }
 		}
-		return hit && { d: best, part: hit };
+		return hit && { d: best, part: hit, t: side };
 	}
-	return { triangles, ray, isMesh: (part) => known.has(part.$name) && originals.has(part.$name) };
+
+	function solid(parts) {
+		// (a mesh that is not of the kit is known only as its box: a large one, a tree's crown, would be a wall)
+		const list = parts.filter((p) => X.prop(p, 'CanCollide') && X.prop(p, 'CanQuery') && (known.has(p.$name) || !X.isA(p, 'MeshPart') || Math.max(...V(X.prop(p, 'Size'))) < 9));
+		const at = new Float64Array(list.length * 4), { world } = place, before = world.hooks.raycast;
+		list.forEach((p, i) => { const c = X.cframeOf(p); at.set([c.X, c.Y, c.Z, Math.hypot(...V(X.prop(p, 'Size'))) / 2], i * 4); });
+		world.hooks.raycast = (origin, direction, params, shape) => {
+			const other = before ? before(origin, direction, params, shape) : undefined, o = V(origin), w = V(direction), full = Math.hypot(...w), max = other ? other.Distance : full;
+			if (full < 1e-9) return other;
+			const d = w.map((v) => v / full), near = [], named = params === undefined ? [] : params.FilterDescendantsInstances.arr, only = params !== undefined && params.FilterType.Name === 'Include';
+			for (let i = 0; i < list.length; i++) {
+				const x = at[i * 4] - o[0], y = at[i * 4 + 1] - o[1], z = at[i * 4 + 2] - o[2], reach = at[i * 4 + 3], along = Math.max(0, Math.min(max, x * d[0] + y * d[1] + z * d[2]));
+				if ((x - d[0] * along) ** 2 + (y - d[1] * along) ** 2 + (z - d[2] * along) ** 2 > reach * reach) continue;
+				let chosen = false;
+				for (let t = list[i]; t && !chosen; t = t.$parent) chosen = named.includes(t);
+				if (chosen === only && list[i].$parent !== null) near.push(list[i]);
+			}
+			const h = near.length ? ray(o, d, max, near) : null;
+			if (!h) return other;
+			const [A, B, C] = h.t, e = B.map((v, k) => v - A[k]), f = C.map((v, k) => v - A[k]), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n) || 1, s = n[0] * d[0] + n[1] * d[1] + n[2] * d[2] > 0 ? -1 : 1;
+			return world.hit({ Instance: h.part, Position: new X.Vector3(...o.map((v, k) => v + d[k] * h.d)), Normal: new X.Vector3(...n.map((v) => v / l * s)), Distance: h.d, Material: X.prop(h.part, 'Material') });
+		};
+		return list.length;
+	}
+	return { triangles, ray, solid, isMesh: (part) => known.has(part.$name) && originals.has(part.$name) };
 }
 
 module.exports = { shapes, models };

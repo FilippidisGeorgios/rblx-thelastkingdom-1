@@ -7,8 +7,11 @@
 
 	ground: tools/luau/earth.js (its skin is drawn); kit: tools/luau/shapes.js (the real shapes of our meshes); parts: what is to
 	be seen. The light is one lamp (`lamp: { at, range, power }`, else in the hand of whoever looks) and a little of it everywhere
-	(`even`, 0..1); `fog: [from, to]` in studs, `fov` in degrees from top to bottom, `width`, `height`. No shadows, no pictures on
-	the things, flat sides: it is good for asking "does this stand where it should", not "is this beautiful".
+	(`even`, 0..1); `lamps`: more of them, each with its `color` [r, g, b] 0..1; `fog: [from, to]` in studs, `fov` in degrees from top
+	to bottom, `width`, `height`. No shadows, no pictures on the things, flat sides: it is good for asking "does this stand where it
+	should", not "is this beautiful".
+	`meshes: [{ pos, nrm, idx, tone }]`: skins of many small triangles with round sides (bodies.js); `sheets: [{ at, size, spots }]`:
+	what is drawn on the screen at a place in the world, over everything (a BillboardGui that is AlwaysOnTop).
 */
 const fs = require('node:fs');
 const zlib = require('node:zlib');
@@ -33,7 +36,8 @@ function png(file, width, height, rgb) {
 function look(o) {
 	const { width = 960, height = 540, fov = 70, from, to, even = 0.12, fog = null } = o;
 	const f = unit(sub(to, from)), r = unit(cross(f, [0, 1, 0])), u = cross(r, f), k = height / 2 / Math.tan(fov * Math.PI / 360);
-	const lamp = { at: [0, 1, 2].map((i) => from[i] + r[i] * 0.9 - u[i] * 0.9 + f[i] * 0.9), range: 22, power: 1.5, ...o.lamp };
+	const lamp = { at: [0, 1, 2].map((i) => from[i] + r[i] * 0.9 - u[i] * 0.9 + f[i] * 0.9), range: 22, power: 1.5, color: [1, 1, 1], ...o.lamp };
+	const lamps = [lamp, ...(o.lamps || [])].filter((l) => l.power > 0);
 	const far = o.far || 120, depth = new Float32Array(width * height).fill(Infinity), out = new Uint8ClampedArray(width * height * 3).fill(3);
 	const draw = (tri, color, glows) => {
 		const c = tri.map((p) => { const d = sub(p, from); return [dot(d, r), dot(d, u), dot(d, f)]; });
@@ -57,13 +61,51 @@ function look(o) {
 				if (z >= depth[q]) continue;
 				depth[q] = z;
 				const w = [0, 1, 2].map((j) => (wa * a.z * a.w[j] + wb * b.z * b.w[j] + wd * d.z * d.w[j]) * z);
-				let light = 1;
+				let red = 1, green = 1, blue = 1;
 				if (!glows) {
-					const l = sub(lamp.at, w), dist = Math.hypot(...l), fall = Math.max(0, 1 - (dist / lamp.range) ** 2) ** 2;
-					light = even + lamp.power * fall * (0.35 + 0.65 * Math.abs(dot(n, l) / (dist || 1)));
+					red = green = blue = even;
+					for (const m of lamps) {
+						const l = sub(m.at, w), dist = Math.hypot(...l), fall = Math.max(0, 1 - (dist / m.range) ** 2) ** 2, much = m.power * fall * (0.35 + 0.65 * Math.abs(dot(n, l) / (dist || 1)));
+						red += much * m.color[0]; green += much * m.color[1]; blue += much * m.color[2];
+					}
 				}
-				if (fog) light *= Math.max(0, Math.min(1, (fog[1] - z) / (fog[1] - fog[0])));
-				for (let j = 0; j < 3; j++) out[q * 3 + j] = color[j] * light;
+				const air = fog ? Math.max(0, Math.min(1, (fog[1] - z) / (fog[1] - fog[0]))) : 1;
+				out[q * 3] = color[0] * red * air; out[q * 3 + 1] = color[1] * green * air; out[q * 3 + 2] = color[2] * blue * air;
+			}
+		}
+	};
+	/* A skin: its points are lit one by one, and the light goes smoothly from point to point. */
+	const drawMesh = ({ pos, nrm, idx, tone }) => {
+		const n = pos.length / 3, sx = new Float32Array(n), sy = new Float32Array(n), sz = new Float32Array(n), col = new Float32Array(n * 3);
+		for (let i = 0; i < n; i++) {
+			const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], dx = x - from[0], dy = y - from[1], dz = z - from[2], deep = dx * f[0] + dy * f[1] + dz * f[2];
+			sz[i] = deep;
+			if (deep < 0.12 || deep > far) continue;
+			sx[i] = width / 2 + (dx * r[0] + dy * r[1] + dz * r[2]) / deep * k;
+			sy[i] = height / 2 - (dx * u[0] + dy * u[1] + dz * u[2]) / deep * k;
+			const nl = Math.hypot(nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]) || 1;
+			let red = even, green = even, blue = even;
+			for (const m of lamps) {
+				const lx = m.at[0] - x, ly = m.at[1] - y, lz = m.at[2] - z, dist = Math.hypot(lx, ly, lz) || 1, fall = Math.max(0, 1 - (dist / m.range) ** 2) ** 2;
+				const much = m.power * fall * Math.max(0, 0.12 + 0.88 * (nrm[i * 3] * lx + nrm[i * 3 + 1] * ly + nrm[i * 3 + 2] * lz) / dist / nl);
+				red += much * m.color[0]; green += much * m.color[1]; blue += much * m.color[2];
+			}
+			const air = fog ? Math.max(0, Math.min(1, (fog[1] - deep) / (fog[1] - fog[0]))) : 1;
+			col[i * 3] = tone[0] * red * air; col[i * 3 + 1] = tone[1] * green * air; col[i * 3 + 2] = tone[2] * blue * air;
+		}
+		for (let t = 0; t < idx.length; t += 3) {
+			const a = idx[t], b = idx[t + 1], c = idx[t + 2];
+			if (sz[a] < 0.12 || sz[b] < 0.12 || sz[c] < 0.12 || sz[a] > far) continue;
+			const ax = sx[a], ay = sy[a], bx = sx[b], by = sy[b], cx = sx[c], cy = sy[c], area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+			if (area > -1e-7 && area < 1e-7) continue;
+			const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), x1 = Math.min(width - 1, Math.ceil(Math.max(ax, bx, cx))), y0 = Math.max(0, Math.floor(Math.min(ay, by, cy))), y1 = Math.min(height - 1, Math.ceil(Math.max(ay, by, cy)));
+			for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+				const px = x + 0.5, py = y + 0.5, wb = ((px - ax) * (cy - ay) - (cx - ax) * (py - ay)) / area, wc = ((bx - ax) * (py - ay) - (px - ax) * (by - ay)) / area, wa = 1 - wb - wc;
+				if (wa < 0 || wb < 0 || wc < 0) continue;
+				const z = 1 / (wa / sz[a] + wb / sz[b] + wc / sz[c]), q = y * width + x;
+				if (z >= depth[q]) continue;
+				depth[q] = z;
+				for (let j = 0; j < 3; j++) out[q * 3 + j] = wa * col[a * 3 + j] + wb * col[b * 3 + j] + wc * col[c * 3 + j];
 			}
 		}
 	};
@@ -72,10 +114,26 @@ function look(o) {
 		for (let cx = near(from[0], g.x0) - R; cx <= near(from[0], g.x0) + R; cx++) for (let cz = near(from[2], g.z0) - R; cz <= near(from[2], g.z0) + R; cz++) for (const [A, B, C, m] of g.column(cx, cz)) draw([A, B, C], EARTH[require('./earth.js').NAMES[m]] || [110, 100, 90], false);
 	}
 	for (const p of o.parts || []) {
-		if (X.prop(p, 'Transparency') > 0.9) continue;
-		const c = X.prop(p, 'Color'), color = [c.R * 255, c.G * 255, c.B * 255], glows = X.prop(p, 'Material').Name === 'Neon', at = V(X.cframeOf(p).Position);
+		const unseen = X.prop(p, 'Transparency') > 0.9;
+		if (unseen && p.$name !== 'Trunk') continue; // (a trunk stands in for its tree, whose own mesh nobody here can read)
+		const c = X.prop(p, 'Color'), color = unseen ? [74, 60, 48] : [c.R * 255, c.G * 255, c.B * 255], glows = X.prop(p, 'Material').Name === 'Neon', at = V(X.cframeOf(p).Position);
 		if (Math.hypot(...sub(at, from)) - Math.hypot(...V(X.prop(p, 'Size'))) / 2 > far) continue;
 		for (const t of o.kit.triangles(p)) draw(t, color, glows);
+	}
+	for (const m of o.meshes || []) drawMesh(m);
+	for (const s of o.sheets || []) { // drawn last, over everything: spots { x, y (studs right and up of `at`), w, h, turn, color, show, round }
+		const d = sub(s.at, from), deep = dot(d, f);
+		if (deep < 0.3) continue;
+		const mx = width / 2 + dot(d, r) / deep * k, my = height / 2 - dot(d, u) / deep * k, e = k / deep;
+		for (const p of s.spots) {
+			const x = mx + p.x * e, y = my - p.y * e, hw = Math.max(0.5, p.w * e / 2), hh = Math.max(0.5, p.h * e / 2), c = Math.cos((p.turn || 0) * Math.PI / 180), n = Math.sin((p.turn || 0) * Math.PI / 180), big = Math.hypot(hw, hh);
+			for (let j = Math.max(0, Math.floor(y - big)); j <= Math.min(height - 1, y + big); j++) for (let i = Math.max(0, Math.floor(x - big)); i <= Math.min(width - 1, x + big); i++) {
+				const a = i + 0.5 - x, b = j + 0.5 - y, v = (a * c + b * n) / hw, w = (b * c - a * n) / hh;
+				if (p.round ? v * v + w * w > 1 : Math.abs(v) > 1 || Math.abs(w) > 1) continue;
+				const q = (j * width + i) * 3;
+				for (let z = 0; z < 3; z++) out[q + z] = out[q + z] * (1 - p.show) + p.color[z] * p.show;
+			}
+		}
 	}
 	if (o.file) png(o.file, width, height, out);
 	return { width, height, rgb: out, depth };

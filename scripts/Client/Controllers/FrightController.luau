@@ -1047,6 +1047,7 @@ function FrightController.state(): any
 		running = running and running.name,
 		threads = if v then #v.threads else 0,
 		far = hunterFar,
+		times = times, -- (a check may say how often one has come)
 	}
 end
 

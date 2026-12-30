@@ -73,10 +73,17 @@ end
 - Every number of a time or a distance that somebody may want to turn stands at the top of the module or in its row (`With`).
 - `r:always` BEFORE anything is put into the world. After `r:cut()` write at least one cue, or the reel is over.
 - Bodies: `put` (where nobody looks), `go` along points, `face` (before the eyes, called at every picture: they walk), `cry`, `act`,
-  `away`. Fields: `looks` (its head follows the player), `bow`, `lean`, `hands`, `open`, `real`, `onStep`.
+  `away`. Fields: `looks` (its head follows the player, as far as a neck goes), `stare` 0..1 and `tilt` (its face straight to their
+  eyes, laid to one side: these bodies stoop, and without it one sees the top of a head), `bow`, `lean`, `hands`, `open`, `real`,
+  `onStep`.
+- A head that leaps at them: two or three pictures at 2 to 3 studs (so that it is known for what it is), then at 1 stud within a tenth of
+  a second, and it shakes there for a sixth; a light under its jaw (`w.shades.glow`), 0.95 below the eyes and half a stud before it.
 - Things of the place are never changed: `w.shades.copy(thing)` for one that moves; or change it and put it back in `always`.
 - `Fright.sees`, `Fright.unseen`, `Fright.stand`, `Fright.side`, `Fright.turned`, `Fright.strike` (the blow all great ones share).
 - A thread (`Thread = true`) runs for minutes beside the others and asks for its loud moment: `w.loud("leap", reel)`.
+
+**Look at it** before it is called done: `tools/luau/theatre.js` films it from the player's eyes in the real place, with the real
+bodies (tools/luau/README.md). LightsOut looked well in every number and showed the top of a head.
 
 **Its test** (`Tests/Frights<Letter>.spec`): `Stage.rules(name, make, each?, most?, leaves?)` asks all of the rules above of it, with
 and without less motion, ending by itself and broken off at twelve moments; and then what THIS one is for: that the head is where it

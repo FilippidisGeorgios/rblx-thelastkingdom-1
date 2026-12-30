@@ -54,7 +54,9 @@ export type Shade = {
 	sole: number, -- its root's height over the ground
 	at: CFrame,
 	used: boolean,
-	looks: boolean, -- its head follows this player's eyes
+	looks: boolean, -- its head follows this player's eyes, as far as a neck goes and as slowly
+	stare: number, -- 0..1: how much its FACE is turned straight to their eyes, whatever its neck and its back say
+	tilt: number, -- degrees such a face is laid to its right side
 	trip: Trip?,
 	clip: any,
 	track: any,
@@ -175,6 +177,8 @@ local function make(name: string): Shade?
 		k = Walkers.reach(rig),
 		bow = 0,
 		lean = 0,
+		stare = 0,
+		tilt = 0,
 		hands = {},
 		open = nil,
 		real = nil,
@@ -231,7 +235,7 @@ function Shades.put(s: Shade, floor: Vector3, toward: Vector3, kind: string?, va
 	s.clip, s.track = nil, nil
 	s.onStep = nil
 	s.landed = s.motion.landed
-	s.bow, s.lean, s.hands, s.open, s.real = 0, 0, {}, nil, nil
+	s.bow, s.lean, s.stare, s.tilt, s.hands, s.open, s.real = 0, 0, 0, 0, {}, nil, nil
 end
 
 -- Where its head is (the middle of it).
@@ -345,6 +349,11 @@ local function pose(s: Shade, dt: number)
 		ClipPlayer.sample(clip, s.t, p, w)
 	end
 	ZombieMotion.look(m, rig, p, dt, s.at, eye, if s.looks then 1 else 0)
+	if s.stare > 0 and rig.a0.Head and rig.a1.Head then
+		local neck = s.at * ClipPlayer.chest(rig, p) * rig.a0.Head
+		local want = CFrame.lookAt(neck.Position, eye).Rotation * CFrame.Angles(0, 0, math.rad(-s.tilt))
+		p.Head = (p.Head or CFrame.identity):Lerp(neck.Rotation:Inverse() * want * rig.a1.Head.Rotation, math.min(1, s.stare))
+	end
 	ZombieMotion.legs(m, rig, p, dt, s.at)
 	if clip and s.track then
 		open = ZombieMotion.hands(m, rig, p, s.at, s.track, s.t, w, eye - Vector3.new(0, 1.25, 0))

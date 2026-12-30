@@ -207,14 +207,14 @@ function Stage.new(options: Options?): any
 				return b
 			end
 		end
-		local b = { name = name, used = false, at = CFrame.new(0, -320, 0), looks = true, bow = 0, lean = 0, hands = {}, open = nil, real = nil, trip = nil, onStep = nil, sole = 3, k = 1, acted = {} }
+		local b = { name = name, used = false, at = CFrame.new(0, -320, 0), looks = true, bow = 0, lean = 0, stare = 0, tilt = 0, hands = {}, open = nil, real = nil, trip = nil, onStep = nil, sole = 3, k = 1, acted = {} }
 		table.insert(s.bodies, b)
 		return b
 	end
 	function Shades.put(b: any, floor: Vector3, toward: Vector3)
 		local at = floor + Vector3.new(0, b.sole, 0)
 		b.at = CFrame.lookAt(at, Vector3.new(toward.X, at.Y, toward.Z))
-		b.used, b.looks, b.trip, b.onStep, b.bow, b.lean, b.hands, b.open, b.real = true, true, nil, nil, 0, 0, {}, nil, nil
+		b.used, b.looks, b.trip, b.onStep, b.bow, b.lean, b.stare, b.tilt, b.hands, b.open, b.real = true, true, nil, nil, 0, 0, 0, 0, {}, nil, nil
 	end
 	function Shades.head(b: any): Vector3
 		-- (bent forward it comes down and before the feet)
@@ -488,6 +488,9 @@ function Stage.new(options: Options?): any
 		end
 		moveBodies(dt)
 		Dark.step(eye().Position)
+	end
+	-- (measured when the picture is ready: after the fright has put everything where it belongs)
+	s.measure = function(dt: number)
 		local at = eye().Position
 		for _, b in s.bodies do
 			if b.used then
@@ -513,10 +516,10 @@ function Stage.run(s: any, reel: any?, seconds: number, each: ((s: any, t: numbe
 		end
 		s.step(EACH)
 		t += EACH
-		if reel then
-			if Reel.step(reel, EACH) then
-				return t
-			end
+		local over = reel ~= nil and Reel.step(reel, EACH)
+		s.measure(EACH)
+		if over then
+			return t
 		end
 		for i = #s.louds, 1, -1 do
 			local l = s.louds[i]
@@ -642,7 +645,7 @@ function Stage.rules(name: string, make: (calm: boolean) -> (any, any?), each: (
 		assert(not rest, how .. ", when it is over: " .. tostring(rest))
 		assert(#s.refused == 0, how .. ": the light may not change like this: " .. table.concat(s.refused, "; "))
 		assert(s.near <= 0.62, ("%s: a body was nearer than 2 studs for %.2f s"):format(how, s.near))
-		assert(s.nearest > 1.4, ("%s: %s came to %.2f studs"):format(how, s.nearestName, s.nearest))
+		assert(s.nearest > 0.85, ("%s: %s came to %.2f studs"):format(how, s.nearestName, s.nearest))
 		assert(s.nearest >= 3 or NEAR[s.nearestName], how .. ": " .. s.nearestName .. " may not come so near")
 		assert(not calm or (s.jolts == 0 and s.kicks == 0), how .. ": the picture is thrown about")
 		for _, one in s.all do

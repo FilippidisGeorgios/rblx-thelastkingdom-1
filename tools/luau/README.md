@@ -25,8 +25,23 @@ From a script of your own:
 
 - `saved.js` brings things of a saved place (`backups/`) into the offline one: `saved('ForgottenLands').into(place, 'ServerStorage.Assets.TombKit')`.
 - `earth.js` is its terrain: `earth('ForgottenLands', { x: [..], y: [..], z: [..] }).under(place)`; tools read, write and fill it, rays meet it.
-- `shapes.js` gives the real triangles of our own meshes, `look.js` takes a photograph of all that, on the processor.
-- `checks/` holds one check to a builder tool: it runs the tool offline and measures what came out.
+- `shapes.js` gives the real triangles of our own meshes (rays can meet them: `kit.solid`), `look.js` takes a photograph of all that,
+  on the processor.
+- `checks/` holds one check to a builder tool: it runs the tool offline and measures what came out. `checks/frights.js 5 1` lets
+  somebody walk five minutes through the Catacombs with the game's own client running, and tells which frights came, and when.
+
+## The theatre: a film strip of a fright
+
+    node --max-old-space-size=800 --max-semi-space-size=16 tools/luau/theatre.js dark strip.png at=28,-796 look=180 from=1.4 to=1.9 every=0.05
+    node ... tools/luau/theatre.js shoulder strip.png at=-36,-764 look=0 to=3 do="hold Lever_lever_ossuary @0.2; let @1.7"
+
+The real place, built by its tools, the game's own client in it, the game's own bodies (`bodies.js`: skinned, bent by the same joints)
+seen from the player's eyes with the game's own light and dark; beside the strip it prints what was said and when. Ten to fifteen
+seconds. `bright=1` shows where things are. One plays at a time on this computer (it takes 0.8 GB); the next one waits. As a module
+(`theatre({ area }).film({...})`) it films several scenes with one start. The meshes of the bodies lie outside the repository
+(`%TEMP%/film`: bodies.json and mesh/*.npz, made by tools/film; another folder: the environment variable TLK_BODIES).
+
+Property values are set from node with `place.set(thing, 'CFrame', place.make('CFrame', x, y, z))`.
 
 ## What it does not do
 

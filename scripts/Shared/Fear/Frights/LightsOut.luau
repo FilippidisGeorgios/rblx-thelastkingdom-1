@@ -9,8 +9,9 @@
 	    0.00     the flame leans to six tenths; cold air from ahead
 	    0.60     black
 	    0.95     a breath at one ear
-	    1.50     light, and the skull 2.2 studs before the eyes, coming to 1.8; lit from under its jaw
-	    1.72     black; it is gone
+	    1.50     light, and the skull before the eyes, laid to one side, lit from under its jaw; two pictures later it is at a
+	             hand's breadth, and shakes there
+	    1.78     black; it is gone
 	    2.10     the flame creeps back
 	    2.60     five bare steps run off behind
 
@@ -118,36 +119,45 @@ function LightsOut.begin(w: Fright.World): Reel.Reel?
 	end
 
 	-- the skull
-	local near, nearer = 2.2, 1.8
+	local near, nearer = 2.4, 1
 	if w.calm then
-		near, nearer = 3.4, 3.2
+		near, nearer = 3.2, 3
 	end
 	local light = 1.5
-	local gone = if w.calm then 2.6 else 1.72
+	local gone = if w.calm then 2.6 else 1.78
 	r:at(0.6, function()
 		w.dark.dim(0, light - 0.6, 0.02, 0)
 	end)
 	breath(w, r, 0.95, side)
-	local tilt = if which == 3 then side * 24 else side * 6
+	local tilt = side * (if which == 3 then 40 else 20)
+	local function under(d: number): Vector3 -- where the light is that shows its face
+		return w.eye() * Vector3.new(0, -0.95, -math.max(0.4, d - 0.6))
+	end
 	r:at(light - 0.12, function()
 		-- (it is put there in the dark: a picture before it is seen)
 		w.shades.put(s, w.feet() + a.way * 3, w.eye().Position, "undead_shambler", 5)
 		s.looks = false
-		s.lean = tilt
+		-- (whatever its back and its neck do, its face is turned straight to them)
+		s.stare, s.tilt, s.bow = 1, tilt, -14
 	end)
 	r:at(light, function()
-		w.shades.cry(s, 1, 1.5)
 		w.say("Cry", w.eye().Position + w.eye().LookVector * near)
 		w.say("Iron", w.eye().Position + w.eye().LookVector * near, 0.8)
-		local point = w.eye() * Vector3.new(0, -1.1, -near + 0.3)
-		glow = w.shades.glow(point, COLD, 9, 1.3)
+		glow = w.shades.glow(under(near), COLD, 9, 1.3)
 		Fright.strike(w, -4, 2.5 * side, 1)
 	end)
 	-- (it stays before them however they walk or turn, until it has been put away)
-	r:during(light - 0.1, gone + 0.06, function(k)
-		w.shades.face(s, w.eye(), near + (nearer - near) * math.clamp((k - 0.3) / 0.6, 0, 1))
+	r:during(light - 0.1, gone + 0.06, function(_, t)
+		-- two pictures far enough to be known for what it is, then a leap, then it shakes before their eyes
+		local k = math.clamp((t - 0.13) / 0.08, 0, 1)
+		local d = near + (nearer - near) * k * k
+		if k >= 1 and not w.calm then
+			d += w.random:NextNumber(-0.05, 0.05)
+			s.tilt = tilt + w.random:NextNumber(-5, 5)
+		end
+		w.shades.face(s, w.eye(), d)
 		if glow then
-			glow.point.WorldPosition = w.eye() * Vector3.new(0, -1.1, -near + 0.3)
+			glow.point.WorldPosition = under(d)
 		end
 	end)
 	r:at(gone, function()
