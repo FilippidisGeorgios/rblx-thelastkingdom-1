@@ -330,6 +330,8 @@ local PestHouse = {
 	LightProfile = "PestHouse",
 	-- while the candles go out one sees to the far end of the corridor
 	CorridorProfile = "PestCorridor",
+	-- the cold room, where they run with nothing in their hand: the moon comes through the roof, and what stands there is black before it
+	MoonProfile = "PestMoon",
 
 	--======================================================================
 	-- THE TORCH. In the LEFT hand; its flame is a clock.

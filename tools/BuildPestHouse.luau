@@ -487,6 +487,40 @@ local function moveOut(): number
 	return n
 end
 
+--[[
+	The torches on the castle's walls round about cast no shadows, so their light goes through a wall and lies on the floor of a room
+	where nothing burns. Each is drawn in until it ends at the house (`RangeWas`: what it had). `back`: as they were.
+]]
+local function neighbours(back: boolean): number
+	local n = 0
+	for _, l in (workspace :: any).Gameplay.Battleground:GetDescendants() do
+		if not l:IsA("PointLight") or l:FindFirstAncestor("PestHouse") then
+			continue
+		end
+		local was = l:GetAttribute("RangeWas")
+		if type(was) == "number" then
+			l.Range = was
+			l:SetAttribute("RangeWas", nil)
+		end
+		local at = l.Parent
+		if back or not (at and at:IsA("BasePart")) or at.Position.Z > cfg.Yard or at.Position.Y > 60 then
+			continue
+		end
+		local far = math.huge
+		for _, r in cfg.Rooms do
+			local dx = math.max(r.X0 - at.Position.X, 0, at.Position.X - r.X1)
+			local dz = math.max(r.Z0 - at.Position.Z, 0, at.Position.Z - r.Z1)
+			far = math.min(far, math.sqrt(dx * dx + dz * dz))
+		end
+		if far < l.Range and not l.Shadows then
+			l:SetAttribute("RangeWas", l.Range)
+			l.Range = math.max(4, far)
+			n += 1
+		end
+	end
+	return n
+end
+
 local function moveBack(): number
 	local area, away = decorations(), retired()
 	local structure = (workspace :: any).Gameplay.Battleground.Chamber1.Structure
@@ -1688,7 +1722,7 @@ local function unseenThings()
 	for id, r in rooms do
 		-- a wall's half on each side: from one room into the next there is no gap of moonlight
 		local lit = id == "wash" or id == "corridor"
-		zone(id, r.X0 - 1, r.X1 + 1, r.Z0 - 1, r.Z1 + 1, (r.Ridge or r.High) + 1, if lit then cfg.CorridorProfile else cfg.LightProfile, if lit then 3 else 2)
+		zone(id, r.X0 - 1, r.X1 + 1, r.Z0 - 1, r.Z1 + 1, (r.Ridge or r.High) + 1, if lit then cfg.CorridorProfile elseif id == "cold" then cfg.MoonProfile else cfg.LightProfile, if lit then 3 else 2)
 	end
 	-- those who lie on the floor
 	for _, s in cfg.Sleepers.List do
@@ -1745,6 +1779,7 @@ local function build(): string
 	done("nook")
 	unseenThings()
 	done("unseen")
+	local drawnIn = neighbours(false)
 	local parts, lights = 0, 0
 	for _, d in house:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -1753,7 +1788,7 @@ local function build(): string
 			lights += 1
 		end
 	end
-	return ("BuildPestHouse: %d parts, %d lights (%s); %d old things moved to Assets.Retired.Area1"):format(parts, lights, table.concat(counts, ", "), gone)
+	return ("BuildPestHouse: %d parts, %d lights (%s); %d old things moved to Assets.Retired.Area1; %d lights of the walls round about drawn in"):format(parts, lights, table.concat(counts, ", "), gone, drawnIn)
 end
 
 local function undo(): string
@@ -1761,6 +1796,7 @@ local function undo(): string
 	if old then
 		old:Destroy()
 	end
+	neighbours(true)
 	return ("BuildPestHouse: the house is gone, %d old things stand again"):format(moveBack())
 end
 

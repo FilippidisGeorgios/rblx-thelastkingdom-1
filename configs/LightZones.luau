@@ -139,6 +139,20 @@ local LightZones = {
 			FadeIn = 1.2,
 			FadeOut = 1.6,
 		},
+		-- its cold room, which they cross without a light: a thin cold haze under the holes in the roof, as in the King's Wood. What stands
+		-- in the way is black before it, and so is whoever comes after them
+		PestMoon = {
+			Ambient = Color3.fromRGB(2, 2, 3),
+			OutdoorAmbient = Color3.fromRGB(2, 2, 3),
+			Brightness = 0,
+			ExposureCompensation = 0.55,
+			EnvironmentDiffuseScale = 0,
+			EnvironmentSpecularScale = 0,
+			AtmosphereDensity = 0,
+			Fog = { Start = 5, End = 74, Color = Color3.fromRGB(17, 22, 32) },
+			FadeIn = 0.9,
+			FadeOut = 1.4,
+		},
 
 		-- the Drowned Yards (docs/systems/DrownedYards.md): the place's own night, which on black water is the best of all lights; with
 		-- the breath of the water in it, so that the far wall is grey and what comes over the lake comes out of something

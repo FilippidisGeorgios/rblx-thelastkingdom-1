@@ -7,8 +7,8 @@
 
 	ground: tools/luau/earth.js (its skin is drawn); kit: tools/luau/shapes.js (the real shapes of our meshes); parts: what is to
 	be seen. The light is one lamp (`lamp: { at, range, power }`, else in the hand of whoever looks) and a little of it everywhere
-	(`even`, 0..1); `lamps`: more of them, each with its `color` [r, g, b] 0..1; `fog: [from, to]` in studs, `fov` in degrees from top
-	to bottom, `width`, `height`. No shadows, no pictures on the things, flat sides: it is good for asking "does this stand where it
+	(`even`, 0..1); `lamps`: more of them, each with its `color` [r, g, b] 0..1; `fog: [from, to]` in studs, `haze: [r, g, b]` 0..255 (what
+	is seen where it ends: black), `fov` in degrees from top to bottom, `width`, `height`. No shadows, no pictures on the things, flat sides: it is good for asking "does this stand where it
 	should", not "is this beautiful".
 	`sheer: true`: what is half see-through is drawn after all the rest and lets it through (else it is drawn solid).
 	`meshes: [{ pos, nrm, idx, tone }]`: skins of many small triangles with round sides (bodies.js); `sheets: [{ at, size, spots }]`:
@@ -35,11 +35,13 @@ function png(file, width, height, rgb) {
 }
 
 function look(o) {
-	const { width = 960, height = 540, fov = 70, from, to, even = 0.12, fog = null } = o;
+	const { width = 960, height = 540, fov = 70, from, to, even = 0.12, fog = null, haze } = o;
 	const f = unit(sub(to, from)), r = unit(cross(f, [0, 1, 0])), u = cross(r, f), k = height / 2 / Math.tan(fov * Math.PI / 360);
 	const lamp = { at: [0, 1, 2].map((i) => from[i] + r[i] * 0.9 - u[i] * 0.9 + f[i] * 0.9), range: 22, power: 1.5, color: [1, 1, 1], ...o.lamp };
 	const lamps = [lamp, ...(o.lamps || [])].filter((l) => l.power > 0);
 	const far = o.far || 120, depth = new Float32Array(width * height).fill(Infinity), out = new Uint8ClampedArray(width * height * 3).fill(3);
+	if (haze) for (let q = 0; q < out.length; q++) out[q] = haze[q % 3];
+	const h3 = haze || [0, 0, 0];
 	const draw = (tri, color, glows, solid = 1) => {
 		const c = tri.map((p) => { const d = sub(p, from); return [dot(d, r), dot(d, u), dot(d, f)]; });
 		if (c.every((p) => p[2] < 0.15) || c.every((p) => p[2] > far)) return;
@@ -71,7 +73,8 @@ function look(o) {
 					}
 				}
 				const air = fog ? Math.max(0, Math.min(1, (fog[1] - z) / (fog[1] - fog[0]))) : 1;
-				if (solid === 1) { out[q * 3] = color[0] * red * air; out[q * 3 + 1] = color[1] * green * air; out[q * 3 + 2] = color[2] * blue * air; } else [red, green, blue].forEach((v, j) => { out[q * 3 + j] += (Math.min(255, color[j] * v * air) - out[q * 3 + j]) * solid; });
+				const lost = 1 - air;
+				if (solid === 1) { out[q * 3] = color[0] * red * air + h3[0] * lost; out[q * 3 + 1] = color[1] * green * air + h3[1] * lost; out[q * 3 + 2] = color[2] * blue * air + h3[2] * lost; } else [red, green, blue].forEach((v, j) => { out[q * 3 + j] += (Math.min(255, color[j] * v * air + h3[j] * lost) - out[q * 3 + j]) * solid; });
 			}
 		}
 	};
@@ -92,7 +95,7 @@ function look(o) {
 				red += much * m.color[0]; green += much * m.color[1]; blue += much * m.color[2];
 			}
 			const air = fog ? Math.max(0, Math.min(1, (fog[1] - deep) / (fog[1] - fog[0]))) : 1;
-			col[i * 3] = tone[0] * red * air; col[i * 3 + 1] = tone[1] * green * air; col[i * 3 + 2] = tone[2] * blue * air;
+			col[i * 3] = tone[0] * red * air + h3[0] * (1 - air); col[i * 3 + 1] = tone[1] * green * air + h3[1] * (1 - air); col[i * 3 + 2] = tone[2] * blue * air + h3[2] * (1 - air);
 		}
 		for (let t = 0; t < idx.length; t += 3) {
 			const a = idx[t], b = idx[t + 1], c = idx[t + 2];

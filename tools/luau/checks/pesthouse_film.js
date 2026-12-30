@@ -35,13 +35,14 @@ function camera(E) {
 	const ground = E.S.ground();
 	const base = X.partsOf(house), rest = X.partsOf(place.find('Workspace.Gameplay.Battleground.Decorations.Area1')).filter((p) => { for (let q = p; q; q = q.$parent) if (q === house) return false; return true; });
 	const shown = (p) => X.prop(p, 'Transparency') < 0.9 && (X.prop(p, 'LocalTransparencyModifier') ?? 0) < 0.9;
-	const inside = (at) => place.call(place.get(E.cfg, 'roomAt'), new X.Vector3(...at))[0];
 	const taken = [];
 	/* What they see just now: { width, height, rgb }. */
 	E.see = ({ wide = 480, high = 270, bright = 0, from, to, fov, fog } = {}) => {
 		const c = X.prop(E.camera, 'CFrame');
 		from = from || [c.X, c.Y, c.Z]; to = to || [c.X - c.$02, c.Y - c.$12, c.Z - c.$22];
-		const room = inside(E.you.at), air = bright ? null : fog || (room === 'corridor' || room === 'wash' ? [60, 170] : room ? [8, 34] : [40, 220]), far = air ? air[1] : 120;
+		// the air as Controllers/LightZoneController has made it just now
+		const L = place.service('Lighting'), ends = X.prop(L, 'FogEnd'), q = X.prop(L, 'FogColor'), dim = X.prop(L, 'Ambient');
+		const air = bright ? null : fog || (ends < 1000 ? [X.prop(L, 'FogStart'), ends] : [40, 220]), far = air ? air[1] : 120, haze = bright ? null : [q.R * 255, q.G * 255, q.B * 255].map((v) => (ends < 1000 ? v : 6));
 		const parts = [], meshes = [], lamps = [];
 		const lights = (o) => { for (const l of o.$children) if (X.isA(l, 'Attachment')) lights(l); else if (X.isA(l, 'PointLight') && X.prop(l, 'Enabled') && X.prop(l, 'Brightness') > 0.01) { const p = X.isA(o, 'Attachment') ? X.prop(o, 'WorldPosition') : X.cframeOf(o), q = X.prop(l, 'Color'); if (Math.hypot(p.X - from[0], p.Y - from[1], p.Z - from[2]) < far + X.prop(l, 'Range')) lamps.push({ at: [p.X, p.Y, p.Z], range: X.prop(l, 'Range') * 1.4, power: X.prop(l, 'Brightness') * 0.8, color: [q.R, q.G, q.B] }); } };
 		const add = (p) => { const q = X.cframeOf(p), s = X.prop(p, 'Size'); if (p.$parent && Math.hypot(q.X - from[0], q.Z - from[2]) - Math.hypot(s.X, s.Z) / 2 < far && shown(p)) parts.push(p); lights(p); };
@@ -54,7 +55,7 @@ function camera(E) {
 				if (all && all.knows(m)) { meshes.push(...all.stand(m)); X.partsOf(m).filter((p) => p.$children.some((w) => w.$name === 'Sewn')).forEach((p) => { if (shown(p)) parts.push(p); }); } else X.partsOf(m).forEach((p) => { if (p !== r && shown(p)) parts.push(p); });
 			} else if (m.$name === 'TLK_Shades' || m.$name === 'TLK_Linen') X.partsOf(m).forEach(add);
 		}
-		const picture = look({ ground, kit, parts, meshes, sheer: true, from, to, lamp: bright ? { at: from, range: 60, power: bright, color: [1, 0.97, 0.92] } : { at: from, range: 1, power: 0 }, lamps, even: bright ? 0.2 : 0.02, fog: air, far, fov: fov || X.prop(E.camera, 'FieldOfView'), width: wide, height: high });
+		const picture = look({ ground, kit, parts, meshes, sheer: true, from, to, lamp: bright ? { at: from, range: 60, power: bright, color: [1, 0.97, 0.92] } : { at: from, range: 1, power: 0 }, lamps, even: bright ? 0.2 : 0.012 + (dim.R + dim.G + dim.B) / 3, fog: air, haze, far, fov: fov || X.prop(E.camera, 'FieldOfView'), width: wide, height: high });
 		if (!bright) points(picture, X.prop(E.camera, 'CFrame'));
 		const pane = place.find(`Players.${E.me.$name}.PlayerGui`);
 		for (const g of pane ? pane.$children.filter((q) => X.isA(q, 'ScreenGui') && FLAT.has(q.$name)) : []) flat(picture, g);

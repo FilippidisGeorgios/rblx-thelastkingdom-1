@@ -25,6 +25,12 @@ if (say) console.log(`${parts.length} parts, ${lights} lights`);
 if (parts.length >= 2600) bad(`${parts.length} parts, not under 2600`);
 if (lights !== 11) bad(`${lights} lights, not 11 (the torch by the door, the hearth, four fires, five shared)`);
 
+{ // no light that casts no shadow comes through a wall from outside
+	const rooms = Object.entries(place.toJS(place.get(cfg, 'Rooms'))), in_ = [];
+	(function walk(i) { if (i === house) return; for (const c of i.$children) { if (X.isA(c, 'PointLight') && !X.prop(c, 'Shadows') && X.isA(i, 'BasePart')) { const p = X.cframeOf(i); if (p.Z < place.get(cfg, 'Yard')) for (const [id, r] of rooms) { const d = Math.hypot(Math.max(r.X0 - p.X, 0, p.X - r.X1), Math.max(r.Z0 - p.Z, 0, p.Z - r.Z1)); if (d < X.prop(c, 'Range') - 0.01) in_.push(`${X.fullName(i).split('.').slice(-3).join('.')} reaches into ${id}`); } } walk(c); } })(place.find('Workspace.Gameplay.Battleground'));
+	if (in_.length) bad(`light through a wall: ${in_.join(' | ')}`);
+}
+
 // 2. what can be met, in a net of 8 studs
 const solid = [...parts, ...X.partsOf(place.find(AREA)).filter((p) => !parts.includes(p)), ...X.partsOf(place.find(`${WARD}.Structure`))].filter((p) => X.prop(p, 'CanCollide')).map((p) => { const c = X.cframeOf(p), h = V(X.prop(p, 'Size')).map((v) => v / 2); return { p, c, h, r: Math.hypot(...h) }; });
 const net = new Map(), doors = new Set(parts.filter((p) => /^Doors\.(front|cold|last)\./.test(name(p))));
