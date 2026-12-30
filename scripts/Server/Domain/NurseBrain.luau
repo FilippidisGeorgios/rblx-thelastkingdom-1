@@ -8,6 +8,10 @@
 	THE RULE: SHE FEARS FIRE. She is never in a ring of light and never goes through one. A light that comes to her drives her back, by the
 	way that leads into the dark; where there is none, or where it comes quicker than she can go, she shrieks and is not there any more.
 
+	THE FIRES THEY LIGHT BURN FOR GOOD, and each of them stands in a way through the house: behind it is another side (PestPlan.sides).
+	When nobody is left on hers, she goes as soon as nobody sees it, and comes up on theirs. (A friend's torch is no such light: who stands
+	behind it is safe as long as it is there.)
+
 	STATES
 	  Wait    the corridor has not begun: she is not there.
 	  Scene   the corridor: she stands between the last candle that burns and the dark, comes with it, stops twenty from the torch; a step of
@@ -64,6 +68,14 @@ export type Brain = typeof(setmetatable(
 		planned: number,
 		target: any,
 		dark: { [any]: number },
+		fires: { Ring }, -- the fever fires that burn
+		sides: { number }?, -- the sides they have cut the house in (nil: none burns)
+		among: { [number]: boolean }, -- on which of them somebody is, in this step
+		hers: number, -- on which she is (0: all the same)
+		alone: boolean, -- and nobody is on hers
+		barred: number, -- until then she has found no way to him who has no fire
+		lost: number, -- for so long she has found no way to anywhere
+		rest: number, -- until then she stands where she came up
 		backed: boolean, -- she has gone back from a light in this step already
 		thrown: number, -- until then a flame that was lit over her throws her back and does not burn her
 		-- Edge
@@ -179,6 +191,14 @@ function NurseBrain.new(house: any, random: () -> number, pace: number?): Brain
 		planned = -math.huge,
 		target = nil,
 		dark = {},
+		fires = {},
+		sides = nil,
+		among = {},
+		hers = 0,
+		alone = false,
+		barred = -math.huge,
+		lost = 0,
+		rest = -math.huge,
 		backed = false,
 		thrown = -math.huge,
 		standing = false,
@@ -212,10 +232,11 @@ function NurseBrain.isSafe(self: Brain, at: Vector3, rings: { Ring }): boolean
 	return not self.house.isDark(at) or PestPlan.inRing(at.X, at.Z, rings)
 end
 
-function NurseBrain.nearest(self: Brain, people: { Person }): (Person?, number)
+-- The nearest of those she can come for (`side`: only of those on this side of the fires).
+function NurseBrain.nearest(self: Brain, people: { Person }, side: number?): (Person?, number)
 	local best: Person?, bestFar = nil, math.huge
 	for _, p in people do
-		if self.house.isDark(p.at) then
+		if self.house.isDark(p.at) and not NurseBrain.parted(self, p.at, side or 0) then
 			local far = apart(p.at, self.at)
 			if far < bestFar then
 				best, bestFar = p, far
@@ -223,6 +244,44 @@ function NurseBrain.nearest(self: Brain, people: { Person }): (Person?, number)
 		end
 	end
 	return best, bestFar
+end
+
+-- On which side of the burning fires `at` is. 0: nothing burns, or it is in the light itself.
+local function sideOf(self: Brain, at: Vector3): number
+	return if self.sides then self.plan:sideOf(self.sides, at.X, at.Z) else 0
+end
+
+-- Whether a fire that burns is between `at` and that side.
+function NurseBrain.parted(self: Brain, at: Vector3, side: number): boolean
+	if side == 0 then
+		return false
+	end
+	local its = sideOf(self, at)
+	return its ~= 0 and its ~= side
+end
+
+-- (when a fire has caught, and when a door has opened)
+local function cut(self: Brain)
+	self.sides = if #self.fires > 0 then self.plan:sides(self.fires) else nil
+end
+
+-- Who is where, for this step.
+local function sort(self: Brain, people: { Person })
+	table.clear(self.among)
+	self.hers, self.alone = 0, false
+	if not self.sides then
+		return
+	end
+	self.hers = sideOf(self, self.at)
+	local some = false
+	for _, p in people do
+		local side = if self.house.isDark(p.at) then sideOf(self, p.at) else 0
+		if side ~= 0 then
+			self.among[side] = true
+			some = true
+		end
+	end
+	self.alone = some and self.hers ~= 0 and not self.among[self.hers]
 end
 
 local function person(people: { Person }, id: any): Person?
@@ -323,6 +382,18 @@ end
 --==========================================================================
 -- Gone, and here again
 --==========================================================================
+-- Whether anybody has `at` before his eyes: he looks that way, and nothing is between.
+local function watched(self: Brain, sight: Sight, at: Vector3): boolean
+	local least = math.cos(math.rad(self.cfg.Skip.Look))
+	for _, p in sight.people do
+		local to, look = flat(at - p.at), flat(p.look)
+		if to.Magnitude > 0.1 and look.Magnitude > 0.1 and to.Unit:Dot(look.Unit) > least and self.plan:sees(p.at.X, p.at.Z, at.X, at.Z) then
+			return true
+		end
+	end
+	return false
+end
+
 local function vanish(self: Brain, now: number, seconds: number)
 	self.state = "Gone"
 	self.here = false
@@ -340,6 +411,8 @@ end
 
 -- A fever fire has caught at `at`. True: it caught her too (she cries out).
 function NurseBrain.fired(self: Brain, now: number, at: Vector3): boolean
+	table.insert(self.fires, { at = at, r = self.house.Fire.Ring })
+	cut(self)
 	if self.state == "Wait" or self.over then
 		return false
 	end
@@ -365,18 +438,27 @@ end
 
 --[[
 	One of her dark places: at least `least` from everybody, in no ring, and rather some forty studs from the nearest of them, on the side
-	of the fire they have to go to. Nil: none.
+	of the fire they have to go to. No fire is between it and them, and (what is near over a wall may be far to go) of the best few it is one
+	from which it is no long walk to them. (`unseen`: nobody has it before his eyes; there she may come up.) Nil: none.
 ]]
-local function haunt(self: Brain, sight: Sight, least: number): Vector3?
-	local best: Vector3?, bestScore = nil, -math.huge
+type Pick = { at: Vector3, score: number, who: Person? }
+local function haunt(self: Brain, sight: Sight, least: number, unseen: boolean?): Vector3?
+	local some = next(self.among) ~= nil
+	local picks: { Pick } = {}
 	for _, h in self.cfg.Haunts do
 		if PestPlan.inRing(h.X, h.Z, sight.rings, 3) or not self.plan:isFree(h.X, h.Z) then
 			continue
 		end
-		local far = math.huge
+		if (some and not self.among[sideOf(self, h)]) or (unseen and watched(self, sight, h)) then
+			continue
+		end
+		local far, who: Person? = math.huge, nil
 		for _, p in sight.people do
 			if self.house.isDark(p.at) then
-				far = math.min(far, apart(p.at, h))
+				local d = apart(p.at, h)
+				if d < far then
+					far, who = d, p
+				end
 			end
 		end
 		if far < least then
@@ -386,11 +468,23 @@ local function haunt(self: Brain, sight: Sight, least: number): Vector3?
 		if sight.next then
 			score -= apart(h, sight.next) * 0.2
 		end
-		if score > bestScore then
-			best, bestScore = h, score
+		table.insert(picks, { at = h, score = score, who = who })
+	end
+	table.sort(picks, function(a, b)
+		return a.score > b.score
+	end)
+	for i = 1, math.min(#picks, 4) do
+		local pick = picks[i]
+		local who = pick.who
+		if not who then
+			return pick.at
+		end
+		local way = self.plan:way(pick.at.X, pick.at.Z, who.at.X, who.at.Z, self.fires)
+		if way and PestPlan.long(pick.at, way) <= self.cfg.Walk then
+			return pick.at
 		end
 	end
-	return best
+	return if picks[1] then picks[1].at else nil
 end
 
 --==========================================================================
@@ -400,7 +494,8 @@ local function gone(self: Brain, now: number, sight: Sight, events: { Event })
 	if self.over or now < self.till then
 		return
 	end
-	local h = haunt(self, sight, self.cfg.Again)
+	sort(self, sight.people)
+	local h = haunt(self, sight, self.cfg.Again, true)
 	if not h then
 		self.till = now + 1
 		return
@@ -412,14 +507,24 @@ local function gone(self: Brain, now: number, sight: Sight, events: { Event })
 		self.face = flat(near.at - self.at).Unit
 	end
 	away(self, now, false)
-	-- (she has been gone long enough: only half as long again until she comes to the edge of the light)
+	-- (she has been gone long enough: only half as long again until she comes to the edge of the light; and for a while she only stands there)
 	self.till = now + (self.till - now) * 0.5
+	self.rest = now + self.cfg.Rest
 	table.insert(events, { kind = "back" })
 end
 
 local function far(self: Brain, now: number, dt: number, sight: Sight)
 	local cfg = self.cfg
-	local near, distance = self:nearest(sight.people)
+	if self.alone then
+		-- (somebody sees her: she stands behind the fire and looks at them, until nobody does)
+		local anybody = self:nearest(sight.people)
+		if anybody then
+			lookAt(self, anybody.at, dt)
+		end
+		self.goal, self.path = nil, nil
+		return
+	end
+	local near, distance = self:nearest(sight.people, self.hers)
 	local quick = now < self.hurry
 	if near and now >= self.till and near.lit and distance <= cfg.Edge.Seek then
 		self.state = "Edge"
@@ -429,11 +534,26 @@ local function far(self: Brain, now: number, dt: number, sight: Sight)
 		self.standing = false
 		return
 	end
+	-- (she has just come up here: nobody near, so she stands, a shape in a corner)
+	if now < self.rest and not quick and (not near or distance >= cfg.Keep - 6) then
+		if near then
+			lookAt(self, near.at, dt)
+		end
+		return
+	end
 	local goal = self.goal
 	local bad = goal ~= nil and (PestPlan.inRing(goal.X, goal.Z, sight.rings, 2) or (near ~= nil and apart(near.at, goal) < cfg.Keep - 4))
 	if not goal or bad or apart(goal, self.at) < 1 or (near and apart(near.at, goal) > 90) then
 		goal = haunt(self, sight, cfg.Keep)
 		self.path = nil
+		-- a long way round: unseen she does not go it, she is there a breath later
+		if goal and not quick and apart(goal, self.at) >= 1 and not watched(self, sight, self.at) then
+			local way = self.plan:way(self.at.X, self.at.Z, goal.X, goal.Z, sight.rings)
+			if way and PestPlan.long(self.at, way) > cfg.Walk then
+				vanish(self, now, cfg.Skip.Gone)
+				return
+			end
+		end
 	end
 	local speed = cfg.Speeds.Far
 	if quick or (near and (distance < cfg.Keep - 6 or distance > 64)) then
@@ -443,6 +563,14 @@ local function far(self: Brain, now: number, dt: number, sight: Sight)
 		local was = self.at
 		if go(self, goal, speed, now, dt, sight.rings) == nil then
 			self.goal = nil -- (no way there without going through a light: another one next time)
+			self.lost += dt
+			if self.lost > 2 and not watched(self, sight, self.at) then
+				self.lost = 0
+				vanish(self, now, cfg.Skip.Gone)
+				return
+			end
+		else
+			self.lost = 0
 		end
 		if quick and near then
 			lookAt(self, near.at, dt)
@@ -533,6 +661,11 @@ local function edge(self: Brain, now: number, dt: number, sight: Sight, events: 
 		end
 		local goal = self.goal :: Vector3
 		local done = go(self, goal, cfg.Speeds.Edge, now, dt, sight.rings)
+		if self.path and PestPlan.long(self.at, self.path) > cfg.Walk then
+			-- (he is near, but over a wall)
+			away(self, now)
+			return
+		end
 		lookAt(self, p.at, dt)
 		if done == nil then
 			self.goal = nil
@@ -579,20 +712,10 @@ local function come(self: Brain, now: number, dt: number, sight: Sight, events: 
 	end
 	local least = if self.gesture then cfg.Reach * 0.6 else cfg.Least
 	if go(self, goal, math.min(speed, math.max((distance - least) / dt, 0)), now, dt, sight.rings) == nil then
+		-- (the light of his friends shuts the way: she goes about, and looks again)
+		self.barred = now + 1
 		away(self, now)
 	end
-end
-
--- Whether anybody has `at` before his eyes: he looks that way, and nothing is between.
-local function watched(self: Brain, sight: Sight, at: Vector3): boolean
-	local least = math.cos(math.rad(self.cfg.Skip.Look))
-	for _, p in sight.people do
-		local to, look = flat(at - p.at), flat(p.look)
-		if to.Magnitude > 0.1 and look.Magnitude > 0.1 and to.Unit:Dot(look.Unit) > least and self.plan:sees(p.at.X, p.at.Z, at.X, at.Z) then
-			return true
-		end
-	end
-	return false
 end
 
 -- Out of sight and far from him who has no fire: a breath later she is nearer, behind something, and comes.
@@ -605,25 +728,28 @@ local function skip(self: Brain, now: number, sight: Sight, events: { Event })
 		vanish(self, now, 0)
 		return
 	end
+	-- the dark place from which it is the shortest way to him: not so near that he would only turn round and have her there, and farther off
+	-- than `Near` only when there is no other
 	local near = self.cfg.Skip.Near
+	local far_ = self.plan:field(p.at.X, p.at.Z, sight.rings)
 	local best: Vector3?, shortest = nil, math.huge
 	for _, h in self.cfg.Haunts do
 		local d = apart(h, p.at)
-		if d >= near[1] and d <= near[2] and self.plan:isFree(h.X, h.Z) and not PestPlan.inRing(h.X, h.Z, sight.rings, 2) then
-			local way = if watched(self, sight, h) then nil else self.plan:way(h.X, h.Z, p.at.X, p.at.Z, sight.rings)
-			local long = if way then PestPlan.long(h, way) else math.huge
-			if long < shortest then
+		if d >= near[1] and self.plan:isFree(h.X, h.Z) and not PestPlan.inRing(h.X, h.Z, sight.rings, 2) then
+			local long = self.plan:along(far_, h.X, h.Z) + (if d > near[2] then self.cfg.Skip.Way else 0)
+			if long < shortest and not watched(self, sight, h) then
 				best, shortest = h, long
 			end
 		end
 	end
-	if shortest > self.cfg.Skip.Way then
-		best = haunt(self, sight, near[1])
+	if not best then
+		-- (there is no way to him from anywhere: the light of his friends has shut it meanwhile)
+		self.barred = now + 1
+		vanish(self, now, 0.5)
+		return
 	end
-	if best then
-		self.at = Vector3.new(best.X, self.house.Floor, best.Z)
-		self.face = flat(p.at - self.at).Unit
-	end
+	self.at = Vector3.new(best.X, self.house.Floor, best.Z)
+	self.face = flat(p.at - self.at).Unit
 	self.here = true
 	self.state, self.came = "Come", now
 	table.insert(events, { kind = "back" })
@@ -829,6 +955,7 @@ function NurseBrain.gust(self: Brain, now: number, star: Vector3, sight: Sight)
 	end
 	local behind = self.plan -- (what is on this side of the door)
 	self.plan = self.all
+	cut(self)
 	self.state = "Run"
 	self.gesture = true
 	if apart(star, self.star) > 2 then
@@ -902,27 +1029,40 @@ function NurseBrain.step(self: Brain, now: number, dt: number, sight: Sight): { 
 	elseif self.state == "Run" then
 		run(self, now, dt, sight, events)
 	else
+		sort(self, sight.people)
 		if
 			longest ~= nil
 			and seconds >= self.cfg.Dark
 			and self.state ~= "Skip"
+			and now >= self.barred
 			and (self.state ~= "Come" or person(sight.people, self.target) == nil)
 		then
-			self.state = "Come"
-			self.target = longest
-			self.came = now
-			self.path, self.standing = nil, false
-			local p = person(sight.people, longest)
+			local p = person(sight.people, longest) :: Person
+			local behindFire = self:parted(p.at, self.hers)
+			local unseen = not watched(self, sight, self.at)
+			local way = if behindFire then nil else self.plan:way(self.at.X, self.at.Z, p.at.X, p.at.Z, sight.rings)
+			local far_ = if way then PestPlan.long(self.at, way) else math.huge
+			if unseen or not behindFire then
+				self.state = "Come"
+				self.target = longest
+				self.came = now
+				self.path, self.standing = nil, false
+			end
 			-- (where the light of his friends shuts the way to him, it shuts it: she does not get round it like this)
 			if
-				p
-				and apart(p.at, self.at) > self.cfg.Skip.Over
-				and not watched(self, sight, self.at)
-				and self.plan:way(self.at.X, self.at.Z, p.at.X, p.at.Z, sight.rings)
+				unseen
+				and (
+					behindFire
+					or far_ > self.cfg.Skip.Over and far_ < math.huge
+				)
 			then
 				self.state, self.here = "Skip", false
 				self.till = now + self.cfg.Skip.Gone
 			end
+		elseif self.alone and self.state ~= "Skip" and not watched(self, sight, self.at) then
+			vanish(self, now, self.cfg.Skip.Gone)
+			self.speed = 0
+			return events
 		end
 		if self.state == "Skip" then
 			skip(self, now, sight, events)

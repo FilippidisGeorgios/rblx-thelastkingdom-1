@@ -340,7 +340,8 @@ return function(t: any)
 		end)
 		assert(brain.state == "Far")
 		assert(least >= N.Keep - 6, ("she came to %.1f"):format(least))
-		assert(went > 60, ("and does not only stand: %.0f"):format(went))
+		-- (she stands a while where she has come up, and what is far round the walls she does not walk)
+		assert(went > 40, ("and does not only stand: %.0f"):format(went))
 	end)
 
 	t.test("she stands at the edge of the light, looks at them, and goes away again", function()
@@ -464,6 +465,7 @@ return function(t: any)
 	t.test("whoever has no fire for four seconds is come for, and she is quicker and quicker", function()
 		local S = stage()
 		local a = S.add("a", V(-139.5, 2.3, -190), false)
+		a.look = V(0, 0, 1) -- (he has her before his eyes: she comes the whole way)
 		local brain = S.free(V(-139.5, 2.3, -126))
 		S.run(N.Dark - 0.2)
 		assert(brain.state == "Far", "not yet")
@@ -484,24 +486,24 @@ return function(t: any)
 			a.look = V(math.sin(seed), 0, math.cos(seed))
 			-- (she is in the linen room, at the other end of the house)
 			local brain = S.free(V(-14, 2.3, -120))
-			local gone, back, out = 0, 0, 0
+			local gone, back, out, was = 0, 0, 0, true
 			S.run(14, function(now)
-				if brain.state == "Skip" then
+				if not brain.here and a.alive then
 					gone += TICK
-					assert(not brain.here, "she is nowhere")
-				elseif gone > 0 and back == 0 and brain.here then
+				elseif not was then
 					back = now
 					local far = apart(brain.at, a.at)
-					assert(far > 20 and far < N.Skip.Near[2] + 2, ("she is %.0f off"):format(far))
+					assert(far > 20 and far < N.Skip.Near[2] + 30, ("she is %.0f off"):format(far))
 					local to = V(brain.at.X - a.at.X, 0, brain.at.Z - a.at.Z).Unit
 					assert(to:Dot(a.look) < 0.45 or not brain.plan:sees(a.at.X, a.at.Z, brain.at.X, brain.at.Z), "behind something, or behind him")
 				end
+				was = brain.here or not a.alive
 				if not a.alive and out == 0 then
 					out = now
 				end
 			end)
-			assert(gone > 0 and back > N.Dark, "she was gone, and is there")
-			assert(out > back + 0.8 and out < 12, ("he is taken after %.1f seconds of dark"):format(out))
+			assert(gone > 0 and back > 0, "she was gone, and is there")
+			assert(out > math.max(back, N.Dark) + 0.8 and out < 12, ("he is taken after %.1f seconds of dark"):format(out))
 		end
 	end)
 
@@ -734,6 +736,82 @@ return function(t: any)
 			end
 		end)
 		assert(a.alive and b.alive)
+	end)
+
+	--======================================================================
+	-- THE FIRES THAT BURN CUT THE HOUSE
+	--======================================================================
+	-- a fever fire has caught: its ring is there for good, and she is told
+	local function light(S: any, i: number)
+		local at = House.Fires[i].at
+		table.insert(S.fires, { at = at, r = House.Fire.Ring })
+		S.brain:fired(S.now, at)
+	end
+
+	t.test("behind a burning fire she is no use to anybody: she comes up where they are", function()
+		for seed = 1, 16 do
+			-- the first fire burns, and he has gone on with his flame; she was sent off, and may come back anywhere
+			local S = stage(seed)
+			local a = S.add("a", V(-17, House.Floor, -143), true)
+			local brain = S.free(V(-84, House.Floor, -103))
+			light(S, 1)
+			S.run(N.Gone.Fire + 6)
+			local near = 0
+			S.run(20, function(_)
+				a.lit = true
+				if brain.here then
+					assert(brain.plan:way(brain.at.X, brain.at.Z, a.at.X, a.at.Z, S.fires), ("seed %d: she is behind the fire, at %.2f %.2f, %s"):format(seed, brain.at.X, brain.at.Z, brain.state))
+					near += if apart(brain.at, a.at) < 60 then 1 else 0
+				end
+			end)
+			assert(near > 60, ("seed %d: she is not about: %d"):format(seed, near))
+		end
+	end)
+
+	t.test("he goes on past the fire he has lit, and she is on his side again", function()
+		local S = stage(3)
+		local a = S.add("a", V(-139.5, House.Floor, -130), true)
+		local brain = S.free(V(-139.5, House.Floor, -184))
+		light(S, 1)
+		S.run(N.Gone.Fire + 3)
+		local go = walker(a, PestPlan.new(House, 1, { shut = { wash = true } }), { V(-17, House.Floor, -143) }, 16)
+		S.run(14, go)
+		S.run(8)
+		assert(brain.here and brain.plan:way(brain.at.X, brain.at.Z, a.at.X, a.at.Z, S.fires), "she stays behind it")
+	end)
+
+	t.test("whose flame is out beyond a burning fire is not forgotten", function()
+		for seed = 1, 6 do
+			local S = stage(seed)
+			local a = S.add("a", V(-17, House.Floor, -143), false)
+			light(S, 1)
+			S.free(V(-46, House.Floor, -103)) -- one wall between them, and no way
+			S.run(24)
+			assert(not a.alive, ("seed %d: he stands in the dark for good"):format(seed))
+		end
+	end)
+
+	t.test("friends on both sides of a fire: she is where the one without fire is", function()
+		local S = stage(5)
+		local a = S.add("a", V(-139.5, House.Floor, -150), true)
+		local b = S.add("b", V(-17, House.Floor, -143), false)
+		light(S, 1)
+		S.free(V(-139.5, House.Floor, -125))
+		S.run(30)
+		assert(a.alive and not b.alive)
+	end)
+
+	t.test("a friend's light in a doorway is no such fire: she does not get round it, and is not lost for good either", function()
+		-- (he is in the washing room's end of the corridor without fire, his friend stands between with a torch)
+		local S = stage(4)
+		local a = S.add("a", V(-24, House.Floor, -103), false)
+		local b = S.add("b", V(-37, House.Floor, -103), true)
+		S.free(V(-84, House.Floor, -103))
+		S.run(20)
+		assert(a.alive, "his friend's light does not shut the way")
+		b.lit = false
+		S.run(16)
+		assert(not a.alive or not b.alive, "and when it is out she does not come")
 	end)
 
 	--======================================================================

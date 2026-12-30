@@ -969,7 +969,7 @@ function PestHouse.create(ctx: any, _def: any)
 			end
 			running, awake = true, true
 			setUp(at)
-			nurse = Nurse.create(ctx, house, Scaling.hunterPace())
+			nurse = Nurse.create(ctx, house, Scaling.hunterPace)
 			nurse.start()
 			wakeBy()
 			-- (the run itself begins a little later than the errand of the first place, and forgets where anybody wakes: said again then)

@@ -296,24 +296,38 @@ local function linksOf(self: Plan, node: number): number
 	return mask
 end
 
--- the knot of the net one gets on at from a place: the nearest that can be reached straight
-local function knotAt(self: Plan, x: number, z: number): number?
+--[[
+	The knot of the net one gets on at from a place: the nearest that can be reached straight (`sides`: and is on a side). In a gap between two
+	sheets that no knot lies in, the nearest is some way along it: so first close by, and only then farther off.
+]]
+local REACHES = { 3, 10 }
+local function knotAt(self: Plan, x_: number, z_: number, sides: { number }?): number?
+	local x, z = x_, z_
+	if not self:isFree(x, z) then
+		-- (a straight way may graze the corner of a thing: whoever stands there stands a hair inside it)
+		local by = self:near(x, z, 1.5)
+		if by then
+			x, z = by.X, by.Z
+		end
+	end
 	local col, row = math.floor((x - self.x0) / NET), math.floor((z - self.z0) / NET)
-	local best: number?, bestFar = nil, math.huge
-	for dr = -3, 3 do
-		for dc = -3, 3 do
-			local c, r = col + dc, row + dr
-			if c >= 0 and r >= 0 and c < self.wide and r < self.deep then
+	for _, reach in REACHES do
+		local best: number?, bestFar = nil, math.huge
+		for r = math.max(row - reach, 0), math.min(row + reach, self.deep - 1) do
+			for c = math.max(col - reach, 0), math.min(col + reach, self.wide - 1) do
 				local node = r * self.wide + c + 1
 				local px, pz = placeOf(self, node)
 				local far = (px - x) ^ 2 + (pz - z) ^ 2
-				if far < bestFar and linksOf(self, node) ~= 0 and self:isClear(x, z, px, pz) then
+				if far < bestFar and (if sides then sides[node] else linksOf(self, node)) ~= 0 and self:isClear(x, z, px, pz) then
 					best, bestFar = node, far
 				end
 			end
 		end
+		if best then
+			return best
+		end
 	end
-	return best
+	return nil
 end
 
 -- a way straightened: from each corner to the farthest that can be reached without a wall and without a ring
@@ -456,12 +470,13 @@ function PestPlan.way(self: Plan, ax: number, az: number, bx: number, bz: number
 end
 
 --[[
-	How far every knot of the net is from one place, by the way round everything: made once (some ten thousandths of what a frame has for each
+	How far every knot of the net is from one place, by the way round everything (`rings`: and round these): made once (some ten thousandths of what a frame has for each
 	knot, so when nothing else goes on), asked as often as one likes (`along`).
 ]]
 export type Field = { number }
 
-function PestPlan.field(self: Plan, x: number, z: number): Field
+function PestPlan.field(self: Plan, x: number, z: number, rings: { Ring }?): Field
+	local lights = rings or {}
 	local far: Field = table.create(self.wide * self.deep, math.huge)
 	local first = knotAt(self, x, z)
 	if not first then
@@ -482,6 +497,12 @@ function PestPlan.field(self: Plan, x: number, z: number): Field
 				local to = (row + step[2]) * self.wide + col + step[1] + 1
 				local g = far[node] + LONG[i] * NET
 				if g < far[to] - 1e-6 then
+					if #lights > 0 then
+						local tx, tz = placeOf(self, to)
+						if PestPlan.inRing(tx, tz, lights, MARGIN) then
+							continue
+						end
+					end
 					far[to] = g
 					if not waiting[to] then
 						waiting[to] = true
@@ -502,6 +523,56 @@ function PestPlan.along(self: Plan, field: Field, x: number, z: number): number
 	end
 	local px, pz = placeOf(self, node)
 	return field[node] + math.sqrt((px - x) ^ 2 + (pz - z) ^ 2)
+end
+
+--[[
+	THE SIDES. Lights that stay (the fever fires) shut doorways for ever: two places may be free and near, and there is no way from one to the
+	other any more that keeps out of the rings. Every knot of the net gets the number of the side it is on (0: in a ring, or nobody can
+	stand there); made when a light is lit, asked as often as one likes (`sideOf`).
+]]
+export type Sides = { number }
+
+function PestPlan.sides(self: Plan, rings: { Ring }): Sides
+	local knots = self.wide * self.deep
+	local sides: Sides = table.create(knots, 0)
+	local count = 0
+	local queue: { number } = {}
+	for first = 1, knots do
+		local fx, fz = placeOf(self, first)
+		if sides[first] ~= 0 or linksOf(self, first) == 0 or PestPlan.inRing(fx, fz, rings, MARGIN) then
+			continue
+		end
+		count += 1
+		sides[first] = count
+		table.clear(queue)
+		queue[1] = first
+		local head = 1
+		while head <= #queue do
+			local node = queue[head]
+			head += 1
+			local links = linksOf(self, node)
+			local col, row = (node - 1) % self.wide, (node - 1) // self.wide
+			for i, step in STEPS do
+				if bit32.btest(links, bit32.lshift(1, i - 1)) then
+					local to = (row + step[2]) * self.wide + col + step[1] + 1
+					if sides[to] == 0 then
+						local x, z = placeOf(self, to)
+						if not PestPlan.inRing(x, z, rings, MARGIN) then
+							sides[to] = count
+							table.insert(queue, to)
+						end
+					end
+				end
+			end
+		end
+	end
+	return sides
+end
+
+-- On which side (x, z) is: that of the nearest knot out of the light that can be reached straight from there. 0: on none.
+function PestPlan.sideOf(self: Plan, sides: Sides, x: number, z: number): number
+	local node = knotAt(self, x, z, sides)
+	return if node then sides[node] else 0
 end
 
 -- How long a way is, from where it begins.

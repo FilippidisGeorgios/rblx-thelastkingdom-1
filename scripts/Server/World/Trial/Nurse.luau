@@ -35,9 +35,10 @@ local DEEP = 10 -- and so deep, before she is taken away
 --[[
 	ctx    the trial's context (note, warn, area)
 	house  configs/PestHouse
-	pace   how much quicker she is in this run (Shared/Scaling.hunterPace)
+	pace   how much quicker she is in this run (Shared/Scaling.hunterPace), asked at every step: this place is there before the run
+	       has said how hard it is
 ]]
-function Nurse.create(ctx: any, house: any, pace: number)
+function Nurse.create(ctx: any, house: any, pace: () -> number)
 	local N = house.Nurse
 	local handle: any = {}
 	local rng = Random.new()
@@ -47,7 +48,7 @@ function Nurse.create(ctx: any, house: any, pace: number)
 	local sole = 3.6 -- her root over the floor she stands on
 	local brain: any = NurseBrain.new(house, function()
 		return rng:NextNumber()
-	end, pace)
+	end)
 	local holding = 0 -- she stands over somebody until then
 	local shown = false -- her body is in the house
 	local sinks: { from: CFrame, began: number }? = nil
@@ -107,6 +108,7 @@ function Nurse.create(ctx: any, house: any, pace: number)
 			-- (she has somebody: the others have that long)
 			return {}
 		end
+		brain.pace = pace()
 		local events = brain:step(now, dt, sight)
 		for _, e in events do
 			if e.kind == "take" then

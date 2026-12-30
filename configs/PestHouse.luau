@@ -464,10 +464,15 @@ local PestHouse = {
 		Edge = { Near = 11, Far = 20, Stand = { 3, 7 }, Away = { 8, 16 }, Seek = 46 },
 		-- where she stands seen from the one she comes for: before him, beside him, behind him (degrees off his look, how often)
 		Sides = { { 28, 5 }, { 90, 3 }, { 180, 2 } },
-		Dark = 4,
+		Dark = 4, -- seconds without a ring before she comes
 		-- she is farther than `Over` from him then, and nobody has her before his eyes: she is not there for a breath (`Gone`), and then she
 		-- is, so far from him (`Near`), behind something. Else the dark of a large house would be no danger at all
-		Skip = { Over = 46, Gone = 0.7, Near = { 24, 54 }, Way = 90, Look = 70 }, -- (`Way`: no longer than this to go; `Look`: degrees off his look that are before his eyes) -- seconds without a ring before she comes
+		-- (`Way`: a place farther off than `Near` counts as if it were so many studs more to go; `Look`: degrees off his look that are before his eyes)
+		Skip = { Over = 46, Gone = 0.7, Near = { 24, 54 }, Way = 90, Look = 70 },
+		-- (near over a wall may be far to go) no farther than this is a walk to her. What is farther she does not go when nobody sees it: she is
+		-- there a breath later (`Skip.Gone`), and stands there for `Rest` seconds
+		Walk = 90,
+		Rest = 3.5,
 		Reach = 2.6, -- she takes whoever is so near
 		Burn = 0.6, -- so deep in a ring, and no way out of it: it has burnt her
 		Least = 6, -- before the gesture she comes so near and no nearer

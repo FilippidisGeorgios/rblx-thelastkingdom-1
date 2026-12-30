@@ -176,7 +176,7 @@ class Person {
 		this.alive = !dead;
 		if (q.caught && !this.caught) this.taken = true;
 		this.caught = q.caught;
-		this.torch = q.has ? { lit: q.lit, left: q.left, full: q.full } : null;
+		this.torch = q.has ? { lit: q.lit, left: q.left, full: q.full } : null; if (q.has) this.log.full = q.full;
 		if (was && this.torch && was.lit && !this.torch.lit && this.alive) {
 			this.log.out++; this.outAt = t;
 			// (the wind: it is dark all round, and it is said. What he still knows of is what he sees now)
@@ -541,6 +541,12 @@ const LUA = `
 	local Test = require(Server.World.TestModeService)
 	Test.has = function() return false end
 	Test.isTester = function() return false end
+	-- a harder run: what the run says of itself when it begins (World/RunDifficultyService) is this
+	if danger > 0 then
+		local Scaling = require(R.Shared.Scaling)
+		local set = Scaling.setRunDanger
+		Scaling.setRunDanger = function() set(danger) end
+	end
 	local Torch = require(Server.World.TorchService)
 	local Trials = require(Server.World.TrialService)
 	local Areas = require(Server.World.AreaService)
@@ -588,7 +594,7 @@ const LUA = `
 		if t and t.dev.nurse() then
 			local n = t.dev.nurse()
 			local b = n.brain()
-			out.nurse = { here = b.here, state = b.state, x = b.at.X, z = b.at.Z, fx = b.face.X, fz = b.face.Z, gesture = b.gesture, speed = b.speed }
+			out.nurse = { here = b.here, state = b.state, x = b.at.X, z = b.at.Z, fx = b.face.X, fz = b.face.Z, gesture = b.gesture, speed = b.speed, pace = b.pace }
 			for i, f in t.dev.fires() do
 				out.fires[i] = { id = f.id, x = f.at.X, z = f.at.Z, burning = f.burning, counted = f.counted }
 				out.count += if f.counted then 1 else 0

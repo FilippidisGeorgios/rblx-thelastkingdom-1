@@ -7,6 +7,7 @@
 		node tools/luau/checks/pesthouse_play.js gust two                only these
 		node tools/luau/checks/pesthouse_play.js whole careful           from door to door, three seeds: the time, the deaths, what was left of the flame
 		node tools/luau/checks/pesthouse_play.js whole runner stander careless lost careful,friend 2
+		node tools/luau/checks/pesthouse_play.js whole careful 3 danger=100      the same in the hardest run there is (Hard with new players: 26)
 
 	What a player is here and what he is not: checks/pesthouse_people.js. Exit code: how many things are not as they should be.
 */
@@ -16,7 +17,8 @@ const { unjoined } = require('./pesthouse_stage.js');
 let bad = 0;
 const say = (ok, text) => { if (!ok) bad++; console.log(`  ${ok ? 'ok ' : 'BAD'}  ${text}`); };
 const f1 = (v) => v.toFixed(1), off = (G, p) => Math.hypot(G.nurse.x - p.at[0], G.nurse.z - p.at[1]);
-const start = (people, seed = 1) => new Game({ seed, people, bad: (t) => say(false, String(t).slice(0, 900)) });
+const danger = Number((process.argv.find((a) => /^danger=\d+$/.test(a)) || '').split('=')[1] || 0);
+const start = (people, seed = 1) => new Game({ seed, people, danger, bad: (t) => say(false, String(t).slice(0, 900)) });
 const run = (G, seconds, each) => { const end = G.time + seconds; while (G.time < end) { G.tick(); if (each && each(G) === false) return true; } return false; };
 const more = (G) => place_(G, 'more');
 /* Lets everybody finish what he was told. */
@@ -273,6 +275,7 @@ function whole(kinds, seeds) {
 		const times = [];
 		for (let seed = 1; seed <= seeds; seed++) {
 			const G = start(kind.split(','), seed).play(900), [least, most, dead] = LAW[kind] || [60, 900, 9]; times.push(G.doneAt);
+			if (danger) { const quick = 1 + 0.1 * danger / 100, full = 25 - 5 * danger / 100, p = G.people[0].log; say(Math.abs(G.nurse.pace - quick) < 1e-6 && Math.abs(p.full - full) < 0.01, `danger ${danger}: she is ${G.nurse.pace.toFixed(3)} as quick, a flame lasts ${f1(p.full)} s`); }
 			const deaths = G.people.map((p) => p.log.deaths.length), left = G.people.flatMap((p) => p.log.fires).sort((a, b) => a.t - b.t);
 			say(G.doneAt !== undefined && G.doneAt >= least && G.doneAt <= most && Math.max(...deaths) <= dead, `${kind}, seed ${seed}: ${G.doneAt === undefined ? 'NOT DONE after 900 s' : `${Math.floor(G.doneAt / 60)}:${String(Math.floor(G.doneAt % 60)).padStart(2, '0')}`}; deaths ${deaths}; flame left at the fires ${left.map((f) => `${f.id} ${f.left}`).join(', ')}`);
 			for (const p of G.people) { const l = p.log; console.log(`         ${p.name}: seen her ${l.met.length} times, nearest ${f1(l.nearest)}; torch out ${l.out} times, ${f1(l.dark)} s in the dark; relit ${l.relit}, from a friend ${l.friend}, candles lit ${l.candles}; ${l.way.toFixed(0)} studs; got up ${G.risen}${l.deaths.map((d) => `; died at ${d.t.toFixed(0)} s in ${d.room} (${d.at.map((v) => v.toFixed(0))}), by ${d.by}`).join('')}`); }
@@ -281,7 +284,7 @@ function whole(kinds, seeds) {
 }
 
 if (require.main === module) {
-	const args = process.argv.slice(2), t0 = Date.now();
+	const args = process.argv.slice(2).filter((a) => !/^danger=/.test(a)), t0 = Date.now();
 	if (args[0] === 'whole') { const n = Number(args.at(-1)); const kinds = args.slice(1).filter((a) => !/^\d+$/.test(a)); whole(kinds.length ? kinds : Object.keys(LAW), n || 3); }
 	else for (const name of args.length ? args : Object.keys(scenes)) { if (!scenes[name]) { console.log(`no scene ${name}: ${Object.keys(scenes).join(' ')}`); bad++; continue; } console.log(name); scenes[name](); }
 	console.log(`${bad ? `${bad} NOT AS IT SHOULD BE` : 'all as it should be'}  (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
