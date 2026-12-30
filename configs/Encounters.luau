@@ -78,31 +78,7 @@ local Encounters = {
 	}),
 
 	--======================================================================
-	-- 2 — Stables. Runners arrive. Four small waves rather than three, because
-	-- the winch takes longer than the ropes did and somebody should still be
-	-- coming while it is wound. Seven for one player, ten for eight.
-	--======================================================================
-	area_2 = chamber(2, 15, {
-		{ id = "w1", groups = { { enemyId = "undead_shambler", count = 2, full = 4, spawnPoint = "west", spread = 8 } } },
-		{
-			id = "w2",
-			groups = {
-				{ enemyId = "undead_shambler", count = 1, spawnPoint = "north", spread = 8 },
-				{ enemyId = "undead_runner", count = 1, full = 2, spawnPoint = "east", spread = 8 },
-			},
-		},
-		{ id = "w3", groups = { { enemyId = "undead_runner", count = 1, spawnPoint = "west", spread = 10 } } },
-		{
-			id = "w4",
-			groups = {
-				{ enemyId = "undead_shambler", count = 1, spawnPoint = "north", spread = 10 },
-				{ enemyId = "undead_runner", count = 1, spawnPoint = "west", spread = 10 },
-			},
-		},
-	}),
-
-	--======================================================================
-	-- 3 to 8 have no waves: each has a work of its own that calls its dead (configs/Works, configs/Forest,
+	-- 2 to 8 have no waves: each has a work of its own that calls its dead (configs/Yards, configs/Works, configs/Forest,
 	-- configs/Catacombs; `ownsWaves` in configs/Trials). The old waves are in git before 0.67.0.
 	--======================================================================
 

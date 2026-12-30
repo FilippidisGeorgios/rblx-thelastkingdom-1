@@ -4,6 +4,7 @@
 
 		const { shapes } = require('./tools/luau/shapes.js');
 		const kit = shapes(place, 'ServerStorage.Assets.TombKit', ['assets/Models/tombs/tombs.glb', 'assets/Models/tombs/tombs2.glb']);
+		                                    (the first may be an array: several shelves)
 		kit.triangles(part)                 a part's triangles in the world (a box when it is no mesh of the kit)
 		kit.ray(o, way, max, parts)         { d, part, t } the first of these parts and its triangle, or null
 		kit.solid(parts)                    from now on workspace:Raycast meets those of them that can be touched, by their true
@@ -68,10 +69,10 @@ function roundOf(part) {
 }
 
 function shapes(place, kitName, files, names = {}) {
-	const kit = kitName ? place.find(kitName) : null, known = new Map(), done = new Map();
+	const kits = (Array.isArray(kitName) ? kitName : kitName ? [kitName] : []).map((name) => place.find(name)), known = new Map(), done = new Map();
 	for (const f of files) for (const [name, m] of models(path.resolve(place.root, f))) if (!known.has(name)) known.set(name, m);
 	const attribute = X.classInfo('Instance').members.GetAttribute.fn;
-	const originals = new Map((kit ? kit.$children : []).filter((c) => X.isA(c, 'BasePart')).map((c) => [c.$name, c]));
+	const originals = new Map(kits.flatMap((kit) => kit.$children).filter((c) => X.isA(c, 'BasePart')).map((c) => [c.$name, c]));
 	const modelOf = (part) => { const cut = attribute(part, 'Cut'); return known.get(typeof cut === 'string' ? cut : Object.hasOwn(names, part.$name) ? names[part.$name] : part.$name); };
 
 	function triangles(part) {

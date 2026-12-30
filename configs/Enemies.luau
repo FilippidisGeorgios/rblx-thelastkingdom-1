@@ -422,6 +422,26 @@ local Enemies = {
 		Body = { "dead_huntsman" }, -- (a hood and a cape over a wool coat, a stag's skull in the hood; bare hands, no spear)
 	},
 
+	--[[
+		The Drowned One of the Drowned Yards (areas 2 and 3, docs/systems/DrownedYards.md). No `AI` block: it feels the water, and
+		`Server/World/Trial/Drowned` carries it with `Domain/DrownedBrain`; out of the water it runs on its hands. It cannot die.
+		Its numbers: configs/Yards.Drowned.
+	]]
+	the_drowned = {
+		DisplayName = "The Drowned One",
+		Faction = "Enemies",
+		Archetype = "Boss",
+		MaxHealth = 100000,
+		Armour = 0.1,
+		Stats = {},
+		DamageType = "Physical",
+		Resistances = {},
+		Tier = "Boss",
+		Abilities = {},
+		OwnLook = true, -- (always as pale as it was made: Domain/DeadLook leaves it)
+		Body = { "the_drowned" }, -- (a starved body half as large again, pale and smooth, weed and hair over its face: tools/BuildYards "body")
+	},
+
 	--======================================================================
 	-- THE CURED — area 3
 	--======================================================================

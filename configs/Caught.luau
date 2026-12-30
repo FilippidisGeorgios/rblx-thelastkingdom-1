@@ -45,6 +45,17 @@ local Caught = {
 		Rush = { Id = "rbxassetid://9120972321", Volume = 2.4, Speed = 0.42, Cut = 1.0 }, -- something heavy through the air
 		Blow = { Id = "rbxassetid://9119388384", Volume = 2.4, Speed = 0.7, Start = 0.2, Cut = 2.6 },
 	},
+	-- (it goes down with you, so the picture does too: the black water closes over the eyes. Its own pose: Shared/Anim/DrownedMotion)
+	drowned = {
+		FaceUp = 0,
+		From = 4.2,
+		To = 1.9,
+		Fov = 44,
+		Shake = 1.1,
+		Glow = Color3.fromRGB(170, 205, 215),
+		Rush = { Id = "rbxassetid://9119479417", Volume = 2, Speed = 0.72, Cut = 1.0 }, -- the water breaks
+		Blow = { Id = "rbxassetid://9119388384", Volume = 2.4, Speed = 0.56, Start = 0.2, Cut = 2.6 },
+	},
 }
 
 return table.freeze(Caught)

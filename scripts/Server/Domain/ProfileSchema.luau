@@ -30,10 +30,13 @@
 	v10 adds `frights`: how often each fright of the dark places has come, and how often those places were entered
 	(Domain/FrightMemory), so that a second visit is not like the first.
 
+	v11 adds `journey`: the farthest camp this player has ever reached (Domain/Journey), where a run may begin.
+
 	Location: ServerScriptService.Server.Domain.ProfileSchema
 ]]
 
 local Album = require(script.Parent.Album)
+local Journey = require(script.Parent.Journey)
 local Opening = require(script.Parent.Opening)
 local PlayerId = require(script.Parent.PlayerId)
 
@@ -69,11 +72,12 @@ export type Profile = {
 	pass: { season: string, xp: number, claimed: { [string]: any } },
 	album: Album.Record,
 	frights: { [string]: number },
+	journey: Journey.Record,
 }
 
 local ProfileSchema = {}
 
-ProfileSchema.VERSION = 10
+ProfileSchema.VERSION = 11
 
 -- Returns a fresh default profile for a brand-new player.
 function ProfileSchema.default(): Profile
@@ -98,6 +102,7 @@ function ProfileSchema.default(): Profile
 		pass = { season = "", xp = 0, claimed = {} },
 		album = Album.new(),
 		frights = {},
+		journey = Journey.new(),
 	}
 end
 
@@ -135,6 +140,7 @@ function ProfileSchema.migrate(profile: Profile): Profile
 	profile.album.found = profile.album.found or {}
 	profile.album.seen = profile.album.seen or {}
 	profile.frights = profile.frights or {}
+	profile.journey = Journey.mend(profile.journey)
 	profile.version = ProfileSchema.VERSION
 	return profile
 end

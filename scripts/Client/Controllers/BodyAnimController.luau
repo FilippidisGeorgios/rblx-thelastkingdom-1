@@ -8,8 +8,9 @@
 	put together in this order:
 
 	  1. THE FEET   idle, the walk and the run EVERY WAY (forward, back, sidesteps, blended by the way the feet are really
-	                going, because the body faces where the eyes look), ducked versions of them, jump, fall, sit, climb,
-	                each fading into the next over a fifth of a second (Shared/Anim/PlayerMoveAnims).
+	                going, because the body faces where the eyes look), ducked versions of them, jump, fall, sit, climb, and in
+	                the lake of the Drowned Yards swimming, each fading into the next over a fifth of a second
+	                (Shared/Anim/PlayerMoveAnims).
 	  2. THE HANDS  the weapon held (a sword's guard; a spear in two hands; a bow), the lantern held up, then the one
 	                thing being DONE: a cut, a thrust, the draw and the loose (Shared/Anim/PlayerActionAnims). A sword is
 	                moved by where its blade is, with the hips and the feet under it (Shared/Anim/SwordMoves, 2026-12-29).
@@ -48,6 +49,7 @@ local SwordMoves = require(ReplicatedStorage.Shared.Anim.SwordMoves)
 local ViewArms = require(ReplicatedStorage.Shared.Anim.ViewArms)
 local ZombieAnims = require(ReplicatedStorage.Shared.Anim.ZombieAnims)
 local ZombieMotion = require(ReplicatedStorage.Shared.Anim.ZombieMotion)
+local Lake = require(ReplicatedStorage.Shared.World.Lake)
 
 local BodyAnimController = {}
 
@@ -67,6 +69,7 @@ local viewOffset: (any, { [string]: CFrame }, number) -> { [string]: CFrame }
 local FADE = 0.18 -- seconds one state of the feet takes to become the next
 local RUN_ABOVE = 19.5 -- studs a second along the ground: faster than any walk
 local IDLE_BELOW = 0.8
+local TREAD_BELOW = 2.5 -- in the water: slower than that and one stays where one is
 local FALL_AFTER = 0.16 -- seconds off the ground before a step down becomes a fall
 local ROLL_IN, ROLL_OUT = 0.04, 0.07
 local HOLD_FADE = 0.22 -- seconds a weapon's hold takes to come on or go off
@@ -461,9 +464,9 @@ local function chooseState(body: Body, now: number, along: number, v: Vector3): 
 		body.airAt = nil
 		return "climb"
 	end
-	if state == Enum.HumanoidStateType.Swimming then
+	if state == Enum.HumanoidStateType.Swimming or Lake.has(body.root.Position, Lake.level()) then
 		body.airAt = nil
-		return "move"
+		return if along < TREAD_BELOW then "tread" else "swim"
 	end
 	if not onGround(body) then
 		if body.airAt == nil then
@@ -582,6 +585,10 @@ local function sampleState(body: Body, name: string, layer: Layer, clips: { [str
 		local clip = clips[name]
 		if clip then
 			ClipPlayer.sample(clip, layer.time, out, 1)
+		end
+		if name == "swim" then
+			-- (one swims the way one goes, wherever one looks: the whole of the body is turned)
+			out.LowerTorso = CFrame.Angles(0, math.atan2(-body.aside, body.ahead), 0) * (out.LowerTorso or IDENTITY)
 		end
 	end
 end
@@ -1008,12 +1015,13 @@ local function stepHands(body: Body, dt: number, now: number, pose: { [string]: 
 	local inHand = held ~= nil and held:GetAttribute("OnBelt") ~= true
 	local def = body.weaponId and gearCfg.Weapons[body.weaponId]
 	local twoHands = def ~= nil and def.TwoHanded == true and body.drawn
-	body.lantern = moveToward(body.lantern, if inHand and not twoHands then 1 else 0, dt / 0.25)
+	local wet = body.state == "swim" or body.state == "tread" -- (the hands have the water to see to)
+	body.lantern = moveToward(body.lantern, if inHand and not twoHands and not wet then 1 else 0, dt / 0.25)
 
 	-- the shield (World/ShieldService says where it is, and whether it is up)
 	local character = body.character
 	local onArm = character:GetAttribute("Shield") == "arm"
-	body.shield = moveToward(body.shield, if onArm and not twoHands then 1 else 0, dt / 0.25)
+	body.shield = moveToward(body.shield, if onArm and not twoHands and not wet then 1 else 0, dt / 0.25)
 	body.guard = moveToward(body.guard, if onArm and character:GetAttribute("Guarding") == true then 1 else 0, dt / shieldCfg.RaiseSeconds)
 	body.knock = moveToward(body.knock, 0, dt / 0.28)
 	local hits = character:GetAttribute("ShieldHit")
@@ -1024,7 +1032,7 @@ local function stepHands(body: Body, dt: number, now: number, pose: { [string]: 
 		body.shieldHit = hits
 	end
 
-	body.holdOn = moveToward(body.holdOn, if body.drawn and body.kind ~= nil then 1 else 0, dt / HOLD_FADE)
+	body.holdOn = moveToward(body.holdOn, if body.drawn and body.kind ~= nil and not wet then 1 else 0, dt / HOLD_FADE)
 	local kind = body.kind and PlayerActionAnims.KINDS[body.kind]
 
 	-- the one move being done: has it ended?
@@ -1166,7 +1174,7 @@ local function stepLook(body: Body, dt: number, pose: { [string]: CFrame })
 	local rate = if body.mine then 30 else look.Smooth
 	body.pitch += (body.pitchWant - body.pitch) * math.min(1, dt * rate)
 	local pitch = body.pitch
-	if body.state == "sit" or body.state == "climb" then
+	if body.state == "sit" or body.state == "climb" or body.state == "swim" then
 		pitch *= 0.3
 	end
 	local lead = math.clamp(body.turn * look.LeadSeconds, -math.rad(look.LeadMax), math.rad(look.LeadMax))

@@ -79,6 +79,7 @@ local EVENT_NAMES: { string } = {
 	"RequestAlbum", -- client -> server: { action = "take", place = number } (castle) / { action = "ready" } or { action = "watch", id } / { action = "over", id } / { action = "close" } (lobby)
 	"CaughtEvent", -- server -> client: { kind = "doctor"|"huntsman", by = Model, seconds } one of the two that cannot be killed has you
 	"RequestLanternBelt", -- client -> server: a boolean, hang the lantern on the belt (true) or take it in the hand (false)
+	"LakeEvent", -- server -> client: the Drowned Yards: { kind = "wash", push = Vector3, seconds } a wave takes you off your feet / { kind = "wave", at, toward } it goes over a ledge / { kind = "splash", at, size } / { kind = "strike", float } a float is struck from below / { kind = "plank", … }
 	"FrightEvent", -- client -> server: the name of a fright that has just come (World/FrightService counts them, so that a second visit is another) / server -> client: { name, at, friend, role } one that two friends have together
 }
 

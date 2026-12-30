@@ -886,7 +886,8 @@ local KIND: { [string]: string } = {
 	undead_sentinel = "bash",
 	undead_knight = "overhead", -- two iron fists: his sword went with the spears (2026-12-26)
 	the_king = "kingCut",
-	the_huntsman = "seize", -- (none of the three strikes a blow since 2026-12-27: Server/World/Trial/Catch)
+	the_drowned = "seize",
+	the_huntsman = "seize", -- (none of the four strikes a blow since 2026-12-27: Server/World/Trial/Catch)
 	plague_doctor = "seize",
 	the_nurse = "seize",
 	-- the people who were cured and fight beside the players

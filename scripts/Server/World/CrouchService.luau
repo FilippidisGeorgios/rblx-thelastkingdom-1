@@ -32,6 +32,7 @@ local Constants = require(ReplicatedStorage.Shared.Constants)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
+local Lake = require(ReplicatedStorage.Shared.World.Lake)
 
 local CrouchService = {}
 
@@ -198,6 +199,11 @@ local function onRequest(player: Player, want: any)
 	state.last = now
 
 	if want then
+		-- (nobody ducks in the water)
+		local root = (player.Character :: Model):FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") and Lake.has(root.Position, Lake.level()) then
+			return
+		end
 		goDown(player, humanoid, state)
 		return
 	end

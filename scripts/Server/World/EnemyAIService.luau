@@ -236,6 +236,7 @@ type Agent = {
 	pathGoal: Vector3?, -- what the current route was computed toward
 	repathAt: number, -- os.clock() when it may ask again
 	computing: boolean, -- a ComputeAsync is in flight for this agent
+	maxDrop: number?, -- how far down it steps (nil: MAX_DROP); see Tune
 }
 
 local agents: { [string]: Agent } = {} -- keyed by enemy entity id
@@ -368,19 +369,20 @@ end
 
 --[[
 	The height of the floor under `at`, searched from STEP_UP above the floor
-	the body stands on now down to MAX_DROP below it. Characters are skipped the
+	the body stands on now down to MAX_DROP below it (or `maxDrop`: one that is
+	to stay on its roof, see Tune). Characters are skipped the
 	same way obstacleBetween skips them, so the dead do not climb each other.
 
 	Returns nil when there is no floor in that range.
 ]]
-local function floorUnder(me: Instance, at: Vector3, currentFloor: number): number?
+local function floorUnder(me: Instance, at: Vector3, currentFloor: number, maxDrop: number?): number?
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { me }
 	params.IgnoreWater = true
 
 	local origin = Vector3.new(at.X, currentFloor + STEP_UP + 0.25, at.Z)
-	local delta = Vector3.new(0, -(STEP_UP + 0.25 + MAX_DROP), 0)
+	local delta = Vector3.new(0, -(STEP_UP + 0.25 + (maxDrop or MAX_DROP)), 0)
 	for _ = 1, 3 do
 		local hit = Workspace:Raycast(origin, delta, params)
 		if not hit then
@@ -409,7 +411,7 @@ end
 	simply does not happen. Returns false when it was refused, so the caller
 	can ask for a new route.
 ]]
-local function moveToward(model: Instance, targetPos: Vector3, speed: number, dt: number): boolean
+local function moveToward(model: Instance, targetPos: Vector3, speed: number, dt: number, maxDrop: number?): boolean
 	if not model:IsA("PVInstance") then
 		return false
 	end
@@ -577,6 +579,7 @@ local function requestPath(entityId: string, agent: Agent, from: Vector3, goal: 
 			AgentHeight = AGENT_HEIGHT,
 			AgentCanJump = false,
 			AgentCanClimb = false,
+			Costs = if agent.maxDrop then { Water = math.huge } else nil, -- (one that stays on its roof never swims)
 		})
 
 		local ok = pcall(function()
@@ -626,7 +629,7 @@ local function travelTo(entityId: string, agent: Agent, model: Instance, selfPos
 	if sameLevel and not obstacleBetween(model, selfPos, goal) then
 		agent.waypoints = {}
 		agent.pathGoal = nil
-		moveToward(model, goal, agent.pace, dt)
+		moveToward(model, goal, agent.pace, dt, agent.maxDrop)
 		return
 	end
 
@@ -648,7 +651,7 @@ local function travelTo(entityId: string, agent: Agent, model: Instance, selfPos
 			is both what they would do and what makes coming down dangerous.
 		]]
 		if not sameLevel and not obstacleBetween(model, selfPos, goal) then
-			moveToward(model, goal, agent.pace, dt)
+			moveToward(model, goal, agent.pace, dt, agent.maxDrop)
 		end
 		return -- otherwise nothing to follow yet; the probe keeps it honest either way
 	end
@@ -669,7 +672,7 @@ local function travelTo(entityId: string, agent: Agent, model: Instance, selfPos
 		has moved, or the waypoint cuts a corner too fine. Ask again now rather
 		than grinding against the obstacle for the rest of the second.
 	]]
-	if not moveToward(model, point, agent.pace, dt) then
+	if not moveToward(model, point, agent.pace, dt, agent.maxDrop) then
 		agent.repathAt = 0
 	end
 end
@@ -905,7 +908,7 @@ local function stepAgent(entityId: string, agent: Agent, dt: number)
 				local targetPos = positionOf(target.model)
 				local away = selfPos - targetPos
 				if away.Magnitude > 0.1 then
-					moveToward(model, selfPos + away.Unit * 12, agent.pace, dt)
+					moveToward(model, selfPos + away.Unit * 12, agent.pace, dt, agent.maxDrop)
 					moving = true
 				end
 				faceToward(model, targetPos)
@@ -991,6 +994,7 @@ export type Tune = {
 	spawnPosition: Vector3?,
 	detection: number?,
 	leash: number?,
+	maxDrop: number?, -- it steps down no farther than this, and never into water: it stays on its roof (Trial/Yards)
 }
 
 local rangedBackup: { [string]: RangedProfile } = {}
@@ -1035,6 +1039,9 @@ function EnemyAIService.tune(entityId: string, t: Tune)
 	end
 	if t.spawnPosition then
 		agent.spawnPosition = t.spawnPosition
+	end
+	if t.maxDrop then
+		agent.maxDrop = t.maxDrop
 	end
 	if t.ranged ~= nil then
 		if t.ranged then

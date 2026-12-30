@@ -275,13 +275,18 @@ local function layDown(player: Player, entity: any)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character }
-	local hit = workspace:Raycast(root.Position + Vector3.new(0, 1, 0), Vector3.new(0, -80, 0), params)
+	-- (one who was taken in the water lies where they stood last, dry: a friend can come to them there. Trial/Yards says it)
+	local lies = character:GetAttribute("LieAt")
+	character:SetAttribute("LieAt", nil)
+	local over = if typeof(lies) == "Vector3" then lies else root.Position
+	params.IgnoreWater = true
+	local hit = workspace:Raycast(over + Vector3.new(0, 1, 0), Vector3.new(0, -80, 0), params)
 	local height = humanoid.HipHeight + root.Size.Y / 2
-	local y = if hit then hit.Position.Y + height else root.Position.Y
+	local y = if hit then hit.Position.Y + height else over.Y
 	character:SetAttribute("FallGround", height) -- studs from the root down to the floor it lies on
 	character:SetAttribute("FallOnGround", hit ~= nil)
 	character:SetAttribute("Fall", fall)
-	local at = Vector3.new(root.Position.X, y, root.Position.Z)
+	local at = Vector3.new(over.X, y, over.Z)
 	root.Anchored = true
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.CFrame = CFrame.lookAt(at, at + facing)

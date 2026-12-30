@@ -378,13 +378,16 @@ end
 --==========================================================================
 -- Lighting a camp
 --==========================================================================
-local function light(index: number)
+local begunAt: CFrame? = nil -- a run that has not begun yet begins at a camp (CampService.begin)
+
+local function light(index: number): CFrame
 	local passage = AreaService.passageOf(index)
 	-- the wall toward the middle of the castle: the way through the passage's middle stays clear
 	local side = if passage.X > 0 then -1 else 1
 	local camp, wake = build(index, passage, side)
 	table.insert(camps, camp)
-	DeathService.setRespawnPoint(CFrame.lookAlong(wake, Vector3.new(0, 0, -1)))
+	local at = CFrame.lookAlong(wake, Vector3.new(0, 0, -1))
+	DeathService.setRespawnPoint(at)
 	if hintEvent then
 		hintEvent:FireAllClients({ source = "trialnote", text = "A camp is lit in the passage: a fire, a bench, a chest. If you fall, you wake here." })
 		task.delay(7, function()
@@ -392,6 +395,14 @@ local function light(index: number)
 		end)
 	end
 	log:info(("camp %d lit at %.0f, %.0f"):format(index, wake.X, wake.Z))
+	return at
+end
+
+-- A run that begins at the camp of area `index` (World/JourneyService): it burns already. Returns where one wakes at it.
+function CampService.begin(index: number): CFrame
+	local at = light(index)
+	begunAt = at
+	return at
 end
 
 function CampService.Init() end
@@ -413,6 +424,13 @@ function CampService.Start()
 	-- a new run: the last run's camps are struck (a run that goes on in the same castle keeps them)
 	DeathService.onRunBegin(function(resumed: boolean)
 		if resumed then
+			return
+		end
+		local at = begunAt
+		if at then
+			-- (the first run of this castle begins at a camp that was lit for it)
+			begunAt = nil
+			DeathService.setRespawnPoint(at)
 			return
 		end
 		table.clear(camps)

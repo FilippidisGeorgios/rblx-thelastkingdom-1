@@ -21,7 +21,8 @@
 	WHO RIDES AGAIN (2026-12-24). A castle that has been walked through cannot be put back,
 	so another try is another castle: after the card of a lost run each player is asked
 	(`RequestPlayAgain`), and those who say so are sent TOGETHER to a fresh Forgotten Lands
-	with the same difficulty; the others go to the lobby. When Roblox cannot move them (a
+	with the same difficulty, where they wake at the last camp of the lost one (World/JourneyService); the others go to the
+	lobby. When Roblox cannot move them (a
 	test in Studio) the card lifts and `onStranded` is told (ChapterService goes on from
 	the last camp).
 
@@ -58,6 +59,7 @@ local RunDifficultyService = require(script.Parent.RunDifficultyService)
 local AlbumService = require(script.Parent.AlbumService)
 local DeathService = require(script.Parent.DeathService)
 local RunModService = require(script.Parent.RunModService)
+local JourneyService = require(script.Parent.JourneyService)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Constants = require(ReplicatedStorage.Shared.Constants)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -326,6 +328,7 @@ local function rideAgain(players: { Player }, outcome: string)
 	local data = TeleportService.buildOutboundData(("again_%d"):format(os.time()), missionId, ids, {
 		chapterId = if was and typeof(was.chapterId) == "string" then was.chapterId else settings.Campaign.StartChapter,
 		difficulty = if was and typeof(was.difficulty) == "string" then was.difficulty else nil,
+		startAt = JourneyService.last(),
 	})
 	local ok, sent = pcall(TeleportService.teleportPartyToWorld, players, data)
 	moved(players, outcome, ok and sent)

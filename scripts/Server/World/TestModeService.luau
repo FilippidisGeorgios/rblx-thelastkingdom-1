@@ -8,6 +8,9 @@
 	chat (again: off); and only while Testing.On is true. The command does nothing for anybody else: who the owner is, is
 	worked out here, on the server. While it is on, a small line at the top of their own screen says so.
 
+	/go 4 (2026-12-30) takes a tester to the camp before the fourth place (configs/Places): in Studio as well, so that a place
+	can be looked at without playing all that lies before it.
+
 	Place: Forgotten Lands ONLY (Server/World). Phase: Testing. Turn it off (Testing.On = false) before publishing.
 ]]
 
@@ -28,6 +31,7 @@ local log = Logger.new("TestModeService")
 
 local known: { [Player]: boolean } = {}
 local owners: { [Player]: boolean } = {}
+local goers: { (player: Player, place: number) -> () } = {}
 
 local function owns(player: Player): boolean
 	if game.CreatorType == Enum.CreatorType.User then
@@ -47,6 +51,11 @@ function TestModeService.has(player: Player, switch: string): boolean
 	return known[player] == true and Config.get("Testing")[switch] == true
 end
 
+-- `fn` is called when a tester writes /go and a number (World/JourneyService).
+function TestModeService.onGo(fn: (player: Player, place: number) -> ())
+	table.insert(goers, fn)
+end
+
 -- the line on the tester's own screen
 local function tell(player: Player, on: boolean)
 	local gui = player:FindFirstChildOfClass("PlayerGui")
@@ -63,13 +72,13 @@ local function tell(player: Player, on: boolean)
 	local line = Instance.new("TextLabel")
 	line.AnchorPoint = Vector2.new(0.5, 0)
 	line.Position = UDim2.new(0.5, 0, 0, 4)
-	line.Size = UDim2.fromOffset(420, 18)
+	line.Size = UDim2.fromOffset(620, 18)
 	line.BackgroundTransparency = 1
 	line.Font = Enum.Font.Merriweather
 	line.TextSize = 13
 	line.TextColor3 = Color3.fromRGB(214, 190, 140)
 	line.TextStrokeTransparency = 0.5
-	line.Text = "Test: one arrow ends anything, you get up again  (/test: off)"
+	line.Text = "Test: one arrow ends anything, you get up again, /go 4 takes you to the 4th place  (/test: off)"
 	line.Parent = screen
 	screen.Parent = gui
 end
@@ -97,6 +106,20 @@ local function command()
 		end
 	end)
 	c.Parent = TextChatService
+
+	local go = Instance.new("TextChatCommand")
+	go.Name = "TLK_Go"
+	go.PrimaryAlias = "/go"
+	go.Triggered:Connect(function(source: TextSource, text: string)
+		local player = Players:GetPlayerByUserId(source.UserId)
+		local place = tonumber(string.match(text, "%d+"))
+		if player and place and known[player] then
+			for _, fn in goers do
+				task.spawn(fn, player, place)
+			end
+		end
+	end)
+	go.Parent = TextChatService
 end
 
 function TestModeService.Init() end

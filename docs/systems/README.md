@@ -32,6 +32,9 @@ These are the **per-system design documents**. Responsibilities are split three 
 | `Works.md` | The supper bell, the ram, home, the breach: areas 3, 5, 7 and 8 | §1.2 Pillars 3, 4 | **Built (0.65.0)**; not tried by several people |
 | `Catacombs.md` | Area 4: tunnels in the earth, a map, a Doctor who hears | §1.2 Pillar 1 | **Built again (0.65.0)** |
 | `Forest.md` | Area 6: three fires and a Huntsman who moves when nobody looks | §1.2 Pillar 1 | **Changed (0.65.0)** |
+| `Hunters.md` | How a place with a hunter is made: the brain, the body, the touch, the lair, the frights, the proof | §1.2 Pillar 1 | **The guide (0.67.0)**: read it before the next one |
+| `DrownedYards.md` | Areas 2 and 3 as one place: a lake that is let out in steps, and what lives in it | §1.2 Pillar 1 | **Built (0.67.0)** |
+| `Fear.md` | The small frights: who sends them, when, and what they may never do | §1.2 Pillar 1 | **Built (0.67.0)** |
 | `Papers.md` | How letters look and how long they may be; when the "E" shows | §1.2 Pillar 1 | **Built (0.65.0)** |
 | `Trials.md` | What each chamber asks: tasks, pressure, deeds, the camp | §1.2 Pillars 3, 5 | **Design (2026-10-21)** — engine + chamber 4 built |
 | `Spoils.md` | What the dead leave: ranks, items, the backpack, co-op loot | §2 · §5 | **Design (2026-10-21)** — roll, pack and pickups built |

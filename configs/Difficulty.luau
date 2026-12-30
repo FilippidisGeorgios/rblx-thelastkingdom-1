@@ -76,13 +76,13 @@ local Difficulty = {
 			Unlocks = { "undead_shambler", "the_nurse" },
 		},
 		[2] = {
-			Label = "Stables",
+			Label = "The Drowned Yards", -- (one place with the third: configs/Castle.Joined)
 			EnemyHealthMult = 1.05,
 			EnemyDamageMult = 1.05,
-			Unlocks = { "undead_runner" },
+			Unlocks = { "undead_runner", "the_drowned" },
 		},
 		[3] = {
-			Label = "Kitchens",
+			Label = "The Drowned Yards",
 			EnemyHealthMult = 1.1,
 			EnemyDamageMult = 1.1,
 			Unlocks = { "undead_crawler", "undead_brute_heavy" },

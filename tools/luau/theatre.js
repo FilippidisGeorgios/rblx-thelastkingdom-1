@@ -98,7 +98,7 @@ const AREAS = {
 		root: 'Workspace.Gameplay.Battleground.Decorations.Area6.Forest', more: [], build: 'tools/MendWood.luau', parts: [''], // (until the place is saved with it)
 		bodies: ['dead_guard', 'dead_buried', 'dead_villager', 'dead_burned', 'dead_huntsman'],
 		earth: { x: [-420, 260], y: [-40, 60], z: [-1560, -1180] }, models: ['assets/Models/garth/garth.glb', 'assets/Models/works/works.glb'], kit: null,
-		shelf: { StagSkull: 'ServerStorage.Assets.Forest.StagSkull', Rope: 'ServerStorage.Assets.WorksKit.BellRope_Hemp', Scarecrow: 'Workspace.Gameplay.Battleground.Decorations.Area3.Garden.Scarecrow' }, // (configs/Frights.Shelf)
+		shelf: { StagSkull: 'ServerStorage.Assets.Forest.StagSkull', Rope: 'ServerStorage.Assets.WorksKit.BellRope_Hemp', Scarecrow: ['ServerStorage.Assets.Forest.Scarecrow', 'Workspace.Gameplay.Battleground.Decorations.Area3.Garden.Scarecrow'] }, // (configs/Frights.Shelf)
 		fog: [10, 42], lamp: { range: 13, power: 1.3, color: [1, 0.86, 0.66] }, even: 0.1, floor: 3,
 	},
 };
@@ -126,8 +126,10 @@ function theatre({ area = 'tombs', say = false, print } = {}) {
 		},
 	});
 	place.patience = 1e9;
-	const things = [A.root, ...A.more, ...Object.values(A.shelf), ...A.bodies.map((n) => `ServerStorage.Assets.Undead.${n}`)], castle = part('ForgottenLands', ['Workspace.Terrain', ...things]);
-	for (const name of things) castle.into(place, name);
+	const things = [A.root, ...A.more, ...Object.values(A.shelf).flat(), ...A.bodies.map((n) => `ServerStorage.Assets.Undead.${n}`)], castle = part('ForgottenLands', ['Workspace.Terrain', ...things]);
+	const lent = new Set(Object.values(A.shelf).flat());
+	for (const name of things) { try { castle.into(place, name); } catch (e) { if (!lent.has(name)) throw e; } } // (one of its places may be empty)
+	const on = (at) => { const got = [at].flat().map((n) => { try { return place.find(n); } catch { return null; } }).find(Boolean); if (!got) throw new Error(`nothing at ${at}`); return got; };
 	const ground = earth(castle, A.earth).under(place);
 	if (A.build) { const [tool] = place.runFile(path.join(place.root, A.build)); for (const part of A.parts || ['earth', 'things']) place.call(tool, part); }
 	place.luau(`
@@ -164,8 +166,8 @@ function theatre({ area = 'tombs', say = false, print } = {}) {
 			table.insert(_G.told, { "says", name, if typeof(where) == "Instance" then where.Name else where, share or 1 })
 			return was(name, where, share, speed)
 		end
-	`, place.toLua(Object.fromEntries(Object.entries(A.shelf).map(([name, at]) => [name, place.find(at)]))));
-	for (const at of Object.values(A.shelf)) place.luau('(...):Destroy()', place.find(at));
+	`, place.toLua(Object.fromEntries(Object.entries(A.shelf).map(([name, at]) => [name, on(at)]))));
+	for (const at of Object.values(A.shelf)) place.luau('(...):Destroy()', on(at));
 	remotes(place);
 	bodiesFollow(place);
 	place.boot();

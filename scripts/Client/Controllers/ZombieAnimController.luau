@@ -1075,7 +1075,7 @@ function ZombieAnimController.Start()
 		damage line up.
 	]]
 	-- the two that have no brain of their own in configs/Enemies say their pace where their trial is
-	local timings = ZombieAnims.timings(Config.get("Enemies"), { plague_doctor = Config.get("Catacombs").Doctor, the_huntsman = Config.get("Forest").Huntsman })
+	local timings = ZombieAnims.timings(Config.get("Enemies"), { plague_doctor = Config.get("Catacombs").Doctor, the_huntsman = Config.get("Forest").Huntsman, the_drowned = Config.get("Yards").Drowned })
 	-- the King's last face fights faster (Server/World/Trial/King tunes him): his cleave is timed for it
 	timings.kingCleave = { windup = 1.0, strike = 0.25, recover = 1.0 }
 	local ok, built = pcall(ZombieAnims.build, ClipPlayer, timings)

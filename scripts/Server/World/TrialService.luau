@@ -30,9 +30,11 @@
 	}
 	A PRESSURE module has the same shape (`start`/`stop`) and a ctx without `done`.
 
-	Chamber 2 predates this and runs its own service, which still calls
-	AreaService.clear. It is not listed in configs/Trials. (Chamber 1's rests while
-	it is listed: World/BarricadeService.)
+	Area 1 ran its own service before this (World/BarricadeService), which still
+	calls AreaService.clear; it rests while configs/Trials has a row for area 1.
+
+	One trial may be the work of TWO areas (the Drowned Yards are the second and the
+	third): its row says which it clears (`clears = { 2, 3 }`).
 
 	Place: Forgotten Lands ONLY (Server/World). Phase: Areas.
 ]]
@@ -87,6 +89,7 @@ local TASKS: { [string]: any } = {
 	catacombs = require(script.Parent.Trial.Catacombs),
 	forest = require(script.Parent.Trial.Forest),
 	pesthouse = require(script.Parent.Trial.PestHouse),
+	yards = require(script.Parent.Trial.Yards),
 	supper = require(script.Parent.Trial.Supper),
 	home = require(script.Parent.Trial.Home),
 	breach = require(script.Parent.Trial.Breach),
@@ -239,7 +242,9 @@ local function finish(trial: Live)
 	end
 	say("trial", nil)
 	log:info(("area %d trial complete — gate rising"):format(trial.area))
-	AreaService.clear(trial.area)
+	for _, index in trial.def.clears or { trial.area } do
+		AreaService.clear(index)
+	end
 end
 
 local function onTaskDone(trial: Live, id: string)
@@ -293,7 +298,7 @@ startTask = function(trial: Live, id: string)
 		log:warn(("area %d: unknown task kind '%s'"):format(trial.area, tostring(def.kind)))
 		return
 	end
-	local handle = module.create({
+	local made, handle = pcall(module.create, {
 		area = trial.area,
 		folder = trial.folder,
 		shared = trial.shared,
@@ -322,8 +327,18 @@ startTask = function(trial: Live, id: string)
 			log:warn(("area %d %s: %s"):format(trial.area, id, text))
 		end,
 	}, def)
+	-- (an error in one errand must never shut a party in: it is said aloud, and the errand counts as done)
+	if not made then
+		log:warn(("area %d %s could not be made ready: %s"):format(trial.area, id, tostring(handle)))
+		onTaskDone(trial, id)
+		return
+	end
 	trial.tasks[id] = handle
-	handle.start()
+	local began, err = pcall(handle.start)
+	if not began then
+		log:warn(("area %d %s broke at its beginning: %s"):format(trial.area, id, tostring(err)))
+		onTaskDone(trial, id)
+	end
 end
 
 --==========================================================================

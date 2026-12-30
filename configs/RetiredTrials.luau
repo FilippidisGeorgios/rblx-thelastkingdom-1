@@ -15,6 +15,10 @@
 	[3] The Kitchens, "the broth": read a recipe, fetch four things, mind the pot, feed five of the dead, who turned back into villagers and
 	walked with the party. The developer (2026-12-27): cooking and bodyguards are a chore, never again. The supper bell took its place.
 
+	[3b] The Kitchens, "the supper bell" (2026-12-27 to 2026-12-30): ring it, and the dead come to eat; four cauldrons of fat to tip over
+	them; and the cellar beside it, a deed. The Drowned Yards took the place of the stables and the kitchens; both old yards were
+	moved to `ServerStorage.Assets.Retired.Area2` and `.Area3` (tools/BuildYards.luau). Its verbs stand in Trial/Supper and Trial/Cellar.
+
 	[7] The Rows, "the prisoner": untie a man in the tavern and lead him to the gate. Nobody guards or leads anybody any more (the developer,
 	    2026-12-27).
 	[8] The Inner Ward, "the trench": a held pick, five lengths of digging. Now the siege engine opens the way.
@@ -22,7 +26,7 @@
 	same word; the ram took its place (docs/systems/Works.md).
 ]]
 
-local RetiredTrials = {
+local RetiredTrials: { [any]: any } = {
 	--======================================================================
 	-- 4 — Graveyard. Carry the fire.
 	--
@@ -491,6 +495,57 @@ local RetiredTrials = {
 				maxRange = 150,
 				windSeconds = 4,
 				prize = "deed_ward_mangonel",
+			},
+		},
+	},
+
+	--======================================================================
+	-- 3 — Kitchens. The supper bell (2026-12-27; the cook's broth and the villagers it cured are kept in `RetiredTrials`).
+	--
+	-- The yard is quiet until somebody rings the supper bell. Then every dead one in it comes to eat, in three courses, and round
+	-- the bell hang four cauldrons of burning fat: pull a chain and it goes over on whoever stands before it. When the last
+	-- course is down the gate opens. Everything stands in one place and nothing is carried (Trial/Supper, configs/Works).
+	--======================================================================
+	SupperBell = {
+		-- the bell calls its own dead
+		ownsWaves = true,
+
+		phases = {
+			{
+				id = "supper",
+				hint = "Ring the supper bell",
+				tasks = { { id = "supper", kind = "supper", root = "Decorations.Area3.Supper" } },
+			},
+		},
+
+		pressure = {},
+
+		--[[
+			The cellar (BigRun.md, built by tools/BuildCellar.luau; the verb is Trial/Cellar): a stair beside the kitchen
+			hall, a door that wants a key, a larder, a LOW passage you must crouch through, and a flooded vault under the
+			Dairy where the dead dig up through the floor. The key is somewhere in the yard (five spots, one holds it,
+			rolled each run). Never needed for the gate; paid in the hoard's prize.
+		]]
+		deeds = {
+			{
+				id = "cellar",
+				kind = "cellar",
+				root = "Decorations.Area3.Cellar",
+				places = {
+					"Decorations.Area3.Store",
+					"Decorations.Area3.Smokehouse",
+					"Decorations.Area3.Granary",
+					"Decorations.Area3.CooksHouse",
+					"Decorations.Area3.Bakehouse",
+					"Decorations.Area3.Garden",
+					"Decorations.Area3.Sty",
+				},
+				searches = 5,
+				radius = 24,
+				searchHold = 1.4,
+				crawlers = { count = 2 },
+				larderPrize = "deed_kitchen_larder",
+				prize = "deed_kitchen_hoard",
 			},
 		},
 	},

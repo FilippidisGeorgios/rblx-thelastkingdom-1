@@ -45,7 +45,7 @@ end
 function MatchService.startMatch(
 	leader: Player,
 	missionId: string,
-	context: { chapterId: string?, difficulty: string? }?
+	context: { chapterId: string?, difficulty: string?, startAt: number? }?
 ): (Match.Match?, boolean)
 	local party = PartyService.getParty(leader)
 	if not party then
