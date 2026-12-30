@@ -991,7 +991,8 @@ function Yards.create(ctx: any, _def: any)
 				wave = wave,
 				took = function(player: Player)
 					local character = player.Character
-					local spot = dry[player]
+					local last = mark("Respawn" .. opened)
+					local spot = dry[player] or (if last then last.Position - Vector3.new(0, 3, 0) else nil)
 					if character and spot and wet[player] then
 						character:SetAttribute("LieAt", spot)
 					end

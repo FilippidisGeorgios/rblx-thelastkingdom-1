@@ -36,6 +36,7 @@ A child's little boat with a candle is always a few leaps ahead: it is the way. 
 - In the water means: the middle of your body is lower than 0.8 over the surface, for a quarter of a second.
 - It notices after 0.6 s and comes at 44. From 30 studs that is 1.6 s, from 60 2.7, from 120 3.5. Out of the water one is in half a second.
 - Whoever pushes against anything that can be stood on (up to 6.3 over the water) is up on it; the key held for 0.12 s, or Space. No trick, no button.
+- On land: when it has had the only one there was, or stands five seconds before somebody it cannot come to (in a house), it goes back into its pool, and there is a new start.
 - After a blow of its own (a float, a wave) it turns away for 2.6 s and takes nobody. After it has had somebody it is gone for 20 s.
 - A float bears you 6 s; at 4.5 it is struck from below. It mends when nobody has stood on it for 5 s.
 - An arrow or a barrel in the water draws it off for 8 s, once in 15.
@@ -57,7 +58,7 @@ A state is an attribute, a moment is an event.
 | Command | What it asks | How long |
 |---|---|---|
 | `node tools/luau/checks/yards.js` | every way at both heights: each leap, each plank, each mark; `--looks=<folder> "ex,ey,ez,x,y,z,name"` draws it | 60 s |
-| `node tools/luau/checks/yards_play.js [scene …]` | the real trial with the real hunter: swim, float, wheel, lure, showing, feed, run, walker, slow, again | 30 s |
+| `node tools/luau/checks/yards_play.js [scene …]` | the real trial with the real hunter: swim, float, wheel, lure, showing, feed, run, walker, slow, hidden, fed, again | 30 s |
 | `node tools/luau/checks/yards_climb.js 12` (or `7`) | the whole water: does everybody get out, and how far is it | 50 s |
 | `node tools/luau/checks/yards_screen.js` | the real client: what each thing does on the screen when the server says so | 5 s |
 | `node tools/luau/checks/drowned_look.js <state> <file.png>` | how it moves, as a strip | 10 s |

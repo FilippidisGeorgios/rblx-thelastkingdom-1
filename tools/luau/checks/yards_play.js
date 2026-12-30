@@ -257,6 +257,35 @@ const scenes = {
 		return `${name}: out after ${t.toFixed(0)} s, it was never nearer than ${nearest.toFixed(0)} (at ${closest}); it: ${seen.join(' ')}`;
 	},
 	slow() { return this.run('one who dawdles', () => 11, 'taken'); },
+	/* Somebody has shut themselves up where it cannot come: it stands before them, and then it goes away. */
+	hidden() {
+		const w = yards(); w.start(); w.on(-150, 13.2, -346); w.run(6);
+		w.lua('api.trial.dev.open(1)'); w.run(11); w.on(-172, 8.2, -657); w.run(2); w.lua('api.trial.dev.open(2)'); w.run(14);
+		w.on(-110, 3.93, -690);
+		let t = 0; const seen = []; let last = '', near = Infinity;
+		w.run(40, () => { t += 0.05; const i = w.it(), s = i.state; if (s === 'land') near = Math.min(near, w.far()); if (s !== last) { seen.push(`${s}@${t.toFixed(0)}`); last = s; } return !(seen.length > 4); });
+		if (!seen.some((s) => s.startsWith('home'))) bad(`it does not go away from one it cannot come to: ${seen.join(' ')}`);
+		return `it comes as near as ${near.toFixed(0)}: ${seen.join(' ')}${w.taken().length ? ' (and it has them)' : ''}`;
+	},
+	/* It has had the only one there was, and they get up where they fell (one who tests does): it goes back, and they have a start again. */
+	fed() {
+		const w = yards(); w.start(); w.on(-150, 13.2, -346); w.run(6);
+		w.lua('api.trial.dev.open(1)'); w.run(11); w.on(-172, 8.2, -657); w.run(2); w.lua('api.trial.dev.open(2)'); w.run(14);
+		w.on(-132, 2, -690);
+		let t = 0; const seen = []; let last = '';
+		const watch = () => { const i = w.it(); const s = i ? i.state : 'gone'; if (s !== last) { seen.push(`${s}@${t.toFixed(0)}`); last = s; } };
+		const until = (what, most) => { const from = t; while (t - from < most && !what()) { w.run(0.25); t += 0.25; watch(); } return what(); };
+		if (!until(() => w.taken().length > 0, 40)) return bad(`it never came to one who stands on the ground: ${seen.join(" ")} ${w.state()}`) || "";
+		const at = t;
+		until(() => w.it().state === 'lie', 25);
+		const back = t - at;
+		if (w.it().state !== 'lie') bad(`it does not go back into its pool: ${seen.join(' ')}`);
+		if (w.taken().length > 1) bad('it had them again before it was back');
+		until(() => w.taken().length > 1, 40);
+		const start = t - at - back;
+		if (w.taken().length < 2) bad('it never comes again'); else if (start < 8) bad(`they have only ${start.toFixed(1)} s before it is there again`);
+		return `back in its pool ${back.toFixed(1)} s after it had them, and at them again ${start.toFixed(1)} s later: ${seen.join(' ')}`;
+	},
 	walker() { return this.run('one who only walks', () => 16, 'either'); },
 	/* Everything again in the same castle: the planks, the barrels, the floats, the lake. */
 	again() {

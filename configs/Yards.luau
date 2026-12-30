@@ -204,6 +204,8 @@ local Yards = {
 			KillReach = 3,
 			After = 2.6, -- seconds with the one it has had
 			Lost = 5, -- so long nobody it can come to: back into the pool
+			Unseen = 90, -- going back there with nobody nearer than this, it is there at once
+			Stuck = 5, -- so long it stands before somebody it cannot come to (in a house): then it goes back as well
 			Climbs = 4, -- it reaches nobody whose feet are higher than this over the ground
 		},
 		-- at the shut gate it strikes the bars for so long, and looks through them

@@ -13,6 +13,7 @@
 	  lie     it lies in it
 	  rise    it stands up out of it
 	  land    it runs on its hands, round what stands there, after whoever is nearest on the ground
+	  home    it has had one and there is nobody else: back into its pool, and the run begins anew for whoever wakes
 	  bars    the gate is down: it strikes the bars
 
 	ITS BODY is carried level (it only turns about the upright): how it lies in the water, how it runs on its hands and how it
@@ -219,6 +220,8 @@ function Drowned.create(ctx: any, cfg: any, world: World, survey: Survey)
 	local lostAt: number? = nil
 	local risen = false
 	local after: Player? = nil
+	local fed: Player? = nil -- whom it has just had, on land
+	local stuckAt: number? = nil -- since when it has stood before somebody it cannot come to
 	-- the gate
 	local barsAt: Vector3? = nil
 	local barsTill = 0
@@ -561,10 +564,17 @@ function Drowned.create(ctx: any, cfg: any, world: World, survey: Survey)
 		if share >= 1 and (far >= D.Land.Lead or now - riseAt > D.Land.Rise + (if risen then 1 else 3)) then
 			risen = true
 			mode = "land"
-			after, lostAt = nil, nil
+			after, lostAt, stuckAt = nil, nil, nil
 			way = nil
 			setDo("Crawl")
 		end
+	end
+
+	local function goHome()
+		mode = "home"
+		way = nil
+		after, lostAt = nil, nil
+		;(model :: Model):SetAttribute("Hunts", D.HeartFrom)
 	end
 
 	local function stepLand(dt: number, now: number, facts: Facts)
@@ -575,6 +585,18 @@ function Drowned.create(ctx: any, cfg: any, world: World, survey: Survey)
 		end
 		local grid = survey.land
 		local list = onGround(facts)
+		if fed then
+			-- (whoever it has had gets up again somewhere: nobody is waited for where they fell)
+			local others = false
+			for _, one in list do
+				others = others or one.player ~= fed
+			end
+			fed = nil
+			if not others then
+				goHome()
+				return
+			end
+		end
 		-- whom it is after: the one it was after already, unless another is much nearer
 		local prey: Living?, best = nil, math.huge
 		for _, one in list do
@@ -607,13 +629,36 @@ function Drowned.create(ctx: any, cfg: any, world: World, survey: Survey)
 		if far <= W.KillReach and math.abs(one.feet - (at.Y - pivotAbove)) < 6 and clearTo(one.at, GROUND + 3) then
 			if take(one.player, now) then
 				holding = now + W.After
-				after = nil
+				after, fed = nil, one.player
 			end
 			return
 		end
 		carry(dt, now, one.at, speeds.Land * (if far > W.Most then W.Hurry else 1), 5, grid, GROUND + 2.6)
 		settleDry(dt, pivotAbove)
 		setDo("Crawl")
+		-- somebody it cannot come to (in a house, behind a wagon): it stands before them, and then it goes away
+		stuckAt = if pace < 2 then stuckAt or now else nil
+		if stuckAt and now - (stuckAt :: number) > W.Stuck then
+			stuckAt = nil
+			goHome()
+		end
+	end
+
+	local function stepHome(dt: number, now: number, facts: Facts)
+		local W = D.Land
+		-- (with nobody near enough to see it, it is there already)
+		local _, seen = nearest(facts.living, at)
+		if seen > W.Unseen then
+			at = Vector3.new(world.pool.X, groundY(world.pool.X, world.pool.Z) + pivotAbove, world.pool.Z)
+		end
+		local far = carry(dt, now, world.pool, speeds.Come, 4, survey.land, GROUND + 2)
+		settleDry(dt, pivotAbove)
+		setDo("Crawl")
+		if far < 2.5 then
+			mode = "lie"
+			dryAt = now
+			setDo("Lie")
+		end
 	end
 
 	--======================================================================
@@ -699,6 +744,8 @@ function Drowned.create(ctx: any, cfg: any, world: World, survey: Survey)
 			stepRise(dt, now, facts)
 		elseif mode == "land" then
 			stepLand(dt, now, facts)
+		elseif mode == "home" then
+			stepHome(dt, now, facts)
 		elseif mode == "bars" then
 			stepBars(dt, now)
 		end
