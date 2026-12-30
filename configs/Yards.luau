@@ -69,7 +69,8 @@ local Yards = {
 	},
 
 	--======================================================================
-	-- WHAT FLOATS (Client/Controllers/FloatController; made by tools/BuildYards). A top lies `Over` over the water.
+	-- WHAT FLOATS (Shared/World/Floats; drawn by Client/Controllers/YardsController; made by tools/BuildYards). A top lies
+	-- `Over` over the water. Standing on it wears it: after `Bears` seconds it goes under. It mends while nobody is on it.
 	--======================================================================
 	Float = {
 		Over = 0.9,
@@ -80,7 +81,11 @@ local Yards = {
 		Bears = 6, -- seconds; on a hard run HardBears
 		HardBears = 4.4,
 		Gone = 3, -- then it is under for so long
+		Under = 3.6, -- and so deep
 		Rest = 5, -- so long nobody must have stood on it for it to bear the whole time again
+		-- struck from below: thrown up so high, for so long, and then it goes under
+		Up = 1.7,
+		UpFor = 0.4,
 	},
 	-- kind = the size of its deck (x, z before the yaw)
 	FloatKinds = {
@@ -138,6 +143,8 @@ local Yards = {
 		{ x = -158, z = -618.5, kind = "raft", yaw = 21 },
 		{ x = -160.5, z = -629, kind = "door", yaw = 8 },
 		{ x = -165, z = -638.5, kind = "barrels", yaw = 10 },
+		-- the first showing: one of the dead stands on this one (`Showing`)
+		{ x = 119, z = -317, kind = "raft", yaw = 14 },
 	} :: { Float },
 
 	--======================================================================
@@ -156,6 +163,10 @@ local Yards = {
 		Gather = 60, -- studs a second, each second: how quickly it comes to its speed
 		Notice = 0.6, -- seconds in the water before it knows
 		KillReach = 3.4,
+		-- (its hands, when it has somebody: Shared/Anim/ZombieAnims "seize")
+		Windup = 0.9,
+		Strike = 0.2,
+		Recover = 1.5,
 		-- wandering: never this near to anybody dry, never farther than this from the nearest of them
 		Shy = 60,
 		HardShy = 42,
@@ -173,7 +184,7 @@ local Yards = {
 		-- an arrow or a barrel in the water draws it for so long, once in so long
 		Lure = { Seconds = 8, Every = 15, Within = 160 },
 		-- at the wheel: it goes round so near, and then a wave goes over the ledge. `Rear`: the warning.
-		Wheel = { Ring = 13, Before = 2.2, Rear = 1.3, Wave = 0.5, Between = 4.4, Reach = 11, Push = 32, PushSeconds = 0.32 },
+		Wheel = { Ring = 13, Before = 2.2, Rear = 1.3, Wave = 0.5, Between = 4.4, Reach = 11, Push = 32, PushSeconds = 0.42 },
 		-- how deep its body swims under the surface: when nobody is near, and when it comes (a pale shape under the black)
 		Deep = 9,
 		Shallow = 2.6,
@@ -182,14 +193,29 @@ local Yards = {
 			`Wait` seconds) it stands up out of it, and `Rise` seconds later it comes. `Lead`: never does it start nearer than this
 			(they get so much more time), `Most`: nor farther. It goes round what stands there (Domain/YardWays).
 		]]
-		Land = { From = 16, Wait = 9, Rise = 1.7, Lead = 38, Most = 56, KillReach = 3, Remember = 0.5 },
+		Land = {
+			From = 16,
+			Wait = 9,
+			Rise = 1.7,
+			Lead = 38,
+			Most = 56,
+			Hurry = 1.35, -- so much faster while the nearest of them is farther than `Most`
+			KillReach = 3,
+			After = 2.6, -- seconds with the one it has had
+			Lost = 5, -- so long nobody it can come to: back into the pool
+			Climbs = 4, -- it reaches nobody whose feet are higher than this over the ground
+		},
+		-- at the shut gate it strikes the bars for so long, and looks through them
+		Bars = { Speed = 34, Seconds = 7 },
+		-- what it is lit by, for eyes that have nothing but the night: a breath of light before its face, and its eyes
+		Glow = { Range = 7, Brightness = 0.35, Color = Color3.fromRGB(150, 172, 190), Eyes = 60 },
 	},
 
 	--======================================================================
 	-- THE SLUICES
 	--======================================================================
 	Sluice = {
-		Seconds = 12, -- of turning, for one pair of hands
+		Seconds = 15, -- of turning, for one pair of hands (two waves go over the ledge meanwhile)
 		More = 0.6, -- each further pair counts so much
 		Turns = 3, -- how often the wheel goes round
 		Near = 7,
@@ -202,24 +228,54 @@ local Yards = {
 	},
 
 	-- The first showing: one of the dead stands on a raft; he sees you, and comes, and steps into the water
-	Showing = { At = Vector3.new(119, 0, -317), After = 1.2, Latest = 7, Wake = 74, Speed = 48 },
+	-- (`From`: where the wake begins, far off in the open water; `Kicks`: seconds he beats the water before it is there)
+	Showing = { Float = 43, From = Vector3.new(48, 0, -333), After = 1.2, Latest = 7, Kicks = 0.9, Speed = 48, Unit = "undead_shambler" },
 
 	-- The dead: where each stands (marks Dead1.. of the builder). `count` for one player, `full` for eight, at each step.
-	Dead = { { count = 4, full = 5 }, { count = 2, full = 4 } }, -- with the one of the showing: seven to ten
+	-- `Marks`: the numbers of the marks of each step.
+	Dead = {
+		{ id = "undead_shambler", count = 4, full = 5, Marks = { 1, 5 } },
+		{ id = "undead_shambler", count = 2, full = 4, Marks = { 6, 9 } },
+	}, -- with the one of the showing: seven to ten
 	DeadTune = { detection = 30, leash = 26, maxDrop = 2.4 },
 	-- a blow knocks one of them into the water when he stands so near an edge
-	Edge = { Within = 3.4, Flight = 0.45, Out = 5, Taken = 1.3 },
+	-- (`Out`: so far from the edge he comes down; `Taken`: so long it takes him under; `Sinks`: when it does not come for him)
+	Edge = { Within = 3.4, Flight = 0.5, Out = 5, Taken = 1.3, Sinks = 5 },
 
 	-- The planks that lie ready: a hold, and they lie there for everybody, for good
 	Plank = { Hold = 1.2, Seconds = 0.7 },
-	-- The barrels that stand ready: a push, and one goes in
-	Barrel = { Hold = 0.5, Flight = 0.8, Again = 40 },
+	-- The barrels that stand ready: a push, and one goes in, once (`Out`: so far from where it stood)
+	Barrel = { Hold = 0.5, Flight = 0.8, Out = 15 },
 
 	-- The child's boat with its candle: a few leaps ahead of whoever is farthest on
-	Boat = { Ahead = 30, Speed = 7, Ways = {
+	Boat = { Ahead = 30, Speed = 7, Over = 0.05, Ways = {
 		{ Vector3.new(133, 0, -286), Vector3.new(121, 0, -308), Vector3.new(84, 0, -300), Vector3.new(44, 0, -316), Vector3.new(-6, 0, -300), Vector3.new(-50, 0, -292), Vector3.new(-90, 0, -312), Vector3.new(-128, 0, -334), Vector3.new(-139, 0, -352) },
 		{ Vector3.new(-139, 0, -376), Vector3.new(-138, 0, -432), Vector3.new(-142, 0, -478), Vector3.new(-143, 0, -504), Vector3.new(-134, 0, -532), Vector3.new(-139, 0, -560), Vector3.new(-139, 0, -596), Vector3.new(-148, 0, -634), Vector3.new(-157, 0, -655) },
 	} },
+
+	--======================================================================
+	-- THE END: when nobody is left in the yards the gate comes down behind them, fast; and it is there.
+	--======================================================================
+	End = { Opens = 0.6, Past = -737, Falls = 0.7, Holds = 24 },
+
+	--======================================================================
+	-- SOUNDS (Roblox's licensed library, Pro Sound Effects; { Id, Speed, Volume, Reach, From?, To? } as Trial/Cue plays them)
+	--======================================================================
+	Sounds = {
+		Plop = { Id = "rbxassetid://9119479420", Speed = 1.25, Volume = 0.55, Reach = 90 }, -- an arrow, a small thing
+		Splash = { Id = "rbxassetid://9119480080", Speed = 0.95, Volume = 1.1, Reach = 150 }, -- a body, a barrel
+		Burst = { Id = "rbxassetid://9119479417", Speed = 0.62, Volume = 1.9, Reach = 240 }, -- it breaks the water
+		Rush = { Id = "rbxassetid://9112865013", Speed = 1.35, Volume = 1.2, Reach = 130 }, -- the water before its breast (goes round and round)
+		Under = { Id = "rbxassetid://9113605230", Speed = 0.7, Volume = 1.2, Reach = 60 }, -- it goes by beneath you
+		Drain = { Id = "rbxassetid://9113370956", Speed = 0.42, Volume = 2, Reach = 420 }, -- the lake goes out through the sluice
+		Turn = { Id = "rbxassetid://9114400413", Speed = 0.7, Volume = 1.1, Reach = 130 }, -- the wheel (goes round and round)
+		Creak = { Id = "rbxassetid://9120829478", Speed = 0.75, Volume = 0.7, Reach = 70 }, -- a raft gives under a foot
+		Crack = { Id = "rbxassetid://9120800171", Speed = 0.62, Volume = 1, Reach = 120, To = 0.8 }, -- a float is struck
+		Voice = { Id = "rbxassetid://139712233475107", Speed = 0.5, Volume = 1.5, Reach = 200 }, -- it stands up out of its pool
+		Slap = { Id = "rbxassetid://9119479420", Speed = 0.8, Volume = 0.8, Reach = 80 }, -- its hand on the mud
+		Bars = { Id = "rbxassetid://9116799404", Speed = 0.8, Volume = 1.8, Reach = 160, To = 2.5 }, -- it strikes the bars
+		Lap = { Id = "rbxassetid://9116203162", Speed = 0.9, Volume = 0.35, Reach = 400 }, -- the lake itself (goes round and round)
+	},
 
 	--======================================================================
 	-- WORDS

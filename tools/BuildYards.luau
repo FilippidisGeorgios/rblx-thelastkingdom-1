@@ -619,7 +619,7 @@ local function stone()
 		end
 		run(f, "YardWall", x - 1.4, x + 1.4, at, z1, 9.6, false, false)
 	end
-	across(-60, -721, -620, { { -713, -705 }, { -676, -667.5 } })
+	across(-60, -721, -620, { { -713, -705 }, { -677.5, -667.5 } })
 	across(10, -721, -600, { { -641, -632 } })
 	across(76, -721, -612, { { -716, -707 }, { -671, -662 } })
 	breach(f)
@@ -1298,7 +1298,7 @@ local function things()
 	--------------------------------------------------------------------------
 	-- where everything is
 	--------------------------------------------------------------------------
-	local high = { V(103, DAM_TOP, -290), V(48, 15.3, -409.5), V(-21, DAM_TOP, -279), V(-155, 15.3, -407), V(-36, 13.3, -412) }
+	local high = { V(107, DAM_TOP, -296.5), V(48, 15.3, -409.5), V(-21, DAM_TOP, -279), V(-155, 15.3, -407), V(-36, 13.3, -412) }
 	local low = { V(-130, 8.2, -544), V(-120, 8.2, -560), V(-101, 8.2, -520), V(-150, 8.4, -584) }
 	for i, at in high do
 		mark("Dead" .. i, at)
@@ -1322,6 +1322,87 @@ local function things()
 	zone:SetAttribute("Priority", 2)
 	CollectionService:AddTag(zone, "TLK_LightZone")
 	say("things: wheels, planks, barrels, fires, the tree, the boat, the gate's planks, the marks")
+end
+
+--==========================================================================
+-- THE DROWNED ONE'S BODY
+--==========================================================================
+--[[
+	A starved body, half as large again as a man, as pale as what has lain in water for years, and what is left of its hair hangs
+	from its skull in wet strands, with weed in it. It lies on the shelf of the dead (`Assets.Undead.the_drowned`), from where
+	World/EnemyService takes it (configs/Enemies.the_drowned). How it swims and runs: Shared/Anim/DrownedMotion.
+]]
+local DROWNED_TALL = 1.5
+local function body()
+	local store = assets:FindFirstChild("Undead")
+	local source = store and store:FindFirstChild("dead_starved")
+	if not (store and source and source:IsA("Model")) then
+		warn("[Yards] no Undead.dead_starved: the Drowned One has no body")
+		return
+	end
+	local old = store:FindFirstChild("the_drowned")
+	if old then
+		old:Destroy()
+	end
+	K.seed(4115)
+	local m = source:Clone()
+	m.Name = "the_drowned"
+	m:SetAttribute("Type", "the_drowned")
+	for _, look in m:GetDescendants() do
+		if look:IsA("SurfaceAppearance") then
+			look.Color = Color3.fromRGB(226, 238, 240)
+		end
+	end
+	local head = m:FindFirstChild("Head")
+	local chest = m:FindFirstChild("UpperTorso")
+	if head and head:IsA("BasePart") and chest and chest:IsA("BasePart") then
+		local HAIR, WEED = Color3.fromRGB(26, 25, 23), Color3.fromRGB(44, 44, 32)
+		local function strand(on: BasePart, a: Vector3, b: Vector3, thick: number, color: Color3)
+			local p = pole(m, "Strand", a, b, thick, "dark")
+			p.Color = color
+			p.Material = Enum.Material.SmoothPlastic
+			p.MaterialVariant = ""
+			p.Reflectance = 0.06 -- (wet)
+			p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = on, p
+			w.Parent = p
+			p.Anchored = false
+		end
+		-- (in the head's own frame: its up is up when it looks at you, whatever stoop the body is kept in)
+		local H, C = head.CFrame, chest.CFrame
+		local half = head.Size / 2
+		-- before the face: over one of its eyes, never over the other
+		local FACE = { -58, -50, -42, -35, -28, -21, -13, 1, 44, 53 }
+		for i = 1, 38 + #FACE do
+			-- round the skull: thick behind and at the sides
+			local before = FACE[i - 38]
+			local a = if before then rad(180 + before) else rad(-122 + 244 * (i - 1) / 37 + rand(-3, 3))
+			local out = V(math.sin(a), 0, math.cos(a))
+			-- from the crown over the bulge of the skull to its edge, and down (a little outside of it: it must not go into the bone)
+			local crown = V(out.X * half.X * 0.2, half.Y * 1.01, half.Z * (0.06 + out.Z * 0.3))
+			local bulge = V(out.X * half.X * 0.74, half.Y * 0.8, half.Z * (0.04 + out.Z * 0.82))
+			local edge = V(out.X * half.X * 1.04, half.Y * rand(0.26, 0.42), half.Z * (0.02 + out.Z * 1.08))
+			local long = if before then rand(0.7, 1.35) else rand(0.9, 1.95)
+			local to = edge + out * (if before then rand(0.02, 0.07) else rand(-0.02, 0.14)) + V(rand(-0.06, 0.06), -long, rand(-0.05, 0.07))
+			local thick = if before then rand(0.014, 0.026) else rand(0.024, 0.052)
+			strand(head, H * crown, H * bulge, thick, HAIR)
+			strand(head, H * bulge, H * edge, thick, HAIR)
+			strand(head, H * edge, H * to, thick * 0.85, if not before and chance(0.16) then WEED else HAIR)
+		end
+		-- weed over its shoulders
+		local neck = head:FindFirstChild("Neck")
+		local nape = if neck and neck:IsA("Motor6D") then neck.C0.Position else V(0, chest.Size.Y / 2, 0)
+		for i = 1, 12 do
+			local x = rand(-0.62, 0.62)
+			local front = i % 3 == 0
+			local from = nape + V(x, -0.1 - math.abs(x) * 0.28, if front then -rand(0.24, 0.34) else rand(0.16, 0.3))
+			strand(chest, C * from, C * (from + V(rand(-0.1, 0.1) + x * 0.12, -rand(0.7, 1.6), if front then -0.06 else rand(0.02, 0.16))), rand(0.018, 0.04), if i % 4 == 0 then HAIR else WEED)
+		end
+	end
+	m:ScaleTo(DROWNED_TALL)
+	m.Parent = store
+	say(("body: the_drowned, %g times a man"):format(DROWNED_TALL))
 end
 
 --==========================================================================
@@ -1379,6 +1460,7 @@ local PARTS: { [string]: () -> () } = {
 	kept = kept,
 	floats = floats,
 	things = things,
+	body = body,
 	water = function()
 		water(L1)
 	end,
@@ -1391,7 +1473,7 @@ return function(what: string?): string
 	table.clear(said)
 	local recording = ChangeHistoryService:TryBeginRecording("BuildYards")
 	local before = K.count()
-	for _, name in if what == nil or what == "all" then { "shelf", "earth", "stone", "houses", "kept", "things", "floats", "water" } else what:split(" ") do
+	for _, name in if what == nil or what == "all" then { "shelf", "earth", "stone", "houses", "kept", "things", "floats", "body", "water" } else what:split(" ") do
 		if name == "floats" then
 			marks = folder(root, "Marks")
 		end

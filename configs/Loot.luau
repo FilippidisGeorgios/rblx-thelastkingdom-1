@@ -324,6 +324,15 @@ local Loot = {
 		deed_forest_pages = {
 			Always = { { Item = "grave_silver", Min = 3, Max = 4 }, { Item = "star_shard", Min = 1, Max = 1 } },
 		},
+		-- The two chests of the Drowned Yards: under the old tree, in the garden.
+		yards_chest = {
+			Gold = { Chance = 0.8, Min = 3, Max = 8 },
+			Drops = {
+				{ Item = "bandage", Chance = 0.8, Min = 1, Max = 2 },
+				{ Item = "tallow", Chance = 0.4, Min = 1, Max = 2 },
+				{ Item = "oil_pot", Chance = 0.3, Min = 1, Max = 1 },
+			},
+		},
 		-- The chest in one of the five small rooms behind a hole in the wall.
 		catacomb_pocket = {
 			Gold = { Chance = 0.7, Min = 3, Max = 8 },

@@ -88,6 +88,7 @@ local TASKS: { [string]: any } = {
 	cellar = require(script.Parent.Trial.Cellar),
 	catacombs = require(script.Parent.Trial.Catacombs),
 	forest = require(script.Parent.Trial.Forest),
+	yards = require(script.Parent.Trial.Yards),
 	supper = require(script.Parent.Trial.Supper),
 	home = require(script.Parent.Trial.Home),
 	breach = require(script.Parent.Trial.Breach),
@@ -296,7 +297,7 @@ startTask = function(trial: Live, id: string)
 		log:warn(("area %d: unknown task kind '%s'"):format(trial.area, tostring(def.kind)))
 		return
 	end
-	local handle = module.create({
+	local made, handle = pcall(module.create, {
 		area = trial.area,
 		folder = trial.folder,
 		shared = trial.shared,
@@ -325,8 +326,18 @@ startTask = function(trial: Live, id: string)
 			log:warn(("area %d %s: %s"):format(trial.area, id, text))
 		end,
 	}, def)
+	-- (an error in one errand must never shut a party in: it is said aloud, and the errand counts as done)
+	if not made then
+		log:warn(("area %d %s could not be made ready: %s"):format(trial.area, id, tostring(handle)))
+		onTaskDone(trial, id)
+		return
+	end
 	trial.tasks[id] = handle
-	handle.start()
+	local began, err = pcall(handle.start)
+	if not began then
+		log:warn(("area %d %s broke at its beginning: %s"):format(trial.area, id, tostring(err)))
+		onTaskDone(trial, id)
+	end
 end
 
 --==========================================================================

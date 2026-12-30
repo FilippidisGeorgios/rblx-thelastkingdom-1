@@ -13,41 +13,18 @@
 	under the middle of the body, so a gap measured here is a little wider than the one that is seen.
 */
 const path = require('node:path');
-const { open } = require('../place.js');
-const { part } = require('../saved.js');
-const { earth } = require('../earth.js');
-const { shapes } = require('../shapes.js');
 const { look, png } = require('../look.js');
 const X = require('../roblox.js');
+const { build } = require('./yards_place.js');
 
 const args = process.argv.slice(2), say = args.includes('--say'), option = (name) => { const a = args.find((v) => v.startsWith(`--${name}=`)); return a && a.slice(name.length + 3); };
 const wrong = [], bad = (text) => { wrong.push(text); console.log(`WRONG  ${text}`); };
-const V = (v) => [v.X, v.Y, v.Z];
 
 //==========================================================================
 // THE PLACE, BUILT
 //==========================================================================
-const B = 'Workspace.Gameplay.Battleground', AREA = `${B}.Decorations.Area2.Yards`;
-const place = open('world', { print: (kind, text) => { if (kind !== 'print') bad(`the tool: ${text}`); } });
-place.patience = 1e9;
-const things = ['ServerStorage.Assets.RuinKit', 'ServerStorage.Assets.WorksKit', 'ServerStorage.Assets.ForestKit', 'ServerStorage.Assets.Props', 'ServerStorage.Assets.Forest', `${B}.Decorations.Area2`, `${B}.Decorations.Area3`, `${B}.Chamber2.Structure`, `${B}.Chamber3.Structure`, `${B}.Shell`, 'ServerStorage.CellarTerrainBackup'];
-const castle = part('ForgottenLands', ['Workspace.Terrain', ...things]);
-for (const name of things) castle.into(place, name);
-const ground = earth(castle, { x: [-200, 200], y: [-24, 96], z: [-760, -200] }).under(place);
-const [wards] = place.runFile(path.join(place.root, 'tools/BuildWards.luau'), 'kit');
-const [tool] = place.runFile(path.join(place.root, 'tools/BuildYards.luau'), wards);
-const said = [place.call(tool, 'shelf earth stone houses kept things')];
-
-const cfg = place.require('ReplicatedStorage.Config.Yards'), num = (...keys) => place.get(cfg, ...keys);
-const kit = shapes(place, ['ServerStorage.Assets.RuinKit', 'ServerStorage.Assets.WorksKit'], ['assets/Models/ruin/ruin.glb', 'assets/Models/wagon/wagon.glb', 'assets/Models/works/works.glb']);
-const at = (p) => V(X.cframeOf(p).Position), size = (p) => V(X.prop(p, 'Size')), attribute = X.classInfo('Instance').members.GetAttribute.fn;
-// (the floats ask with rays what they will lie on: the rays must meet the stones too)
-kit.solid(['Decorations.Area2', 'Decorations.Area3'].flatMap((n) => X.partsOf(place.find(`${B}.${n}`))));
-said.push(place.call(tool, 'floats'));
-if (say) console.log(said.map((s) => s.map(String).join('\n')).join('\n'));
+const { place, ground, kit, num, B, AREA, V, standing, floats, at, size, attribute } = build({ bad, say });
 const yards = place.find(AREA), all = X.partsOf(yards);
-const standing = ['Decorations.Area2', 'Decorations.Area3', 'Chamber2.Structure', 'Chamber3.Structure', 'Shell'].flatMap((n) => X.partsOf(place.find(`${B}.${n}`)));
-const floats = place.find(`${AREA}.Floats`).$children;
 if (say) {
 	const count = {};
 	for (const p of all) { const [a, b] = X.fullName(p).split('Yards.')[1].split('.'); const k = a === 'Houses' ? `${a}.${b}` : a; count[k] = (count[k] || 0) + 1; }

@@ -249,7 +249,9 @@ function PromptUi.create(gui: ScreenGui): Handle
 			flash *= math.exp(-6 * dt)
 			local prompt = current
 			if holding and prompt and prompt.HoldDuration > 0 then
-				held = math.clamp((os.clock() - began) / prompt.HoldDuration, 0, 1)
+				-- (a thing that several hands work at says itself how far it is: `Filled`, 0 to 1)
+				local filled = prompt:GetAttribute("Filled")
+				held = if typeof(filled) == "number" then math.clamp(filled, 0, 1) else math.clamp((os.clock() - began) / prompt.HoldDuration, 0, 1)
 			elseif flash < 0.4 then
 				held *= math.exp(-SINK * dt)
 			end

@@ -163,13 +163,19 @@ function bodies(folder, { cell = 0.05 } = {}) {
 	}
 	const flat = (c) => [c.$00, c.$01, c.$02, c.X, c.$10, c.$11, c.$12, c.Y, c.$20, c.$21, c.$22, c.Z];
 
+	/* How much larger it is than the one that was saved (Model:ScaleTo). */
+	function growth(model) {
+		const parts = (told[`Undead/${model.$name}`] || told[`ZombieCandidates/${model.$name}`]).parts, one = model.$children.find((c) => c.$name === 'UpperTorso');
+		return one && parts.UpperTorso ? X.prop(one, 'Size').Y / parts.UpperTorso.size[1] : 1;
+	}
+
 	/* The pieces of a body as it stands now, each { pos, nrm, idx, tone } in the world. */
 	function stand(model) {
-		const b = body(model), now = frames(model), out = [];
+		const b = body(model), now = frames(model), out = [], grown = growth(model);
 		const unseen = new Set(model.$children.filter((c) => X.isA(c, 'BasePart') && X.prop(c, 'Transparency') > 0.9).map((c) => String(c.$name))); // (what a fright has hidden of a body: Fear/Arms.bare)
 		for (const p of b.pieces) {
 			if (unseen.has(p.part)) continue;
-			const n = p.pos.length / 3, pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), s1 = p.full;
+			const n = p.pos.length / 3, pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), s1 = p.full * grown;
 			// (a bone the model has not: the end of a finger goes with the one before it)
 			const M = p.names.map((name, i) => {
 				const known = [name, name.replace(/3$/, '2'), p.part].find((q) => now.has(q)), c = flat(now.get(known)), j = p.J[p.names.indexOf(known)] || p.J[i];

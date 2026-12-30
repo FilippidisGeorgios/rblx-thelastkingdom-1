@@ -125,7 +125,7 @@ local function buildBody(def: any, enemyId: string?): (Model?, Humanoid?)
 	end
 	if def.Cured then
 		LivingBody.make(model, def.Face) -- a living face, a living skin (Domain/LivingBody)
-	else
+	elseif def.OwnLook ~= true then
 		DeadLook.vary(model) -- how long it has lain, what its clothes went through (Domain/DeadLook)
 	end
 	if typeof(def.Unarmed) == "table" then

@@ -19,6 +19,8 @@ local Maze: any = require(Config.CatacombsMaze)
 local Trials: any = require(Config.Trials)
 local Enemies: any = require(Config.Enemies)
 local Difficulty: any = require(Config.Difficulty)
+local Castle: any = require(Config.Castle)
+local Yards: any = require(Config.Yards)
 
 type Group = { id: string, count: number, full: number? }
 
@@ -40,8 +42,12 @@ local function sentBy(n: number): { Group }
 	if Encounters["area_" .. n] then
 		all(Encounters["area_" .. n].waves)
 	end
-	if n == 3 then
-		all(Works.Supper.Courses)
+	if n == 2 then
+		-- (the Drowned Yards: one of them is there for the first showing)
+		add(Yards.Showing.Unit, { count = 1 })
+		for _, g in Yards.Dead do
+			add(g.id, g)
+		end
 	elseif n == 4 then
 		add("undead_crawler", Catacombs.Crawlers.Many)
 	elseif n == 5 then
@@ -86,6 +92,9 @@ return function(t: any)
 	end)
 
 	for n = 1, 8 do
+		if Castle.Joined[n] then
+			continue -- (one place with the one before it)
+		end
 		t.test(("area %d sends seven to ten, whatever the party"):format(n), function()
 			assert(total(n, 1) >= LEAST, "alone only " .. total(n, 1))
 			assert(total(n, 1) < total(n, 8), "eight meet no more than one")
@@ -121,6 +130,13 @@ return function(t: any)
 		for id, unit in Enemies do
 			assert(type(unit) ~= "table" or unit.Faction ~= "Enemies" or unit.Ranged == nil, id .. " shoots")
 		end
+	end)
+
+	t.test("a mark for every one of them in the Drowned Yards", function()
+		for i, g in Yards.Dead do
+			assert(g.Marks[2] - g.Marks[1] + 1 >= g.full, "too few marks for step " .. i)
+		end
+		assert(Yards.Dead[2].Marks[1] == Yards.Dead[1].Marks[2] + 1 and Yards.Floats[Yards.Showing.Float], "and a float for the first showing")
 	end)
 
 	t.test("a niche for every crawler, a rise for every fire", function()
