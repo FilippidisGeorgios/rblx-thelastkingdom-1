@@ -90,9 +90,11 @@ local LightZones = {
 			FadeOut = 1.6,
 		},
 
-		-- the King's Wood (docs/systems/Forest.md): night under the trees. No flat light, no glow from the sky, a thick haze
-		-- that swallows what the lantern does not reach; a little left so that a crown against the sky can still be told
-		-- from the sky (the shape of the wood, not the way through it)
+		-- the King's Wood (docs/systems/Forest.md): night under the trees. No flat light, no glow from the sky; and MIST, a cold
+		-- blue-grey one: what is near is black before it, what is far is lost in it. (Until 30 December 2026 it had the haze of an
+		-- Atmosphere, and whoever stood in the wood in Studio saw black before black: of the Huntsman, twelve studs off, two dots.
+		-- An Atmosphere is lit by the sky, so it is pale toward the moon and nothing on the other side; this one is alike all
+		-- round, and at every picture quality. Now he is a black man with antlers at thirty studs.)
 		Forest = {
 			Ambient = Color3.fromRGB(2, 2, 3),
 			OutdoorAmbient = Color3.fromRGB(4, 5, 8),
@@ -100,7 +102,8 @@ local LightZones = {
 			ExposureCompensation = 0.6,
 			EnvironmentDiffuseScale = 0,
 			EnvironmentSpecularScale = 0.02,
-			AtmosphereDensity = 0.42,
+			AtmosphereDensity = 0,
+			Fog = { Start = 6, End = 70, Color = Color3.fromRGB(19, 24, 34) },
 			FadeIn = 2.6,
 			FadeOut = 2.4,
 		},

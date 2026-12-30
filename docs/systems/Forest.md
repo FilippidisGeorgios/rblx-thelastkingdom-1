@@ -19,8 +19,12 @@ looked at. It was two and a half areas before, and half of it was walking.
 
 ## 3. The dark
 
-A light zone (`configs/LightZones` `Forest`) puts out the flat light and thickens the haze, the same for every player whatever picture quality they chose. The lantern
-is the light; a lit watch-fire is the only other.
+A light zone (`configs/LightZones` `Forest`) puts out the flat light and brings a cold blue-grey MIST (`Fog`, from 6 to 70 studs), the same for every player whatever picture quality they chose. The
+lantern is the light; a lit watch-fire is the only other.
+
+**Why mist and not only dark** (30 December 2026, seen in Studio): until then the wood had the haze of an `Atmosphere`. That is lit by the sky: pale toward the moon, nothing on the other side. The
+Huntsman stood twelve studs away and was black before black: two dots for eyes, and nobody fears (or can hold with their look) what they cannot see. `Lighting.Fog*` is alike all round: near trunks are
+black, far ones grey, and he is a man with antlers at thirty studs. It needs the `Atmosphere` taken out, which `LightZoneController` does for as long as one is in the wood.
 
 ## 4. The Huntsman
 

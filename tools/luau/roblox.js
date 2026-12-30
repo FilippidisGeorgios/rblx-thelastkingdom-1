@@ -564,10 +564,17 @@ const RAD = Math.PI / 180;
 const degrees = (cf, order) => new Vector3(...D.toEuler(cf, order).map((a) => a / RAD));
 const turned = (cf, order, v) => at(D.fromEuler(order, v.X * RAD, v.Y * RAD, v.Z * RAD), cf);
 
+/* In Studio a thing that is put where there is no place (0/0 in its CFrame) is not drawn any more, and nobody says a word. Here it is an error,
+   on the line that does it. */
+function somewhere(self, cf) {
+	const sum = cf.X + cf.Y + cf.Z + cf.$00 + cf.$01 + cf.$02 + cf.$10 + cf.$11 + cf.$12 + cf.$20 + cf.$21 + cf.$22;
+	if (!Number.isFinite(sum)) raise(`${self.$class.name || self.ClassName || 'a thing'} ${prop(self, 'Name')} is put where there is no place (its CFrame holds numbers that are none): ${cf.$text ? cf.$text() : cf}`);
+}
 /* The new place of anything with a CFrame property, and word to those who listen to it. */
 function putAt(self, cf) {
 	const old = self.$values.CFrame || IDENTITY;
 	if (old.$eq(cf)) return;
+	somewhere(self, cf);
 	self.$values.CFrame = cf;
 	if (self.$world.parts !== null) self.$world.parts.moved(self);
 	if (self.$signals === null) return;
@@ -636,6 +643,9 @@ describe('Attachment', {
 	},
 });
 
+const bends = { Transform: { set: (self, v) => { somewhere(self, v); store(self, 'Transform', v); } } };
+describe('Motor6D', { props: bends });
+describe('AnimationConstraint', { props: bends });
 const offsetOf = (joint) => { // from the first part to the second
 	const v = joint.$values;
 	if (isA(joint, 'JointInstance')) return multiply(multiply(v.C0 || IDENTITY, v.Transform || IDENTITY), inverse(v.C1 || IDENTITY));

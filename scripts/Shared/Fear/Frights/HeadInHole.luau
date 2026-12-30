@@ -53,7 +53,7 @@ local BEFORE = 1.3 -- studs before their eyes it hangs, when the light is there 
 local NEVER = 1.2 -- and never nearer, even if they walk into it
 local STRANDS = 56
 local SINKS = 0.45 -- so much is left of the lantern's light meanwhile
-local WARM = Color3.fromRGB(255, 176, 96)
+local WARM = Color3.fromRGB(226, 192, 144) -- (as warm as the lantern itself it was as brown as the beams: seen in Studio, 30 Dec 2026)
 local PALE, GREY = Color3.fromRGB(172, 167, 158), Color3.fromRGB(98, 94, 88)
 
 local UP = Vector3.yAxis

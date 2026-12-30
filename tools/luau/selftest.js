@@ -177,6 +177,16 @@ check('node: with boxes, rays meet parts', () => {
 		table.insert(out, below(100 + 6000)) workspace.Q1500:Destroy() table.insert(out, tostring(below(100 + 3000))) table.insert(out, below(100 + 6000))
 		return table.concat(out, " ")`), ['nil A nil A A B B nil Q3000 nil Q3000']);
 });
+check('node: the direction of nothing is no direction, and a thing that is put there is an error', () => {
+	const p = open('world');
+	// (each of these answers was read off in Studio, 30 Dec 2026)
+	assert.deepEqual(p.luau(`local at = Vector3.new(1, 2, 3)
+		return tostring(Vector3.zero.Unit), tostring(CFrame.lookAt(at, at)), tostring(CFrame.lookAlong(at, Vector3.zero)), tostring(CFrame.fromAxisAngle(Vector3.zero, 1)),
+			tostring(CFrame.fromMatrix(at, Vector3.zero, Vector3.yAxis)), tostring(CFrame.lookAt(at, at + Vector3.yAxis).LookVector.Y)`),
+	['nan, nan, nan', '1, 2, 3' + ', nan'.repeat(9), '1, 2, 3' + ', nan'.repeat(9), '0, 0, 0' + ', nan'.repeat(9), '1, 2, 3, 0, 0, 0, 0, 1, 0, 0, 0, 0', '1']);
+	assert.throws(() => p.luau('local q = Instance.new("Part") q.Name = "Lost" q.CFrame = CFrame.lookAt(Vector3.one, Vector3.one)'), /Lost is put where there is no place/);
+	assert.throws(() => p.luau('local j = Instance.new("Motor6D") j.Name = "Neck" j.Transform = CFrame.new(0 / 0, 0, 0)'), /Neck is put where there is no place/);
+});
 check('node: a model turned a thousand times is still as large as it was', () => {
 	const p = open('default');
 	const [far, long] = p.luau(`local m = Instance.new("Model") local a, b = Instance.new("Part"), Instance.new("Part") a.Parent, b.Parent = m, m

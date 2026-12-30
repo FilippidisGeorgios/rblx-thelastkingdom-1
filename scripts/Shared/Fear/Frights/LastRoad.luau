@@ -36,7 +36,7 @@ local LOW, TALL = { 1.5, 2.6 }, { 4.7, 5.3 } -- studs over the ground: a beast; 
 local ON_IT = 17 -- studs from the road: whoever is farther off goes straight on through the trees
 local LONGEST = 45
 
-local AMBER = Color3.fromRGB(255, 178, 84)
+local AMBER = Color3.fromRGB(214, 128, 52) -- (brighter than this, Neon is no longer amber but yellow-green)
 local TAG, KIND = "TLK_Glint", "beast"
 local GAP, EYE = 0.44, Vector3.new(0.24, 0.13, 0.08)
 

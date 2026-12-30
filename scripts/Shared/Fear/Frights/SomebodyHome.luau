@@ -85,6 +85,7 @@ local PACE = 2.1 -- up and down
 local GRAINS = 40 -- grains of dust, one pinch after the other
 
 local WARM = Color3.fromRGB(255, 172, 92)
+local BETWEEN = Color3.fromRGB(158, 100, 52) -- the lines between the boards: as bright as the light itself, Neon is a yellow-green lamp with a halo
 local EMBER = Color3.fromRGB(255, 96, 36)
 local TALLOW = Color3.fromRGB(206, 194, 164)
 local UP = Vector3.yAxis
@@ -239,7 +240,7 @@ local function gaps(st: State)
 			-- (most of them from the floor to over a man's head: whoever passes behind them is a dark place as tall as he is)
 			local high = if random:NextNumber() < 0.75 then random:NextNumber(4.2, 5.1) else random:NextNumber(1.8, 3)
 			local low = random:NextNumber(0.12, 5.35 - high)
-			local p = thing(st, "Gap", Vector3.new(random:NextNumber(0.045, 0.095), high, 0.03), WARM, true)
+			local p = thing(st, "Gap", Vector3.new(random:NextNumber(0.045, 0.095), high, 0.03), BETWEEN, true)
 			local at = from + along * a + UP * (low + high / 2)
 			p.CFrame = h.frame * CFrame.lookAt(at, at + out)
 			p.Parent = folder

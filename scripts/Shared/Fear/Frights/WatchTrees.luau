@@ -63,7 +63,7 @@ local CATCHES = 5 -- seconds a fire takes (configs/Forest.Fire): only for one th
 local LONGEST = 7.5 -- if it never burns
 local NEAREST = 14 -- studs: while there is light no pair comes nearer to anybody
 
-local AMBER = Color3.fromRGB(255, 178, 84)
+local AMBER = Color3.fromRGB(214, 128, 52) -- (brighter than this, Neon is no longer amber but yellow-green)
 local TAG, KIND = "TLK_Glint", "beast" -- (far off they are points: Client/Controllers/GlintController)
 local WIDE, GAP = 0.024, 0.05 -- how wide an eye is, and from one eye to the other, for each stud they are away
 local APART = math.rad(34) -- the eyes of a head look so far to either side

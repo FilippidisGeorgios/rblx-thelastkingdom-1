@@ -10,7 +10,9 @@
 	    _G.holdE(name, seconds?)                the prompt on the part of that name, or whose ObjectText it is
 	    _G.dir(degrees)                         0 looks to -Z, 90 to +X, as in tools/luau/theatre.js
 	    _G.turn(degrees, seconds)  _G.look(Vector3, seconds)      the view goes there, evenly, and is free again
-	    _G.fright(kind, at, look, seconds, act?)      hops there, looks that way, calls up a fright, does something meanwhile
+	    _G.fright(kind, at, look, seconds, act?, first?)      hops there, looks that way, does `first`, calls up a fright, does `act`
+    _G.walks(kind, at, degrees, seconds, walk?)      the same while they walk that way
+    _G.turned(kind, at, look, back, after)      the same after they have looked at a thing and turned away; they turn back after `back`
 	To see it afterwards: record it (video_capture), then node tools/play/strip.js.
 ]]
 local PathfindingService = game:GetService("PathfindingService")
@@ -162,7 +164,7 @@ _G.holdE = function(name, seconds)
 	end
 	return "no prompt " .. name
 end
-_G.fright = function(kind, at, look, seconds, act)
+_G.fright = function(kind, at, look, seconds, act, first)
 	_G.freecam()
 	_G.lookAt = nil
 	local goal = if typeof(look) == "Vector3" then look else at + Vector3.new(0, 1.5, 0) + _G.dir(look) * 40
@@ -171,6 +173,9 @@ _G.fright = function(kind, at, look, seconds, act)
 	_G.lookAt = goal
 	task.wait(0.35)
 	_G.lookAt = nil
+	if first then
+		first()
+	end
 	p:SetAttribute("PlayFright", kind)
 	local t0 = os.clock()
 	if act then
@@ -178,6 +183,26 @@ _G.fright = function(kind, at, look, seconds, act)
 	end
 	task.wait(math.max(0, seconds - (os.clock() - t0)))
 	_G.moveDir, _G.lookAt = nil, nil
+end
+-- What needs them on their way: they walk that way first, and then it is called up.
+_G.walks = function(kind, at, degrees, seconds, walk)
+	_G.fright(kind, at, degrees, seconds, function()
+		task.wait(walk or 2)
+		_G.moveDir = nil
+	end, function()
+		_G.moveDir = _G.dir(degrees)
+		task.wait(0.45)
+	end)
+end
+-- What needs them to have seen a thing and to have turned away: they look, turn, it is called up, and they turn back.
+_G.turned = function(kind, at, look, back, after)
+	_G.fright(kind, at, look, back, nil, function()
+		task.wait(1)
+		_G.turn(175, 0.45)
+		task.wait(0.35)
+	end)
+	_G.turn(-175, 0.6)
+	task.wait(after)
 end
 local HttpService = game:GetService("HttpService")
 local n = 0

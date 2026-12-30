@@ -110,8 +110,9 @@ class Vector3 extends Datatype {
 
 	get Magnitude() { return f32(Math.sqrt(this.X * this.X + this.Y * this.Y + this.Z * this.Z)); }
 
-	get Unit() {
-		const m = Math.sqrt(this.X * this.X + this.Y * this.Y + this.Z * this.Z);
+	get Unit() { // (of the squares of a vector as short as 1e-20 nothing is left in 32 bits, and its direction is none; so in Studio)
+		const q = this.X * this.X + this.Y * this.Y + this.Z * this.Z;
+		const m = q < 1.17549435e-38 ? 0 : Math.sqrt(q);
 		return new Vector3(this.X / m, this.Y / m, this.Z / m);
 	}
 
@@ -385,7 +386,7 @@ function toEuler(c, order) {
 }
 function fromAxisAngle(axis, angle) {
 	const l = Math.hypot(axis.X, axis.Y, axis.Z);
-	if (l === 0) return IDENTITY;
+	if (l === 0) return nowhere(0, 0, 0);
 	const x = axis.X / l, y = axis.Y / l, z = axis.Z / l;
 	const c = Math.cos(angle), s = Math.sin(angle), t = 1 - c;
 	return new CFrame(0, 0, 0, t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c);
@@ -442,9 +443,12 @@ function lerp(a, b, t) { // the place in a straight line, the turn the short way
 	return fromQuaternion(x, y, z, p[0] * u + q[0] * v, p[1] * u + q[1] * v, p[2] * u + q[2] * v, p[3] * u + q[3] * v);
 }
 /* Looks along `d` from `at`. Straight along `up`, the X axis takes its place (see README). */
+/* Who looks nowhere, or turns round no axis, gets a frame without numbers, as in Studio (tried there on 30 Dec 2026; kinder answers here had
+   hidden for a day that the hand out of the ground was never drawn in the game). */
+function nowhere(x, y, z) { return new CFrame(x, y, z, NaN, NaN, NaN, NaN, NaN, NaN, NaN, NaN, NaN); }
 function lookAlong(at, dx, dy, dz, up) {
 	const l = Math.hypot(dx, dy, dz);
-	if (!(l > 0)) return new CFrame(at.X, at.Y, at.Z, 1, 0, 0, 0, 1, 0, 0, 0, 1);
+	if (!(l > 0)) return nowhere(at.X, at.Y, at.Z);
 	const bx = -dx / l, by = -dy / l, bz = -dz / l;
 	const lu = Math.hypot(up.X, up.Y, up.Z) || 1;
 	for (const u of [{ X: up.X / lu, Y: up.Y / lu, Z: up.Z / lu }, VX, VZ]) {
@@ -517,7 +521,8 @@ const cframeFunctions = {
 	fromAxisAngle: (axis, angle) => fromAxisAngle(need(Vector3, axis, 1, 'fromAxisAngle'), checkNumber(angle, 2, 'fromAxisAngle')),
 	fromMatrix(p, x, y, z) {
 		need(Vector3, p, 1, 'fromMatrix'); need(Vector3, x, 2, 'fromMatrix'); need(Vector3, y, 3, 'fromMatrix');
-		z = z === undefined ? cross(x, y).Unit : need(Vector3, z, 4, 'fromMatrix');
+		if (z === undefined) { z = cross(x, y); if (z.Magnitude > 0) z = z.Unit; } // (of two that go the same way: nothing, as in Studio)
+		else need(Vector3, z, 4, 'fromMatrix');
 		return new CFrame(p.X, p.Y, p.Z, x.X, y.X, z.X, x.Y, y.Y, z.Y, x.Z, y.Z, z.Z);
 	},
 	lookAt(at, target, up) {

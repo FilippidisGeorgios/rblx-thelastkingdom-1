@@ -5,7 +5,7 @@
 	not fair to be killed by it.
 
 	  * `Range, Brightness, Color`: a faint light a hand's breadth before his face. He is a dim shape from the face down before your own
-	    light has him. (The Doctor. The Huntsman has none: he is black between the trees.)
+	    light has him. (The Doctor; and the Huntsman, a little: against the mist he is black, and near by he has a face.)
 	  * `Eyes`: his eyes are two points of light from this many studs on (the tag `TLK_Glint`; Client/Controllers/GlintController draws
 	    them for whoever he faces, when nothing stands between).
 

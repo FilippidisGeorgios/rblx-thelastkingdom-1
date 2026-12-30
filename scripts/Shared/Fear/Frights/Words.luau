@@ -65,6 +65,7 @@ local FRIEND = 14 -- studs: so near a friend is meant
 
 local FRESH = Color3.fromRGB(172, 145, 108) -- wood that has just been cut (lighter shone like a lamp in the light of the lantern)
 local DEEP = Color3.fromRGB(44, 31, 24) -- the dark side of a cut
+local CUT = Enum.Material.SmoothPlastic
 local WOOD = -0.04 -- the boards are so far behind the middle of the plate
 local EDGE = 0.2 -- so far from the edge of the wood he keeps
 local STROKE, THICK = 0.055, 0.03
@@ -287,7 +288,7 @@ local function newHim(w: Fright.World, r: Reel.Reel, lid: Lid): Him
 
 	-- A cut in the wood: it is there, but nothing is to be seen of it.
 	local function cut(points: Chalk.Line, wide: number): Cut
-		local light, deep = pale or Chalk.new(w, FRESH), dark or Chalk.new(w, DEEP)
+		local light, deep = pale or Chalk.new(w, FRESH, CUT), dark or Chalk.new(w, DEEP, CUT)
 		pale, dark = light, deep
 		local below: Chalk.Line = {}
 		for i, p in points do

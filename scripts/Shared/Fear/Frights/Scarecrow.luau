@@ -40,6 +40,15 @@ local UP, LEVEL = Vector3.yAxis, Vector3.new(1, 0, 1)
 local PARK = CFrame.new(0, -320, 0)
 local WARM = Color3.fromRGB(255, 176, 104)
 local HOLE, EMBER, CHAR = Color3.fromRGB(8, 6, 5), Color3.fromRGB(255, 132, 34), Color3.fromRGB(20, 16, 13)
+-- years in the rain have taken the brown out of it. (In the colours of the garden's one the light of a lantern made a terracotta toy of it)
+local FADED: { [string]: Color3 } = {
+	Wood = Color3.fromRGB(84, 80, 76),
+	Coat = Color3.fromRGB(54, 54, 54),
+	Hat = Color3.fromRGB(72, 70, 66),
+	Head = Color3.fromRGB(122, 118, 110),
+	Straw = Color3.fromRGB(104, 98, 84),
+	Rope = Color3.fromRGB(80, 76, 70),
+}
 
 -- where (studs from the mark of the orchard's fire)
 local FIRE, PROMPT = "Marks.Fire_orchard", "FirePrompt_orchard"
@@ -123,6 +132,7 @@ local function make(w: Fright.World): Figure?
 		local name = string.match(p.Name, "^Scarecrow_(%a+)$")
 		if name and p:IsA("BasePart") then
 			f.parts[name], f.sizes[name] = p, p.Size
+			p.Color = FADED[name] or p.Color
 		end
 	end
 	for _, list in { REST, HEAD } do

@@ -288,11 +288,12 @@ export type Face = {
 }
 
 local COLOR: { [string]: Color3 } = {
-	eye = Color3.fromRGB(255, 255, 255),
+	-- (Neon that is white has a halo round it: two lamps in the black. So dark it is an eye: seen in Studio, 30 Dec 2026)
+	eye = Color3.fromRGB(176, 171, 156),
 	pupil = Color3.fromRGB(0, 0, 0),
 	socket = Color3.fromRGB(6, 5, 4),
-	tooth = Color3.fromRGB(214, 207, 186),
-	stain = Color3.fromRGB(150, 138, 108),
+	tooth = Color3.fromRGB(150, 143, 124),
+	stain = Color3.fromRGB(104, 95, 73),
 	maw = Color3.fromRGB(4, 3, 3),
 	slab = Color3.fromRGB(92, 76, 60),
 	earth = Color3.fromRGB(92, 76, 60),

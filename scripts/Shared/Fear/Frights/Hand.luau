@@ -38,7 +38,7 @@ local Hand = {}
 local BODY = "dead_buried"
 local UP = Vector3.yAxis
 local flat = Vector3.new(1, 0, 1)
-local LIGHT = Color3.fromRGB(178, 194, 196) -- (cold: a hand in a warm light is alive)
+local LIGHT = Color3.fromRGB(190, 190, 166) -- (pale: a hand in a warm light is alive, and in a blue one it is a glove. Seen in Studio, 30 Dec)
 
 local BESIDE = 1.15 -- studs its hole is beside his way
 local REACH = 2.3 -- studs from the hole to his feet: so near it takes him
@@ -148,8 +148,9 @@ local function draw(w: Fright.World, one: One, a: Arms.Arm, dt: number, to: Vect
 	one.wrist = to - shoulder + (d + k) * e
 	one.grip += (grip - one.grip) * (1 - math.exp(-dt * 18))
 	Arms.lead(a, a.side, shoulder + one.wrist, want, one.grip, UP * 0.3 - way)
-	-- (a light of its own that shows it when the flame has sunk: close before it, and so small that it lights nothing else)
-	local bright = if w.dark.share() > 0.9 then 1 else 3.4
+	-- (a light of its own that shows it when the flame has sunk, and the earth it stands in: with one so small that it lit nothing else the hand
+	-- was a grey spot in the black, seen in Studio on 30 Dec)
+	local bright = if w.dark.share() > 0.9 then 1.3 else 2.2
 	if one.glow and one.bright ~= bright then
 		one.glow.off(0.12)
 		one.glow = nil
@@ -157,9 +158,9 @@ local function draw(w: Fright.World, one: One, a: Arms.Arm, dt: number, to: Vect
 	one.bright = bright
 	one.glow = one.glow or w.shades.glow(one.at, LIGHT, 0, bright, false)
 	local palm = a.s.hands[a.side]
-	local lit = palm.at + palm.fingers * 0.3 + (way + UP) * 0.32
+	local lit = palm.at + palm.fingers * 0.3 + (way + UP) * 0.7
 	one.glow.point.WorldPosition = lit
-	one.glow.light.Range = math.clamp((lit.Y - (w.ground(lit) or one.at.Y)) * 0.6, 0, 0.95)
+	one.glow.light.Range = math.clamp((lit.Y - (w.ground(lit) or one.at.Y)) * 1.8, 0, 3.4)
 end
 
 local function drop(w: Fright.World, one: One)

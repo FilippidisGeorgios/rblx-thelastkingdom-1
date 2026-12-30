@@ -84,7 +84,9 @@ local Forest = {
 		-- counted to the edge of him: Shared/World/Sight), along a clear line
 		-- (his eyes shine exactly that far; the light of a lantern ends sooner: who sees his eyes has him)
 		See = { Reach = 42, HalfAngle = 62, Half = 1.8 },
-		Glow = { Eyes = 42 }, -- Domain/HunterGlow
+		-- Domain/HunterGlow: his eyes from so far; and a breath of cold light before the skull, so that at ten studs, where your
+		-- lantern ends, it is a skull and two raised hands and not a hole in the mist
+		Glow = { Range = 6, Brightness = 0.3, Color = Color3.fromRGB(150, 166, 196), Eyes = 42 },
 		Wake = 0.45, -- seconds: a glance away is forgiven
 		KillReach = 3.1, -- he is on you
 		TouchReach = 1.9, -- you walked into him

@@ -39,14 +39,17 @@ export type Board = {
 type Piece = { part: BasePart, a: Vector3, b: Vector3, out: Vector3, wide: number, from: number, long: number }
 export type Stroke = { pieces: { Piece }, long: number, k: number }
 type Speck = { part: BasePart, at: Vector3, v: Vector3, left: number }
-export type Drawing = { w: Fright.World, model: Model, strokes: { Stroke }, specks: { Speck }, color: Color3, thick: number }
+export type Drawing = { w: Fright.World, model: Model, strokes: { Stroke }, specks: { Speck }, color: Color3, stuff: Enum.Material, thick: number }
 export type Line = { Vector2 }
 
-Chalk.WHITE = Color3.fromRGB(226, 221, 206)
+Chalk.WHITE = Color3.fromRGB(205, 200, 186)
 Chalk.DUST = Color3.fromRGB(38, 30, 23) -- a wet foot on dry earth
 
 local AWAY = CFrame.new(0, -320, 0)
 local WIDE = 0.075 -- studs: a stroke of chalk
+-- (Smooth and as white as chalk is, it shone in the lantern like a lamp of its own. Rough, it is chalk: eight kinds beside each other on a wall
+-- of the Catacombs, looked at in play on 30 Dec 2026.)
+local ROUGH = Enum.Material.Concrete
 
 local function plate(parent: Instance, color: Color3, material: Enum.Material): Part
 	local p = Instance.new("Part")
@@ -61,11 +64,12 @@ local function plate(parent: Instance, color: Color3, material: Enum.Material): 
 	return p
 end
 
-function Chalk.new(w: Fright.World, color: Color3?): Drawing
+-- `stuff`: what a stroke is made of (nil: chalk, or dust).
+function Chalk.new(w: Fright.World, color: Color3?, stuff: Enum.Material?): Drawing
 	local model = Instance.new("Model")
 	model.Name = "Chalk"
 	model.Parent = w.shades.folder()
-	return { w = w, model = model, strokes = {}, specks = {}, color = color or Chalk.WHITE, thick = 0.05 }
+	return { w = w, model = model, strokes = {}, specks = {}, color = color or Chalk.WHITE, stuff = stuff or ROUGH, thick = 0.05 }
 end
 
 function Chalk.away(d: Drawing)
@@ -136,7 +140,7 @@ function Chalk.line(d: Drawing, b: Board, points: Line, wide: number?): Stroke
 			if along.Magnitude > 0.02 and along.Magnitude < 2.5 then
 				local shade = r:NextNumber(0.86, 1)
 				local piece: Piece = {
-					part = plate(d.model, Color3.new(d.color.R * shade, d.color.G * shade, d.color.B * shade), Enum.Material.SmoothPlastic),
+					part = plate(d.model, Color3.new(d.color.R * shade, d.color.G * shade, d.color.B * shade), d.stuff),
 					a = last.at,
 					b = hit.at,
 					out = (last.normal + hit.normal).Unit,
@@ -206,7 +210,7 @@ function Chalk.dust(d: Drawing, from: Stroke | Vector3, many: number)
 			if #d.specks >= 24 then
 				return
 			end
-			local new: Speck = { part = plate(d.model, d.color, Enum.Material.SmoothPlastic), at = Vector3.zero, v = Vector3.zero, left = 0 }
+			local new: Speck = { part = plate(d.model, d.color, d.stuff), at = Vector3.zero, v = Vector3.zero, left = 0 }
 			table.insert(d.specks, new)
 			speck = new
 		end

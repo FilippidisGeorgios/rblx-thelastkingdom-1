@@ -27,6 +27,7 @@ const heard = [];
 const place = open('world', {
 	side: 'client', seed,
 	print(kind, text, trace) {
+		if (/\[Shades\]/.test(text)) bad(text); // (a body that cannot be drawn)
 		if (/Frights/.test(text)) { heard.push([t, text]); console.log(`${clock()}  ${text.replace(/^.*?Frights\]?:?\s*/, '')}`); if (kind === 'warn') bad(text); }
 		else if (kind === 'error') bad(`${text}${trace ? `\n${trace}` : ''}`);
 		else if (say) console.log(`        (${text.slice(0, 160)})`);

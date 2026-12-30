@@ -10,7 +10,8 @@
 
 	`show` lays a whole picture down with no words of ours on it (the map of the Catacombs, which is drawn on its own sheet).
 
-	It closes on the button, on E or Escape, and on a click anywhere outside it. It never pauses the world.
+	It closes on the button, on E or Escape, on a click anywhere outside it, and when one has walked away from where it was opened. It never
+	pauses the world.
 
 	Location: StarterPlayerScripts.Client.UI.DocumentUi (a library).
 ]]
@@ -32,6 +33,7 @@ local INK_SOFT = Color3.fromRGB(74, 58, 42)
 -- the sheet is drawn at this size and scaled to the screen: no taller than this share of it
 local PAGE = Vector2.new(640, 800)
 local SHARE = 0.9
+local LEAVE = 9 -- studs: so far from where it was opened it is put down by itself
 
 local TITLE, BODY, SIGN = 62, 46, 36
 
@@ -310,6 +312,23 @@ function DocumentUi.create(): Handle
 			gui:Destroy()
 		end,
 	}
+
+	-- Whoever walks on has put it down: a page that is still before the eyes twenty steps farther hides the way (30 Dec 2026).
+	task.spawn(function()
+		local from: Vector3? = nil
+		while gui.Parent do
+			task.wait(0.2)
+			local character = Players.LocalPlayer.Character
+			local root = character and character.PrimaryPart
+			if not (opened and root) then
+				from = nil
+			elseif not from then
+				from = root.Position
+			elseif (root.Position - from).Magnitude > LEAVE then
+				close()
+			end
+		end
+	end)
 
 	veil.MouseButton1Click:Connect(close)
 	fold.MouseButton1Click:Connect(close)

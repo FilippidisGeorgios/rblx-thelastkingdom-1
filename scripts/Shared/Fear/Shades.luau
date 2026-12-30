@@ -233,7 +233,10 @@ function Shades.put(s: Shade, floor: Vector3, toward: Vector3, kind: string?, va
 	local at = floor + Vector3.new(0, s.sole, 0)
 	s.motion.style = ZombieMotion.styleOf(kind or "undead_shambler", variant or 2)
 	s.motion.last = nil
-	s.at = CFrame.lookAt(at, Vector3.new(toward.X, at.Y, toward.Z))
+	-- (Straight over it or under it there is no way to look: CFrame.lookAt then answers with numbers that are none, and whoever has one of them
+	-- in him is not drawn any more. So nobody ever saw the hand out of the ground, nor whoever came after it in the same body: 2026-12-30.)
+	local way = Vector3.new(toward.X - at.X, 0, toward.Z - at.Z)
+	s.at = CFrame.lookAlong(at, if way.Magnitude > 1e-3 then way else Vector3.zAxis)
 	s.used = true
 	s.looks = true
 	s.trip = nil
@@ -330,6 +333,10 @@ local function heal(s: Shade, p: Pose)
 	if not told[s] then
 		told[s] = true
 		warn(("[Shades] %s cannot be drawn: pose %s, motion %s, itself %s"):format(s.name, tostring(Finite.broken(p)), tostring(Finite.broken(s.motion)), tostring(Finite.broken({ at = s.at, real = s.real, hands = s.hands, bow = s.bow, lean = s.lean, k = s.k, t = s.t, trip = s.trip }))))
+	end
+	local at = s.at.Position
+	if Finite.broken(s.at) then
+		s.at = if Finite.broken(at) then AWAY else CFrame.new(at)
 	end
 	local style = s.motion.style
 	s.motion = ZombieMotion.new(s.rig, s.root, "undead_shambler", 2, random:NextInteger(1, 400))
