@@ -711,6 +711,7 @@ type RoofOpts = {
 	chimneys: { number }?, -- or several
 	gableKey: string?, -- what the gable triangles are made of (default daub)
 	gableTint: Color3?, -- and their colour (a limewashed house's gables match it)
+	plain: boolean?, -- no scallops, spars and patches: a third of the parts (a roof that is walked on, or seen from afar)
 }
 
 local function roof(parent: Instance, B: CFrame, W: number, D: number, opts: RoofOpts)
@@ -793,7 +794,7 @@ local function roof(parent: Instance, B: CFrame, W: number, D: number, opts: Roo
 			lip.CFrame = lip.CFrame * CFrame.Angles(0, 0, 0) -- cylinder axis along X already
 			-- moss and damp along the lowest course
 			for k = 0, strips - 1 do
-				if chance(0.45) then
+				if chance(0.45) and not opts.plain then
 					local x = -len / 2 + stripLen * (k + rand(0.2, 0.8))
 					part(r, "Moss", Vector3.new(rand(1.5, 4), 0.3, rand(1.5, 3)), S * CFrame.new(x, T + 0.42, -s * rand(0.5, 2.5)), "thatchOld")
 				end
@@ -807,7 +808,7 @@ local function roof(parent: Instance, B: CFrame, W: number, D: number, opts: Roo
 		local ridgeCap = part(r, "RidgeRoll", Vector3.new(len + 0.2, ridgeR * 2, ridgeR * 2), B * CFrame.new(0, height + T * 0.85, 0), "thatchMoss")
 		;(ridgeCap :: Part).Shape = Enum.PartType.Cylinder
 		-- the sedge capping block, scalloped along both lower edges
-		for _, s in { -1, 1 } do
+		for _, s in if opts.plain then {} else { -1, 1 } do
 			local n = math.floor(len / 1.8)
 			for k = 0, n - 1 do
 				local x = -len / 2 + len * (k + 0.5) / n
@@ -892,6 +893,9 @@ type HouseOpts = {
 	left: { string }?,
 	right: { string }?,
 	upperFront: { string }?,
+	upperBack: { string }?, -- (none written: by chance windows or a plain wall, and plain walls in the gable ends)
+	upperLeft: { string }?,
+	upperRight: { string }?,
 	roof: RoofOpts?,
 	burnt: boolean?,
 	damage: number?,
@@ -1016,7 +1020,7 @@ local function house(parent: Instance, B: CFrame, o: HouseOpts): Model
 		upperOpts.close = true
 		upperOpts.plinth = nil
 		local U2 = B * CFrame.new(0, top + 0.8, -jetty / 2)
-		walls(U2, Wu, Du, SH - 1.4, fill(o.upperFront, nW, "window"), fill(nil, nW, if chance(0.5) then "window" else "wall"), fill(nil, nD, "wall"), fill(nil, math.max(2, math.floor(Du / 4.6)), "wall"), upperOpts)
+		walls(U2, Wu, Du, SH - 1.4, fill(o.upperFront, nW, "window"), fill(o.upperBack, nW, if chance(0.5) then "window" else "wall"), fill(o.upperLeft, nD, "wall"), fill(o.upperRight, math.max(2, math.floor(Du / 4.6)), "wall"), upperOpts)
 		if o.stairs ~= false then
 			local foot = (G * CFrame.new(wellX0, 0.3, wellZ)).Position
 			stair(m, foot, (G.RightVector), rise, STAIR_W, nil, TREAD)
@@ -6503,9 +6507,36 @@ Tool.lib = {
 	jit = jit,
 	chance = chance,
 	pick = pick,
+	-- (for tools/BuildYards.luau and whoever comes after it)
+	at = at,
+	stoneWall = stoneWall,
+	openShed = openShed,
+	leanTo = leanTo,
+	fence = fence,
+	emitter = emitter,
+	brazier = brazier,
+	wallTorch = wallTorch,
+	bale = bale,
+	baleStack = baleStack,
+	stalls = stalls,
+	saddleRack = saddleRack,
+	hearth = hearth,
+	bellows = bellows,
+	clutter = clutter,
+	paintGround = paintGround,
+	dress = dress,
+	MAT = MAT,
+	GROUND = GROUND,
+	count = function(): number
+		return made
+	end,
+	seed = function(n: number)
+		rng = Random.new(n)
+	end,
 }
 
-local AUTO_RUN = true
+-- `loadstring(source)("kit")` gives the pieces and builds nothing: what other builders do with them.
+local AUTO_RUN = (...) ~= "kit"
 if AUTO_RUN then
 	Tool.run(SECTIONS)
 end
