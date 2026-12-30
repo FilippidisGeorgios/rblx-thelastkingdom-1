@@ -5,6 +5,8 @@ this says what the player *does* there.
 
 > **2026-12-27 (0.65.0): areas 3, 5, 6, 7 and 8 were changed at the developer's word.** What happens there now is in `Works.md` (3 the supper bell, 5 the ram, 7 home, 8 the breach),
 > `Forest.md` (6) and `Catacombs.md` (4). Below, those areas are the first plans, kept as history. Nobody has to be led, guarded or cooked for any more.
+>
+> **2026-12-31 (0.67.0): area 1 is the Pest House** (`PestHouse.md`), areas 2 and 3 are one lake (`DrownedYards.md`). The lashings below are asleep; the arrival stays as it is written here.
 
 ## The law every mechanic obeys
 

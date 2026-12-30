@@ -1,3 +1,17 @@
+## Version 0.67.0 — in the making
+
+### Area 1: the Pest House (built and played offline, 31 December 2026; not seen in a running Studio yet)
+
+- **Behind the arrival yard stands one long low house from wall to wall**, where the sick were shut in: washing room, a corridor of thirty candles, the great ward, the linen room, the
+  still room, the cold room. The old outer ward behind the yard is kept in `ServerStorage.Assets.Retired.Area1`; without the row of area 1 in `configs/Trials` the barricade works as before.
+- **A torch in the left hand is the clock** (25 s, running burns three times as fast), lit again at four fever fires, at candles and at a friend's. **Its flame leans away from the Nurse**:
+  every flame of the house does, on every screen, and nobody says so.
+- **The Nurse**: tall, veiled, no feet, no steps. The candles of the corridor go out towards you; you take a step, she takes one back. She comes only to who has no light, and a touch is death.
+- The third fire brings the wind: every flame out, 130 studs in the dark to one candle.
+- **Whoever is alone wakes free and at once, in every area** (`Domain/DeathGroup`); with friends as before.
+- Written down: `docs/systems/PestHouse.md` (what it is, how it is tried, what Studio must still show), `docs/plans/designs/pest-house.md` §6 (what playing it changed).
+- Measured offline: who reads and walks needs 5:00 to 5:22 and dies not once; 1936 parts, 11 lights; every "E" can be asked for from where one can stand.
+
 ## Outside the game: the advert film and the pictures of the page (29 December 2026)
 
 Nothing of the game itself is changed by this. Plan: `docs/plans/Trailer.md`; how it is made: `tools/film/README.md`; the words for the uploads: `assets/Film/Texts.md`.

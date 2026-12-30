@@ -1,7 +1,7 @@
 'use strict';
 /*
 	checks/pesthouse_people.js - somebody plays the Pest House, without Studio. Not a check by itself: checks/pesthouse_play.js (the scenes,
-	the times, the deaths) and the pictures (theatre.js, area=pest) ask for it.
+	the times, the deaths) and what a screen makes of it (pesthouse_tape.js, for checks/pesthouse_screen.js and _film.js) ask for it.
 
 		const { Game } = require('./pesthouse_people.js');
 		const G = new Game({ seed: 1, people: ['careful'] });     the whole server of the game, booted, with the house and the Nurse in it

@@ -8,7 +8,8 @@ below are the widened castle's (250-stud chambers).
 
 ## Chambers 1–3 as built (BuildWards)
 
-- **1 Outer Ward** — stone-and-timber guardhouse with a fighting deck on the roof,
+- **1 Outer Ward** (since 0.67.0 only the arrival yard south of z -84 is still this; behind it stands the Pest House, `PestHouse.md`, built by
+  `tools/BuildPestHouse.luau`, and all that was there lies in `ServerStorage.Assets.Retired.Area1`) — stone-and-timber guardhouse with a fighting deck on the roof,
   a long thatched barracks (beds, hearth, upper dormitory), the gatekeeper's
   lodging, the sergeant's house, the muster yard (dummies, butts, spear racks), a
   timber watch platform, the camp that burned, the armoury lean-to on the east
@@ -101,7 +102,7 @@ place anybody was alive.
 
 | # | z | Place | What it was | What it is now |
 |---|---|---|---|---|
-| 1 | +20 → -230 | **Outer Ward** | Guardhouse, muster yard | Barricaded from the inside. They knew what was coming. |
+| 1 | +20 → -230 | **Outer Ward**, since 0.67.0 the **Pest House** | Guardhouse, muster yard; then the house for the sick | One long low house from wall to wall. The sick were shut in, and somebody still goes round at night. |
 | 2 | -230 → -480 | **Stables** | Horses, forage, farrier | Stalls smashed outward. Whatever left did not use the door. |
 | 3 | -480 → -730 | **Kitchens** | Bake ovens, well, stores | Cold ovens, a boarded well, stores emptied in a hurry. |
 | 4 | -730 → -980 | **Graveyard** | Chapel and burial ground | New graves, dug badly, and more of them than the ground was meant for. |

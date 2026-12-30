@@ -72,7 +72,7 @@ chapter, with a rule that can be learnt, and the next chapter breaks the rule of
 - [ ] 24. The last person: the sister, all the toys, the whole story, the mother lives (The Last Kingdom 2)
 
 ### Stage 3: the new areas
-- [ ] 25. The pest house and the Plague Nurse (being built)
+- [~] 25. The pest house and the Plague Nurse ([PestHouse.md](../systems/PestHouse.md); built and played offline, its §7 says what Studio must still show)
 - [~] 26. The Drowned One: not under the kitchens but in their stead, a lake over two old areas ([DrownedYards.md](../systems/DrownedYards.md))
 - [ ] 27. The great pit and the Overseer
 - [ ] 28. The Weeping Women in the Rows

@@ -4,7 +4,7 @@
 	The ground plan of the Pest House as a thing one can ask, and nothing else (no Instances, no services): may a body stand here, may
 	it go straight from here to there, what is the way round the beds and the shelves and round every ring of light, where is the dark
 	when a light comes. Everything comes from the lists in `configs/PestHouse` (rooms, doors, things): the builder sets the same things
-	down, so what is free here is free in the house (tools/luau/checks/pesthouse.js compares the two).
+	down, so what is free here is free in the house (tools/luau/checks/pesthouse_house.js compares the two).
 
 	A PLAN IS MADE FOR A BODY: `new(H, 1.2, { shut = { wash = true } })` is hers (she needs so much room, and the washing room is shut to
 	her); the check walks its players on another one.
