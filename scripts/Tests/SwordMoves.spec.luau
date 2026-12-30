@@ -364,10 +364,44 @@ return function(t: any)
 			assert((got.Position - want.Position).Magnitude < 0.01, name .. ": the shield is not where it is told")
 			assert(got.LookVector:Dot(want.LookVector) > 0.9999 and got.YVector:Dot(want.YVector) > 0.9999, name .. ": it is turned")
 		end
-		-- raised, it stands upright before the chest and looks ahead (the developer, 2026-12-29)
-		local up: CFrame = Shield.Places.Eye.Up
-		assert(up.LookVector.Z < -0.97 and up.YVector.Y > 0.97, "raised it stands straight")
-		assert(math.abs(up.X) < 0.5, "and before the chest, not beside it")
+	end)
+
+	-- (the developer, 2026-12-30: "near the chest, but not taking the screen: a few centimetres above the life bar, not as far
+	-- as the bag, a very small gap; as it is now, only straighter, more in line")
+	t.test("in your own picture the shield stands straight in its corner, clear of the bag, on every screen", function()
+		local places = Shield.Places
+		-- where a point is in the picture: across from the middle and up from it, in halves of the picture's height
+		local function at(p: Vector3, fov: number): (number, number)
+			local half = math.tan(math.rad(fov) / 2)
+			return p.X / -p.Z / half, p.Y / -p.Z / half
+		end
+		local boards = { Vector3.new(1.022, 1.275, 0), Vector3.new(0.826, 1.38, 0), Vector3.new(1.145, 1.431, 0) }
+		local screens = { { 1920, 1080 }, { 1366, 768 }, { 2560, 1440 }, { 1024, 768 }, { 844, 390 } }
+		for name, place in places.Eye do
+			assert(place.LookVector.Z < -0.99 and math.abs(place.RightVector.Y) < 0.03, name .. ": it is crooked")
+			for _, own in boards do
+				for _, screen in screens do
+					for _, fov in { 60, 80, 100 } do
+						local bag = 137 / (screen[2] / 2) -- its left edge, 137 pixels left of the middle
+						local set = ViewArms.framed(place, places.Corner, own, fov, bag + places.Gap / (screen[2] / 2))
+						local x, y = at(set * own, fov)
+						assert(x < -bag - 0.01, ("%s: on %d x %d it reaches the bag"):format(name, screen[1], screen[2]))
+						assert(y < -0.25, name .. ": it takes the screen")
+						assert((set.Rotation * place.Rotation:Inverse()).LookVector.Z < -0.9999, name .. ": it is turned")
+					end
+				end
+			end
+		end
+		-- the height of its upper rim (0 the top of the picture, 1 the bottom): ready a little above the life bar (0.9), lower
+		-- when nobody fights or when you run, higher when it is raised, and even then under whoever comes
+		local function rim(place: CFrame): number
+			local _, y = at(place * Vector3.new(0, 1.27, -0.3), 80)
+			return 0.5 - 0.5 * y
+		end
+		local eye = places.Eye
+		assert(rim(eye.Low) > 0.7 and rim(eye.Low) < 0.8, "ready it is a little above the life bar")
+		assert(rim(eye.Hang) > rim(eye.Low) and rim(eye.Run) > rim(eye.Low), "lower at rest and in a run")
+		assert(rim(eye.Up) > 0.58 and rim(eye.Up) < rim(eye.Low) - 0.06, "raised it goes up, and whoever comes is seen over it")
 	end)
 
 	t.test("as everybody else sees it: at the blow the fist has the hilt, the feet stand on the ground", function()

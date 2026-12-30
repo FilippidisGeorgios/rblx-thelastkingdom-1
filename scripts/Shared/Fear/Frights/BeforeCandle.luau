@@ -58,6 +58,7 @@ local TURNS = { 0.35, 1.1 } -- seconds that takes: they come fast, or stand
 local COMES = 8 -- studs: nearer than this they are not let come
 local BACKWARD, RUSH = { 12, 20 }, 0.55 -- studs a second; seconds he wants to need
 local HOLD = 0.16 -- seconds of his face
+local SINKS = 0.66 -- seconds the light needs to sink, with less motion (Fear/Dark)
 
 -- a hand about the flame
 local FACE = { range = 5.5, power = 2.2 } -- the light on a face above it; the walls stay dark
@@ -137,8 +138,8 @@ local refused = { key = "", till = 0 }
 function BeforeCandle.spot(w: Fright.World): Spot?
 	local g = w.glint(FROM, TO, HALF)
 	local part: Instance? = if g and type(g.any) == "table" then g.any.part else nil
-	if not (g and part and part:IsA("BasePart") and part.Name == "Flame") then
-		return nil
+	if not (g and part and part:IsA("BasePart") and part.Name == "Flame") or g.any.kind == "lantern" then
+		return nil -- (a friend's lantern has a flame too)
 	end
 	local key = ("%d %d"):format(g.at.X, g.at.Z)
 	if refused.key == key and w.now() < refused.till and w.now() > refused.till - 10 then
@@ -361,8 +362,15 @@ function BeforeCandle.begin(w: Fright.World, given: any?): Reel.Reel?
 			r:at(0.12, function()
 				w.say("Breath", w.eye().Position + w.eye().LookVector * 1.6, 1.6)
 			end)
+			if w.calm then
+				-- (his head still comes round while it sinks)
+				local stare, tilt = s.stare, s.tilt
+				r:during(0, 0.4, function(k)
+					s.stare, s.tilt = stare + (1 - stare) * Fright.ease(k), tilt + (9 - tilt) * k
+				end)
+			end
 			-- (with less motion the light only sinks: then he goes with it, and sooner before one who runs on)
-			r:when(0.05, if w.calm then 0.7 else 0.06, function()
+			r:when(if w.calm then 0.05 else 0.07, if w.calm then 0.7 else 0.08, function()
 				return off(s.at.Position) < 3.4
 			end, function()
 				w.shades.away(s)
@@ -384,7 +392,7 @@ function BeforeCandle.begin(w: Fright.World, given: any?): Reel.Reel?
 			local there = 0
 			r:during(0, 1.1, function(k, t, dt)
 				local far = off(s.at.Position)
-				local stops = LEAST + w.speed() * HOLD * 0.9 -- (they come: then sooner, and he is never in their face)
+				local stops = LEAST + w.speed() * (HOLD * 0.9 + 0.03) -- (they come: then sooner, and he is never in their face)
 				local way = level(w.eye().Position - s.at.Position)
 				-- (his back to them: his body looks away from where he goes)
 				step(way, math.max(0, math.min(pace * dt, far - stops)), from:Lerp(CFrame.lookAlong(Vector3.zero, -way), math.min(1, t / 0.25)))
@@ -405,10 +413,11 @@ function BeforeCandle.begin(w: Fright.World, given: any?): Reel.Reel?
 			r:during(0, 16, function(_, _, dt)
 				covers()
 				local far = off(s.at.Position)
+				local sinks = if w.calm then w.speed() * SINKS else 0 -- (so far they go on while the light sinks)
 				looked += dt
-				if t > 0 or far < BACK or looked > PATIENT then
+				if t > 0 or far < BACK + sinks or looked > PATIENT then
 					-- (as fast as it must to be round when they are there)
-					t += dt / math.clamp(math.max(far - COMES, 0.5) / math.max(w.speed(), 0.1), TURNS[1], TURNS[2])
+					t += dt / math.clamp(math.max(far - COMES - sinks, 0.5) / math.max(w.speed(), 0.1), TURNS[1], TURNS[2])
 					if cracks == 0 or (cracks == 1 and t > 0.62) then
 						cracks += 1
 						w.say("Neck", w.shades.head(s), 1.3, 1.1 - 0.15 * cracks)
@@ -429,12 +438,12 @@ function BeforeCandle.begin(w: Fright.World, given: any?): Reel.Reel?
 						w.say("Neck", "behind", 2, 0.85)
 					end)
 					r:ends(1.6)
-				elseif t >= 1 and (far < COMES or t > 1.65) then
-					if w.calm then
+				elseif w.calm then
+					if (t >= 1 and (far < COMES + sinks or t > 1.65)) or far < 3.4 + sinks then
 						dark()
-					else
-						backward()
 					end
+				elseif t >= 1 and (far < COMES or t > 1.65) then
+					backward()
 				end
 			end)
 		end)

@@ -368,7 +368,17 @@ function viewOffset(body: any, pose: { [string]: CFrame }, dt: number): { [strin
 		ViewArms.step(body.shieldSway, going, dt)
 		local at = shieldCfg.Places.Eye
 		local up = smooth(body.guard)
-		local want: CFrame = at.Low:Lerp(at.Run, smooth(body.run * body.moving)):Lerp(at.Up, up)
+		local want: CFrame = at.Hang:Lerp(at.Low:Lerp(at.Run, smooth(body.run * body.moving)), smooth(body.holdOn)):Lerp(at.Up, up)
+		-- (in its corner of the screen, clear of the bag, whichever board it is)
+		local board = body.character:FindFirstChild("Shield")
+		local size = board and board:GetAttribute("Size")
+		local corner = if typeof(size) == "Vector3" then Vector3.new(size.X / 2, size.Y / 2, 0) else shieldCfg.Places.Corner
+		local gui = player:FindFirstChildOfClass("PlayerGui")
+		local bag = gui and gui:GetAttribute("PackLeft")
+		local clear = if typeof(bag) == "number" then (bag + shieldCfg.Places.Gap) / math.max(200, cam.ViewportSize.Y / 2) else 0
+		-- (its places are given from the camera; `eyes` is the point the camera turns about, half a stud before it)
+		local before = (cam.Focus.Position - cam.CFrame.Position).Magnitude
+		want = CFrame.new(0, 0, if before < 1 then before else 0) * ViewArms.framed(want, shieldCfg.Places.Corner, corner, cam.FieldOfView, clear)
 		-- a blow on it: driven back at you, its top first, and out again
 		local k = body.knock * body.knock
 		want = CFrame.new(0.05 * k, -0.06 * k, 0.42 * k) * want * CFrame.Angles(math.rad(11) * k, math.rad(-5) * k, math.rad(3) * k)

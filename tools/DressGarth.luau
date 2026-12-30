@@ -702,7 +702,7 @@ end
 local board = (decorations :: any).Area6:FindFirstChild("GamekeepersBoard", true)
 if board and board:FindFirstChild("Board") then
 	-- between the two posts, which stand before it
-	carve(board.Board, Enum.NormalId.Front, "KEEP THE\nKING'S WOOD\nfour fires,\nand the gate", 0.66, 0.8, 0.5, Color3.fromRGB(12, 9, 7), Color3.fromRGB(150, 118, 88))
+	carve(board.Board, Enum.NormalId.Front, "KEEP THE\nKING'S WOOD\nthree fires,\nand the gate", 0.66, 0.8, 0.5, Color3.fromRGB(12, 9, 7), Color3.fromRGB(150, 118, 88))
 	board.Board.Color = Color3.fromRGB(104, 82, 62) -- the pitch shows on it by the light of a lantern
 end
 

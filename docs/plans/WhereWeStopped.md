@@ -1,3 +1,20 @@
+# Where we stopped, 30 December 2026, afternoon (read this first)
+
+**The developer's newest words (30 December, 15:36):** no false hands ever, only the avatar's own; the shield as it is, low in the left corner, straight, its top a little above the
+life bar, a small gap before the bag; of the sword only the ANIMATION matters. Then: Catacombs, wood, something better in the place of the kitchens, new mechanisms, the story, new areas
+(some go out, some come in, some are joined two in one), new ideas. Their big message is to be read again before each piece.
+
+- **Shield: done, seen in Studio in play** (at rest and raised, wide screen). `configs/Shield.luau` Places.Eye, `ViewArms.framed`. Not yet seen: running, the other two shields, a phone.
+- **Sword: the four cuts of your own picture written anew** (`SwordMoves.EYE`): the blade stays in the picture through the whole cut (before, only the handle was seen). Tests 16/16. Seen only
+  as drawn strips (`node tools/sword/film.js out.html "sword_fell;sword_fell>sword_back@0.6"`), **not yet in play**. Next: look at it in play, the third cut's wind-up (the handle alone at the top), the streak
+  behind the blade (a little stronger), then the way home after a cut.
+- **The eight writers of the frights have ended**: all their tests are green one by one (A 31, B 61, C 159, D 28, E 61, F 39, G 181, H 125). To do: look at their strips, their wishes for shared files
+  (theatre.js: calm; BuildTombs lines 739 and 757: lids and coffins lean the wrong way), all specs together, types, each fright once in Studio.
+- **New map: only begun.** Nine rooms are open again (the Catacombs, the wood and the King's throne stay). The design round was stopped before it gave anything.
+- Drafts there: `docs/systems/Hunters.md` (how an area with a hunter is made), `docs/plans/designs/story-child.md`, `story-player.md`.
+
+---
+
 # Πού σταματήσαμε (30 Δεκεμβρίου 2026, 07:20) / Where we stopped
 
 ## Με λίγα λόγια

@@ -9,10 +9,13 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Reel = require(ReplicatedStorage.Shared.Fear.Reel)
+local FixtureMotion = require(ReplicatedStorage.Shared.Anim.FixtureMotion)
 local Frights = ReplicatedStorage.Shared.Fear.Frights
 local FortySecond: any = require(Frights.FortySecond)
 local PutDown: any = require(Frights.PutDown)
+local RopePulls: any = require(Frights.RopePulls)
 local Skulls: any = require(Frights.Skulls)
+local StoneLid: any = require(Frights.StoneLid)
 local Stage = require(script.Parent.FrightStage)
 
 local EACH = 1 / 60
@@ -206,6 +209,82 @@ local function asEver(s: any): boolean
 		end
 	end
 	return true
+end
+
+--==========================================================================
+-- THE TOMB
+--==========================================================================
+local TOP = CFrame.fromMatrix(Vector3.new(-36, -67.94, -774.42), Vector3.zAxis, Vector3.yAxis) -- X to them, Y up from the stone, Z along it
+
+-- A stone tomb before a wall, as it is built: its lid, and the candle that burns on it. They stand two steps before its free side.
+local function tomb(options: any): any
+	local o = table.clone(options or {})
+	o.hollows = { { Vector3.new(-80, -70, -777.6), Vector3.new(0, -60, -740) } }
+	o.at = o.at or Vector3.new(-36.4, -70, -770.4)
+	local s = Stage.new(o)
+	s.stone = Stage.put(s, "Halls.Tomb.Tomb_Stone", TOP * CFrame.new(0, -1.09, 0), Vector3.new(3.06, 2.18, 6.64))
+	s.lid = Stage.put(s, "Halls.Tomb.TombLid_Stone", TOP * CFrame.new(-0.13, 0.28, 0), Vector3.new(3.33, 0.63, 7))
+	s.wax = Stage.put(s, "Halls.Candle.Candle_2_Wax", TOP * CFrame.new(-0.4, 0.88, 2.2), Vector3.new(0.7, 0.52, 0.6))
+	s.flame = Stage.put(s, "Halls.Candle.Flame", TOP * CFrame.new(-0.38, 1.37, 2.23), Vector3.new(0.16, 0.43, 0.15))
+	s.light = Instance.new("PointLight")
+	s.light.Brightness = 1.4
+	s.light.Parent = s.flame
+	Stage.put(s, "Marks.picture_a", CFrame.lookAt(TOP * Vector3.new(0.3, 0.6, 0), TOP * Vector3.new(2, 0.6, 0)), Vector3.new(0.2, 0.2, 0.2))
+	lookAt(s, TOP * Vector3.new(0.4, 0.4, 0))
+	return s
+end
+
+-- Where something is in the tomb's own space.
+local function ofTomb(p: Vector3): Vector3
+	return TOP:PointToObjectSpace(p)
+end
+
+-- How far the lid is from where it lies, and by how many degrees it is lifted.
+local function lidIs(s: any): (number, number)
+	return (s.lid.Position - TOP * Vector3.new(-0.13, 0.28, 0)).Magnitude, math.deg(math.acos(math.clamp(s.lid.CFrame.UpVector.Y, -1, 1)))
+end
+
+-- His hands (nil: none is led).
+local function handOf(s: any, side: string): Vector3?
+	local b = s.bodies[1]
+	local h = b and b.used and b.hands[side]
+	return if h then ofTomb(h.at) else nil
+end
+
+--==========================================================================
+-- THE BELL ROPE
+--==========================================================================
+local GRIP = Vector3.new(2.7, -66.28, -4) -- the middle of its grip, a step before the wall at the right hand
+local HOLE = Vector3.new(4, -66.6, -2.7) -- there the wall breaks
+
+-- A bell rope that hangs before a wall. They stand four studs off and look at its grip.
+local function bellRope(options: any): any
+	local o = table.clone(options or {})
+	o.at = o.at or Vector3.new(-0.3, -70, -1)
+	local s = Stage.new(o)
+	s.cord = Stage.put(s, "Marks.bell1.Pull.Rope.BellRope_Rope", CFrame.new(2.7, -64.75, -4), Vector3.new(0.25, 6.3, 0.27))
+	s.wool = Stage.put(s, "Marks.bell1.Pull.Rope.BellRope_Wool", CFrame.new(GRIP), Vector3.new(0.32, 1.29, 0.32))
+	s.pull = s.cord.Parent.Parent
+	lookAt(s, GRIP)
+	return s
+end
+
+-- They have pulled it, `ago` seconds ago.
+local function rung(s: any, ago: number): any
+	s.pull:SetAttribute("At", workspace:GetServerTimeNow() - ago)
+	s.opened = { name = "Rope_bell1", since = s.t - ago, at = GRIP }
+	return s
+end
+
+-- The fright begins as the game begins it: at the place it has asked for itself.
+local function ropeBegins(s: any): any
+	return RopePulls.begin(s.w, RopePulls.spot(s.w))
+end
+
+-- The end and the grip of the rope that hangs there in place of the true one.
+local function ropeIs(s: any): (Vector3, Vector3)
+	local last = s.copies[5]
+	return last.CFrame * Vector3.new(0, -last.Size.Y / 2, 0), s.copies[6].Position
 end
 
 return function(t: any)
@@ -966,6 +1045,487 @@ return function(t: any)
 		none.t += 50
 		assert(FortySecond.spot(none.w) == nil and FortySecond.begin(none.w, nil) == nil, "nobody lies there: nothing")
 		assert(#none.all == 0, "and nothing touched")
+		Stage.close(none)
+	end)
+
+	--======================================================================
+	-- The lid of the tomb
+	--======================================================================
+	for seen = 0, 3 do
+		t.test("StoneLid: the rules, whoever stands before it and turns away at last, time " .. seen + 1, function()
+			Stage.rules("StoneLid " .. seen, function(calm)
+				local s = tomb({ seen = seen, calm = calm })
+				return s, function()
+					return StoneLid.begin(s.w, nil)
+				end
+			end, function(s, now)
+				s.look = if now > 14 then Vector3.new(0.3, 0, 1).Unit else s.look
+			end, 24)
+		end)
+		t.test("StoneLid: the rules, whoever goes away from it, time " .. seen + 1, function()
+			Stage.rules("StoneLid left " .. seen, function(calm)
+				local s = tomb({ seen = seen, calm = calm })
+				return s, function()
+					return StoneLid.begin(s.w, nil)
+				end
+			end, function(s, now)
+				if now > 3.4 + seen * 1.1 then
+					s.look, s.walk = Vector3.new(0.1, 0, 1).Unit, 11
+				end
+			end, 24)
+		end)
+	end
+
+	t.test("StoneLid: the first time a hand taps on the edge, four times, and instead of the fifth it shoots at them", function()
+		local s = tomb({})
+		local reel = StoneLid.begin(s.w, nil)
+		local up, lies, far = -9, false, 0
+		local over = Stage.run(s, reel, 30, function(_, now)
+			local h = handOf(s, "Right") or handOf(s, "Left")
+			if now < 1.9 then
+				assert(lidIs(s) < 0.01, "it only knocks")
+			elseif now > 4 and now < 8.4 then
+				assert(math.abs(lidIs(s) - 1.02) < 0.05, "the lid has gone back to the wall")
+			end
+			if h and now > 5 and now < 8.3 then
+				up = math.max(up, h.Y)
+				lies = lies or (h.X > 1.6 and h.Y < 0.2)
+			elseif h and now < 9 then
+				far = math.max(far, h.X)
+			end
+			if now > 5 and now < 12 then
+				assert(s.light.Brightness < 0.05, "the candle is out as long as they look")
+			elseif now > 12 then
+				s.look = Vector3.new(0, 0, 1)
+			end
+		end)
+		Stage.run(s, nil, 1.2)
+		local taps = 0
+		for _, one in s.all do
+			taps += if one.name == "Tick" then 1 else 0
+		end
+		assert(up > 1 and lies, "it comes up, and lies down over the edge: " .. up)
+		assert(taps == 4 and s.said.Blow and s.said.Blow.t > s.said.Tick.t and s.kicks + s.jolts > 0, "four taps, and it shoots out")
+		assert(far > 2.1, "at them: " .. far)
+		assert(s.said.StoneShut and over > 12 and over < 13 and lidIs(s) < 0.01, "and it is shut")
+		assert(s.light.Brightness > 1, "the candle burns again when they have looked away")
+		Stage.close(s)
+	end)
+
+	t.test("StoneLid: it does not shoot at whoever looks away, or stands far off, or has asked for less motion", function()
+		local s = tomb({})
+		local reel = StoneLid.begin(s.w, nil)
+		Stage.run(s, reel, 14, function(_, now)
+			if now > 7.5 then
+				lookAt(s, if now < 11 then s.eye().Position + Vector3.new(0, 0, 5) else TOP * Vector3.new(1.5, 0.3, 0))
+			end
+		end)
+		assert(s.said.Blow and s.said.Blow.t > 111, "it waits until they look")
+		Stage.close(s)
+		for _, calm in { true, false } do
+			local two = tomb({ calm = calm })
+			reel = StoneLid.begin(two.w, nil)
+			Stage.run(two, reel, 14, function(_, now)
+				if now > 5 and not calm then
+					two.feet = Vector3.new(-36.4, -70, -765.6)
+				end
+			end)
+			assert(not two.said.Blow and two.said.StoneShut, "it goes in again")
+			Stage.close(two)
+		end
+	end)
+
+	t.test("StoneLid: the second time he lifts it with both hands, and his arms give way", function()
+		local s = tomb({ seen = 1 })
+		local reel = StoneLid.begin(s.w, nil)
+		local first, most, both, fell = 0, 0, false, nil :: number?
+		Stage.run(s, reel, 20, function(_, now)
+			local _, lift = lidIs(s)
+			if now < 2 then
+				first = math.max(first, lift)
+			else
+				most = math.max(most, lift)
+			end
+			local a, b = handOf(s, "Right"), handOf(s, "Left")
+			both = both or (now > 5 and lift > 10 and a ~= nil and b ~= nil and a.Y > 0.4 and (b :: Vector3).Y > 0.4 and a.X > 1 and (b :: Vector3).X > 1)
+			fell = if not fell and most > 12 and lift < 0.1 then now else fell
+		end)
+		assert(first > 1.5 and first < 3, "by a finger: " .. first)
+		assert(most > 15 and both, "and by a head, eight fingers over its edge: " .. most)
+		assert(fell and fell > 6.4 and s.said.StoneShut.share > 0.8, "it falls")
+		Stage.close(s)
+	end)
+
+	t.test("StoneLid: the third time he takes the candle down to him; at the blow it is dark, and no candle stands there", function()
+		for _, near in { 2.5, 1.1 } do
+			local s = tomb({ seen = 2, at = TOP * Vector3.new(1.53 + near, -2.06, 0) })
+			local reel = StoneLid.begin(s.w, nil)
+			local high, down, dark = 0, nil :: number?, nil :: number?
+			local over = Stage.run(s, reel, 30, function(_, now)
+				local wax = ofTomb(s.wax.Position)
+				high = math.max(high, wax.Y)
+				if not down and wax.Y < -0.2 then
+					down = now
+					local h = handOf(s, "Right")
+					assert(h and (h - wax).Magnitude < 0.8, "it is in his hand")
+				end
+				if not dark and s.w.dark.share() < 0.05 then
+					dark = now
+					assert(s.light.Brightness < 0.05 and lidIs(s) < 0.05, ("both lights, and the lid is shut: %.2f, %.2f"):format(s.light.Brightness, (lidIs(s))))
+				end
+				if dark and now > dark + 1.5 and now < 15 then
+					assert(s.w.dark.share() > 0.9 and wax.Y < -1, "theirs comes back: no candle")
+				elseif now > 15 then
+					s.look = Vector3.new(0, 0, 1)
+				end
+			end)
+			Stage.run(s, nil, 1.2)
+			assert(high > 1.3 and down and dark and down < dark, "over the edge, and down: " .. high)
+			assert(if near < 1.5 then down < 7 else down > 8, "he snatches it from whoever comes near: " .. down)
+			assert(over > 15 and over < 16 and ofTomb(s.wax.Position).Y > 0.8 and s.light.Brightness > 1, "and when they have looked away it stands there again")
+			Stage.close(s)
+		end
+	end)
+
+	t.test("StoneLid: the fourth time he is out: what moves, moves in the dark; and it stands open until they turn round", function()
+		local s = tomb({ seen = 3 })
+		local reel = StoneLid.begin(s.w, nil)
+		local was, top, near, open, shutAt = s.lid.Position, -9, math.huge, 0, nil :: number?
+		Stage.run(s, reel, 24, function(_, now)
+			if now < 7 then
+				assert(s.w.dark.share() < 0.1 or (s.lid.Position - was).Magnitude < 0.02, "the lid does not move in the light: " .. now)
+			else
+				s.look = Vector3.new(0, 0, 1)
+			end
+			was = s.lid.Position
+			local b = s.bodies[1]
+			if now > 2.4 and now < 4 and b.used then
+				local head = s.Shades.head(b)
+				top, near = math.max(top, ofTomb(head).Y), math.min(near, (head - s.eye().Position).Magnitude)
+			end
+			if now > 5.2 and now < 7 then
+				assert(s.w.dark.share() > 0.3 and s.light.Brightness < 0.05, ("their light is back, the candle is out: %.2f, %.2f, %.2f"):format(now, s.w.dark.share(), s.light.Brightness))
+				open = math.max(open, (lidIs(s)))
+			end
+			shutAt = if not shutAt and now > 7 and s.said.StoneShut then now else shutAt
+		end)
+		assert(top > 0.7 and near > 1.9 and near < 3.4, ("he comes up between his hands, and over the edge: %.2f, %.2f"):format(top, near))
+		assert(open > 0.9, "it stands open")
+		local where = {}
+		for _, one in s.all do
+			if one.name == "BareStep" and one.t > 104 then
+				table.insert(where, one.where)
+			end
+		end
+		assert(#where >= 4 and typeof(where[1]) == "Vector3" and where[#where] == "behind", "somebody walks round them")
+		assert(shutAt and shutAt < 7.6 and s.said.StoneShut, "at their back it falls shut")
+		Stage.close(s)
+	end)
+
+	t.test("StoneLid: only for whoever stands before it and looks; sooner for one who comes back, or has taken what lay there", function()
+		local s = tomb({})
+		s.w.visit = 71
+		local front, off = s.feet, Vector3.new(-36, -70, -760)
+		local function asks(seconds: number): any
+			local is = nil
+			for _ = 1, math.floor(seconds / 0.2 + 0.5) do
+				s.t += 0.2
+				is = is or StoneLid.spot(s.w)
+			end
+			return is
+		end
+		assert(not asks(2.6), "not at once")
+		local is = asks(1)
+		assert(is and is.key == "Marks.picture_a", "they stay")
+		s.look = Vector3.new(0, 0, 1)
+		assert(not asks(5), "they look away")
+		s.feet = TOP * Vector3.new(0, -2.06, 6)
+		lookAt(s, TOP * Vector3.new(0.4, 0.4, 0))
+		assert(not asks(5), "they stand beside it")
+		s.feet = off
+		assert(not asks(5), "they are far")
+		s.feet = front
+		lookAt(s, TOP * Vector3.new(0.4, 0.4, 0))
+		assert(not asks(0.4) and asks(1), "they come back")
+		-- a photograph lies on it
+		s.w.visit = 72
+		local model = Instance.new("Model")
+		model.Name = "TLK_AlbumPicture1"
+		local card = Instance.new("Part")
+		card.CFrame = TOP * CFrame.new(0.3, 0.6, 0)
+		card.Parent = model
+		model.PrimaryPart = card
+		model.Parent = workspace
+		assert(not asks(6), "nothing stirs before it is taken")
+		model:Destroy()
+		assert(asks(1), "and then")
+		Stage.close(s)
+		-- nobody lies there
+		local none = Stage.new({})
+		assert(StoneLid.spot(none.w) == nil and StoneLid.begin(none.w, nil) == nil and #none.all == 0 and #none.bodies == 0, "no tomb: nothing")
+		Stage.close(none)
+	end)
+
+	--======================================================================
+	-- The rope that is pulled back
+	--======================================================================
+	for seen = 0, 3 do
+		t.test("RopePulls: the rules, whoever has pulled it and looks, time " .. seen + 1, function()
+			Stage.rules("RopePulls " .. seen, function(calm)
+				local s = rung(bellRope({ seen = seen, calm = calm }), 0.5)
+				return s, function()
+					return ropeBegins(s)
+				end
+			end, function(s, now)
+				-- (the second time into the hole, the fourth time only at the rope)
+				lookAt(s, if seen == 1 and now > 5.6 then HOLE else GRIP)
+			end)
+		end)
+		t.test("RopePulls: the rules, whoever goes up to him, time " .. seen + 1, function()
+			Stage.rules("RopePulls near " .. seen, function(calm)
+				local s = rung(bellRope({ seen = seen, calm = calm }), 0.5)
+				return s, function()
+					return ropeBegins(s)
+				end
+			end, function(s, now)
+				lookAt(s, if now > 5.6 then HOLE else GRIP)
+				local far = ((GRIP - s.feet) * Vector3.new(1, 0, 1)).Magnitude
+				s.walk = if now > 1.8 and far > 1.2 then 5 else 0
+			end)
+		end)
+	end
+	for _, how in { "comes", "goes" } do
+		t.test("RopePulls: the rules, somebody holds it before them, who " .. how, function()
+			Stage.rules("RopePulls " .. how, function(calm)
+				local s = bellRope({ seen = 1, calm = calm, at = Vector3.new(0, -70, 11) })
+				if calm then
+					rung(s, 0.5)
+					s.feet = Vector3.new(-0.3, -70, -1)
+				end
+				return s, function()
+					return ropeBegins(s)
+				end
+			end, function(s, now)
+				lookAt(s, GRIP)
+				if how == "goes" and now > 0.6 then
+					s.look = Vector3.new(0, 0, 1)
+				end
+				local far = ((GRIP - s.feet) * Vector3.new(1, 0, 1)).Magnitude
+				s.walk = if s.w.calm or now < 0.6 or far < 6 then 0 else 8
+			end)
+		end)
+	end
+
+	t.test("RopePulls: the first time he comes out of the wall along it, and is gone in the dark", function()
+		local s = rung(bellRope({}), 0.5)
+		local reel = ropeBegins(s)
+		assert(s.cord.Transparency == 1 and s.wool.Transparency == 1 and #s.copies == 6, ("another hangs in its place: %s, %s, %d"):format(tostring(s.cord.Transparency), tostring(s.wool.Transparency), #s.copies))
+		local high, had, out, near, lit = -99, false, 9, 9, 0
+		local over = Stage.run(s, reel, 20, function(_, now)
+			local low, grip = ropeIs(s)
+			local b = s.bodies[1]
+			if now < 1.15 then
+				high = math.max(high, low.Y)
+			elseif now > 1.7 and now < 2.2 then
+				assert(low.Y < -67 or (grip - GRIP).Magnitude > 0.4, "it has come down, and swings")
+			elseif now > 2.5 and now < 2.75 then
+				local h = b.hands[if b.hands.Right then "Right" else "Left"]
+				had = had or (h and (h.at - grip).Magnitude < 0.6)
+			elseif now > 3.4 and now < 4.4 then
+				out, near = math.min(out, s.Shades.head(b).X), math.min(near, (s.Shades.head(b) - s.eye().Position).Magnitude)
+			elseif now > 5.3 then
+				lit = math.max(lit, s.w.dark.share())
+				assert(not b.used, "he is not there any more")
+			end
+		end)
+		assert(high > -64.5, "hauled up out of their reach: " .. high)
+		assert(had, "his hand has the grip")
+		assert(out < 3.6 and near > 2.2, ("he comes out, and not too near: %.2f, %.2f"):format(out, near))
+		assert(s.said.Cry and s.kicks + s.jolts > 0 and lit > 0.9 and over < 9, "a cry, the dark, the light")
+		assert(s.cord.Transparency == 0 and s.wool.Transparency == 0, "the true one is back")
+		Stage.close(s)
+	end)
+
+	t.test("RopePulls: when it is over it hangs as the true one hangs, whatever that one did while it began", function()
+		local s = rung(bellRope({ seen = 3 }), 0.5)
+		-- (it is on its way still, as FixtureController moves it)
+		local hinge, down, sway = CFrame.new(2.7, -61.6, -4), FixtureMotion.rope(0.5)
+		s.pull:SetAttribute("Hinge", hinge)
+		local moved = hinge * CFrame.new(0, -down, 0) * CFrame.Angles(math.rad(sway * 0.4), 0, math.rad(sway)) * hinge:Inverse()
+		s.cord.CFrame, s.wool.CFrame = moved * s.cord.CFrame, moved * s.wool.CFrame
+		local begins = s.wool.Position
+		local reel = ropeBegins(s)
+		local low, grip = ropeIs(s)
+		assert((grip - begins).Magnitude < 0.03, ("it begins where that one is: %s, %s"):format(tostring(grip), tostring(begins)))
+		Stage.run(s, reel, 20, function()
+			low, grip = ropeIs(s)
+		end)
+		assert((grip - GRIP).Magnitude < 0.03 and (low - Vector3.new(2.7, -67.9, -4)).Magnitude < 0.03, "and ends where it hangs")
+		Stage.close(s)
+	end)
+
+	t.test("RopePulls: as they come somebody holds it, whom they see only after a dark; and he runs past them", function()
+		local s = bellRope({ seen = 1, at = Vector3.new(0, -70, 11) })
+		local reel = ropeBegins(s)
+		local aslant, stood, held, gone = 0, 0, 0, false
+		local over = Stage.run(s, reel, 20, function(_, now)
+			lookAt(s, GRIP)
+			s.walk = if now > 1 and s.feet.Z > 3 then 8 else 0
+			local _, grip = ropeIs(s)
+			local b = s.bodies[1]
+			if not s.said.BreathIn then
+				aslant = if now > 1.3 then math.max(aslant, (grip - GRIP).Magnitude) else 0
+				assert(not (b.used and s.w.dark.share() > 0.1 and s.Shades.head(b).X < 3.9), "nobody is there")
+			elseif s.t - s.said.BreathIn.t > 0.4 and not s.said.Whoosh then
+				local h = b.hands.Right or b.hands.Left
+				stood = math.max(stood, s.w.dark.share())
+				held = math.max(held, (h.at - grip).Magnitude)
+				assert(s.Shades.head(b).X < 3.4 and b.stare == 1, "he stands before the wall, his face to them")
+			elseif s.said.Breath then
+				gone = not b.used and s.w.dark.share() > 0.9
+			end
+		end)
+		local where = {}
+		for _, one in s.all do
+			if one.name == "BareStep" then
+				table.insert(where, one.where)
+			end
+		end
+		assert(aslant > 1.2, "it stands aslant: " .. aslant)
+		assert(stood > 0.9 and held < 0.6, ("in the light, and the rope is in his hand: %.2f, %.2f"):format(stood, held))
+		assert(#where == 5 and typeof(where[1]) == "Vector3" and where[5] == "behind" and gone and over < 12, "past them")
+		Stage.close(s)
+		-- nobody comes
+		s = bellRope({ seen = 1, at = Vector3.new(0, -70, 11) })
+		reel = ropeBegins(s)
+		over = Stage.run(s, reel, 60, function(_, now)
+			s.look = if now > 1 then Vector3.new(0, 0, 1) else s.look
+			assert(s.w.dark.share() > 0.99, "for nobody nothing happens")
+		end)
+		assert(over < 45, "it lets go")
+		Stage.close(s)
+	end)
+
+	t.test("RopePulls: the third time a dead man draws it as they did, and then he knows of them", function()
+		local s = rung(bellRope({ seen = 2 }), 0.5)
+		local reel = ropeBegins(s)
+		local top, low, again, both, turned = -99, 99, -99, 9, 0
+		Stage.run(s, reel, 20, function(_, now)
+			local _, grip = ropeIs(s)
+			local b = s.bodies[1]
+			assert(not b.used or s.w.dark.share() < 0.1 or s.Shades.head(b).X > 4.4 or (now > 1.6 and now < 4.4), "he comes and goes in the dark: " .. now)
+			if now > 1.75 and now < 4.1 then
+				both = math.min(both, if b.hands.Right and b.hands.Left then 2 else 0)
+				assert((b.hands.Right.at - grip).Magnitude < 0.8 and (b.hands.Left.at - grip).Magnitude < 0.8, "both hands on it")
+				if now < 2.8 then
+					top, low = math.max(top, grip.Y), math.min(low, grip.Y)
+				else
+					again = math.max(again, grip.Y)
+				end
+				if now < 3.4 then
+					assert(b.stare == 0, "he does not see them")
+				elseif now > 3.8 then
+					turned = b.stare
+				end
+			end
+		end)
+		assert(top - low > 1.4 and again - low > 1.4 and both == 2, ("down, and up: %.2f, %.2f, %.2f"):format(top, low, again))
+		assert(turned == 1 and s.said.Neck and s.said.Breath, "his face")
+		Stage.close(s)
+	end)
+
+	t.test("RopePulls: the other times a hand tugs at it; and he is in the hole for whoever looks into it, and only then", function()
+		for _, looks in { true, false } do
+			local s = rung(bellRope({ seen = 3 }), 0.5)
+			local reel = ropeBegins(s)
+			local out, tugged, first = 9, 0, nil :: number?
+			local over = Stage.run(s, reel, 20, function(_, now)
+				lookAt(s, if looks and now > 6.5 then HOLE else GRIP)
+				local _, grip = ropeIs(s)
+				local b = s.bodies[1]
+				if now > 4.7 and now < 5.1 then
+					tugged = math.max(tugged, grip.X - GRIP.X)
+				end
+				if now > 5.8 and b.used and s.Shades.head(b).X < 3.8 then
+					first = first or now
+					out = math.min(out, s.Shades.head(b).X)
+				end
+			end)
+			assert(tugged > 0.4, "to the wall: " .. tugged)
+			if looks then
+				assert(first and first > 7.2 and first < 7.6 and out < 3.4 and s.said.Cry, "he is in it: " .. tostring(first))
+			else
+				assert(not first and not s.said.Cry and over > 11 and over < 12.5, "nobody is in it, and it falls shut")
+			end
+			Stage.close(s)
+		end
+	end)
+
+	t.test("RopePulls: with less motion it is only drawn up and let down, and the hand comes slowly", function()
+		for seen = 0, 3 do
+			local s = rung(bellRope({ seen = seen, calm = true }), 0.5)
+			Stage.run(s, ropeBegins(s), 20, function()
+				assert(s.w.dark.share() > 0.99, "the light stays")
+			end)
+			assert(s.kicks + s.jolts + s.dims == 0 and not s.said.Cry and not s.said.Whoosh and s.said.EarthBreaks, "nothing is thrown")
+			Stage.close(s)
+		end
+	end)
+
+	t.test("RopePulls: whoever takes hold of it, or pulls it again, has the true rope", function()
+		for seen = 0, 3 do
+			for i, moment in { 0.6, 2, 2.7, 3.5, 5 } do
+				local s = rung(bellRope({ seen = seen }), 0.5)
+				local over = Stage.run(s, ropeBegins(s), 20, function(_, now)
+					if now >= moment and i % 2 == 0 then
+						s.hand = { name = "Rope_bell1" }
+					elseif now >= moment and now < moment + EACH then
+						s.pull:SetAttribute("At", workspace:GetServerTimeNow())
+					end
+				end)
+				assert(over < moment + 0.15 and s.cord.Transparency == 0 and s.wool.Transparency == 0, ("at once: %d, %.2f, %.2f"):format(seen, moment, over))
+				for _, b in s.bodies do
+					assert(not b.used, "and he is away")
+				end
+				Stage.close(s)
+			end
+		end
+	end)
+
+	t.test("RopePulls: after their own pull, and only then; and once as they come from afar", function()
+		local s = bellRope({})
+		assert(RopePulls.spot(s.w) == nil, "nobody has pulled it")
+		rung(s, 0.5)
+		local is = RopePulls.spot(s.w)
+		assert(is and is.key == "bell1" and not is.comes, "they have")
+		s.hand = { name = "Rope_bell1" }
+		assert(not RopePulls.spot(s.w), "they hold it still")
+		s.hand = nil
+		s.look = Vector3.new(0, 0, 1)
+		assert(not RopePulls.spot(s.w), "they look away")
+		lookAt(s, GRIP)
+		assert(not RopePulls.spot(rung(s, 0.1).w), "it is not on its way up")
+		assert(not RopePulls.spot(rung(s, 1.6).w), "it hangs there again")
+		rung(s, 0.5)
+		s.opened = nil
+		assert(not RopePulls.spot(s.w), "somebody else has pulled it")
+		s.feet = Vector3.new(0, -70, 11)
+		lookAt(s, GRIP)
+		assert(not RopePulls.spot(s.w), "they come: not the first time")
+		s.w.seen = 1
+		is = RopePulls.spot(s.w)
+		assert(is and is.comes, "but the second time")
+		s.w.calm = true
+		assert(not RopePulls.spot(s.w), "and not with less motion")
+		s.w.calm = false
+		for _, z in { 5, 20 } do
+			s.feet = Vector3.new(0, -70, z)
+			lookAt(s, GRIP)
+			assert(not RopePulls.spot(s.w), "too near, or too far")
+		end
+		Stage.close(s)
+		local none = Stage.new({ seen = 1 })
+		assert(RopePulls.spot(none.w) == nil and RopePulls.begin(none.w, nil) == nil and #none.all == 0 and #none.bodies == 0 and #none.copies == 0, "no rope: nothing")
 		Stage.close(none)
 	end)
 end

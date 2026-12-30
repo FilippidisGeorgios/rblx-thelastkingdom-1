@@ -23,8 +23,9 @@
 	    afterwards       it is met asleep, with its mouth hanging open; and sometimes one eye is not quite shut
 	THE SECOND, it only pretends: from the corner of the eye its eyes are open; whoever turns to it finds it asleep. Look long enough at
 	those lids, when you have caught it twice, and they go up.
-	THE THIRD, nothing comes: there is the hole, the silence, nails that run along the wall from behind them, past their shoulder, on
-	into the dark, and stop. And in the next wall there is a hole again, and in the next. It is out, and it never shows itself.
+	THE THIRD, nothing comes: there is the hole, the silence, and then hands run along the wall, from behind them, past their shoulder,
+	on into the dark, and stop. Nobody is there. But the earth beside them tears open, four furrows and four furrows, the one hand
+	higher than the other, faster than they can walk, and crumbs run out of them. They are there when one looks back. And in the next wall there is a hole again, and in the next. It is out, and it never shows itself.
 	Whoever walks up to it, in any of them, to touch it, sees it go back into the earth before his hand. The wall is bare. And then,
 	an arm's length from his nose, two eyes open in the bare wall, look at him, and shut.
 
@@ -44,6 +45,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Fear = script.Parent.Parent
+local Chalk = require(Fear.Chalk)
 local Fright = require(Fear.Fright)
 local Reel = require(Fear.Reel)
 local Sense = require(Fear.Sense)
@@ -70,6 +72,14 @@ local TURN = 22 -- degrees: its head goes no farther round
 local HOUR = 3600
 
 local BEFORE = 2.3 -- studs before their eyes a leap ends
+
+-- the hands that go by: from so many studs behind them to so far ahead, studs a second (and as fast as they walk), seconds for each hand
+local BACK, ON, FAST, HAND = 6, 12, 11, 0.19
+local NEAR = 7.5 -- studs: a wall farther off than this is not beside them
+type Along = { way: Vector3, into: Vector3, far: number } -- the way along a wall, the way to it, and how far off it is
+-- the four nails of one: how high (studs), and where it goes in and leaves (shares of the way from this hand to the next)
+local NAILS = { { 0.6, 0.14, 0.8 }, { 0.22, 0, 0.94 }, { -0.16, 0.05, 0.9 }, { -0.5, 0.2, 0.7 } }
+local TORN = Color3.fromRGB(28, 20, 14)
 
 type State = { eyes: number, grin: number, gape: number, pupil: number, sleep: number }
 local LOOKS: { State } = {
@@ -532,8 +542,16 @@ function Watcher.begin(w: Fright.World): Reel.Reel?
 			w.hush(on)
 		end
 	end
+	local torn, tornAt = nil :: Chalk.Drawing?, Vector3.zero -- the furrows of the hands that went by last
+	local function heals()
+		if torn then
+			Chalk.away(torn)
+			torn = nil
+		end
+	end
 	r:always(function()
 		WallFace.hide(face)
+		heals()
 		hush(false)
 	end)
 
@@ -665,18 +683,138 @@ function Watcher.begin(w: Fright.World): Reel.Reel?
 		return false
 	end
 
-	-- Nothing comes. Nails run along the wall, from behind them, past the shoulder and on; and stop.
-	local function goBy()
-		local a = w.around
-		local side = if a.left < a.side then -1 else 1
-		local from = w.eye().Position + a.right * side * math.min(a.walls, 5)
-		for i = 0, 6 do
-			r:at(r.t + 0.1 + i * 0.23, function()
-				w.say("ScratchOne", from + a.way * (-8 + i * 2.7), 0.6 + 0.06 * i)
-			end)
+	--[[
+		The wall that hands could run along: to either side of them, or before their eyes when they look at it. It does not lie as they
+		look (around.way is only where they look): the way along it is from one point of it to the next. Nil: none. (14 rays, once.)
+	]]
+	local function along(): Along?
+		local eye, a = w.eye().Position, w.around
+		local best, most = nil :: Along?, 1
+		for _, to in { a.right, -a.right, a.way } do
+			local here = w.cast(eye, to * NEAR)
+			local into = if here then Vector3.new(-here.normal.X, 0, -here.normal.Z) else Vector3.zero
+			if not here or into.Magnitude < 0.5 then
+				continue
+			end
+			into = into.Unit
+			local way = into:Cross(Vector3.yAxis)
+			way *= if way:Dot(a.way) < 0 then -1 else 1
+			local on = w.cast(eye + way * 4, into * NEAR)
+			if not on then
+				continue
+			end
+			way = Vector3.new(on.at.X - here.at.X, 0, on.at.Z - here.at.Z).Unit
+			local across = way:Cross(Vector3.yAxis)
+			into = across * (if across:Dot(into) < 0 then -1 else 1)
+			local many, sum = 0, 0
+			for _, x in { 2.5, 9 } do
+				local hit = w.cast(eye + way * x, into * NEAR)
+				if hit then
+					many, sum = many + 1, sum + hit.far
+				end
+			end
+			if many > most or (best and many == most and sum / many < best.far) then
+				best, most = { way = way, into = into, far = sum / many }, many
+			end
 		end
+		return best
+	end
+
+	-- Nothing comes. Hands run along the wall, from behind them, past the shoulder and on; and stop. (No wall: they are only heard.)
+	local function goBy(wall: Along?)
+		local a = w.around
+		local beside: Along = wall or { way = a.way, into = a.right * (if a.left < a.side then -1 else 1), far = math.min(a.walls, 5) }
+		local way, into, far = beside.way, beside.into, beside.far
+		local eye = w.eye().Position + Vector3.new(0, n:NextNumber(-0.3, 0.2), 0)
+		local reach = (FAST + w.speed()) * HAND -- studs from one hand to the next
+		local before, back = w.cast(eye, way * 40), w.cast(eye, way * -(BACK + 1))
+		local from = -(if back then math.max(0, back.far - 1) else BACK)
+		local to = math.clamp((if before then before.far else 40) - 1, 3, ON + w.speed() * (ON - from) / FAST)
+		local many = math.max(1, math.floor((to - from) / reach))
+		if torn and Fright.unseen(w, tornAt, wide()) then
+			heals()
+		end
+		local d = if torn or not wall then nil else Chalk.new(w, TORN) -- (what they see does not go away before their eyes)
+		if d then
+			torn, tornAt = d, eye + way * (from + many * reach / 2) + into * far
+		end
+
+		local hands: { { Chalk.Stroke } } = {}
+		-- One more nail of a hand is laid on the wall, unseen as yet: four rays. True: it has them all.
+		local function lay(i: number): boolean
+			local own = hands[i] or {}
+			hands[i] = own
+			local nail = NAILS[#own + 1]
+			if not (d and nail) then
+				return true
+			end
+			local high = if i % 2 == 0 then -0.35 else 0.45
+			local board = Chalk.board(w, eye + way * (from + (i - 1) * reach) + Vector3.new(0, high, 0), into, Vector3.yAxis, far + 2.5)
+			local on = if board.right:Dot(way) > 0 then reach else -reach
+			local line: Chalk.Line, slides = {}, n:NextNumber(0.1, 0.4)
+			for p = 0, 3 do
+				local x = nail[2] + (nail[3] - nail[2]) * p / 3
+				line[p + 1] = Vector2.new(x * on, nail[1] + slides * (0.5 - x) + n:NextNumber(-0.04, 0.04))
+			end
+			local s = Chalk.line(d, board, line, math.clamp(reach * 0.04, 0.1, 0.15))
+			-- It runs to a point where the nail goes in, and where it leaves: a long flat ball, the other half of which is in the broad piece
+			-- between them (unless the wall bends there).
+			local broad = if #s.pieces == 3 then s.pieces[2] else nil
+			for p, piece in s.pieces do
+				if piece == broad then
+					continue
+				end
+				local all = piece.b - piece.a
+				if broad and all.Unit:Dot((broad.b - broad.a).Unit) > 0.98 then
+					if p == 1 then
+						piece.b += all
+					else
+						piece.a -= all
+						piece.from -= piece.long
+					end
+					piece.long *= 2
+				end
+				local ball = Instance.new("SpecialMesh")
+				ball.MeshType = Enum.MeshType.Sphere
+				ball.Parent = piece.part
+			end
+			table.insert(own, s)
+			return false
+		end
+
+		local last = 0
+		r:during(r.t, r.t + 0.1 + many * HAND, function(_, since)
+			local t = since - 0.1
+			if t < 0 then
+				lay(1)
+				return
+			end
+			local i = math.min(math.floor(t / HAND) + 1, many)
+			while not lay(i) do
+			end
+			for j, s in hands[i] do
+				Chalk.grow(s, (t / HAND - i + 1 - NAILS[j][2]) / (NAILS[j][3] - NAILS[j][2]), 0.13)
+			end
+			if i > last then
+				last = i
+				local before = hands[i - 1]
+				if before then
+					for _, s in before do
+						Chalk.grow(s, 1, 0.13)
+					end
+				end
+				w.say("ScratchOne", eye + way * (from + (i - 0.5) * reach) + into * far, math.min(1, 0.6 + 0.06 * i))
+				local low = hands[i][3]
+				local on = low and low.pieces[1]
+				if on then
+					w.shades.crumbs(on.b + on.out * 0.2, 3, on.out, 0.15)
+				end
+			elseif i < many then
+				lay(i + 1) -- (one ahead of it, a nail in every picture)
+			end
+		end)
 		r:at(r.t + 2.9, function()
-			w.say("Breath", if side < 0 then "left" else "right", 0.8)
+			w.say("Breath", if into:Dot(a.right) < 0 then "left" else "right", 0.8)
 			hush(false)
 		end)
 	end
@@ -722,9 +860,14 @@ function Watcher.begin(w: Fright.World): Reel.Reel?
 		if m.story == 2 then
 			if m.t > o.comes then
 				if o.comes > 0 then
-					o.comes = math.huge
-					goBy()
-					m.holes += 1
+					local wall = along()
+					if wall or m.t > o.hush + 6.4 then
+						o.comes = math.huge
+						goBy(wall)
+						m.holes += 1
+					else
+						o.comes = m.t + 0.2 -- (no wall beside them just now)
+					end
 				end
 			elseif o.comes == math.huge and h.out > 3 then
 				leave(n:NextNumber(12, 22))
@@ -748,7 +891,7 @@ function Watcher.begin(w: Fright.World): Reel.Reel?
 		end
 		if here and m.t > o.comes + 36 and h.out > UNSEEN then
 			-- (it could not come: something was always in its way)
-			goBy()
+			goBy(along())
 			m.look = #LOOKS
 			leave(n:NextNumber(12, 20))
 		end
@@ -927,6 +1070,9 @@ function Watcher.begin(w: Fright.World): Reel.Reel?
 	r:during(0, HOUR, function(_, _, dt)
 		m.t += dt
 		stood = if w.speed() < 1.2 then stood + dt else 0
+		if torn and (tornAt - w.eye().Position).Magnitude > 42 then
+			heals()
+		end
 		local g = great
 		if g then
 			if g.over then

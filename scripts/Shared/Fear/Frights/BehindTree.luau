@@ -9,7 +9,8 @@
 	                      somebody runs up behind them, four steps, and breathes. Whoever turns round sees nobody there. Only back at
 	                      the tree it looks out, on the other side now, and lays its head over
 	    they stand still  it draws back behind the trunk, the hand last. Two hands come round the trunk, one on either side, and hold
-	                      it. Then the face again, on the other side; and the light sinks over it
+	                      it. Then the face again, on the other side; the light sinks over it, and nobody is at the tree. A moment
+	                      later it looks round THEM as it looked round its tree: a hand, and then the face
 	    they go to look   its face comes round the edge before theirs does. Black. Nobody
 	THE SECOND TIME it does not hide. It stands with its back to the trunk, burned as black as the bark, and nobody sees it before its
 	head goes with them.
@@ -36,6 +37,7 @@ local BehindTree = {}
 
 local UP, LEVEL = Vector3.yAxis, Vector3.new(1, 0, 1)
 local PALE = Color3.fromRGB(168, 178, 196)
+local AWAY = CFrame.new(0, -320, 0)
 
 -- which trunk
 local TREES = "MeshTrees"
@@ -408,13 +410,59 @@ local function waits(c: Scene)
 	end)
 end
 
+-- It is behind THEM now; and as it looked round its tree it looks round them: a hand, and then the face.
+local function rounds(c: Scene)
+	local w, r = c.w, c.r
+	r:cut()
+	local o = c.ones[1]
+	local from, way = w.eye().Position, level(w.eye().LookVector)
+	local v = way:Cross(UP) * o.side
+	if w.cast(from, (v + way * 0.5) * 3.4) then
+		v = -v -- (a tree beside them, or a wall)
+	end
+	if w.cast(from, (v + way * 0.5) * 3.4) then
+		nobody(c)
+		over(c, 1.3)
+		return
+	end
+	local side = way:Cross(UP):Dot(v)
+	local function round(degrees: number): Vector3
+		return way * math.cos(math.rad(degrees)) + v * math.sin(math.rad(degrees))
+	end
+	local function show(k: number, on: number)
+		local a, up = 88 - 50 * Fright.ease(k) - 9 * on, (UP - v * 0.6 - round(38) * 0.1).Unit
+		local head = from + round(a) * (2.35 - 0.2 * on) + UP * 0.05
+		local root = head - up * HANGS
+		o.s.real = CFrame.lookAt(root, root - round(a), up)
+		o.s.tilt, o.s.lean = side * 12, 0
+		o.s.hands = { [if side > 0 then "Right" else "Left"] = {
+			at = from + round(a - 17) * 2.3 - UP * 0.7, fingers = (UP * 0.8 - v * 0.5).Unit, palm = -round(a), weight = 1,
+		} }
+		c.face = head
+		light(c)
+	end
+	show(0, 0)
+	shine(c, 0.75)
+	r:during(0, 0.62, function(_, t)
+		show(math.min(1, t / 0.3), math.max(0, t - 0.3) / 0.32)
+	end)
+	r:at(0.04, function()
+		w.say("BreathIn", c.face, 1.6)
+	end)
+	r:at(0.27, function()
+		w.say("CrySoft", c.face, 1)
+		Fright.strike(w, 1.4, 4 * side, 1)
+	end)
+	black(c, 0.62, "BareStep")
+end
+
 -- They stand and look at the trunk: two hands hold it. Then the face, on the other side.
 function holds(c: Scene)
 	local w, r = c.w, c.r
 	r:cut()
 	r:at(0, function()
 		w.say("Nails", bark(c, 4), 1)
-		shine(c, 1.3, bark(c, 5))
+		shine(c, 2.4, bark(c, 5))
 	end)
 	r:at(0.42, function()
 		w.say("Nails", bark(c, 5.5), 1)
@@ -447,14 +495,28 @@ function holds(c: Scene)
 			r:at(0, function()
 				w.dark.dim(0.05, 0.4, 1.4, 0.8)
 				w.say("Breath", c.face, 1)
+				dull(c, 0.8)
 			end)
 			r:during(0, 0.85, function(_, _, d)
 				step(c, d)
 			end)
 			r:at(0.86, function()
-				nobody(c, 0.2)
+				for i = #c.ones, 2, -1 do
+					w.shades.away(c.ones[i].s)
+					table.remove(c.ones, i)
+				end
+				c.ones[1].s.real = AWAY
+				if w.calm then
+					nobody(c)
+				end
 			end)
-			over(c, 3)
+			if w.calm then
+				over(c, 3)
+			else
+				r:at(3.2, function()
+					rounds(c)
+				end)
+			end
 		end
 	end)
 end
@@ -667,6 +729,8 @@ local function stands(c: Scene)
 
 	local function points()
 		r:cut()
+		dull(c, 0)
+		shine(c, 1.7) -- (they stand far from it)
 		r:at(0, function()
 			w.say("Rope", c.face, 0.9)
 		end)

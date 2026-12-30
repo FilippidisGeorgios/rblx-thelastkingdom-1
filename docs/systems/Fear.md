@@ -90,6 +90,10 @@ end
 - `w.others()`: where friends stand. `w.hunter()`, `w.hunting()`: the real one, his place and his model.
 - `Fright.sees`, `Fright.unseen`, `Fright.stand`, `Fright.side`, `Fright.turned`, `Fright.strike` (the blow all great ones share).
 - A thread (`Thread = true`) runs for minutes beside the others and asks for its loud moment: `w.loud("leap", reel)`.
+- One that the server tells (`Told = true`): something real goes with it (he stands behind whoever reads the board; he is after them on the last road). The server sends
+  `FrightEvent {name = "fright", kind = "board"}` to the player; it takes the place of whatever runs, unless something of its row is in the way, and `begin(w, message)` is given the message.
+  No dice, no place. `FrightEvent {name = "hush", seconds = 2}` is only a silence.
+- `w.word("Run.", 1.3)`: one large word on the screen. There is one in the whole game.
 
 **Look at it** before it is called done: `tools/luau/theatre.js` films it from the player's eyes in the real place, with the real
 bodies (tools/luau/README.md). LightsOut looked well in every number and showed the top of a head.

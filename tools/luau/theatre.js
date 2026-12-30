@@ -95,7 +95,7 @@ const AREAS = {
 		fog: [7, 20], lamp: { range: 13, power: 1.45, color: [1, 0.86, 0.66] }, even: 0.02, floor: -70,
 	},
 	wood: {
-		root: 'Workspace.Gameplay.Battleground.Decorations.Area6.Forest', more: [],
+		root: 'Workspace.Gameplay.Battleground.Decorations.Area6.Forest', more: [], build: 'tools/MendWood.luau', parts: [''], // (until the place is saved with it)
 		bodies: ['dead_guard', 'dead_buried', 'dead_villager', 'dead_burned', 'dead_huntsman'],
 		earth: { x: [-420, 260], y: [-40, 60], z: [-1560, -1180] }, models: ['assets/Models/garth/garth.glb', 'assets/Models/works/works.glb'], kit: null,
 		shelf: { StagSkull: 'ServerStorage.Assets.Forest.StagSkull', Rope: 'ServerStorage.Assets.WorksKit.BellRope_Hemp', Scarecrow: 'Workspace.Gameplay.Battleground.Decorations.Area3.Garden.Scarecrow' }, // (configs/Frights.Shelf)
@@ -129,7 +129,7 @@ function theatre({ area = 'tombs', say = false, print } = {}) {
 	const things = [A.root, ...A.more, ...Object.values(A.shelf), ...A.bodies.map((n) => `ServerStorage.Assets.Undead.${n}`)], castle = part('ForgottenLands', ['Workspace.Terrain', ...things]);
 	for (const name of things) castle.into(place, name);
 	const ground = earth(castle, A.earth).under(place);
-	if (A.build) { const [tool] = place.runFile(path.join(place.root, A.build)); for (const part of ['earth', 'things']) place.call(tool, part); }
+	if (A.build) { const [tool] = place.runFile(path.join(place.root, A.build)); for (const part of A.parts || ['earth', 'things']) place.call(tool, part); }
 	place.luau(`
 		local shelf = Instance.new("Folder")
 		shelf.Name = "TLK_Bodies"

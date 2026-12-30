@@ -29,9 +29,18 @@ from far (`dead_huntsman`).
 
 - **His eyes are two points of light, seen exactly as far as a look holds him** (42 studs, `Forest.Huntsman.Glow`): who sees them has him. (A lantern reaches 9.4 studs since 2026-12-30, so
   without them he stood held and nobody knew it.)
-- **He moves only while nobody looks at him.** One pair of eyes holds him: within 42 studs, 50 degrees either side of where you face, along a clear line. A glance away of
-  0.45 seconds is forgiven.
-- To light a fire you must turn your back to the wood for 3 seconds. That is the whole tension of the place.
+- **He moves only while nobody looks at him.** One pair of eyes holds him: within 42 studs, as wide as the widest picture shows any of him (62 degrees and his own width:
+  `Shared/World/Sight`), along a clear line. A glance away of 0.45 seconds is forgiven.
+- **Nobody ever sees him move, not by a hair.** On every player's own screen he is a statue (`HuntsmanController`): while he is out of sight the statue is put where the server has him, and
+  while he is seen nothing of it changes. **Each time he stands otherwise** (`Forest.Huntsman.Stills`, `Shared/Anim/Stills`): the nearer, the worse; far off upright, then his head laid to one side, then
+  crouched at the edge of the light, then bent right before a face; sometimes only half of him behind a trunk; and now and then, after he was near, he is gone when you look again.
+- **Found nearer than he was last seen**, he is heard: far off only a silence, close by a cry and a blow (`Forest.Huntsman.Sting`).
+- To light a fire you must turn your back to the wood for 3 seconds. That is the whole tension of the place, and each of the three has its own way: at the first he comes up right behind you
+  and his horn is blown there; at the second there is a silence, and eyes round the fire; at the third his steps run up, and nobody is there.
+- **The first meeting** is where the rule is learnt. Whoever reads the board first has him behind them when they put the page down; his shadow lies on the board (`Frights/ShadowOnBoard`). He waits to be
+  looked at, takes nobody for twelve seconds, and is gone. If nobody reads it a branch breaks behind them, and he stands on the way they came.
+- **The last road.** Three fires burn and the gate is open, a hundred and twenty studs away: he comes after them all the way. "Run." Who moves is not taken; who stands still is.
+  Eyes on both sides of the road show the way, and go out where he comes (`Frights/LastRoad`). At the edge of the wood he stops, and looks after them.
 - **Nobody stares for ever:** after 7 seconds the lantern goes out for a breath and he stands nearer (never nearer than 9).
 - He comes at 8.5 studs a second, and faster with every fire that burns (10, 11.5, 13). A walking body does 16: you can always walk away.
 - **He never comes into a fire's light** (16 studs).
@@ -43,7 +52,7 @@ With friends it changes: one watches him while the other lights.
 
 ## 5. What there is to do
 
-1. Read the board at the way in (three lines), or do not.
+1. Read the board at the way in (three lines), or do not. (Its words look toward the gate: `tools/MendWood.luau`. Before 2026-12-30 it was read from behind.)
 2. **Light the three watch-fires**: the old orchard, the charcoal burners' clearing, the Hollow. A candle burns at the foot of each, so it is found between the trees. No
    pitch, no errands.
 3. Each fire wakes two dead in the leaves, sounds the horn, and makes him quicker.
@@ -104,10 +113,14 @@ With friends it changes: one watches him while the other lights.
 | What | File |
 |---|---|
 | The numbers, places and pages | `configs/Forest.luau` |
-| Whether he is watched, and his mind | `Server/Domain/HuntsmanBrain.luau` (pure; `Tests/Forest.spec.luau`) |
+| Whether he is watched, and his mind | `Server/Domain/HuntsmanBrain.luau`, what a look is `Shared/World/Sight.luau` (pure; `Tests/Huntsman.spec.luau`, `Tests/Forest.spec.luau`) |
+| Where he stands and how: behind you, behind a trunk, which still | `Server/Domain/HuntsmanWays.luau` (pure), `Shared/Anim/Stills.luau` |
 | The errand | `Server/World/Trial/Forest.luau` |
 | His body in the world | `Server/World/Trial/Huntsman.luau` |
-| Frozen while he is looked at (his picture) | `Client/Controllers/ZombieAnimController` |
+| The statue on each screen, and what is heard when he is found nearer | `Client/Controllers/HuntsmanController` (his bones: `ZombieAnimController.stand`) |
+| What frightens beside him | `configs/Frights` `Areas.wood`, [Fear.md](Fear.md) |
+| His checks without Studio | `node tools/luau/checks/huntsman.js` (server), `huntsman_screen.js` (screen; `film`, `story`) |
+| Small corrections of the place, to be run again | `tools/MendWood.luau` |
 | The dark | `configs/LightZones` `Forest` |
 | The stone, the ground, the places | `tools/BuildForest.luau` |
 | The mesh trees, ferns, edge fence, plain bark | `tools/ForestDress.luau` (kit `ServerStorage.Assets.ForestKit`; the grown trees kept in `Retired.ForestTreesGrown`) |

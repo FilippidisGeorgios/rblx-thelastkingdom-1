@@ -42,6 +42,8 @@
 	Location: ReplicatedStorage.Shared.Fear.Frights.Edwin
 ]]
 
+local CollectionService = game:GetService("CollectionService")
+
 local Fear = script.Parent.Parent
 local Fright = require(Fear.Fright)
 local Lamp = require(Fear.Lamp)
@@ -80,7 +82,7 @@ local HOME: { Leg } = {
 local NIGH, AGAIN = 22, 32 -- so near they do not come to the light in the wood; and so far off they must be before it burns once more
 local NEARER = { 28, 17 } -- from them, one time after another
 local BEHIND = { 14, 5.8 } -- from there he comes up behind them, and there he stops
-local NEAR, KEEPS = 3.6, 3.5 -- so near he comes to look into their face; and he goes past them no nearer than this
+local NEAR, BENDS, KEEPS = 3.7, 4.6, 3.5 -- so near he comes to look into their face (to set his lantern down); and he goes past them no nearer than this
 local HUNTER, NEARLY = 45, 25 -- to the real one: he is nowhere; and when he is on his way home
 local SIDES = { 0, 18, -18, 36, -36, 58, -58 } -- degrees: where there is room for him, one place after another
 local PICTURE, EDGE = 50, 62 -- degrees from the middle: he is before their eyes; and the last of him is out of the picture
@@ -165,13 +167,36 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 		local way = level(at - w.eye().Position)
 		return off(at) - w.speed() * (if w.calm then 0.9 else 0.3) * math.max(0, level(w.eye().LookVector):Dot(way))
 	end
-	-- Nobody sees him go.
+	-- His own light goes out, within `seconds`.
+	local cools = 0 -- (then nothing of it is left)
+	local function quench(seconds: number)
+		local long = if w.calm then math.max(seconds, 0.6) else seconds
+		if lamp.lit then
+			cools = w.now() + long
+		end
+		Lamp.out(lamp, long)
+	end
+	-- Nobody sees him go: it is dark, his own light is out too; or he is not before their eyes.
 	local function hidden(): boolean
-		return w.dark.share() < (if w.calm then 0.3 else 0.1) or Fright.unseen(w, high(at), EDGE)
+		local dark = w.dark.share() < (if w.calm then 0.3 else 0.1) and not lamp.lit and w.now() >= cools
+		return dark or Fright.unseen(w, high(at), EDGE)
+	end
+
+	-- Nobody gets at him: whoever comes too near, before them he gives way. (Bent forward his head is farther out than his feet.)
+	local function yields()
+		local from = (at - w.eye().Position) * FLAT
+		local keeps = 3.42 + 2 * math.sin(math.rad(if s then s.bow else 0))
+		if from.Magnitude < keeps then
+			at += level(from) * (keeps - from.Magnitude)
+		end
+		if s then
+			s.at = CFrame.lookAlong(at + UP * s.sole, face)
+		end
 	end
 
 	-- Everything of him, where it is just now.
 	local function shows(dt: number)
+		yields()
 		local far = off(at)
 		if s and far > 56 then
 			w.shades.away(s)
@@ -189,10 +214,9 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 		end
 		local swing = if still then nil else dt
 		if s then
-			s.at = CFrame.lookAlong(at + UP * s.sole, face)
 			Lamp.carried(lamp, s, lift, swing, "Right", { gone = gone, speed = pace })
 		else
-			Lamp.hold(lamp, CFrame.lookAlong(at + UP * 2.5, face) * Vector3.new(1.3, -0.55, -0.3), swing)
+			Lamp.hold(lamp, CFrame.lookAlong(at + UP * (2.5 + 3.1 * lift), face) * Vector3.new(1.3, -0.55, -0.3), swing)
 		end
 		still = false
 	end
@@ -290,6 +314,7 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 	local scene: Reel.Reel? = nil -- face to face, while it runs
 	local mine = false -- (and nobody else makes it go on)
 	local read, called, met = false, false, false
+	local tries = 0 -- how often he has come up behind them
 	local seen, unseen = 0, 0 -- seconds
 	local safe = true
 
@@ -303,6 +328,22 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 		end
 		return mark ~= nil and (mark :: Instance):GetAttribute(is) == true
 	end
+	-- Black. The fire of the clearing shines on him through his own walls, and burns too far off to go with the flames near them
+	-- (Fear/Dark, Candles): for that breath it goes too.
+	local function black(seconds: number, back: number, fall: number): boolean
+		local is = w.dark.dim(0, seconds, back, fall)
+		for _, light in if is and fire("Burns") then CollectionService:GetTagged("TLK_Lod") else {} do
+			local p = light.Parent
+			if light:IsA("PointLight") and p and p:IsA("BasePart") and ((p.Position - FIRE) * FLAT).Magnitude < 1 then
+				if w.calm then
+					w.dark.one(light, 0.25, seconds, math.max(back, 1), math.max(fall, 0.65)) -- (as Dark.dim itself does it then)
+				else
+					w.dark.one(light, 0, seconds, back, fall)
+				end
+			end
+		end
+		return is
+	end
 	local function hums(on: boolean)
 		if on and not hum then
 			hum = w.say("Hum", high(WITHIN), 2)
@@ -312,12 +353,11 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 		end
 	end
 	-- He must go, and nobody sees him go: his light is out, and if he stands before their eyes theirs is too, for a breath.
+	local going = false
 	local function leaves(next_: string)
-		if off(at) < 20 and not Fright.unseen(w, high(at), EDGE) then
-			w.dark.dim(0, 0.45, 1.1, 0.08)
-		end
-		Lamp.out(lamp, 0.1)
-		out, after = w.now(), next_
+		quench(0.1)
+		hums(false)
+		out, after, going = w.now(), next_, false
 		now("lost")
 	end
 	-- Places are tried one at a time and twelve in a second: each of them asks for some rays.
@@ -359,6 +399,7 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 	local function sinks(q: Reel.Reel)
 		q:cut()
 		local going = false
+		local held, stare, bow = lift, if s then s.stare else 0, if s then s.bow else 0
 		q:at(0, function()
 			w.say("Breath", high(at), 1.4, 0.8)
 		end)
@@ -367,13 +408,16 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 				return
 			end
 			local down = between(t, 0, 0.8)
-			lift = 1 - down
+			lift = held * (1 - down)
 			if s then
-				s.looks, s.stare, s.bow = false, 1 - down, 14 + 18 * down
+				s.looks, s.stare, s.bow = false, stare * (1 - down), bow + (32 - bow) * down
 			end
 			shows(dt)
 			if not going and (t > 0.6 or soon() < 3.5) then
-				going = w.dark.dim(0, 0.6, 1.3, 0.15)
+				going = black(0.6, 1.3, 0.15)
+				if going then
+					quench(0.15)
+				end
 			end
 			if (going and hidden()) or t > 1.8 then
 				nowhere()
@@ -397,9 +441,13 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 				s.looks, s.stare, s.bow = true, 1 - down + up, 14 + 44 * down - 48 * up
 				s.hands.Right = { at = lamp.ring + UP * 0.2, fingers = -UP, palm = -face, weight = 1 - up }
 				s.open = { Right = 0.8 * (1 - between(t, 1.12, 1.3)) }
+				yields()
 			end
 			if not going and (t > 2.5 or soon() < 3.5) then
-				going = w.dark.dim(0, 0.7, 1.3, 0.12)
+				going = black(0.7, 1.3, 0.12)
+				if going then
+					quench(0.12)
+				end
 			end
 			if (going and hidden()) or t > 4 then
 				-- (black: and then it burns there, alone)
@@ -420,6 +468,7 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 	-- (`sure`: he has been seen, it cannot be put off.)
 	local function meets(from: Vector3, to: Vector3, sure: boolean?): boolean
 		local q = Reel.new()
+		local asked = false
 		q:always(function()
 			scene = nil
 			if given then
@@ -427,18 +476,21 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 			else
 				nowhere()
 			end
-			met, called, out = true, false, w.now()
+			tries += 1
+			met, called, out = met or asked or tries > 2, false, w.now() -- (whoever never turned round has not met him yet)
 			now("wood")
 			w.hush(false)
 		end)
 		local function asks()
+			asked = true
 			-- (he comes to stand before them, not at the edge of the picture)
 			local here, look = level(at - w.feet()), level(w.eye().LookVector)
 			local way, looked = Fright.turned(look, math.clamp(aside(look, here), -18, 18)), 0
-			if not room(w, w.feet(), way, NEAR) then
+			local near = if which == 1 then BENDS else NEAR
+			if not room(w, w.feet(), way, near) then
 				way = here
 			end
-			local long = math.max(0, off(at) - NEAR) / 3.4 + 0.5 -- (so long he comes on; the brazier may be in his way)
+			local long = math.max(0, off(at) - near) / 3.4 + 0.5 -- (so long he comes on; the brazier may be in his way)
 			q:cut()
 			q:at(0, function()
 				w.hush(true)
@@ -446,8 +498,8 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 				w.say("BreathIn", high(at), 1.3)
 			end)
 			q:during(0, long + 3, function(k, t, dt)
-				if t < long and off(at) > NEAR + 0.4 then
-					goes(w.feet() + way * NEAR, 3.4, dt)
+				if t < long and off(at) > near + 0.4 then
+					goes(w.feet() + way * near, 3.4, dt)
 				else
 					pace = 0
 					looked += if Fright.sees(w, high(at), 45) then dt else 0
@@ -458,9 +510,10 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 					s.looks, s.stare, s.bow = true, between(t, 0, 0.26), 14 * between(looked, 0, 0.7)
 				end
 				shows(dt)
-				if looked > WHO and which == 1 then
+				local done = looked > WHO or k >= 1 -- (or they have him only at the edge of the picture)
+				if done and which == 1 then
 					gives(q)
-				elseif looked > WHO or k >= 1 or soon() < 3.5 or fire("Catches") then
+				elseif done or soon() < 3.5 or fire("Catches") then
 					sinks(q)
 				end
 			end)
@@ -498,12 +551,20 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 			shows(dt)
 			if Fright.sees(w, high(at), if stuck then EDGE else PICTURE) then
 				asks()
-			elseif k >= 1 or waits > 3.4 or off(at) > 24 then
-				-- (there is no way round them)
+			elseif off(at) > 24 then
+				q:ends(q.t) -- (they have gone on, and never knew)
+			elseif k >= 1 or waits > 3.4 then
+				-- there is no way round them. Even now they may turn round
 				w.say("Breath", "behind", 1.4, 0.8)
 				q:cut()
-				q:at(0.4, nowhere)
-				q:ends(1)
+				q:during(0, 1.3, function(j, _, dt_)
+					shows(dt_)
+					if Fright.sees(w, high(at), EDGE) then
+						asks()
+					elseif j >= 1 then
+						nowhere()
+					end
+				end)
 			end
 		end)
 		scene = q
@@ -518,9 +579,10 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 	-- (The third time.) They are in his house, and he stands in the doorway.
 	local function knocks()
 		local q = Reel.new()
+		local floor = DOOR + OUT * math.max(0.9, 4.6 - (w.feet() - DOOR):Dot(-OUT))
 		q:always(function()
 			scene = nil
-			lays(at, 0.08)
+			lays(floor, 0.08)
 			nowhere()
 			now("over")
 		end)
@@ -529,7 +591,6 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 				w.say("KnockWood", POST, 0.9, 1.1)
 			end)
 		end
-		local floor = DOOR + OUT * math.max(0.9, 4.6 - (w.feet() - DOOR):Dot(-OUT))
 		q:during(0, 14, function(k, t, _)
 			if not there then
 				there, at, face = true, Vector3.new(floor.X, w.ground(floor + UP) or DOOR.Y, floor.Z), -OUT
@@ -540,24 +601,28 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 				end
 				w.shades.put(s, at, at + face, STANCE, HOW)
 			end
+			yields()
 			bears()
 			if k >= 1 then
-				Lamp.out(lamp, 0.3)
+				quench(0.3)
 			elseif t > 0.3 and Fright.sees(w, high(at), PICTURE) then
 				q:cut()
 				q:at(1.4, function()
 					w.say("Breath", high(at), 1.2, 0.8)
 				end)
+				local dim = false
 				q:during(0, 5, function(_, u, _)
 					if there then
 						s.stare, s.tilt, s.bow = between(u, 0.1, 0.4), 15 * between(u, 1, 1.9), 9 * between(u, 1.3, 2.1)
+						yields()
 						bears()
-						if lamp.lit and (u > 2.2 or soon() < 3.5) then
-							w.dark.dim(0, 0.6, 1.6, 0.35)
-							Lamp.out(lamp, 0.35)
+						if not dim and (u > 2.2 or soon() < 3.5) then
+							local fall = if soon() < 3.5 then 0.12 else 0.35
+							dim = black(0.6, 1.6, fall)
+							quench(fall)
 						end
-						if (not lamp.lit and hidden()) or u > 4 then
-							lays(at, 0.08)
+						if (dim and hidden()) or u > 4 then
+							lays(floor, 0.08)
 							nobody()
 						end
 					end
@@ -589,7 +654,7 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 			shows(dt)
 			if off(at) < NIGH then
 				w.say("Puff", Lamp.flame(lamp), 1.2)
-				Lamp.out(lamp, 0.1)
+				quench(0.1)
 				now("dark")
 				return
 			end
@@ -747,9 +812,11 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 			shows(dt)
 			seen += if off(DOOR) < 15 and Fright.sees(w, high(at), 44) then dt else 0
 			if seen > 0.6 or soon() < 5 then
+				going = false
 				now("rest")
 			end
-		elseif safe and Fright.unseen(w, high(WITHIN)) then
+		elseif safe and off(WITHIN) > 12 and Fright.unseen(w, high(WITHIN)) then
+			-- (whoever has run at him before his door finds nobody in there either: not until they go)
 			stands(WITHIN, WITHIN - OUT, 1.4)
 		end
 	end
@@ -761,10 +828,13 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 			s.looks, s.stare, s.bow = true, 0.8 * between(since, 0.4, 1), 30 * (between(since, 1.6, 2.2) - between(since, 2.4, 3.1))
 		end
 		shows(dt)
-		if lamp.lit and (since > 3.3 or soon() < 3.5) then
-			Lamp.out(lamp, 0.9)
-			w.dark.dim(0, 0.5, 1.9, 0.9)
-		elseif not lamp.lit and (hidden() or since > 6) then
+		local runs = soon() < 3.5
+		if not going and (since > 3.3 or runs) then
+			-- (slowly; quick only for whoever runs at him, and not while their light is still coming back)
+			local fall = if runs and w.dark.share() > 0.98 then 0.12 else 0.9
+			quench(fall)
+			going = black(0.5, 1.9, fall)
+		elseif (going and hidden()) or since > 7 then
 			nowhere()
 			lays(WITHIN - ALONG * 1.2, 0.08)
 			cold = WITHIN + ALONG * 1.1
@@ -778,8 +848,13 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 	end
 
 	function doing.lost(dt: number)
+		-- (farther off nobody sees him without his light, unless the fire's is on him)
+		local near = off(at) < 20 or (fire("Burns") and ((at - FIRE) * FLAT).Magnitude < 26)
+		if near and not going and not Fright.unseen(w, high(at), EDGE) then
+			going = black(0.45, 1.1, 0.08)
+		end
 		shows(dt)
-		if hidden() or since > 1 then
+		if hidden() or since > (if near then 3 else 1) then
 			nowhere()
 			now(after)
 		end
@@ -824,7 +899,7 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 			return
 		end
 		held = if hand and hand.name == "FirePrompt_camp" then held + dt else 0
-		if held > 0.35 and came < 2 and safe and w.facts.fires ~= 2 and may() then
+		if held > 0.35 and came < 2 and safe and w.facts.fires ~= 2 and (not there or Fright.unseen(w, high(at), EDGE)) and may() then
 			-- they light the fire. (At the third the Huntsman's own steps come up: Trial/Huntsman)
 			local from, to = back()
 			if from and to then
@@ -861,7 +936,7 @@ function Edwin.begin(w: Fright.World): Reel.Reel?
 			if mine and safe then
 				Reel.step(scene, dt)
 			elseif mine then
-				w.dark.dim(0, 0.3, 0.6, 0.05)
+				black(0.3, 0.6, 0.05)
 				Reel.stop(scene)
 			end
 			return

@@ -2,7 +2,8 @@
 --[[
 	Frights.StoneLid (2026-12-30)
 	THE STONE LID. Two stone tombs stand in the Catacombs, a candle burning on the lid of each. Whoever stays before one of them for three
-	seconds, or comes back to it, or takes a photograph from its lid, is heard by him who lies in it. More than his arms is never seen.
+	seconds, or comes back to it, or takes a photograph from its lid, is heard by him who lies in it. Three times no more is seen of him than
+	his arms.
 
 	THE FIRST TIME: THE FIFTH TAP.
 	    0.00     something knocks from inside. 1.0: twice more
@@ -18,15 +19,24 @@
 	THE SECOND TIME: HE LIFTS IT. The lid rises by a finger and falls. It rises again, and out of the slit eight fingers come and hook
 	    over its edge. He pushes, he pushes again, it trembles, the slit is as high as a head and black. Then his arms give way.
 
-	THE THIRD TIME: HE TAKES THE LIGHT. The lid is pushed toward them, a jerk, and another. Behind it a hand comes up, feels its way over
-	    the stone to the candle, takes it, carries it back over the edge and down: the wall is lit from below, until that is over too.
-	    The lid is drawn shut. No candle stands on it. Whoever comes too near to him makes him snatch it.
+	THE THIRD TIME: HE TAKES THE LIGHT.
+	    0.00     it scratches, under the end where the candle stands. 1.4, 2.3: the lid is jerked along, away from that end
+	    3.60     an arm comes up there, stands, and lies down on the lid. It feels its way: a stop, a stop, the candle
+	    7.60     it shuts on it, lifts it, and carries it over the edge and down. The wall is lit from below
+	   10.20     the lid is drawn shut, and at the blow it is dark: his light, and theirs too. One knock, in the black
+	   11.40     theirs comes back. No candle stands there
+	    Whoever comes too near to him makes him snatch it.
 
-	THE FOURTH TIME: IN THE DARK. The light goes. Stone slides, a palm slaps down, and another. The light comes back: the tomb is open, and
-	    two arms lie out over its edge. They pull. Dark; the lid falls shut. And behind them somebody walks, barefoot.
+	THE FOURTH TIME: HE IS OUT.
+	    0.00     one knock. Their light sinks. 1.2: it is gone. Stone slides; a palm slaps down, and another
+	    2.30     it comes back. The tomb is open, and two hands lie over its edge
+	    2.85     they pull: he comes up between them, his elbows high, and bends over the edge to them
+	    4.00     dark; and the candle goes with it. Bare feet: before them, beside them, behind them
+	    5.00     the light. The tomb stands open, and nobody lies in it
+	    6.60     a breath behind them. When they have turned round to it (at the latest 9.5) the lid falls shut at their back
 
 	Whoever goes away hears it shut behind him. What is out burns again, and what is gone stands there again, when they have looked away.
-	With less motion nothing is thrown and nothing falls, and the fourth is as the first.
+	With less motion nothing is thrown and nothing falls, no light goes but the candle's, and the fourth is as the first.
 
 	Location: ReplicatedStorage.Shared.Fear.Frights.StoneLid
 ]]
@@ -46,12 +56,13 @@ local MARKS = { "Marks.picture_a", "Marks.picture_b" } -- on the lids of the two
 local RIM = 0.22 -- studs: so thick is the stone round what is hollow
 local EDGE, WIDE = -1.8, 3.33 -- where the lid's far edge lies, and how wide it is
 local OPEN = 1.02 -- so far the lid goes back to the wall
-local PUSHED = 0.85 -- and so far toward them
+local ALONG = 1.25 -- and so far to its other end
 local STAY, NEAR = 3, 5 -- seconds they stand so near before it (studs from its side)
 local BACK = 9 -- so far they went: when they are near again they have come a second time
 local GONE = 11 -- and so far off they are gone
 local TWIST = math.rad(35) -- so far a forearm turns its palm
 local REACH = 1.88 -- studs from his shoulder to his palm, at the most
+local SIDES: { [string]: number } = { Right = 1, Left = -1 }
 
 --==========================================================================
 -- THE TOMBS
@@ -84,9 +95,12 @@ local function tombAt(w: Fright.World, path: string): Tomb?
 		return nil
 	end
 	local halls = w.find("Halls")
+	if not halls then
+		return nil
+	end
 	local stone: BasePart?, lid: BasePart?, flame: BasePart? = nil, nil, nil
 	local candle: { BasePart } = {}
-	for _, m in if halls then halls:GetChildren() else {} do
+	for _, m in halls:GetChildren() do
 		if m.Name == "Tomb" or m.Name == "Candle" then
 			for _, p in m:GetChildren() do
 				if p:IsA("BasePart") and (p.Position - mark.Position).Magnitude < 4 then
@@ -139,11 +153,13 @@ type Set = {
 	was: { [BasePart]: CFrame }, -- as it lay
 	shine: { [BasePart]: number }, -- what glows with the flame
 	black: Part, -- what is under the lid: nothing
-	slid: number, -- studs the lid has gone to the wall (under 0: toward them)
+	way: Vector3, -- whither he reaches (level, in the tomb's space): toward them
+	slid: number, -- studs the lid has gone to the wall
+	along: number, -- and to that end where no candle stands
 	skew: number, -- degrees: one end of it goes before the other
 	lift: number, -- degrees its near side is up
 	hop: number, -- studs the candle has jumped
-	lean: number, -- degrees the flame leans to them
+	lean: Vector3, -- degrees the flame leans: X to them, Z along the tomb
 	taken: Vector3?, -- the candle is in his hand: so far from where it stood
 	out: boolean, -- it does not burn
 }
@@ -156,15 +172,22 @@ end
 local function lay(s: Set)
 	local top = s.t.top
 	local edge = CFrame.new(EDGE, 0, 0)
-	local moved = top * CFrame.new(-s.slid, 0, 0) * CFrame.Angles(0, math.rad(s.skew), 0) * edge * CFrame.Angles(0, 0, math.rad(s.lift)) * edge:Inverse() * top:Inverse()
+	local moved = top * CFrame.new(-s.slid, 0, -s.along) * CFrame.Angles(0, math.rad(s.skew), 0) * edge * CFrame.Angles(0, 0, math.rad(s.lift)) * edge:Inverse() * top:Inverse()
 	s.t.lid.CFrame = moved * s.was[s.t.lid]
 	for _, p in s.t.candle do
 		local c = if s.taken then s.was[p] + top:VectorToWorldSpace(s.taken) else moved * s.was[p] + UP * s.hop
-		if p == s.t.flame and s.lean ~= 0 then
-			local foot = CFrame.new(c.Position - UP * p.Size.Y / 2)
-			c = foot * CFrame.fromAxisAngle(top.LookVector, math.rad(s.lean)) * foot:Inverse() * c
+		if p == s.t.flame and s.lean ~= Vector3.zero then
+			local foot = top.Rotation + (c.Position - UP * p.Size.Y / 2)
+			c = foot * CFrame.Angles(math.rad(s.lean.Z), 0, math.rad(-s.lean.X)) * foot:Inverse() * c
 		end
 		p.CFrame = c
+	end
+end
+
+-- The wax glows with the flame, and would go on glowing in the black (what makes it dark knows only of the flame).
+local function glows(s: Set, on: boolean)
+	for p, was in s.shine do
+		p.Transparency = if on then was else 1
 	end
 end
 
@@ -174,9 +197,7 @@ local function out(s: Set, seconds: number)
 	if light and not s.out then
 		s.out = true
 		s.w.dark.one(light, 0, 60, 0.8, seconds)
-		for p in s.shine do
-			p.Transparency = 1
-		end
+		glows(s, false)
 	end
 end
 
@@ -196,11 +217,13 @@ local function setUp(w: Fright.World, t: Tomb, z: number): Set?
 		was = { [t.lid] = t.lid.CFrame },
 		shine = {},
 		black = black,
+		way = Vector3.xAxis,
 		slid = 0,
+		along = 0,
 		skew = 0,
 		lift = 0,
 		hop = 0,
-		lean = 0,
+		lean = Vector3.zero,
 		taken = nil,
 		out = false,
 	}
@@ -214,9 +237,7 @@ local function setUp(w: Fright.World, t: Tomb, z: number): Set?
 		for p, was in s.was do
 			p.CFrame = was
 		end
-		for p, was in s.shine do
-			p.Transparency = was
-		end
+		glows(s, true)
 		if s.out and t.light then
 			w.dark.one(t.light, 0, 0, 0.8)
 		end
@@ -246,16 +267,16 @@ local function stand(s: Set, x: number, y: number, z: number, both: boolean?)
 end
 
 --[[
-	A hand of his: its palm at (x, y, z), the fingers `rise` degrees up from level, away from him, and the palm under them (`palm` -1:
-	over them), as far as an arm can do that; `grip`: -1 spread .. 1 a fist; `elbow`: which way that points.
+	A hand of his: its palm at (x, y, z), the fingers `rise` degrees up from level, away from him (`s.way`), and the palm under them
+	(`palm` -1: over them), as far as an arm can do that; `grip`: -1 spread .. 1 a fist; `elbow`: which way that points.
 ]]
 local function hand(s: Set, side: string, x: number, y: number, z: number, rise: number, grip: number, elbow: Vector3, palm: number?)
 	local top, e = s.t.top, math.rad(rise)
 	local to = top * Vector3.new(x, y, z)
-	Arms.lead(s.arm, side, to, to + top:VectorToWorldSpace(Vector3.new(math.cos(e), math.sin(e), 0)) * 2, grip, top:VectorToWorldSpace(elbow))
+	Arms.lead(s.arm, side, to, to + top:VectorToWorldSpace(s.way * math.cos(e) + UP * math.sin(e)) * 2, grip, top:VectorToWorldSpace(elbow))
 	local h, from = s.arm.s.hands[side], Arms.shoulder(s.arm, side)
 	h.at = from + (to - from).Unit * math.min((to - from).Magnitude, REACH)
-	local wish = top:VectorToWorldSpace(Vector3.new(math.sin(e), -math.cos(e), 0) * (palm or 1))
+	local wish = top:VectorToWorldSpace((s.way * math.sin(e) - UP * math.cos(e)) * (palm or 1))
 	wish -= h.fingers * wish:Dot(h.fingers)
 	local turn = math.acos(math.clamp(h.palm:Dot(wish.Unit), -1, 1))
 	if turn > 0.02 then
@@ -320,14 +341,14 @@ end
 -- The hands are gone, and the lid is drawn, or falls, to where it lay: with one blow, or (less motion) in its own time.
 local function shut(s: Set)
 	local w, r, body = s.w, s.r, s.arm.s
-	local slid, skew, lift = s.slid, s.skew, s.lift
+	local slid, along, skew, lift, taken = s.slid, s.along, s.skew, s.lift, s.taken
 	local long = if w.calm then 0.8 elseif lift > 0 then 0.17 else 0.24
 	local from: { [string]: Vector3 } = {}
 	for side, h in body.hands do
 		from[side] = h.at
 	end
 	r:cut()
-	if slid ~= 0 then
+	if lift == 0 then
 		grinds(s, 0.6, 0.15)
 	end
 	r:during(0, long * 0.6, function(k)
@@ -340,18 +361,25 @@ local function shut(s: Set)
 	end)
 	r:during(0, long, function(k)
 		local left = if w.calm then 1 - Fright.ease(k) else 1 - k * k
-		s.slid, s.skew, s.lift = slid * left, skew * left, lift * left
+		s.slid, s.along, s.skew, s.lift = slid * left, along * left, skew * left, lift * left
+		s.taken = if taken then taken - UP * 2.4 * k else nil -- (what he has goes with him)
 		lay(s)
 	end)
 	r:at(long, function()
 		w.say("StoneShut", s.t.lid, if w.calm then 0.4 else 0.85)
 		dust(s, if w.calm then 1 else 3)
+		if taken then
+			out(s, if w.calm then 0.7 else 0)
+		end
 		if w.calm then
 			over(s)
 			return
 		end
 		knock(s, 1.1)
 		Fright.strike(w, 1.5, 0.5)
+		if taken then
+			w.dark.out(0.95, 0.35) -- (and theirs with it)
+		end
 		if lift > 0 then
 			out(s, 0)
 			r:during(long, long + 0.24, function(k)
@@ -360,7 +388,7 @@ local function shut(s: Set)
 			end)
 		end
 		r:at(long + 0.26, function()
-			over(s, 1.6)
+			over(s, if taken then 0.45 else 1.6)
 		end)
 	end)
 end
@@ -441,7 +469,7 @@ local function fifthTap(s: Set)
 		w.say("ColdAir", at(s, 0.9, 0, z), 0.7)
 	end)
 	r:during(4.1, 4.45, function(k)
-		s.lean = 75 * k * k
+		s.lean = Vector3.new(75 * k * k, 0, 0)
 		lay(s)
 	end)
 	r:at(4.36, function()
@@ -538,7 +566,7 @@ local function lifts(s: Set)
 	r:during(3.1, 12, function(_, t)
 		local up = 7 * Arms.smooth(t / 0.9) + 4 * Arms.smooth((t - 1.5) / 0.35) + 6 * Arms.smooth((t - 2.4) / 0.4)
 		s.lift = up + 0.05 * math.min(t, 3) * (math.sin(t * 47) + math.sin(t * 31))
-		s.lean = 6 * math.sin(t * 23)
+		s.lean = Vector3.new(6 * math.sin(t * 23), 0, 0)
 		lay(s)
 		hooks(s, { Right = Arms.smooth((t - 0.55) / 0.35), Left = Arms.smooth((t - 0.85) / 0.35) })
 	end)
@@ -554,86 +582,85 @@ end
 --==========================================================================
 -- THE THIRD TIME: HE TAKES THE LIGHT
 --==========================================================================
+local HOLE = 2.7 -- where he comes out, along it: beside the candle
 local FEELS: { Stay } = {
-	{ 0, -1.3, -0.8, 1.9, 85, -0.3 },
-	{ 0.45, -1.25, 0.5, 1.9, 88, -0.8 },
-	{ 0.85, -1.2, 0.55, 1.9, 84, -0.8 },
-	{ 1.05, -0.95, 0.86, 1.8, -4, 0 },
-	{ 1.6, -0.95, 0.86, 1.8, -4, 0.2 },
-	{ 1.82, -0.6, 0.88, 1.75, -4, -0.2 },
-	{ 2.3, -0.6, 0.88, 1.75, -4, 0.1 },
-	{ 2.52, -0.33, 0.94, 2.1, 4, -0.5 },
-	{ 2.95, -0.33, 0.94, 2.1, 4, -0.5 },
-	{ 3.12, -0.27, 0.92, 2.1, 6, 0.45 }, -- (it has it)
-	{ 3.4, -0.27, 0.92, 2.1, 6, 0.45 },
-	{ 3.85, -0.62, 1.3, 2.05, 20, 0.45 },
-	{ 4.3, -1.3, 1, 2, 30, 0.45 },
-	{ 4.8, -1.4, 0.1, 2, 50, 0.45 },
-	{ 5.6, -1.4, -0.7, 2, 60, 0.45 },
+	{ 0, 0.15, -0.9, HOLE, 90, -0.3 },
+	{ 0.45, 0.15, 0.55, HOLE, 92, -0.85 }, -- a hand
+	{ 0.8, 0.15, 0.6, HOLE, 86, -0.9 },
+	{ 1.2, 0.12, 1.35, HOLE, 94, -0.7 }, -- and all of the arm
+	{ 1.6, 0.12, 1.37, HOLE, 84, -0.85 },
+	{ 1.84, 0.1, 0.74, 1.95, -6, -0.2 }, -- it lies down on the lid
+	{ 2.5, 0.1, 0.74, 1.95, -6, 0.15 },
+	{ 2.72, 0, 0.76, 1.6, -4, -0.3 }, -- it feels its way
+	{ 3.2, 0, 0.76, 1.6, -4, 0.1 },
+	{ 3.42, -0.12, 0.98, 1.3, 6, -0.7 },
+	{ 3.8, -0.12, 0.98, 1.3, 6, -0.7 },
+	{ 3.95, -0.16, 0.96, 1.22, 6, 0.5 }, -- (it has it)
+	{ 4.3, -0.16, 0.96, 1.22, 6, 0.5 },
+	{ 4.75, -0.05, 1.5, 1.9, 24, 0.5 },
+	{ 5.2, 0.05, 1.45, 2.6, 50, 0.5 },
+	{ 5.75, 0.05, 0.3, HOLE, 80, 0.5 },
+	{ 6.3, 0.05, -0.9, HOLE, 90, 0.5 },
 }
-local HAS, DOWN = 3.12, 5.6
+local HAS, DOWN = 3.95, 6.3
 
 local function takesLight(s: Set)
 	local w, r, a = s.w, s.r, s.arm
-	a.side = "Right" -- (toward the end where the candle stands)
-	unlessGone(s, 14)
+	a.side, a.out, s.way, s.z = "Right", s.t.top.LookVector, -Vector3.zAxis, HOLE - 0.6
+	unlessGone(s, 18)
 	r:at(0, function()
-		w.say("Scratch", at(s, -1.4, 0, 1.6), 0.9)
+		w.say("Scratch", at(s, 0, -0.2, HOLE), 0.9)
 	end)
-	for i, one in { 1.5, 2.3 } do
+	-- a jerk along itself; and on
+	for i, one in { 1.4, 2.3 } do
+		local from, to, long = 0.28 * (i - 1), if i == 1 then 0.28 else ALONG, 0.3 + 0.6 * (i - 1)
 		r:at(one, function()
-			grinds(s, 0.75, 0.3)
+			grinds(s, 0.55 + 0.1 * i, long)
 			dust(s, 3)
 		end)
-		r:during(one, one + 0.24, function(k)
-			local e = 1 - (1 - k) ^ 2
-			s.slid = -(if i == 1 then 0.3 * e else 0.3 + (PUSHED - 0.3) * e)
-			s.skew = 1.4 * (if i == 1 then e else 1 - 2 * e)
+		r:during(one, one + long, function(k)
+			s.along, s.skew = from + (to - from) * (1 - (1 - k) ^ 2), (if i == 1 then 0.8 * k else 0.8 - 1.8 * k)
 			lay(s)
 		end)
 	end
-	r:during(1.5, 3.6, function(_, t)
-		s.lean = -26 * math.exp(-2.2 * (t % 0.8)) * math.cos(t * 17)
+	r:during(1.4, 3.6, function(_, t)
+		s.lean = Vector3.new(0, 0, 24 * math.exp(-2.4 * (t % 0.9)) * math.cos(t * 17))
 		lay(s)
 	end)
-	r:at(3.2, function()
+	r:at(3.4, function()
 		w.hush(true)
 		Arms.bare(a, { "Right" })
 	end)
-	for t, share in { [4.65] = 0.6, [5.42] = 0.6, [6.12] = 0.35 } do
+	for t, share in { [5.44] = 0.7, [6.32] = 0.5, [7.02] = 0.35 } do
 		r:at(t, function()
-			w.say("BareStep", at(s, -0.6, 0.6, 1.8), share)
+			w.say("BareStep", at(s, 0, 0.7, 1.7), share)
 		end)
 	end
 	-- (`own`: his own seconds: when they come too near he does it all at once)
 	local own = 0
-	r:during(3.6, 15, function(_, _, dt)
+	r:during(3.6, 18, function(_, _, dt)
 		local near = before(s.t, w.feet())
-		own += dt * (if near and near < 1.7 and own < DOWN - 0.8 then 3.4 else 1)
+		own += dt * (if near and near < 1.6 and own < DOWN - 0.6 then 3.4 else 1)
 		local x, y, z, rise, grip = along(FEELS, own)
-		stand(s, -1.15, 0.02 - 0.9 * Arms.smooth((own - 4.3) / 1), 1.6)
-		hand(s, "Right", x, y, z, rise, grip, Vector3.new(-1, 0.9, 0))
+		stand(s, 0.12, -0.2 - 0.6 * Arms.smooth((own - 5.2) / 0.9), HOLE)
+		hand(s, "Right", x, y, z, rise, grip, Vector3.new(0.5, 1, 0.4))
 		if own > HAS then
-			s.taken = Vector3.new(x - PUSHED + 0.27 + PUSHED * 2, y - 0.92, z - 2.1)
-			s.lean = -60 * Arms.smooth((own - 3.5) / 0.5) * (1 - Arms.smooth((own - 4.6) / 0.4))
+			s.taken = Vector3.new(x + 0.16, y - 0.96, z - 1.22 - ALONG)
+			s.lean = Vector3.new(0, 0, -50 * Arms.smooth((own - 4.3) / 0.5) * (1 - Arms.smooth((own - 5.3) / 0.4)))
 			lay(s)
 		end
-		if own > 5.1 and not s.out then
-			w.say("Puff", at(s, -1.4, 0.2, 2), 1)
-			out(s, 0.35)
-		end
 	end)
-	r:when(3.6, 15, function()
-		return own > DOWN + 0.5
+	r:when(3.6, 18, function()
+		return own > DOWN + 0.3
 	end, function()
 		shut(s)
 	end)
 end
 
 --==========================================================================
--- THE FOURTH TIME: IN THE DARK
+-- THE FOURTH TIME: HE IS OUT
 --==========================================================================
-local function inTheDark(s: Set)
+local function isOut(s: Set)
 	local w, r = s.w, s.r
 	r:at(0, function()
 		knock(s, 1)
@@ -645,63 +672,68 @@ local function inTheDark(s: Set)
 			return
 		end
 		w.hush(true)
+		glows(s, false)
 		grinds(s, 0.85, 0.5)
+	end)
+	r:at(2.36, function()
+		glows(s, true)
+	end)
+	r:at(1.27, function()
 		s.slid, s.skew = OPEN, -2
 		lay(s)
-		Arms.bare(s.arm, { "Right", "Left" })
+		Arms.bare(s.arm, nil)
 	end)
-	r:at(1.8, function()
-		w.say("BareStep", at(s, 1.5, 0, s.z - 0.6), 1)
-	end)
-	r:at(2, function()
-		w.say("BareStep", at(s, 1.5, 0, s.z + 0.6), 1.1)
-		w.say("Breath", at(s, 1, 0.2, s.z), 1)
-	end)
-	r:during(1.25, 4.05, function(_, t)
-		local pull = Arms.smooth((t - 1.9) / 0.7)
-		stand(s, 0.6 + 0.2 * pull, -0.95 + 0.5 * pull, s.z, true)
-		for side, sign in { Right = 1, Left = -1 } do
+	for i, one in { 1.8, 2 } do
+		r:at(one, function()
+			w.say("BareStep", at(s, 1.5, 0, s.z + 1.2 * i - 1.8), 1 + 0.1 * i)
+		end)
+	end
+	-- two hands lie over the edge. They pull; between them he comes up out of the black, and bends over the edge to them
+	local room = 0
+	r:during(1.25, 4.1, function(_, t)
+		local pull, up, bends = Arms.smooth((t - 1.6) / 0.25), Arms.smooth((t - 1.65) / 0.6), Arms.smooth((t - 2.15) / 0.6)
+		-- (whoever stands close to it has him no closer than this)
+		room = math.clamp(((before(s.t, w.feet()) or 0) - 0.6) / 1.9, 0, 1)
+		s.arm.bow = 12 + 40 * bends * room
+		stand(s, 0.9 + 0.45 * bends * room, -1.6 + 1.9 * up + 0.2 * bends, s.z, true)
+		for side, sign in SIDES do
 			local shake = 0.02 * pull * math.sin(t * 43 + sign)
-			hand(s, side, 1.34, 0.16 + shake, s.z + 0.62 * sign, -26, 0.15 + 0.4 * Arms.smooth((t - 1.5) / 0.15), Vector3.new(-0.8, -0.4 + 1.6 * pull, 0.75 * sign))
+			hand(s, side, 1.42, 0.14 + shake, s.z + 0.8 * sign, -30, 0.1 + 0.4 * pull, Vector3.new(-0.1, 0.7, sign))
 		end
 	end)
-	r:at(2.75, function()
+	r:at(2.85, function()
 		w.say("ScratchOne", at(s, 1.5, 0, s.z), 1.4)
-	end)
-	r:at(3.1, function()
 		w.say("BreathIn", at(s, 1, 0.2, s.z), 1.4)
-		grinds(s, 0.35, 0.6)
 	end)
 	r:at(4, function()
 		w.dark.out(0.95, 0.3)
 		out(s, 0)
 	end)
-	r:at(4.1, function()
+	r:at(4.08, function()
 		Arms.bare(s.arm, {})
-		s.slid, s.skew = 0, 0
-		lay(s)
-		w.say("StoneShut", s.t.lid, 0.85)
-		dust(s, 6)
-		Fright.strike(w, 1.4, 0.4)
 	end)
-	-- and he is out
-	for i, one in { 4.75, 5.15, 5.6 } do
-		r:at(one, function()
-			w.say("BareStep", "behind", 0.6 + 0.12 * i)
+	-- it stands open, and nobody lies in it
+	for i, where in { at(s, 2, -2, s.z), "left", "behind", "behind" } :: { any } do
+		r:at(3.9 + 0.42 * i, function()
+			w.say("BareStep", where, 1.1 - 0.12 * i)
 		end)
 	end
-	r:at(6.3, function()
+	r:at(6.6, function()
 		w.say("Breath", "behind", 0.9)
 	end)
-	r:at(7.2, function()
-		over(s)
-	end)
+	-- they turn round to nobody, and it falls shut at their back
+	local function falls()
+		shut(s)
+	end
+	r:when(5.4, 9.5, function()
+		return Fright.unseen(w, at(s, 1, 0.3, s.z), 58)
+	end, falls, falls)
 end
 
 --==========================================================================
 -- WHEN
 --==========================================================================
-local ENDINGS = { fifthTap, lifts, takesLight, inTheDark }
+local ENDINGS = { fifthTap, lifts, takesLight, isOut }
 
 local stood = { path = "", visit = 0, since = 0, times = 0, left = true, picture = false }
 
@@ -720,6 +752,7 @@ function StoneLid.spot(w: Fright.World): any?
 	for _, path in MARKS do
 		local t = tombAt(w, path)
 		if not t or (w.feet() - t.top.Position).Magnitude > 14 then
+			stood.left = stood.left or stood.path == path
 			continue
 		end
 		if stood.path ~= path or stood.visit ~= w.visit then

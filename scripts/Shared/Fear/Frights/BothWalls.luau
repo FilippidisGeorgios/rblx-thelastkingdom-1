@@ -12,16 +12,19 @@
 	    -        whoever goes on: they stretch after him, and more break out before him, seven in all
 	    9.00     or when he is through: they are dragged back in, as if somebody pulled at their feet; the holes fall shut; bare walls
 
-	They never touch, never slow, and give way to his body.
+	They never touch, never slow, and give way to his body. His flame has sunk to the half of itself as long as they are there.
 
 	THE SECOND TIME crumbs fall from both walls, and nothing comes. He goes on. But from then on they are behind him, out of whatever
 	wall there is, a few studs from his back, and keep up with him, and not a sound of it but a breath. Whoever looks back has the
-	whole passage full of them, quite still; and then they all grasp at once, and are gone. Whoever does not look back never knows.
+	way he came closed with their arms, all their palms and faces turned to him, quite still, and pale. His flame sinks. It is black for
+	a blink; and one of them is right before his face, and cries; it is black again, and there are bare walls. Whoever does not look
+	back never knows.
 	THE THIRD TIME the holes are there already, black, on both sides, as if nobody had shut them again. He has to walk between them. Over
 	the edge of one lie four fingers; they are drawn in as he comes. Nothing else, unless he stops and looks into one for long.
 	THE FOURTH TIME there are the crumbs, from both walls, and a breath drawn in inside the wall. That is all.
 
-	For somebody who has asked for less motion: they come out slowly, and nothing is thrown.
+	For somebody who has asked for less motion: they come out slowly, and nothing is thrown; and those behind him are drawn back into the
+	walls while he looks at them.
 
 	Belongs to: any straight piece of passage whose walls stand no farther apart than two arms reach (6.4 to 8.2 studs: the maze has five).
 
@@ -49,12 +52,16 @@ local FACE = 4.35 -- and the one that comes beside him
 local LONGEST = 9 -- seconds
 local OUT = 0.75 -- studs its shoulders come before the wall: any farther, and one would see where it ends
 local BESIDE = 1.5 -- (the one beside him comes farther: it points at him, and hides its end behind itself)
-local LOOKS = 2.3 -- seconds for that one; then it is over
-local BACK = 4 -- so many behind them, the second time
+local BEFORE = 1.9 -- (and the one that comes out before him the farthest)
+local LOOKS = 1.25 -- seconds for that one; then it is over
+local BACK = { 3, 5, 7, 8 } -- studs behind him, the second time: where they are
+local SUNK = 0.5 -- of his flame, as long as they are there
 
-local LIGHT = Color3.fromRGB(255, 206, 150) -- (as if his own flame had flared up in its face)
+local LIGHT = Color3.fromRGB(196, 200, 190) -- (on its face, and all but cold: in a warm one it is a living man)
+local COLD = Color3.fromRGB(150, 172, 178) -- (and behind those who are behind him)
 
 local flat = Vector3.new(1, 0, 1)
+local UP = Vector3.yAxis
 
 type Way = { at: Vector3, along: Vector3, right: Vector3 } -- the middle line of the passage: a point of it, and whither
 type One = {
@@ -220,29 +227,65 @@ local function putAway(w: Fright.World, one: One)
 	end
 end
 
--- The great one, its face to his: light under its jaw, the cry.
+-- The great one, its face to his: a pale light on it, the cry; whatever else there is to be seen sinks. (The light stands before its
+-- brow: from under its jaw it draws a black band over the eyes, and that looks like dark glasses.)
 local function cries(w: Fright.World, one: One): any
 	local at = one.a.mouth + one.a.out
 	w.say("Cry", at)
 	w.say("Whoosh", at, 0.8)
 	Fright.strike(w, 2, if one.a.out:Dot(w.eye().RightVector) > 0 then 3.5 else -3.5, 1)
-	return w.shades.glow(at, LIGHT, 6, 0.9)
+	if w.dark.share() > 0.4 then
+		w.dark.dim(0.22, LOOKS, 0.9, if w.calm then 0.7 else 0.05)
+	end
+	return w.shades.glow(at, LIGHT, 3, 1.1)
 end
-local function comesAtHim(one: One)
-	one.goal = math.clamp(one.wall - 2.2, 0.4, BESIDE)
-	one.a.bow = 72
+-- (`before`: it comes out of the wall some steps before him, and not right beside him: then there is room for it)
+local function comesAtHim(one: One, before: boolean?)
+	one.goal = if before then math.clamp(one.wall - 1.25, 0.4, BEFORE) else math.clamp(one.wall - 2.2, 0.4, BESIDE)
+	one.a.bow = if before then 62 else 72
 end
--- (every picture of it: it is turned to him, and the light goes with its face)
+
+type Place = { far: number, side: number, worth: number }
+-- Where the great one can come out before him, the best places first: those from where its face comes to stand near the middle of his
+-- picture, two and a half studs from his own. `on`: which way the passage goes from him; `look`: which way he looks, or will look;
+-- `gone`: studs he will have gone on by then. (`side`: 1 the right hand of that way.)
+local function places(w: Fright.World, on: Vector3, look: Vector3, gone: number): { Place }
+	local from, right = w.eye().Position, on:Cross(UP)
+	local list: { Place } = {}
+	for _, side in { -1, 1 } do
+		local hit = w.cast(from, right * side * 6)
+		if hit then
+			local wall = right * side * hit.far
+			local out = right * side * math.clamp(hit.far - 1.25, 0.4, BEFORE)
+			for i = 0, 5 do
+				local far = 2.3 + 0.6 * i
+				local mouth = wall + on * far
+				local face = mouth - out - mouth.Unit * 1.3
+				local angle = math.deg(math.acos(math.clamp(face.Unit:Dot(look), -1, 1)))
+				table.insert(list, { far = far + gone, side = side, worth = angle / 10 + math.abs(face.Magnitude - 2.5) })
+			end
+		end
+	end
+	table.sort(list, function(p: Place, q: Place): boolean
+		return p.worth < q.worth
+	end)
+	return list
+end
+
+-- (every picture of it: it is turned to him, its head shakes as if it were being shaken, and the light goes with its face)
 local function toHim(w: Fright.World, one: One, glow: any)
 	one.a.faces = Sense.level(w.eye().Position - one.a.mouth)
+	if not w.calm then
+		one.a.s.tilt = math.noise(w.now() * 8.5, one.seed) * 46
+	end
 	if glow then
 		local face, eye = w.shades.head(one.a.s), w.eye().Position
-		glow.point.WorldPosition = face + (eye - face).Unit * 0.75 - Vector3.new(0, 0.9, 0)
+		glow.point.WorldPosition = face + (eye - face).Unit * 1.1 + UP * 0.2
 	end
 end
 
 local function flame(w: Fright.World): Vector3
-	return w.eye().Position - Vector3.new(0, 0.75, 0)
+	return w.eye().Position - UP * 0.75
 end
 
 -- One picture of one of them. `across`: a point in the middle of the passage before it; `hard`: how it strains (0..1). False: it is
@@ -320,6 +363,7 @@ local function comeOut(w: Fright.World, r: Reel.Reel, way: Way)
 	local stood = 0 -- seconds that he has not moved
 	local first = if w.eye().LookVector:Dot(way.along) < 0 then -1 else 1
 	local open = 0 -- seconds since the last of them was before him
+	local sunk = false -- his flame
 
 	r:always(function()
 		for _, one in list do
@@ -328,21 +372,26 @@ local function comeOut(w: Fright.World, r: Reel.Reel, way: Way)
 		if glow then
 			glow.off(0.05)
 		end
+		if sunk then
+			w.dark.lift(0.9)
+		end
 		w.hush(false)
 	end)
 
 	local function along(p: Vector3): number
 		return (p - way.at):Dot(way.along)
 	end
-	-- A body that is not out just now: one of the shelf, or the one he has left farthest behind him.
-	local function free(me: number, dir: number, from: { string }): string?
+	-- A body that is not out just now: one of the shelf, or the one he has left farthest behind him. (`face`: for the great one any will
+	-- do that he does not see and that may come so near.)
+	local function free(me: number, dir: number, from: { string }, face: boolean): string?
 		local used: { [string]: number } = {}
 		local oldest: One? = nil
 		for _, one in list do
 			if not one.gone then
 				used[one.a.s.name] = (used[one.a.s.name] or 0) + 1
 				local past = (me - one.at) * dir
-				if past > 1.6 and aside(w, one.a.mouth) > 64 and (not oldest or past > (me - oldest.at) * dir) then
+				local spare = if face then past > -0.2 and NEAR[one.a.s.name] ~= nil else past > 1.6
+				if spare and aside(w, one.a.mouth) > 64 and (not oldest or past > (me - oldest.at) * dir) then
 					oldest = one
 				end
 			end
@@ -364,17 +413,29 @@ local function comeOut(w: Fright.World, r: Reel.Reel, way: Way)
 		return nil
 	end
 
-	-- The great one: it comes farther out than the others, its face to his.
-	local function throwAt(one: One, t: number)
-		faced, facedAt = one, t
-		comesAtHim(one)
+	-- One more, `far` studs before him, out of the wall on `side` (1: that to the right of the way). False: there is no room for it.
+	local function out(name: string, at: number, high: number, near: number): One?
+		for _, one in list do
+			if not one.gone and one.a.out:Dot(way.right * side) < 0 and math.abs(one.at - at) < near then
+				return nil
+			end
+		end
+		local hit = wallAt(w, way.at + way.along * at, way.right * side, high, nests)
+		local one = if hit then newOne(w, name, at, hit, way.right * -side) else nil
+		if one then
+			broke += 1
+			side = -side
+			one.quick = 1 + math.min(w.speed(), 24) / 10
+			one.t = -0.1
+			table.insert(list, one)
+		end
+		return one
 	end
 
-	-- One more. `face`: the one that comes right beside him.
-	local function breakOut(t: number, face: boolean)
-		local eye = w.eye()
-		local me, v = along(eye.Position), w.speed()
-		local dir = if eye.LookVector:Dot(way.along) < 0 then -1 else 1
+	-- The next of them, always just before whoever goes on.
+	local function breakOut(t: number)
+		local me, v = along(w.eye().Position), w.speed()
+		local dir = if w.eye().LookVector:Dot(way.along) < 0 then -1 else 1
 		local ahead, farthest = 0, 0
 		for _, one in list do
 			local d = (one.at - me) * dir
@@ -383,54 +444,17 @@ local function comeOut(w: Fright.World, r: Reel.Reel, way: Way)
 				farthest = math.max(farthest, d)
 			end
 		end
-		if ahead >= 3 and not face then
-			return
-		end
 		-- (he sees it for what it is when he is still some steps from it)
 		local far = math.max(4.2, 2.2 + 0.4 * v, if farthest > 0 then farthest + 1.2 else 0)
-		if face then
-			-- where it stands in his picture, and as near as may be: out of the nearer wall, if nobody is there yet
-			local best = math.huge
-			for _, s in { -1, 1 } do
-				local hit = w.cast(Vector3.new(eye.Position.X, eye.Position.Y, eye.Position.Z), way.right * s * 6)
-				local wall = if hit then hit.far else 6
-				-- (whoever has turned round is about to run: some steps before him, then)
-				local d = math.max(2, (wall - BESIDE - 0.9) * 1.25) + 0.3 * (if dir ~= first then math.max(v, 14) else v)
-				for _, one in list do
-					if not one.gone and one.a.out:Dot(way.right * s) < 0 and math.abs(one.at - me - dir * d) < 1.8 then
-						wall += 3
-					end
-				end
-				if wall < best then
-					best, far, side = wall, d, s
-				end
-			end
-		end
-		local name = if far < 13 then free(me, dir, if face then { "dead_guard", "dead_buried" } else BODIES) else nil
+		local name = if ahead < 3 and far < 13 then free(me, dir, BODIES, false) else nil
 		if not name then
 			return
 		end
 		for try = 1, 6 do
-			local at = me + dir * far
-			local room = true
-			for _, one in list do
-				room = room and (one.gone or one.a.out:Dot(way.right * side) > 0 or math.abs(one.at - at) > (if face then 1.6 else 2.4))
-			end
-			local high = if face then FACE else HIGH[broke % #HIGH + 1] + w.random:NextNumber(-0.15, 0.15)
-			local hit = if room then wallAt(w, way.at + way.along * at, way.right * side, high, nests) else nil
-			local one = if hit then newOne(w, name, at, hit, way.right * -side) else nil
-			if hit and one then
-				broke += 1
-				side = -side
+			local one = out(name, me + dir * far, HIGH[broke % #HIGH + 1] + w.random:NextNumber(-0.15, 0.15), 2.4)
+			if one then
 				nextAt = t + (if broke == 1 then 0.14 elseif v < 5 then w.random:NextNumber(0.5, 0.9) else w.random:NextNumber(0.2, 0.3))
-				one.quick = 1 + math.min(v, 24) / 10
-				one.t = -0.1
-				one.wait = if face or v > 5 then 0.05 else w.random:NextNumber(0.4, 0.9)
-				table.insert(list, one)
-				if face then
-					throwAt(one, t)
-					one.out = one.goal
-				end
+				one.wait = if v > 5 then 0.05 else w.random:NextNumber(0.4, 0.9)
 				return
 			end
 			-- the other side, or a little farther on
@@ -439,19 +463,42 @@ local function comeOut(w: Fright.World, r: Reel.Reel, way: Way)
 				far += 1.2
 			end
 		end
-		-- no room for one more so near: the nearest that is out already throws itself at him
-		if face then
-			local nearest: One? = nil
-			for _, one in list do
-				local d = (one.at - me) * dir
-				if not one.gone and d > 0.6 and d < 6 and (not nearest or d < (nearest.at - me) * dir) then
-					nearest = one
+	end
+
+	-- The great one: it comes farther out than the others, its face to his.
+	local function greatOne(t: number)
+		local me, v = along(w.eye().Position), w.speed()
+		local dir = if w.eye().LookVector:Dot(way.along) < 0 then -1 else 1
+		local name = free(me, dir, { "dead_guard", "dead_buried" }, true)
+		if name then
+			-- (whoever has turned round is about to run: some steps before him, then)
+			for i, p in places(w, way.along * dir, way.along * dir, 0.3 * (if dir ~= first then math.max(v, 14) else v)) do
+				if i > 8 then
+					break
+				end
+				side = p.side * dir
+				local one = out(name, me + dir * p.far, FACE, 1.6)
+				if one then
+					faced, facedAt = one, t
+					comesAtHim(one, true)
+					one.out = one.goal
+					one.wait = 0.05
+					return
 				end
 			end
-			if nearest then
-				throwAt(nearest, t)
-				glow = cries(w, nearest)
+		end
+		-- no room for one more so near: the nearest that is out already throws itself at him
+		local nearest: One? = nil
+		for _, one in list do
+			local d = (one.at - me) * dir
+			if not one.gone and d > 0.6 and d < 6 and (not nearest or d < (nearest.at - me) * dir) then
+				nearest = one
 			end
+		end
+		if nearest then
+			faced, facedAt = nearest, t
+			comesAtHim(nearest)
+			glow = cries(w, nearest)
 		end
 	end
 
@@ -463,6 +510,7 @@ local function comeOut(w: Fright.World, r: Reel.Reel, way: Way)
 		if first then
 			w.say("Tear", at)
 			w.hush(false)
+			sunk = w.dark.dim(SUNK, LONGEST, 0.9, if w.calm then 0.7 else 0.1)
 			Fright.strike(w, 1.5, if one.a.out:Dot(w.eye().RightVector) > 0 then 2 else -2, 0.7)
 		end
 	end
@@ -508,6 +556,10 @@ local function comeOut(w: Fright.World, r: Reel.Reel, way: Way)
 			glow.off(0.4)
 			glow = nil
 		end
+		if sunk then
+			sunk = false
+			w.dark.lift(1.6)
+		end
 		local left: { One } = {}
 		for _, one in list do
 			if not one.gone then
@@ -550,11 +602,11 @@ local function comeOut(w: Fright.World, r: Reel.Reel, way: Way)
 		stood = if v < 4 then stood + dt else 0
 		if broke >= 2 and not faced and tries < 60 and (stood > 0.8 or dir ~= first) then
 			tries += 10
-			breakOut(t, true)
+			greatOne(t)
 		elseif t >= nextAt and broke < MOST and tries < 60 then
 			tries += 1
 			nextAt = t + 0.1
-			breakOut(t, false)
+			breakOut(t)
 		end
 		local hard = 0.55 + 0.4 * math.clamp(t / 4, 0, 1)
 		local alive, ahead = 0, 0
@@ -589,95 +641,251 @@ local function comeBehind(w: Fright.World, r: Reel.Reel, way: Way)
 	local nests = nestsOf(w)
 	local trail: { Vector3 } = { w.feet() } -- where he has gone, a point for each stud
 	local side = Fright.side(w)
-	local wait = 0
-	local still = 0 -- seconds since he sees them
+	local wait, next_ = 0, 1 -- (which of the places behind him is asked for next)
+	local seen = 0 -- seconds that he sees them
+	local breaths, breath = 0, 0 -- how often one has breathed at his back; and when the next may
+	local glows: { any } = {}
 
 	r:always(function()
 		for _, one in list do
 			putAway(w, one)
 		end
+		for _, g in glows do
+			g.off(0.05)
+		end
 		w.hush(false)
 	end)
 
-	-- one more, `far` studs back along the way he came
-	local function stand(far: number, name: string)
-		local i = #trail - math.floor(far)
+	-- A piece of wall for one more, `back` studs behind him on the way he came; and the way out of it.
+	local function place(back: number): (Sense.Hit?, Vector3)
+		local i = #trail - back
 		local here, there = trail[i], trail[i + 2]
-		if not (here and there) then
-			return
+		if not (here and there) or aside(w, here) < 100 then
+			return nil, UP
 		end
-		local on = Sense.level(there - here)
-		local right = on:Cross(Vector3.yAxis)
-		local hit = wallAt(w, here + Vector3.new(0, 4.5, 0), right * side, w.random:NextNumber(3.6, 4.9), nests)
-		side = -side
-		if not hit or not Fright.sees(w, hit.at + right * side, 181) then
-			return
+		local right = Sense.level(there - here):Cross(UP)
+		local hit = wallAt(w, here + UP * 4.5, right * side, w.random:NextNumber(3.8, 5), nests)
+		side = -side -- (from here on: out of that wall)
+		if hit and Fright.sees(w, hit.at + right * side, 181) then
+			for _, one in list do
+				if (one.a.mouth - hit.at).Magnitude < 2.4 then
+					return nil, UP -- (none stands beside another)
+				end
+			end
+			return hit, right * side
 		end
-		local one = newOne(w, name, 0, hit, right * side)
-		if one then
-			-- it is out already, all of it, and does not stir
-			Arms.bare(one.a, UPPER)
-			one.a.come = 1
-			one.a.deep = -one.out
-			one.a.s.tilt = w.random:NextNumber(-34, 34)
-			Arms.place(one.a)
-			Arms.widen(one.b, 1.5, 1)
-			table.insert(list, one)
+		return nil, UP
+	end
+
+	-- One of them, out already as far as it comes; it does not stir.
+	local function stand(hit: Sense.Hit, out: Vector3, last: One?): boolean
+		if last then
+			putAway(w, last)
+			table.remove(list, table.find(list, last) :: number)
+		end
+		local have: { [string]: number } = {}
+		for _, one in list do
+			have[one.a.s.name] = (have[one.a.s.name] or 0) + 1
+		end
+		for _, name in BODIES do
+			if (have[name] or 0) < (if name == "dead_buried" then 2 else 1) then
+				local one = newOne(w, name, 0, hit, out)
+				if one then
+					Arms.bare(one.a, UPPER)
+					one.a.come = 1
+					one.a.deep = -one.out
+					one.a.s.tilt = w.random:NextNumber(-34, 34)
+					Arms.place(one.a)
+					Arms.widen(one.b, 1.5, 1)
+					table.insert(list, one)
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	-- Quite still: one arm right across the way he came, the other up the wall, the face between them, both palms to him.
+	local function hold()
+		local eye = w.eye().Position
+		for _, one in list do
+			local a = one.a
+			local to = Sense.level(eye - a.mouth)
+			a.faces = (a.out + to * 0.9).Unit
+			Arms.place(a)
+			for _, which in handsOf(a) do
+				local aim = if which == a.side then a.out + to * 0.2 - UP * 0.25 else UP * 0.85 + to * 0.4 + a.out * 0.2
+				local hand = Arms.shoulder(a, which) + aim.Unit * 1.7 * a.k
+				-- (its elbow is not to go into the wall)
+				Arms.lead(a, which, hand, hand + aim.Unit * 2 + to * 1.6, -0.75, if which == a.side then nil else to + a.out * 0.6 - UP * 0.3)
+			end
 		end
 	end
 
-	-- quite still, their hands held out to where he goes
-	local function hold(grasp: number, dt: number)
+	-- The great one, before his eyes and out as far as it comes: he does not see it come. Nil: there is no wall for it.
+	local function great(): One?
+		local eye = w.eye()
+		local look = Sense.level(eye.LookVector)
+		local on = Sense.level(trail[math.max(1, #trail - 6)] - trail[#trail])
+		on = if on:Dot(look) < 0 then -on else on
+		-- (the one of its name that stands nearest makes room for it)
+		for _, one in list do
+			if NEAR[one.a.s.name] and ((one.a.mouth - eye.Position) * flat).Magnitude < 9 then
+				putAway(w, one)
+			end
+		end
+		for i, p in places(w, on, look, 0.3 * w.speed()) do
+			local right = on:Cross(UP) * p.side
+			local hit = if i <= 6 then wallAt(w, eye.Position + on * p.far, right, FACE, nests) else nil
+			for _, name in { "dead_guard", "dead_buried" } do
+				local one = if hit then newOne(w, name, 0, hit, -right) else nil
+				if one then
+					Arms.bare(one.a, UPPER)
+					Arms.widen(one.b, 1.5, 1)
+					one.a.come = 1
+					comesAtHim(one, true)
+					one.out = one.goal
+					table.insert(list, one)
+					return one
+				end
+			end
+		end
+		return nil
+	end
+
+	-- `t` seconds since they grasp: the great one as far as it comes, the others after it.
+	local function grasp(at: One?, t: number, dt: number)
 		local eye = w.eye().Position
 		for _, one in list do
 			if one.gone then
 				continue
 			end
 			local a = one.a
-			if grasp <= 0 then
-				Arms.place(a)
-				for _, which in handsOf(a) do
-					local shoulder = Arms.shoulder(a, which)
-					local to = Sense.level(flame(w) - shoulder)
-					Arms.lead(a, which, shoulder + to * 1.42 * a.k + Vector3.new(0, -0.1, 0), flame(w), -0.75)
+			for _, which in handsOf(a) do
+				if not a.hands[which] then
+					Arms.here(a, which)
 				end
+			end
+			if one == at then
+				toHim(w, one, glows[2])
+			end
+			if w.calm then
+				-- they are drawn back, their hands last
+				a.deep = -one.out - 0.35 * Arms.smooth(t / 0.4) + 14 * math.max(0, t * 0.4 - 0.34) ^ 2
+				Arms.widen(one.b, 1.5 * math.clamp(1 - (a.deep - 1) / 1.2, 0, 1), 1)
 			else
-				local quick = if w.calm then 0.4 else 1
-				a.deep = (if a.come > 0 then -one.out else 0.04) - 0.35 * Arms.smooth(grasp * quick / 0.1) + 14 * math.max(0, grasp * quick - 0.34) ^ 2
-				Arms.place(a)
-				for _, which in handsOf(a) do
-					Arms.feel(a, which, dt, flame(w), eye, KEEP, 1)
-				end
-				Arms.widen(one.b, (if a.come > 0 then 1.5 else 0.8) * math.clamp(1 - (a.deep - 1) / 1.2, 0, 1), 1)
-				if a.deep > 2.6 then
-					falls(w, a, 9)
-					w.say("Crumbs", a.mouth)
-					putAway(w, one)
-				end
+				a.deep = -one.out - ((if one == at then one.goal else one.out + 0.4) - one.out) * Arms.smooth(t / 0.13)
+				one.give = math.clamp(one.give + ((NEAR[a.s.name] or FAR) - (w.shades.head(a.s) - eye).Magnitude) * math.min(1, dt * 20), 0, 2.4)
+				a.deep += one.give
+			end
+			Arms.place(a)
+			for _, which in handsOf(a) do
+				Arms.feel(a, which, if w.calm then dt * 0.4 else dt, flame(w), eye, KEEP, 1)
+			end
+			if a.deep > 2.6 then
+				falls(w, a, 9)
+				w.say("Crumbs", a.mouth)
+				putAway(w, one)
 			end
 		end
 	end
 
-	-- he has looked round
-	local function seen()
+	-- For somebody who has asked for less motion: back into the walls with them, while he looks.
+	local function drawnBack()
 		r:cut()
-		still = 0
-		w.say("BreathIn", w.eye().Position + w.eye().LookVector * 5, 1, 0.8)
-		local silent = if w.calm then 0.9 else 0.42
-		r:at(silent, function()
-			local first = list[1]
-			local at = if first then first.a.mouth + first.a.out else w.eye().Position + w.eye().LookVector * 4
-			w.say("Cry", at)
-			w.say("Whoosh", at, 0.8)
-			Fright.strike(w, 3, w.random:NextNumber(-3, 3), 1)
+		for i, one in list do
+			if i <= 3 and not one.gone then
+				r:at(0.3 * (i - 1), function()
+					w.say(if i == 1 then "CrySoft" else "Drag", one.a.mouth, 1, if i == 1 then 1 else 1.5)
+				end)
+			end
+		end
+		glows[1].off(2)
+		r:during(0, 2.6, function(_, t, dt)
+			grasp(nil, t, dt)
 		end)
-		r:at(silent + 0.36, function()
-			w.say("Drag", w.eye().Position + w.eye().LookVector * 5, 1, 1.5)
+		r:ends(3.4)
+	end
+
+	-- It is black for a blink, and one of them is right before his face; it is black again, and there are bare walls.
+	local function atOnce()
+		r:cut()
+		local one: One? = nil
+		local black = w.dark.out(0.24, 0.1)
+		glows[1].off(0.03)
+		r:during(0, 0.1, hold)
+		r:at(0.1, function()
+			one = if black then great() else nil
+			if not one then
+				-- (no wall beside him: then the nearest of those he looks at)
+				local eye, best = w.eye().Position, math.huge
+				for _, o in list do
+					local d = (o.a.mouth - eye).Magnitude + (if aside(w, o.a.mouth) > 60 then 20 else 0)
+					if not o.gone and d < best then
+						one, best = o, d
+					end
+				end
+				if one then
+					comesAtHim(one)
+				end
+			end
 		end)
-		r:during(0, silent + (if w.calm then 2.4 else 1.1), function(_, t, dt)
-			hold(t - silent, dt)
+		r:at(0.22, function()
+			if one then
+				glows[2] = cries(w, one)
+			end
 		end)
-		r:ends(silent + 3)
+		r:during(0.1, 1.3, function(_, t, dt)
+			grasp(one, t - 0.1, dt)
+		end)
+		r:at(1.06, function()
+			w.dark.out(0.34, 1.4)
+		end)
+		r:at(1.16, function()
+			local at = if one then one.a.mouth + one.a.out else w.eye().Position
+			for _, o in list do
+				putAway(w, o)
+			end
+			for _, g in glows do
+				g.off(0.02)
+			end
+			table.clear(glows)
+			w.say("Drag", at, 1, 1.5)
+		end)
+		r:at(1.6, function()
+			for i, o in list do
+				if i > #list - 2 then
+					falls(w, o.a, 5)
+				end
+			end
+			w.say("Crumbs", w.eye().Position + w.eye().LookVector * 4)
+		end)
+		-- (and he has his back to where he was going)
+		r:at(3.2, function()
+			w.say("Breath", "behind", 0.8)
+		end)
+		r:ends(4.6)
+	end
+
+	-- He has looked round.
+	local function looked()
+		r:cut()
+		local eye = w.eye()
+		-- (as pale as rotten wood, behind them: they stand before it, however little his own flame shows)
+		glows[1] = w.shades.glow(trail[math.max(1, #trail - 9)] + UP * 2.4, COLD, 13, 1.1)
+		w.say("BreathIn", eye.Position + eye.LookVector * 5, 1, 0.8)
+		w.dark.dim(0.28, 2, 1, 0.62)
+		local go = if w.calm then drawnBack else atOnce
+		r:during(0, 4, hold)
+		-- (sooner if he walks into them)
+		r:when(0.2, if w.calm then 1.1 else 0.62, function(): boolean
+			for _, one in list do
+				if ((one.a.mouth - w.feet()) * flat).Magnitude < 3.2 and aside(w, one.a.mouth) < 70 then
+					return true
+				end
+			end
+			return false
+		end, go, go)
 	end
 
 	r:at(0, function()
@@ -690,60 +898,55 @@ local function comeBehind(w: Fright.World, r: Reel.Reel, way: Way)
 			end
 		end
 	end)
-	r:at(2.6, function()
-		w.say("Breath", "behind", 0.6)
-	end)
 	r:at(5.2, function()
 		local one = list[1]
 		if one and not one.gone then
 			w.say("ScratchOne", one.a.mouth)
 		end
 	end)
-	r:at(8, function()
-		w.say("Breath", "behind", 0.9)
-	end)
 	r:during(0, 12, function(_, t, dt)
 		local feet = w.feet()
 		if ((feet - trail[#trail]) * flat).Magnitude >= 1 then
 			table.insert(trail, feet)
 		end
-		-- whoever has fallen too far behind comes up again (nobody sees it): right up to his back, once he stands
-		local near = 0
-		local late = if w.speed() < 6 then 8.6 else 13
+		local slow = w.speed() < 6
+		local near = false
+		local last: One?, most = nil, if slow then 9.8 else 13 -- the one who has fallen farthest behind
 		for i = #list, 1, -1 do
 			local one = list[i]
 			local d = ((one.a.mouth - feet) * flat).Magnitude
 			local angle = aside(w, one.a.mouth)
-			if angle < 50 and d < 13 and t > 1 and Fright.sees(w, one.a.mouth + one.a.out, 50) then
-				near += 1
-			elseif angle > 75 and (d > late or d < 3.4) then
+			if angle < 50 and d < 13 and Fright.sees(w, one.a.mouth + one.a.out, 50) then
+				near = true
+			elseif angle > 75 and d < 3.2 then
 				putAway(w, one)
 				table.remove(list, i)
+			elseif angle > 75 and d > most then
+				last, most = one, d
 			end
 		end
+		-- he comes up again (nobody sees it), one after another, so that they are never fewer: right up to his back, once he stands
 		wait -= dt
-		if #list < BACK and wait <= 0 and #trail > 7 then
-			wait = if w.speed() < 6 then 0.05 else 0.16
-			local used: { [string]: number } = {}
-			for _, one in list do
-				used[one.a.s.name] = (used[one.a.s.name] or 0) + 1
-			end
-			for _, name in BODIES do
-				if (used[name] or 0) < (if name == "dead_buried" then 2 else 1) then
-					-- (the first is near enough to touch him; none stands beside another)
-					local far = 4.6 + 1.25 * #list
-					local i = #trail - math.floor(far)
-					if trail[i] and aside(w, trail[i]) > 100 then
-						stand(far, name)
-					end
-					break
-				end
+		if wait <= 0 and t > 0.5 and (#list < #BODIES or last) then
+			local hit, out = place(BACK[next_])
+			if hit and stand(hit, out, last) then
+				wait = if slow then 0.04 else 0.16
+				next_ = if slow then next_ % #BACK + 1 else 1
+			else
+				wait = 0.03
+				next_ = next_ % #BACK + 1
 			end
 		end
-		hold(0, dt)
-		still = if near >= 1 then still + dt else 0
-		if still > 0.05 then
-			seen()
+		hold()
+		-- one of them breathes, as soon as there are three: whoever turns round for it finds them there
+		if #list >= 3 and t > breath and breaths < 4 then
+			breaths += 1
+			breath = t + 2.8
+			w.say("Breath", "behind", 0.5 + 0.1 * breaths)
+		end
+		seen = if near then seen + dt else 0
+		if seen > 0.05 then
+			looked()
 		end
 	end)
 	r:ends(12)
@@ -876,6 +1079,12 @@ local function openHoles(w: Fright.World, r: Reel.Reel, way: Way): boolean
 		Arms.shut(one.b)
 		one.b = hole.b
 		comesAtHim(one)
+		-- (straight at him and not straight out of the wall: so it may come as far as it needs, and hides behind itself where it ends)
+		local to = (w.eye().Position - one.a.mouth) * flat
+		if to.Magnitude > 2 and to.Unit:Dot(one.a.out) > 0.4 then
+			one.a.out = to.Unit
+			one.goal = math.clamp(to.Magnitude - 3.5, 0.4, 2.6)
+		end
 		one.t, one.heaves, one.out, one.quick, one.hole = 0, 0, one.goal, 1.9, hole.wide
 		glow = cries(w, one)
 		w.hush(false)

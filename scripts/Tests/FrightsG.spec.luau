@@ -1,8 +1,8 @@
 --!strict
 --[[
 	FrightsG.spec
-	The frights of family G, the first half of the King's Wood: FeetBehind, FallingSkull (Shared/Fear/Frights). What holds for all of them is asked
-	by `Stage.rules`; the rest here is what each one is FOR: where the thing is, that it is seen when it should be and not before, that
+	The frights of family G, the first half of the King's Wood: FeetBehind, FallingSkull, BehindTree, Scarecrow (Shared/Fear/Frights). What holds
+	for all of them is asked by `Stage.rules`; the rest here is what each one is FOR: where the thing is, that it is seen when it should be and not before, that
 	it answers what they do, that it knows its place and is silent elsewhere, that it lets be what it has no room for.
 
 	Location: TestService.Tests.FrightsG.spec
@@ -14,6 +14,7 @@ local Fear = ReplicatedStorage.Shared.Fear
 local FeetBehind = require(Fear.Frights.FeetBehind) :: any
 local BehindTree = require(Fear.Frights.BehindTree) :: any
 local FallingSkull = require(Fear.Frights.FallingSkull) :: any
+local Scarecrow = require(Fear.Frights.Scarecrow) :: any
 local Reel = require(Fear.Reel) :: any
 local Stage = require(script.Parent.FrightStage)
 
@@ -694,12 +695,13 @@ return function(t: any)
 	}
 	-- Nobody comes and nobody goes before their eyes: only when it is dark, or behind something, or out of the picture.
 	local function magic(s: any): () -> string?
-		local was: { [any]: Vector3 } = {}
+		local was: { [any]: Vector3? } = {}
 		return function(): string?
 			local dark = s.w.dark.share() < 0.2
 			for _, b in s.bodies do
 				local head = if b.used then s.Shades.head(b) else nil
-				local at = if (head ~= nil) ~= (was[b] ~= nil) then head or was[b] else nil
+				local before: Vector3? = was[b]
+				local at = if (head ~= nil) ~= (before ~= nil) then head or before else nil
 				was[b] = head :: any
 				if at and not dark then
 					local to = at - s.eye().Position
@@ -747,7 +749,7 @@ return function(t: any)
 			local s = oak({ walk = speed })
 			local reel = BehindTree.begin(s.w)
 			local first, farthest, hand = nil :: Vector3?, 0, false
-			local steps, alone = 0, true
+			local steps, alone = 0, true -- (the steps that come after them, until it breathes)
 			Stage.run(s, reel, 24, function()
 				s.walk = speed
 				local b = inUse(s)
@@ -763,7 +765,7 @@ return function(t: any)
 				end
 			end)
 			for _, one in s.all do
-				steps += if one.name == "BareStep" then 1 else 0
+				steps += if one.name == "BareStep" and one.t < s.said.Breath.t then 1 else 0
 			end
 			assert(first and first.X > OAK.X + 1, "its face is not on the side of the way at first")
 			assert(farthest > 2.8, ("it leans out only %.1f studs"):format(farthest))
@@ -797,16 +799,25 @@ return function(t: any)
 		Stage.close(s)
 	end)
 
-	t.test("BehindTree, the first time: whoever stands still sees it draw back, two hands, and the face on the other side", function()
+	t.test("BehindTree, the first time: whoever stands still sees it draw back, two hands, the face on the other side; and then it looks round them", function()
 		local s = oak({})
 		local reel = BehindTree.begin(s.w)
 		local sides: { number } = {}
-		local held, back = 0, 0
+		local held, back, gone = 0, 0, 0
+		local round = {} -- how far aside its face is when it is at them, and its hand (degrees)
 		Stage.run(s, reel, 24, function(_, time)
 			TREE_WAYS["they stand and look at it"](s, time)
 			local b = inUse(s)
-			if b then
-				local head = s.Shades.head(b)
+			local head = if b then s.Shades.head(b) else OAK
+			local to = head - s.eye().Position
+			if b and to.Magnitude < 5 then
+				local _, hand = next(b.hands)
+				table.insert(round, { math.deg(s.look:Angle(to)), math.deg(s.look:Angle(hand.at - s.eye().Position)) })
+			elseif b then
+				if s.said.Breath and s.t > s.said.Breath.t + 0.9 then
+					assert(hidden(s, head), "it is still at the tree")
+					gone += 1 / 60
+				end
 				local right = s.look:Cross(Vector3.yAxis)
 				local side = math.sign((head - OAK):Dot(right))
 				if not hidden(s, head) then
@@ -823,9 +834,23 @@ return function(t: any)
 		assert(#sides == 2 and sides[1] == -sides[2], "it does not look out on the one side and then on the other: " .. table.concat(sides, " "))
 		assert(back > 1.5, "it does not hide")
 		assert(held > 0.5, ("both its hands are to be seen for %.1f s"):format(held))
-		assert(s.nearest > 6 and s.jolts == 0, "it came at them")
-		assert(not s.said.BareStep, "somebody runs up behind one who stands before it")
+		assert(gone > 0.8, ("the tree is only a tree for %.1f s"):format(gone))
+		assert(#round > 30 and round[1][1] > 70 and round[#round][1] < 40, "its face does not come round them")
+		assert(round[1][2] < round[1][1] - 10, "its hand does not come first")
+		assert(s.nearest > 2 and s.nearest < 3 and s.jolts == 1)
 		Stage.close(s)
+
+		-- a trunk on that side of them, and it is on the other; on both, and nobody comes
+		local near = { { Vector3.new(-3.6, FLOOR, 11), Vector3.new(-1.6, FLOOR + 12, 14) }, { Vector3.new(1.6, FLOOR, 8), Vector3.new(3.6, FLOOR + 12, 14) } }
+		for _, solids in { { near[1] }, { near[2] }, near } do
+			local one = oak({ at = Vector3.new(0, FLOOR, 12.8), solids = solids })
+			Stage.run(one, BehindTree.begin(one.w), 24, function(_, time)
+				one.walk = 0
+				turnTo(one, OAK + Vector3.new(0, 5, 0), time, 0.2)
+			end)
+			assert(one.said.Creak and one.jolts == 2 - #solids, ("a trunk on %d sides of them: %d times it came"):format(#solids, one.jolts))
+			Stage.close(one)
+		end
 	end)
 
 	t.test("BehindTree: whoever goes to look behind the trunk meets its face, and then it is dark, and nobody is there", function()
@@ -852,14 +877,14 @@ return function(t: any)
 		local b = inUse(s)
 		assert(b and b.name == "dead_burned" and not hidden(s, s.Shades.head(b)), "it is not before the trunk")
 		assert(b.stare < 0.05 and b.bow > 8, "it looks at them at once")
+		assert(b.real.LookVector:Dot(Vector3.new(1, 0, 0)) > 0.4, "its back is not to the tree")
 		local woke = nil :: number?
 		Stage.run(s, reel, 1, function()
-			if b.stare > 0.95 then
+			if b.used and b.stare > 0.95 then
 				woke = woke or ((s.feet - OAK) * LEVEL).Magnitude
 			end
 		end)
 		assert(woke and woke > 6 and woke < 14, "its head does not come to them: " .. tostring(woke))
-		assert(b.real.LookVector:Dot(Vector3.new(1, 0, 0)) > 0.4, "its back is not to the tree")
 		Stage.close(s)
 	end)
 
@@ -920,15 +945,18 @@ return function(t: any)
 		end
 	end)
 
-	t.test("BehindTree, the third time: whoever is past hears it fall behind them", function()
-		local s = oak({ seen = 2 })
-		local reel = BehindTree.begin(s.w)
-		Stage.run(s, reel, 24, function()
-			s.walk = 24
-		end)
-		assert(s.said.BodyDown and s.said.BodyDown.where.Z > s.feet.Z + 5, "nothing falls behind them")
-		assert(s.nearest > 2.5 and not s.said.CrySoft)
-		Stage.close(s)
+	t.test("BehindTree, the third time: whoever is past hears it fall behind them; whoever runs by close to it has its face over them first", function()
+		for aside, cries in { [10.5] = false, [5.5] = true } do
+			local s = oak({ seen = 2, trees = { { at = Vector3.new(-aside, FLOOR, 0) } } })
+			local reel = BehindTree.begin(s.w)
+			Stage.run(s, reel, 24, function()
+				s.walk = 24
+			end)
+			assert(s.said.BodyDown and s.said.BodyDown.where.Z > s.feet.Z + 5, "nothing falls behind them")
+			assert((s.said.CrySoft ~= nil) == cries, ("%.1f studs beside it: %s"):format(aside, if cries then "it does not cry" else "it cries"))
+			assert(s.nearest > 2.5)
+			Stage.close(s)
+		end
 	end)
 
 	t.test("BehindTree, the fourth time: three of them, one over the other, one after the other", function()
@@ -1017,4 +1045,592 @@ return function(t: any)
 			end
 		end
 	end)
+
+	--======================================================================
+	-- Scarecrow
+	--======================================================================
+	do
+		-- The fire of the orchard, and where the scarecrow stands beside it. They come from +Z, and at first they look the other way.
+		local PAN, CROW = Vector3.new(6, FLOOR + 5.4, -6), Vector3.new(-6, FLOOR, -2)
+		local UNDER = -300
+		local function orchard(options: any): any
+			options.at = options.at or Vector3.new(0, FLOOR, 18)
+			options.look = options.look or toward(180)
+			local s = wood(options)
+			s.w.visit = options.visit or 1
+			if options.fire ~= false then
+				Stage.put(s, "Marks.Fire_orchard", CFrame.new(PAN), Vector3.one)
+			end
+			return s
+		end
+		local function fire(s: any, what: string)
+			s.root.Marks.Fire_orchard:SetAttribute(what, true)
+		end
+		local function piece(s: any, name: string): any
+			local copy = s.copies[#s.copies]
+			return copy and copy:FindFirstChild("Scarecrow_" .. name)
+		end
+		local function at(s: any, name: string): Vector3
+			return piece(s, name).Position
+		end
+		-- whither its two holes look; and are they there?
+		local function face(s: any): Vector3
+			local sum, n = Vector3.zero, 0
+			for _, p in s.copies[#s.copies]:GetChildren() do
+				if p.Name == "Hole" then
+					sum, n = sum + p.Position, n + 1
+				end
+			end
+			return (sum / n - at(s, "Head")).Unit
+		end
+		local function open(s: any): boolean
+			return s.copies[#s.copies]:FindFirstChild("Hole").Transparency < 0.5
+		end
+		-- how straight it looks at a place: 1
+		local function looksAt(s: any, place: Vector3): number
+			return face(s):Dot((place - at(s, "Head")).Unit)
+		end
+		local function inView(s: any, place: Vector3): boolean
+			local to = place - s.eye().Position
+			return to.Magnitude < 42 and s.eye().LookVector:Dot(to.Unit) > math.cos(math.rad(52))
+		end
+		local function hand(s: any, name: string?)
+			s.hand = if name then (s.hand or { name = name, since = s.t, at = PAN }) else nil
+		end
+		-- They stand so far from it, and look at it from the time `from` on.
+		local function near(s: any, far: number)
+			s.feet = CROW + Vector3.new(far * 0.5, 0, far * 0.866)
+		end
+		-- (the thread never ends by itself: here it is taken away after so many seconds, as when they leave the wood)
+		local function visit(s: any, seconds: number): any
+			local inner = Scarecrow.begin(s.w)
+			local outer = Reel.new()
+			outer:always(function()
+				Reel.stop(inner)
+			end)
+			outer:during(0, seconds, function(_, _, dt)
+				Reel.step(inner, dt)
+			end)
+			return outer
+		end
+
+		local CROW_WAYS: { [string]: (any, number) -> () } = {
+			["they look at it, and away, again and again"] = function(s, time)
+				lookAt(s, if time > 1 and (time * 0.7) % 2 < 1.2 then CROW + Vector3.new(0, 5, 0) else s.eye().Position + toward(150))
+			end,
+			["they light the fire"] = function(s, time)
+				lookAt(s, if time < 1 then s.eye().Position + toward(180) else CROW + Vector3.new(3, 5, -1))
+				hand(s, if time > 2 and time < 5 then "FirePrompt_orchard" else nil)
+				if time > 5 then
+					fire(s, "Catches")
+				end
+				if time > 7 then
+					fire(s, "Burns")
+				end
+				if time > 11 then
+					s.look = toward(180)
+				end
+			end,
+			["they go up to it and stand"] = function(s, time)
+				lookAt(s, CROW + Vector3.new(0, if time < 1 then 5 else 4.4, if time < 1 then 60 else 0))
+				s.walk = if time > 1 and (s.feet - CROW).Magnitude > 7 then 9 else 0
+			end,
+			["they run into it"] = function(s, time)
+				if time < 1 or (s.feet - CROW).Magnitude > 1.5 then
+					lookAt(s, CROW + Vector3.new(0, if time < 1 then 5 else 4.4, if time < 1 then 60 else 0))
+				end
+				s.walk = if time > 1 and time < 6 then 20 else 0
+			end,
+			["they go up to it, turn round and go"] = function(s, time)
+				if time < 4.4 then
+					lookAt(s, CROW + Vector3.new(0, if time < 1 then 5 else 4.4, if time < 1 then 60 else 0))
+				else
+					s.look = toward(if time < 9 then 190 else 0)
+				end
+				s.walk = if time > 1 and (time > 4.6 or (s.feet - CROW).Magnitude > 7) and time < 6.5 then 9 else 0
+			end,
+		}
+		for number = 1, 3 do
+			for how, each in CROW_WAYS do
+				t.test(("Scarecrow, visit %d: the rules, %s"):format(number, how), function()
+					Stage.rules("Scarecrow", function(calm)
+						local s = orchard({ visit = number, calm = calm })
+						return s, function()
+							return visit(s, 14)
+						end
+					end, each, 14.1)
+				end)
+			end
+		end
+
+		t.test("Scarecrow: it is set up while they do not see the place, when there is a fire and ground under it; without the thing nothing is touched", function()
+			local s = orchard({ fire = false })
+			local reel = Scarecrow.begin(s.w)
+			Stage.run(s, reel, 1)
+			assert(at(s, "Coat").Y < UNDER and at(s, "Head").Y < UNDER, "it stands somewhere without a fire")
+			Stage.put(s, "Marks.Fire_orchard", CFrame.new(PAN), Vector3.one)
+			lookAt(s, CROW + Vector3.new(0, 5, 0))
+			Stage.run(s, reel, 3)
+			assert(at(s, "Coat").Y < UNDER and at(s, "Head").Y < UNDER and #s.glows == 0, "it has come up before their eyes")
+			s.look = toward(180)
+			Stage.run(s, reel, 1)
+			assert(((at(s, "Wood") - CROW) * LEVEL).Magnitude < 0.6 and at(s, "Head").Y > FLOOR + 6, "it does not stand there")
+			assert(#s.glows == 1 and not open(s) and face(s).Y < -0.4, "it is not a common scarecrow whose head hangs")
+			Reel.stop(reel)
+			assert(not s.copies[1].Parent and not s.glows[1].on, "it is still there")
+			Stage.close(s)
+			for _, without in { "all of it", "Scarecrow_Thread", "Scarecrow_Rope" } do
+				local s2 = orchard({})
+				if without == "all of it" then
+					s2.w.thing = function()
+						return nil
+					end
+				else
+					s2.w.thing("Scarecrow"):FindFirstChild(without):Destroy()
+				end
+				assert(not Scarecrow.begin(s2.w), "without " .. without)
+				assert(not (s2.copies[1] and s2.copies[1].Parent) and #s2.glows == 0 and #s2.all == 0, "it left something behind, without " .. without)
+				Stage.close(s2)
+			end
+		end)
+
+		t.test("Scarecrow, the first visit: it never stirs before their eyes; and whenever they have looked away it looks at them, with two holes", function()
+			for _, by in { 0, 5 } do -- (farther than the fog they see nothing)
+				local s = orchard({})
+				local reel = Scarecrow.begin(s.w)
+				Stage.run(s, reel, 1)
+				lookAt(s, CROW + Vector3.new(0, 5, 0))
+				Stage.run(s, reel, 1.5)
+				assert(not open(s) and face(s).Y < -0.4, "it looks at them before they have looked away")
+				for i = 1, 4 do
+					s.look = toward(170)
+					s.walk = by
+					Stage.run(s, reel, 1)
+					s.walk = 0
+					lookAt(s, CROW + Vector3.new(0, 5, 0))
+					local was: CFrame? = nil
+					Stage.run(s, reel, 1.2, function()
+						assert(not was or was == piece(s, "Head").CFrame, "its head has turned before their eyes")
+						was = piece(s, "Head").CFrame
+					end)
+					assert(open(s) and looksAt(s, s.eye().Position) > 0.985, ("the %d. time it does not look at them (%.3f)"):format(i, looksAt(s, s.eye().Position)))
+				end
+				assert(piece(s, "Wood").Transparency == 0 and not inUse(s), "somebody stands in it")
+				assert(#s.louds == 0 and s.jolts == 0 and s.dims == 0, "it is not quiet")
+				Stage.close(s)
+			end
+		end)
+
+		t.test("Scarecrow: a trunk before the middle of it does not hide it", function()
+			local s = orchard({ solids = { { Vector3.new(-4.2, FLOOR, 7.6), Vector3.new(-3.6, FLOOR + 14, 8.2) } } })
+			local reel = Scarecrow.begin(s.w)
+			Stage.run(s, reel, 1)
+			lookAt(s, CROW + Vector3.new(0, 5, 0))
+			Stage.run(s, reel, 1)
+			-- (they go sideways, and the thin trunk goes over its face)
+			local was, covered = piece(s, "Head").CFrame, 0
+			for i = 0, 40 do
+				s.feet = Vector3.new(-6 + i * 0.12, FLOOR, 18)
+				lookAt(s, CROW + Vector3.new(0, 5, 0))
+				covered += if s.cast(s.eye().Position, at(s, "Head") - s.eye().Position) then 1 else 0
+				Stage.run(s, reel, 0.1)
+				assert(was == piece(s, "Head").CFrame, "its head has turned behind a thin trunk")
+			end
+			assert(covered > 3, "the trunk was never before it")
+			Stage.close(s)
+		end)
+
+		t.test("Scarecrow, the first visit: he is about, and it looks at him; else at a friend; else at them", function()
+			local s = orchard({})
+			local reel = Scarecrow.begin(s.w)
+			local function again()
+				s.look = toward(180)
+				Stage.run(s, reel, 1)
+				lookAt(s, CROW + Vector3.new(0, 5, 0))
+				Stage.run(s, reel, 0.8)
+			end
+			Stage.run(s, reel, 1)
+			lookAt(s, CROW + Vector3.new(0, 5, 0))
+			Stage.run(s, reel, 1)
+			s.others = { Vector3.new(-20, FLOOR, 20), Vector3.new(30, FLOOR, 30) }
+			again()
+			assert(looksAt(s, s.eye().Position) > 0.98, "the first time it does not look at them")
+			again()
+			assert(looksAt(s, s.others[1] + Vector3.new(0, 4.6, 0)) > 0.98, "it does not look at the friend who is nearer to it")
+			s.hunterAt = Vector3.new(20, FLOOR + 3, -30)
+			again()
+			assert(looksAt(s, s.hunterAt + Vector3.new(0, 3, 0)) > 0.98, "it does not look at him")
+			s.hunterAt = Vector3.new(20, FLOOR + 3, -69)
+			s.others = {}
+			again()
+			assert(looksAt(s, s.eye().Position) > 0.98, "he is far, and it does not look at them")
+			Stage.close(s)
+		end)
+
+		t.test("Scarecrow: their hand is at the fire, and it turns before their eyes: past them, or to him; once, and at nothing else", function()
+			for _, about in { false, true } do
+				local s = orchard({ at = Vector3.new(3, FLOOR, 0) })
+				local reel = Scarecrow.begin(s.w)
+				if about then
+					s.hunterAt = Vector3.new(14, FLOOR + 3, 22)
+				end
+				Stage.run(s, reel, 1)
+				lookAt(s, CROW + Vector3.new(4, 5, -1))
+				hand(s, "Lever")
+				Stage.run(s, reel, 2)
+				assert(face(s).Y < -0.4 and #s.all == 0, "it turns for a hand at something else")
+				hand(s, nil)
+				hand(s, "FirePrompt_orchard")
+				local since = s.t
+				Stage.run(s, reel, 1.1)
+				assert(face(s).Y < -0.4 and not open(s), "it turns too soon")
+				Stage.run(s, reel, 1)
+				assert(s.said.Rope and s.said.Rope.t - since > 1.15 and s.said.Rope.t - since < 1.4, "no rope")
+				local eye = s.eye().Position
+				local to = if about then s.hunterAt + Vector3.new(0, 3, 0) else eye + ((eye - CROW) * LEVEL).Unit * 9 + Vector3.new(0, 2.5, 0)
+				assert(open(s) and looksAt(s, to) > 0.985, ("it does not look there: %.3f"):format(looksAt(s, to)))
+				local is = piece(s, "Head").CFrame
+				hand(s, nil)
+				Stage.run(s, reel, 0.5)
+				hand(s, "FirePrompt_orchard")
+				Stage.run(s, reel, 3)
+				assert(piece(s, "Head").CFrame == is and s.jolts == 0, "it turns again")
+				Stage.close(s)
+			end
+		end)
+
+		t.test("Scarecrow: a second after the fire burns its head falls, rolls to them and looks at them; pole and coat go when nobody is near", function()
+			local s = orchard({ at = Vector3.new(4, FLOOR, 8) })
+			local reel = Scarecrow.begin(s.w)
+			Stage.run(s, reel, 1)
+			lookAt(s, CROW + Vector3.new(2, 4, 0))
+			Stage.run(s, reel, 1)
+			fire(s, "Burns")
+			Stage.run(s, reel, 0.9)
+			assert(at(s, "Head").Y > FLOOR + 6, "it falls too soon")
+			local far, was = ((at(s, "Head") - s.feet) * LEVEL).Magnitude, at(s, "Head")
+			local fastest = 0
+			Stage.run(s, reel, 3, function()
+				fastest = math.max(fastest, (at(s, "Head") - was).Magnitude * 60)
+				was = at(s, "Head")
+			end)
+			local lies = at(s, "Head")
+			assert(fastest < 40, ("its head goes at %.0f studs a second"):format(fastest))
+			assert(math.abs(lies.Y - FLOOR - 0.68) < 0.05, "its head does not lie on the ground")
+			assert(((lies - s.feet) * LEVEL).Magnitude < far - 4 and ((lies - s.feet) * LEVEL).Magnitude > 2.5, "it has not rolled to them")
+			assert(looksAt(s, s.eye().Position) > 0.98 and open(s), "it does not look at them")
+			assert(s.said.KnockDull and (at(s, "Hat") - lies).Magnitude > 1.5 and at(s, "Hat").Y < FLOOR + 2.2, "its hat is still on it")
+			assert(at(s, "Coat").Y > FLOOR + 3, "its coat is gone before their eyes")
+			-- they go round it, and look back
+			s.look = toward(180)
+			s.feet = Vector3.new(-14, FLOOR, 10)
+			Stage.run(s, reel, 0.8)
+			lookAt(s, lies)
+			Stage.run(s, reel, 0.5)
+			assert(looksAt(s, s.eye().Position) > 0.98 and (at(s, "Head") - lies).Magnitude < 0.05, "it does not look at them any more")
+			-- they go away, and come back
+			s.look = toward(180)
+			Stage.run(s, reel, 1)
+			assert(at(s, "Coat").Y > FLOOR + 3, "its coat is gone while they are near")
+			s.feet = Vector3.new(0, FLOOR, 64)
+			Stage.run(s, reel, 1)
+			assert(at(s, "Coat").Y < UNDER and at(s, "Wood").Y < UNDER, "its coat is still there")
+			s.feet = Vector3.new(4, FLOOR, 8)
+			lookAt(s, lies)
+			Stage.run(s, reel, 0.5)
+			assert((at(s, "Head") - lies).Magnitude < 0.05 and at(s, "Hat").Y > FLOOR and #s.louds == 0, "its head is not there any more")
+			Stage.close(s)
+		end)
+
+		t.test("Scarecrow, the second visit: it has feet, and all of it turns to them; from afar it has its pole", function()
+			local s = orchard({ visit = 2 })
+			local reel = Scarecrow.begin(s.w)
+			Stage.run(s, reel, 1)
+			local b = inUse(s)
+			assert(b and b.name == "dead_buried" and not b.looks, "nobody stands in it")
+			assert(piece(s, "Wood").Transparency == 1 and at(s, "Coat").Y < FLOOR + 3, "it has its pole")
+			local toFire = b.at.LookVector
+			lookAt(s, CROW + Vector3.new(0, 4, 0))
+			Stage.run(s, reel, 1, function()
+				assert(b.at.LookVector == toFire, "it has turned before their eyes")
+			end)
+			assert(toFire:Dot(((PAN - CROW) * LEVEL).Unit) > 0.99 and not open(s), "it is no scarecrow that looks at the fire")
+			for _, place in { Vector3.new(-24, FLOOR, 4), Vector3.new(-10, FLOOR, -24), Vector3.new(16, FLOOR, 14) } do
+				s.look = ((place - CROW) * LEVEL).Unit
+				s.feet = place
+				Stage.run(s, reel, 1)
+				lookAt(s, CROW + Vector3.new(0, 4, 0))
+				Stage.run(s, reel, 0.5)
+				assert(b.at.LookVector:Dot(((s.feet - CROW) * LEVEL).Unit) > 0.99, "its feet are not turned to them")
+				assert(looksAt(s, s.eye().Position) > 0.98 and open(s), "it does not look at them")
+				assert(((b.at.Position - at(s, "Coat")) * LEVEL).Magnitude < 0.5, "it does not stand in its coat")
+			end
+			s.look = toward(180)
+			s.feet = Vector3.new(0, FLOOR, 60)
+			Stage.run(s, reel, 1)
+			assert(not inUse(s) and piece(s, "Wood").Transparency == 0, "it stands there although nobody can see it")
+			s.feet = Vector3.new(0, FLOOR, 18)
+			Stage.run(s, reel, 1)
+			assert(inUse(s) and piece(s, "Wood").Transparency == 1, "it has not come back")
+			assert(#s.louds == 0, "it is loud before they go up to it")
+			Stage.close(s)
+		end)
+
+		t.test("Scarecrow, the second visit: they go up to it; the sack falls, another head looks, it comes; and there stands a scarecrow", function()
+			local s = orchard({ visit = 2 })
+			local reel = Scarecrow.begin(s.w)
+			Stage.run(s, reel, 1)
+			near(s, 8)
+			lookAt(s, CROW + Vector3.new(0, 4.4, 0))
+			local since = s.t
+			local bare: number?, low = nil, 1
+			Stage.run(s, reel, 9, function()
+				local b = inUse(s)
+				if b and b.stare == 1 and not bare then
+					bare = s.t - since
+				end
+				low = math.min(low, s.w.dark.share())
+			end)
+			assert(#s.louds == 1 and s.louds[1].over and s.louds[1].name == "scarecrow", "it does not come")
+			assert(bare and bare > 1 and bare < 2.4, "the sack does not come off")
+			assert(s.said.Rope.t < s.said.KnockDull.t and s.said.KnockDull.t < s.said.BreathIn.t and s.said.BreathIn.t < s.said.Cry.t, "one thing before the other")
+			assert(s.said.Cry.t - since - (bare :: number) > 1.5, "it comes too soon: they have not seen what it is")
+			assert(s.nearest > 1.4 and s.nearest < 2.6 and s.jolts == 1 and low < 0.05, ("it came to %.1f studs"):format(s.nearest))
+			assert(not inUse(s) and piece(s, "Wood").Transparency == 0 and at(s, "Coat").Y > FLOOR + 3.7, "it is no scarecrow again")
+			assert(not open(s) and face(s).Y < -0.4 and at(s, "Head").Y > FLOOR + 6, "its head does not hang")
+			assert((piece(s, "Coat").Size - s.w.thing("Scarecrow").Scarecrow_Coat.Size).Magnitude < 1e-3, "its coat is still full")
+			assert(s.hush[1] == true and s.hush[#s.hush] == false, "the wood is still silent")
+			-- and that is all: it only looks from now on
+			s.look = toward(180)
+			Stage.run(s, reel, 1)
+			lookAt(s, CROW + Vector3.new(0, 4.4, 0))
+			Stage.run(s, reel, 4)
+			assert(#s.louds == 1 and not inUse(s) and looksAt(s, s.eye().Position) > 0.98, "it comes again")
+			Stage.close(s)
+		end)
+
+		t.test("Scarecrow, the second visit: whoever walks right up to it has it at once", function()
+			for _, speed in { 9, 16, 24 } do
+				local s = orchard({ visit = 2 })
+				local reel = Scarecrow.begin(s.w)
+				Stage.run(s, reel, 1)
+				Stage.run(s, reel, 6, function()
+					if ((s.feet - CROW) * LEVEL).Magnitude > 1.5 then
+						lookAt(s, CROW + Vector3.new(0, 5, 0))
+						s.walk = speed
+					else
+						s.walk = 0
+					end
+				end)
+				assert(#s.louds == 1 and s.louds[1].over and s.said.Cry and s.jolts == 1, ("at %d studs a second nothing comes"):format(speed))
+				assert(s.near < 0.4 and not inUse(s) and piece(s, "Wood").Transparency == 0, "it is not over")
+				Stage.close(s)
+			end
+		end)
+
+		t.test("Scarecrow, the second visit: not with a page before them or a hand at something; and when it may not, the light fails and it is a scarecrow", function()
+			for _, why in { "page", "hand", "not now" } do
+				local s = orchard({ visit = 2 })
+				local reel = Scarecrow.begin(s.w)
+				Stage.run(s, reel, 1)
+				near(s, 6.6)
+				lookAt(s, CROW + Vector3.new(0, 4.4, 0))
+				s.reading = if why == "page" then "scroll" else nil
+				hand(s, if why == "hand" then "Lever" else nil)
+				s.allowLoud = why ~= "not now"
+				Stage.run(s, reel, 3)
+				assert(#s.louds == 0 and inUse(s) and #s.all == 0, "it comes all the same: " .. why)
+				if why == "not now" then
+					near(s, 3.6)
+					Stage.run(s, reel, 0.05)
+					assert(s.dims == 1 and s.w.dark.share() < 0.4, "the light does not fail")
+					Stage.run(s, reel, 1.5)
+					assert(not inUse(s) and piece(s, "Wood").Transparency == 0 and at(s, "Head").Y > FLOOR + 6 and s.dims == 1, "it is no scarecrow")
+				else
+					s.reading = nil
+					hand(s, nil)
+					Stage.run(s, reel, 1)
+					assert(#s.louds == 1, "it does not come when they look up")
+				end
+				Stage.close(s)
+			end
+		end)
+
+		t.test("Scarecrow, the second visit: they turn from it, and it comes after them; behind them lies the sack, nobody else", function()
+			local s = orchard({ visit = 2 })
+			local reel = Scarecrow.begin(s.w)
+			Stage.run(s, reel, 1)
+			near(s, 6.6)
+			lookAt(s, CROW + Vector3.new(0, 4.4, 0))
+			Stage.run(s, reel, 2.6)
+			local b = inUse(s)
+			assert(b and b.stare == 1, "the sack is not off yet")
+			s.look = ((s.feet - CROW) * LEVEL).Unit
+			s.walk = 9
+			local turned = s.t
+			local steps, last = 0, 0
+			local was: Vector3? = nil
+			Stage.run(s, reel, 4, function(_, time)
+				s.walk = if time < 1.6 then 9 else 0
+				if was and (at(s, "Head") - was).Magnitude > 0.2 then
+					assert(not inView(s, at(s, "Head")) and not inView(s, was), "the sack goes before their eyes")
+				end
+				was = at(s, "Head")
+			end)
+			for _, one in s.all do
+				if one.name == "BareStep" then
+					local far = (one.where - s.feet).Magnitude
+					assert(steps == 0 or far < last + 1, "the steps do not come nearer")
+					steps, last = steps + 1, far
+				end
+			end
+			assert(steps == 6 and s.said.Breath.where == "behind" and s.said.Breath.t > turned + 1, "nobody comes after them")
+			assert(not inUse(s) and at(s, "Coat").Y < UNDER and at(s, "Wood").Y < UNDER and s.jolts == 0 and not s.said.Cry, "somebody still stands there")
+			lookAt(s, at(s, "Head"))
+			Stage.run(s, reel, 0.3)
+			assert((at(s, "Head") - s.feet).Magnitude < 9 and math.abs(at(s, "Head").Y - FLOOR - 0.68) < 0.05, "the sack does not lie behind them")
+			assert(looksAt(s, s.eye().Position) > 0.98 and at(s, "Hat").Y < FLOOR + 2.2, "it does not look at them")
+			assert(s.hush[#s.hush] == false and s.louds[1].over, "it is not over")
+			Stage.close(s)
+		end)
+
+		t.test("Scarecrow, the second visit: broken off at any moment it stands there as before, with its sack or without; and when they look away it goes, or its head falls when the fire burns", function()
+			for i = 1, 11 do
+				local s = orchard({ visit = 2 })
+				local reel = Scarecrow.begin(s.w)
+				Stage.run(s, reel, 1)
+				near(s, 6.6)
+				lookAt(s, CROW + Vector3.new(0, 4.4, 0))
+				Stage.run(s, reel, 0.45 + 0.42 * i)
+				local loud = s.louds[1]
+				assert(loud and not loud.over, "it does not run any more")
+				s.allowLoud = false
+				Reel.stop(loud.reel)
+				local b = inUse(s)
+				if i > 6 then
+					-- (the dark has been there)
+					assert(not b and piece(s, "Wood").Transparency == 0 and at(s, "Head").Y > FLOOR + 6 and s.hush[#s.hush] == false, "it is no scarecrow")
+					Reel.stop(reel)
+					Stage.close(s)
+					continue
+				end
+				assert(b and not b.real and s.hush[#s.hush] == false, "it is not as it was")
+				assert(((b.at.Position - CROW) * LEVEL).Magnitude < 0.1 and ((at(s, "Coat") - CROW) * LEVEL).Magnitude < 0.6, "it stands elsewhere")
+				Stage.run(s, reel, 1)
+				local head = at(s, "Head").Y - FLOOR
+				local loose = math.abs(head - 0.68) < 0.05
+				assert((loose and b.stare == 1) or (math.abs(head - 5.2) < 0.4 and b.stare == 0), ("its head hangs in the air at %.1f"):format(head))
+				assert(inUse(s) == b, "it goes before their eyes")
+				if loose then
+					s.look = toward(60)
+					Stage.run(s, reel, 1)
+					assert(not inUse(s) and at(s, "Coat").Y < UNDER and s.said.BareStep, "it still stands there")
+				else
+					fire(s, "Burns")
+					Stage.run(s, reel, 5)
+					assert(math.abs(at(s, "Head").Y - FLOOR - 0.68) < 0.05 and b.stare == 1, "its head does not fall")
+				end
+				Reel.stop(reel)
+				assert(not s.copies[1].Parent and not inUse(s), "it is still there")
+				Stage.close(s)
+			end
+		end)
+
+		t.test("Scarecrow, the second visit: it burns, the sack falls, and when they look elsewhere whoever stood there goes away", function()
+			local s = orchard({ visit = 2, at = Vector3.new(4, FLOOR, 12) })
+			local reel = Scarecrow.begin(s.w)
+			Stage.run(s, reel, 1)
+			lookAt(s, CROW + Vector3.new(0, 4.4, 0))
+			fire(s, "Burns")
+			Stage.run(s, reel, 5)
+			local b = inUse(s)
+			assert(b and b.stare == 1 and at(s, "Head").Y < FLOOR + 1 and at(s, "Coat").Y > FLOOR + 2, "it does not stand there without its sack")
+			assert(not s.said.BareStep, "it goes before their eyes")
+			s.look = toward(180)
+			Stage.run(s, reel, 2.6)
+			assert(not inUse(s) and at(s, "Coat").Y < UNDER, "it still stands there")
+			local steps = 0
+			for _, one in s.all do
+				steps += if one.name == "BareStep" then 1 else 0
+			end
+			assert(steps == 5 and #s.louds == 0, "nobody goes")
+			Stage.close(s)
+		end)
+
+		t.test("Scarecrow, the third visit: its head lies in the basket and turns round to them; it burns with the wood and looks until it falls in", function()
+			local s = orchard({ visit = 3, at = Vector3.new(8, FLOOR, 1) })
+			local reel = Scarecrow.begin(s.w)
+			Stage.run(s, reel, 1)
+			assert((at(s, "Head") - PAN).Magnitude < 1.2 and at(s, "Coat").Y > FLOOR + 3.7 and piece(s, "Wood").Transparency == 0, "its head is not in the basket")
+			assert((at(s, "Hat") - at(s, "Coat")).Magnitude < 4, "its hat does not hang on its pole")
+			lookAt(s, PAN)
+			Stage.run(s, reel, 1)
+			assert(looksAt(s, s.eye().Position) < 0.3, "its face is to them already")
+			hand(s, "FirePrompt_orchard")
+			Stage.run(s, reel, 1.1)
+			assert(#s.all == 0, "it turns too soon")
+			Stage.run(s, reel, 1)
+			assert(s.said.Rope and s.said.BreathIn and looksAt(s, s.eye().Position) > 0.98 and (at(s, "Head") - PAN).Magnitude < 1.6, "it does not turn round to them")
+			hand(s, nil)
+			fire(s, "Catches")
+			local head = piece(s, "Head")
+			local pale = head.Color
+			Stage.run(s, reel, 2.5)
+			local hole = s.copies[1]:FindFirstChild("Hole")
+			assert(hole.Material == Enum.Material.Neon and hole.Color.R > 0.9 and head.Color.R < pale.R, "it does not burn")
+			assert(looksAt(s, s.eye().Position) > 0.98, "it does not look at them while it burns")
+			Stage.run(s, reel, 2.6)
+			assert(at(s, "Head").Y < UNDER and hole.Position.Y < UNDER and s.crumbs > 0, "it is still there")
+			assert(at(s, "Coat").Y > FLOOR + 3.7 and at(s, "Hat").Y > FLOOR + 5 and s.jolts == 0 and not inUse(s), "its coat is gone too")
+			s.look = toward(180)
+			s.feet = Vector3.new(0, FLOOR, 64)
+			Stage.run(s, reel, 1)
+			assert(at(s, "Coat").Y < UNDER and at(s, "Hat").Y < UNDER, "its coat is still there")
+			Stage.close(s)
+		end)
+
+		t.test("Scarecrow: the fire has burned for long, and only its head is there, that looks at them; the third time nothing", function()
+			for number = 1, 3 do
+				local s = orchard({ visit = number, at = Vector3.new(4, FLOOR, 10) })
+				fire(s, "Burns")
+				local reel = Scarecrow.begin(s.w)
+				Stage.run(s, reel, 1)
+				if number == 3 then
+					assert(reel.over and not s.copies[1].Parent and #s.glows == 0, "something is there")
+				else
+					lookAt(s, at(s, "Head"))
+					Stage.run(s, reel, 2)
+					assert(math.abs(at(s, "Head").Y - FLOOR - 0.68) < 0.05 and looksAt(s, s.eye().Position) > 0.98 and open(s), "no head that looks at them")
+					assert(at(s, "Hat").Y < FLOOR + 2.2 and at(s, "Coat").Y < UNDER and not inUse(s) and #s.glows == 0 and #s.all == 0, "more than that is there")
+				end
+				Stage.close(s)
+			end
+		end)
+
+		t.test("Scarecrow, less motion: its head turns slowly, and what stands in the coat does not leap", function()
+			local s = orchard({ visit = 2, calm = true })
+			local reel = Scarecrow.begin(s.w)
+			Stage.run(s, reel, 1)
+			near(s, 6.6)
+			lookAt(s, CROW + Vector3.new(0, 4.4, 0))
+			Stage.run(s, reel, 9)
+			assert(#s.louds == 1 and s.louds[1].over and s.nearest > 5.5 and not s.said.Cry and s.jolts == 0, "it leaps")
+			assert(not inUse(s) and piece(s, "Wood").Transparency == 0 and s.dims == 1, "it is no scarecrow again")
+			Stage.close(s)
+			for number = 1, 3, 2 do
+				local s2 = orchard({ visit = number, calm = true, at = Vector3.new(4, FLOOR, 4) })
+				local reel2 = Scarecrow.begin(s2.w)
+				Stage.run(s2, reel2, 1)
+				lookAt(s2, PAN)
+				hand(s2, "FirePrompt_orchard")
+				local was, most = face(s2), 0
+				Stage.run(s2, reel2, 4, function()
+					most = math.max(most, math.deg(math.acos(math.clamp(face(s2):Dot(was), -1, 1))) * 60)
+					was = face(s2)
+				end)
+				assert(most > 20 and most < 260, ("visit %d: it turns at %.0f degrees a second"):format(number, most))
+				Stage.close(s2)
+			end
+		end)
+	end
 end

@@ -7,6 +7,7 @@
 
 	  place       the hand's own thing (a sword's hilt): the arm bends as an arm does (its elbow down and out)
 	  placeLower  a thing on the forearm (the shield)
+	  framed      a board that stands in a corner of the picture, kept clear of what is written on the screen
 	  Sway        the weight of a thing in the hand: it hangs back when you turn, sinks when you jump, goes with your step
 
 	Both return the seat of the shoulder (in the chest's space) and write the arm's three joints into the pose
@@ -22,6 +23,7 @@ local ClipPlayer = require(script.Parent.ClipPlayer)
 local ViewArms = {}
 
 local IDENTITY = CFrame.new()
+local MEASURED = math.tan(math.rad(40)) -- places are written down for a picture 80 degrees high
 
 --[[
 	`want` is where the frame `inHand` (given in the hand's own space) is to be, `shoulder` where the shoulder would like to be
@@ -161,6 +163,21 @@ function ViewArms.carried(s: Sway, frame: CFrame, phase: number, walk: number, w
 	local at = about * (frame.Position + shift)
 	local own = CFrame.Angles(rad(s.pitch * whip), rad(s.yaw * whip), rad(s.roll + walk * 14 * swing))
 	return CFrame.new(at) * (about * own * frame.Rotation).Rotation
+end
+
+--[[
+	A board in the lower left corner of the picture (the shield), its middle at `place` in the space of the eyes. Its upper right
+	corner is what counts: that of a board of another size (`own`, half its width and height) goes where that of the one it was
+	measured with is (`of`), and a picture `fov` degrees high shows it at the same spot as one of 80. It never comes nearer to
+	the middle of the picture than `clear` (a share of half the picture's height): there the bag is.
+]]
+function ViewArms.framed(place: CFrame, of: Vector3, own: Vector3, fov: number, clear: number): CFrame
+	local seated = place * CFrame.new(of - own)
+	local at = seated * own
+	local half = math.tan(math.rad(fov) / 2)
+	local wide = half / MEASURED
+	local x = math.min(at.X * wide, clear * half * at.Z) -- (ahead is -Z)
+	return CFrame.new(x - at.X, at.Y * (wide - 1), 0) * seated
 end
 
 return ViewArms

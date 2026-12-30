@@ -71,6 +71,7 @@ local STOPS = 9 -- studs: at the edge of their own light
 local SHOWS = 3.9 -- studs before their eyes stands he who carries it
 local AHEAD = 0.3 -- seconds of their own way he stands farther off, when they walk toward him
 local TOUCH = 2.3 -- studs: nearer they do not come to him; the light is out before
+local BLINK = 0.06 -- seconds of real black before somebody stands there
 local HUNTER = 56 -- studs of passage: so near to him it leads nobody
 local HEARD = 8 -- studs: a step far off is heard from this near, or nobody would hear it (only the way it comes from is true)
 
@@ -662,8 +663,13 @@ local function comes(w: Fright.World, r: Reel.Reel, lamp: Lamp.Lamp, s: any, lit
 		end
 		if floor and not w.calm then
 			local shine: any = nil
+			local there = false
 			r:at(0, function()
 				w.dark.dim(0, 1, 1.3, 0.03)
+			end)
+			-- (a blink of black, and in it he has come)
+			r:at(BLINK, function()
+				there = true
 				stands(w, s, floor, floor - flat)
 				s.tilt = 8
 				Lamp.carried(lamp, s, 1, nil)
@@ -673,7 +679,6 @@ local function comes(w: Fright.World, r: Reel.Reel, lamp: Lamp.Lamp, s: any, lit
 				w.say("BreathIn", floor + Vector3.new(0, 5, 0))
 				Fright.strike(w, 2.2, -1.4, 0.8)
 			end)
-			local there = true
 			local function vanishes()
 				there = false
 				Lamp.hide(lamp)
@@ -785,7 +790,7 @@ local function row(w: Fright.World, r: Reel.Reel, before_: Lamp.Lamp, after: Lam
 	end)
 
 	local function shows()
-		-- their own light is out, and in the same moment the whole row is there, one behind another, and looks at them
+		-- the whole row is there, one behind another, and looks at them
 		local eye = w.eye()
 		local back = if eye.LookVector:Dot(way) > 0 then way else -way
 		local look = eye.LookVector * FLAT
@@ -793,10 +798,6 @@ local function row(w: Fright.World, r: Reel.Reel, before_: Lamp.Lamp, after: Lam
 			back = look.Unit -- (right before their eyes, if the passage lets them stand so)
 		end
 		local right = back:Cross(Vector3.yAxis)
-		w.dark.dim(0, 1.05, 1.3, 0.03)
-		if w.calm then
-			return
-		end
 		local feet_ = w.feet() + back * (w.speed() * AHEAD)
 		local free = w.cast(eye.Position, back * 30)
 		local room = (if free then free.far - 1.5 else 30) - w.speed() * AHEAD
@@ -866,8 +867,11 @@ local function row(w: Fright.World, r: Reel.Reel, before_: Lamp.Lamp, after: Lam
 		end)
 		r:at(t + 1.1, function()
 			Lamp.out(other, 0.1)
-			shows()
+			w.dark.dim(0, 1.05, 1.3, 0.03)
 		end)
+		if not w.calm then
+			r:at(t + 1.1 + BLINK, shows) -- (their own light is out: in that blink they have come)
+		end
 		r:at(t + 4, function()
 			w.say("BootStep", "behind", 1.6)
 		end)

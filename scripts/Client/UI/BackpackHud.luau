@@ -109,6 +109,7 @@ function BackpackHud.create(): Handle
 		local bar = playerGui:GetAttribute("WeaponBarWidth")
 		local width = if typeof(bar) == "number" then bar else 0
 		local x = if width > 0 then -(width / 2 + PACK_GAP + PACK_SIZE / 2) else 0
+		playerGui:SetAttribute("PackLeft", PACK_SIZE / 2 - x) -- (what stands at its left keeps clear of it: the shield, BodyAnimController)
 		local at = UDim2.new(0.5, x, 1, -PACK_FOOT)
 		if slowly then
 			TweenService:Create(button, Theme.Motion.Normal, { Position = at }):Play()

@@ -386,6 +386,12 @@ local function lays(w: Fright.World, r: Reel.Reel, place: Place, s: any, side: n
 			end
 			return
 		end
+		if phase == "over" then
+			if since > 2.2 then
+				ends(0)
+			end
+			return -- (there is no hand any more: none may be made)
+		end
 		local now: Hand = h or newHand(w, s, side)
 		h = now
 
@@ -476,12 +482,6 @@ local function lays(w: Fright.World, r: Reel.Reel, place: Place, s: any, side: n
 				ends(0.8)
 				return
 			end
-		elseif phase == "over" then
-			h = nil
-			if since > 2.2 then
-				ends(0)
-			end
-			return
 		elseif phase == "stays" then
 			-- it goes along, and bears down a little at each of his steps; other feet walk in them
 			now.key = mix(DOWN, ON, smooth(since / 0.5))

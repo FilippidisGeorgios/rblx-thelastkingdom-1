@@ -16,7 +16,7 @@
 	  trees    the trees (grown from seeds: running it again grows the same wood)
 	  under    what lies under them: fallen logs, stumps, stones, ferns, brambles, mushrooms
 	  places   the gamekeepers' board, the orchard, the charcoal burners' camp, the Hollow's cart and fallen tree, the stag
-	           stones, the Huntsman's lodge, the woodcutter's hut, the four watch-fires, the marks the trial reads, and the
+	           stones, the Huntsman's lodge, the woodcutter's hut, the three watch-fires, the marks the trial reads, and the
 	           invisible walls round the outer wood
 	  zones    the light zones (the dark)
 	  clear    takes away everything this tool made (not the terrain, not the wall)
@@ -964,7 +964,7 @@ local function buildPlaces()
 	local f = section("Places")
 	local rng = Random.new(6666)
 
-	-- the four watch-fires
+	-- the watch-fires
 	for _, fire in cfg.Fires do
 		watchFire(f, fire.id, fire.at, rng)
 	end
@@ -974,11 +974,16 @@ local function buildPlaces()
 		local m = Instance.new("Model")
 		m.Name = "GamekeepersBoard"
 		m.Parent = f
-		local at = ground(112, -1266)
-		cyl(m, "Post", at - Vector3.new(0, 1, 0), at + Vector3.new(0, 7.5, 0), 0.4, WOOD, Enum.Material.Wood, { collide = true })
-		cyl(m, "Post", at + Vector3.new(5, -1, 0), at + Vector3.new(5, 7.5, 0), 0.4, WOOD, Enum.Material.Wood, { collide = true })
-		local board = part(m, "Board", Vector3.new(6, 3.4, 0.35), CFrame.new(at + Vector3.new(2.5, 5, 0)) * CFrame.Angles(0, math.rad(180), math.rad(-2)), WOOD_DARK, Enum.Material.WoodPlanks, { collide = true })
-		part(m, "Roof", Vector3.new(7, 0.3, 1.6), CFrame.new(at + Vector3.new(2.5, 7.4, 0)) * CFrame.Angles(math.rad(14), 0, 0), Color3.fromRGB(66, 58, 48), Enum.Material.WoodPlanks)
+		-- (its words, on the Front, look toward the way in: whoever reads has the road and the fire at the gate behind them. See tools/MendWood)
+		local mid = ground(114.5, -1266)
+		local to = CFrame.lookAt(mid, mid + Vector3.new(0.95, 0, 0.3))
+		local function at(x: number, y: number, z: number): Vector3
+			return (to * CFrame.new(x, y, z)).Position
+		end
+		cyl(m, "Post", at(-2.5, -1, 0), at(-2.5, 7.5, 0), 0.4, WOOD, Enum.Material.Wood, { collide = true })
+		cyl(m, "Post", at(2.5, -1, 0), at(2.5, 7.5, 0), 0.4, WOOD, Enum.Material.Wood, { collide = true })
+		local board = part(m, "Board", Vector3.new(6, 3.4, 0.35), to * CFrame.new(0, 5, 0) * CFrame.Angles(0, 0, math.rad(-2)), WOOD_DARK, Enum.Material.WoodPlanks, { collide = true })
+		part(m, "Roof", Vector3.new(7, 0.3, 1.6), to * CFrame.new(0, 7.4, 0) * CFrame.Angles(math.rad(-14), 0, 0), Color3.fromRGB(66, 58, 48), Enum.Material.WoodPlanks)
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = Enum.NormalId.Front
 		gui.PixelsPerStud = 40
@@ -990,13 +995,13 @@ local function buildPlaces()
 		text.Font = Enum.Font.Fondamento
 		text.TextScaled = true
 		text.TextColor3 = Color3.fromRGB(30, 22, 16)
-		text.Text = "KEEP THE KING'S WOOD\nfour fires, and the gate"
+		text.Text = "KEEP THE KING'S WOOD\nthree fires, and the gate"
 		text.Parent = gui
-		mark("Board", at + Vector3.new(2.5, 3.2, -1))
+		mark("Board", at(0, 3.2, -1.2))
 		-- the gamekeeper: his bones at the post's foot, his lantern broken beside him
-		bones(m, CFrame.new(at + Vector3.new(-1.5, 0.4, 1.4)) * CFrame.Angles(0, math.rad(40), 0))
-		part(m, "BrokenLantern", Vector3.new(0.6, 0.8, 0.6), CFrame.new(at + Vector3.new(-2.6, 0.4, 2.2)) * CFrame.Angles(math.rad(80), 0, math.rad(20)), IRON, Enum.Material.CorrodedMetal)
-		mark("Page5", at + Vector3.new(-1.2, 0.6, 2.6))
+		bones(m, to * CFrame.new(4, 0.4, -1.4) * CFrame.Angles(0, math.rad(220), 0))
+		part(m, "BrokenLantern", Vector3.new(0.6, 0.8, 0.6), to * CFrame.new(5.1, 0.4, -2.2) * CFrame.Angles(math.rad(80), 0, math.rad(20)), IRON, Enum.Material.CorrodedMetal)
+		mark("Page5", at(3.7, 0.6, -2.6))
 	end
 
 	-- THE ORCHARD: a low ruined wall round the lord's old fruit trees, and a shed

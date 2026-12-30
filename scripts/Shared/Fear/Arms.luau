@@ -279,6 +279,14 @@ function Arms.shoulder(a: Arm, side: string): Vector3
 	return ((a.s.real or a.s.at) :: CFrame):PointToWorldSpace(shoulderOf(a.s, side))
 end
 
+-- Its search begins where this hand is just now (and not behind the skin): for one that was led before.
+function Arms.here(a: Arm, side: string)
+	local hand = a.s.hands[side]
+	if hand then
+		a.hands[side] = { at = hand.at - Arms.shoulder(a, side), v = Vector3.zero, goal = Vector3.zero, left = 0, shuts = 0, grip = -0.7 }
+	end
+end
+
 --[[
 	One picture of a hand that searches: it wants to be at `want` and does not come so far. `keep`: no nearer than so many studs to the
 	line that stands upright through `from` (him); `eager` 0..1: how hard it tries. Answers true at the moment its fingers shut.

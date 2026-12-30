@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Fear.Chalk (2026-12-30)
-	WHAT A HAND HAS LEFT: strokes of chalk on earth and stone, scratches in the wood of a lid, the prints of bare feet in the dust.
+	WHAT A HAND HAS LEFT: strokes of chalk on earth and stone, scratches, the prints of bare feet in the dust.
 	They are thin plates that lie on whatever is there, a little crooked and never all of one width, so that one sees a hand in them.
 
 	WHERE THEY LIE is a board: a point before the wall, which way is right, which way is up, and which way the wall is. Every end of a
@@ -19,7 +19,7 @@
 
 	The little drawings (`tally`, `fourHundred`, `sun`, `small`, `man`, `tall`) are lists of lines: a child has made them.
 
-	Location: ReplicatedStorage.Shared.Fear.Chalk (used by Frights/Counts, HoldsLid, Runs)
+	Location: ReplicatedStorage.Shared.Fear.Chalk (used by Frights/Counts, Runs, Words)
 ]]
 
 local Fear = script.Parent

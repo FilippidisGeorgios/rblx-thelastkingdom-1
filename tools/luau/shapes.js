@@ -47,19 +47,21 @@ function meets(o, d, [A, B, C]) {
 	return v < 0 || u + v > 1 ? -1 : (e2x * qx + e2y * qy + e2z * qz) / det;
 }
 
-/* A ball or a drum of size 1 about its own middle: { points, faces }. */
+/* A ball, a drum or a wedge of size 1 about its own middle: { points, faces }. */
 const ROUND = (() => {
 	const ball = { points: [], faces: [] }, drum = { points: [], faces: [] }, N = 12, M = 7;
 	for (let j = 0; j <= M; j++) for (let i = 0; i < N; i++) { const a = i / N * 2 * Math.PI, b = (j / M - 0.5) * Math.PI; ball.points.push([Math.cos(a) * Math.cos(b) / 2, Math.sin(b) / 2, Math.sin(a) * Math.cos(b) / 2]); }
 	for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N; ball.faces.push([a, b, a + N], [b, b + N, a + N]); }
 	for (const x of [-0.5, 0.5]) for (let i = 0; i < N; i++) { const a = i / N * 2 * Math.PI; drum.points.push([x, Math.cos(a) / 2, Math.sin(a) / 2]); }
 	for (let i = 0; i < N; i++) { const b = (i + 1) % N; drum.faces.push([i, b, i + N], [b, b + N, i + N]); if (i > 1) drum.faces.push([0, i - 1, i], [N, N + i - 1, N + i]); }
-	return { ball, drum };
+	// (its slope goes up from the front, -Z, to the back)
+	const wedge = { points: [-0.5, 0.5].flatMap((x) => [[x, -0.5, -0.5], [x, -0.5, 0.5], [x, 0.5, 0.5]]), faces: [[0, 3, 4], [0, 4, 1], [1, 4, 5], [1, 5, 2], [0, 3, 5], [0, 5, 2], [0, 1, 2], [3, 5, 4]] };
+	return { ball, drum, wedge };
 })();
 function roundOf(part) {
 	const mesh = part.$children.find((c) => X.isA(c, 'SpecialMesh'));
-	const kind = mesh ? X.prop(mesh, 'MeshType').Name : X.isA(part, 'Part') ? X.prop(part, 'Shape').Name : 'Block';
-	return kind === 'Sphere' || kind === 'Ball' ? ROUND.ball : kind === 'Cylinder' ? ROUND.drum : null;
+	const kind = mesh ? X.prop(mesh, 'MeshType').Name : X.isA(part, 'Part') ? X.prop(part, 'Shape').Name : X.isA(part, 'WedgePart') ? 'Wedge' : 'Block';
+	return kind === 'Sphere' || kind === 'Ball' ? ROUND.ball : kind === 'Cylinder' ? ROUND.drum : kind === 'Wedge' ? ROUND.wedge : null;
 }
 
 function shapes(place, kitName, files) {

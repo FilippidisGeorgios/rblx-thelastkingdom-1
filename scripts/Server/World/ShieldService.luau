@@ -191,6 +191,7 @@ local function build(player: Player, character: Model)
 	hold.Parent = model
 	model.PrimaryPart = hold
 	look:PivotTo(CFrame.new())
+	model:SetAttribute("Size", look:GetExtentsSize()) -- (its bearer's screen keeps its corner clear of the bag)
 	for _, d in look:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = false

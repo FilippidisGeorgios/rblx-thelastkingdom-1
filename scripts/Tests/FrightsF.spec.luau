@@ -1,8 +1,8 @@
 --!strict
 --[[
 	FrightsF.spec
-	The frights of what is heard, of the child, of the one that runs, and of the coffins (Shared/Fear/Frights: Runs, Counts, InCoffin, Knocks), each
-	played in a made-up place (Tests/FrightStage) with the rules that hold for all of them, and then asked for what it is there for.
+	The frights of what is heard, of the child, of the one that runs, and of the coffins (Shared/Fear/Frights: Runs, Counts, InCoffin, Knocks,
+	HoldsLid), each played in a made-up place (Tests/FrightStage) with the rules that hold for all of them, and then asked for what it is there for.
 
 	Location: TestService.Tests.FrightsF.spec
 ]]
@@ -13,8 +13,10 @@ local Frights = ReplicatedStorage.Shared.Fear.Frights
 local Stage = require(script.Parent.FrightStage)
 
 local Counts = require(Frights.Counts)
+local HoldsLid = require(Frights.HoldsLid) :: any
 local InCoffin = require(Frights.InCoffin) :: any
 local Knocks = require(Frights.Knocks) :: any
+local Motion = require(ReplicatedStorage.Shared.Anim.FixtureMotion)
 local Runs = require(Frights.Runs)
 
 local V = Vector3.new
@@ -128,6 +130,80 @@ local function coffinTime(seen: number, calm: boolean?, leans: number?): (any, a
 	end
 	local s = coffin({ seen = seen, seed = 31 + seen, calm = calm, at = V(1.6, -70, -2) }, -6, true, leans)
 	return s, asked(s, s.before, 0.8)
+end
+
+--[[
+	Five chests as the place has them (Marks.pocket1 .. 5), `opened` of them open already, and he crouches before the next one with his hand on it,
+	in its small room; behind him is the hole, and a passage. The lid's hinge is at the far side.
+]]
+local DEN = { { V(-4, -70, -7), V(4, -64.6, 3) }, { V(-1.5, -70, 2.9), V(1.5, -66.6, 9.1) }, { V(-5, -70, 9), V(5, -60.4, 44) } }
+local FULL = 78
+local SHUT = { CFrame.new(0, 0.27, -0.86), CFrame.new(0, 0.2, -0.86) } -- how its wood and its iron lie to the hinge
+local function den(options: any, opened: number?): any
+	options.hollows, options.at = DEN, options.at or V(0.5, -70, -0.6)
+	local s = Stage.new(options)
+	local n = (opened or 2) + 1
+	for i = 1, 5 do
+		local box = Instance.new("Model")
+		box.Name = "pocket" .. i
+		box:SetAttribute("Turned", if i < n then true else nil)
+		box.Parent = Stage.put(s, "Marks")
+	end
+	s.hinge, s.rim = CFrame.new(0, -68.77, -5.5) * CFrame.Angles(0, math.pi, 0), V(0, -68.6, -3.9)
+	s.chest = Stage.put(s, "Marks.pocket" .. n)
+	s.chest:SetAttribute("Hinge", s.hinge)
+	s.chest:SetAttribute("Full", FULL)
+	s.wood = Stage.put(s, ("Marks.pocket%d.Lid.ChestLid_Wood"):format(n), s.hinge * SHUT[1], V(2.75, 0.55, 1.82))
+	s.iron = Stage.put(s, ("Marks.pocket%d.Lid.ChestLid_Iron"):format(n), s.hinge * SHUT[2], V(1.84, 0.74, 1.85))
+	s.crouched, s.since = true, s.t - 0.1
+	s.name = "Pocket" .. n
+	s.hand = { name = s.name, since = s.since, at = s.rim }
+	looksAt(s, s.rim)
+	return s
+end
+
+-- So many degrees its lid stands open.
+local function lidOf(s: any): number
+	local up = s.hinge:VectorToObjectSpace(s.wood.CFrame.UpVector)
+	return math.deg(math.atan2(up.Z, up.Y))
+end
+
+-- He holds it for a second; a moment later the server has opened it, and its lid comes up by its own clock (FixtureController). Then
+-- `after(s, seconds since)`. `lets`: at that second he lets go; `again`: and at that one he takes hold of it once more.
+local function holding(after: ((s: any, t: number) -> ())?, lets: number?, again: number?): (any, number) -> ()
+	return function(s: any, t: number)
+		local second = again ~= nil and t >= again
+		local ends = if second then again :: number + 1 else lets or 0.9
+		if second and not s.second then
+			s.second = true
+			s.hand = { name = s.name, since = s.t, at = s.rim }
+		end
+		if t < ends then
+			return
+		end
+		s.hand = nil
+		if lets and not second then
+			return
+		end
+		if not s.opened and t >= ends + 0.05 then
+			s.opened = { name = s.name, since = s.t, at = s.rim }
+		end
+		if not s.open and t >= ends + 0.12 then
+			s.open = s.t
+			s.chest:SetAttribute("Turned", true)
+		end
+		if s.open then
+			local since = s.t - s.open
+			if not s.risen then
+				s.risen = since >= Motion.LID
+				local turned = s.hinge * CFrame.Angles(math.rad(if s.risen then FULL else Motion.lid(since, FULL)), 0, 0)
+				s.wood.CFrame, s.iron.CFrame = turned * SHUT[1], turned * SHUT[2]
+			end
+			if after then
+				after(s, since)
+			end
+		end
+	end
 end
 
 return function(t: any)
@@ -1028,5 +1104,302 @@ return function(t: any)
 		assert(there and there.Y > -10 and there.Y < -4, "400 stands at " .. tostring(there))
 		assert(steps(s) > 25 and not body(s), "too few steps")
 		Stage.close(s)
+	end)
+
+	--======================================================================
+	-- HOLDS LID
+	--======================================================================
+	t.test("it holds the lid: every ending, whatever he does", function()
+		local function out(s: any, t: number, from: number)
+			if t > from then
+				s.look = V(0, 0, 1)
+				s.walk = if s.feet.Z < 20 then 7 else 0
+			end
+		end
+		for seen = 0, 2 do
+			for how, row in {
+				["stays before it"] = { each = holding(), most = 90 },
+				["creeps out"] = { most = 30, each = holding(function(s: any, t: number)
+					out(s, t, 3)
+				end) },
+				["turns away, and looks back"] = { near = true, most = 40, each = holding(function(s: any, t: number)
+					looksAt(s, if t > 2.4 and t < 4.8 then V(0, -66, 9) else s.rim)
+					out(s, t, 9)
+				end) },
+				["turns away for good"] = { most = 60, each = holding(function(s: any, t: number)
+					looksAt(s, if t > 2.4 then V(0, -66, 9) else s.rim)
+				end) },
+				["goes at once"] = { most = 30, each = holding(function(s: any, t: number)
+					out(s, t, 0.1)
+				end) },
+				["lets go"] = { near = true, most = 20, each = holding(nil, 0.6) },
+				["lets go, and takes hold again"] = { most = 40, each = holding(function(s: any, t: number)
+					out(s, t, 3)
+				end, 0.6, 2.4) },
+			} :: { [string]: any } do
+				if seen == 1 and row.most == 90 then
+					continue -- (the second time it ends as the first)
+				end
+				local places = { V(0.5, -70, -0.6) }
+				if row.near then
+					table.insert(places, V(-0.3, -70, -2.8)) -- (as near as a chest lets anybody come)
+				end
+				for _, at in places do
+					Stage.rules(("HoldsLid %d, who %s"):format(seen, how), function(calm: boolean): (any, any)
+						local s = den({ seen = seen, seed = 5 + seen, calm = calm, at = at })
+						return s, function()
+							return HoldsLid.begin(s.w)
+						end
+					end, row.each, row.most, { "ChestLid_Wood", "ChestLid_Iron" })
+				end
+			end
+		end
+	end)
+
+	t.test("it holds the lid: up, and pulled shut; up again with a hand on its edge; and at rest when it opens", function()
+		local s = den({ seen = 0, seed = 3 })
+		local first, between, second, last, most, hand = 0, 0, 0, 0, 0, nil :: Vector3?
+		local fell = nil :: number?
+		local each = holding(function(x: any, t: number)
+			if t > 3 then
+				x.look, x.walk = V(0, 0, 1), if x.feet.Z < 20 then 7 else 0
+			end
+			if t > 2 and not fell and said(x, "KnockWood") == 3 then
+				fell = x.feet.Z
+				assert(lidOf(x) < 0.01, "it is heard to fall shut, and stands open")
+			end
+		end)
+		Stage.run(s, HoldsLid.begin(s.w), 30, function(x, t)
+			each(x, t)
+			local h, deg = x.t - x.since, lidOf(x)
+			if h < 0.44 then
+				first = math.max(first, deg)
+			elseif h > 0.48 and h < 0.55 then
+				between = math.max(between, deg)
+			elseif h > 0.58 and h < 0.88 then
+				second = math.max(second, deg)
+				if h > 0.72 and not hand then
+					local b = body(x)
+					local held = b and (b.hands.Right or b.hands.Left)
+					hand = held and x.wood.CFrame:PointToObjectSpace(held.at)
+				end
+			elseif h > 0.92 and not x.open then
+				last = math.max(last, deg)
+			end
+			most = math.max(most, if x.open then 0 else deg)
+		end)
+		assert(first > 6 and second > 10 and most < 17, ("it comes up by %.1f and by %.1f degrees"):format(first, second))
+		assert(between < 0.01 and last < 0.01, ("shut it stands open by %.1f and %.1f degrees"):format(between, last))
+		assert(hand and math.abs(hand.X) < 1.1 and math.abs(hand.Y + 0.27) < 0.45 and math.abs(hand.Z + 0.91) < 0.4, "the hand is not on the edge: " .. tostring(hand))
+		assert(said(s, "Nails") == 2 and said(s, "Squeal") == 2 and said(s, "Grains") == 1, "one does not hear it")
+		for _, one in s.all do
+			assert((one.where - s.rim).Magnitude < 2.6, one.name .. " does not come from the chest")
+		end
+		assert(fell and fell > 3, "it falls shut while he is before it")
+		assert(said(s, "KnockWood") == 3 and said(s, "ScratchOne") == 1, "nothing scratches in it")
+		assert(math.abs(lidOf(s) - FULL) < 0.01, "in the end it does not stand as the server has it: " .. lidOf(s))
+		Stage.close(s)
+	end)
+
+	t.test("it holds the lid: the second time a face looks out from under it, and there is nothing in it", function()
+		local s = den({ seen = 1, seed = 3 })
+		local head, wide, fast, before, shut = nil :: Vector3?, 0, 0, 0, 0
+		local each = holding(function(x: any, t: number)
+			looksAt(x, if t > 3 then V(0, -66, 9) else x.rim)
+		end)
+		Stage.run(s, HoldsLid.begin(s.w), 4, function(x, t)
+			each(x, t)
+			local h, deg = x.t - x.since, lidOf(x)
+			if x.open then
+				return
+			end
+			fast, before = math.max(fast, math.abs(deg - before)), deg
+			wide = math.max(wide, deg)
+			shut = if h > 0.97 then math.max(shut, deg) else shut
+			if h > 0.6 and not head then
+				local b = body(x)
+				assert(b and b.stare == 1, "it does not look at him")
+				head = (x.w.shades.head(b) - x.hinge.Position) * V(1, 1, 1)
+			end
+		end)
+		assert(wide >= 14 and wide <= 32, "the lid comes up by " .. wide)
+		assert(head and math.abs(head.X) < 1 and head.Y > -0.15 and head.Y < 0.4 and head.Z > 0.7 and head.Z < 1.72, "its face is not in the gap: " .. tostring(head))
+		assert(fast < 3, ("it is no blow, and goes %.1f degrees in a picture"):format(fast))
+		assert(shut < 0.01, "it is not shut when it opens")
+		assert(s.said.Breath and s.said.Creak and not s.said.Squeal and not s.said.Nails, "one does not hear it breathe")
+		assert(s.kicks == 0 and s.jolts == 0, "it pulls at him")
+		Stage.close(s)
+	end)
+
+	t.test("it holds the lid: the third time nothing, until he has turned away; an arm, and it shuts it", function()
+		local s = den({ seen = 2, seed = 3 })
+		local moved, low, stood, taken, shutAt, seen = 0, nil :: number?, nil :: number?, nil :: Vector3?, nil :: number?, nil :: number?
+		local each = holding(function(x: any, t: number)
+			local away = (t > 2.6 and t < 5) or t > 8.4
+			looksAt(x, if away then V(0, -66, 9) else x.rim)
+			local b = body(x)
+			local held = b and (b.hands.Right or b.hands.Left)
+			if t > 4.4 and t < 5 then
+				low, stood = lidOf(x), held and held.at.Y - x.hinge.Position.Y
+			elseif t >= 5 and t < 8.4 and held then
+				seen = seen or t
+				if not shutAt then
+					local deg = lidOf(x)
+					taken = if deg > 40 then x.wood.CFrame:PointToObjectSpace(held.at) else taken
+				end
+				shutAt = shutAt or (if said(x, "KnockWood") > 0 then t else nil)
+			end
+		end)
+		local reel = HoldsLid.begin(s.w)
+		local over = Stage.run(s, reel, 20, function(x, t)
+			each(x, t)
+			moved = if x.open then moved else math.max(moved, lidOf(x))
+		end)
+		assert(moved < 0.01, "the lid moves while he holds it: " .. moved)
+		assert(said(s, "Nails") == 2 and not s.said.Squeal, "it gives itself away")
+		assert(low and low < FULL - 10 and low > 40, "behind his back it stands at " .. tostring(low))
+		assert(stood and stood > 0.8, "no arm stands in it: " .. tostring(stood))
+		assert(taken and math.abs(taken.Y + 0.27) < 0.5 and math.abs(taken.Z + 0.91) < 0.45, "it does not take the edge: " .. tostring(taken))
+		assert(shutAt and shutAt > 6 and shutAt < 7.4, "he looks at 5, and it is shut at " .. tostring(shutAt))
+		assert(said(s, "KnockWood") == 1 and s.said.Scratch, "one does not hear it shut")
+		assert(over < 10.5 and math.abs(lidOf(s) - FULL) < 0.01, "in the end it does not stand as the server has it: " .. lidOf(s))
+		Stage.close(s)
+
+		-- and one who does not turn away: it comes down by itself, stops; and then the arm
+		s = den({ seen = 2, seed = 3 })
+		local stops, rises = nil :: number?, nil :: number?
+		local stays = holding(function(x: any, t: number)
+			local b = body(x)
+			local held = b and (b.hands.Right or b.hands.Left)
+			stops = stops or (if t > 2.2 and lidOf(x) < 62.1 then t else nil)
+			rises = rises or (if t > 2.2 and held and held.at.Y > x.hinge.Position.Y then t else nil)
+		end)
+		Stage.run(s, HoldsLid.begin(s.w), 11, stays)
+		assert(stops and rises and rises > stops + 0.3, ("it stops at %s, the arm comes at %s"):format(tostring(stops), tostring(rises)))
+		assert(lidOf(s) < 0.01 and said(s, "KnockWood") == 1, "it does not shut")
+		Stage.close(s)
+	end)
+
+	t.test("it holds the lid: whoever lets go hears it go down, and scratch; and has one more pull", function()
+		for seen = 0, 1 do
+			local s = den({ seen = seen, seed = 3 })
+			local down = nil :: number?
+			local each = holding(nil, 0.6)
+			local over = Stage.run(s, HoldsLid.begin(s.w), 20, function(x, t)
+				each(x, t)
+				down = down or (if t > 0.62 and lidOf(x) < 0.01 then t else nil)
+			end)
+			assert(down and down < 1.3, "it does not go down: " .. tostring(down))
+			assert(said(s, if seen == 0 then "Scratch" else "Breath") >= 1, "there is nobody in it")
+			assert(over > 8 and over < 11, "it waits for " .. over)
+			assert(lidOf(s) < 0.01 and not s.chest:GetAttribute("Turned"), "it is open, and nobody has opened it")
+			assert(s.hush[#s.hush] == false, "the place stays silent")
+			Stage.close(s)
+		end
+		local s = den({ seen = 0, seed = 3 })
+		Stage.run(s, HoldsLid.begin(s.w), 6, holding(nil, 0.6, 2.4))
+		assert(said(s, "Squeal") == 3 and math.abs(lidOf(s) - FULL) < 0.01, "the second hold: " .. said(s, "Squeal") .. " pulls, open by " .. lidOf(s))
+		Stage.close(s)
+	end)
+
+	t.test("it holds the lid: the third chest, and as soon as he takes hold of it", function()
+		-- it is asked for only then
+		for opened, answers in { [0] = false, [1] = false, [2] = true, [3] = true, [4] = true } do
+			local s = den({}, opened)
+			assert((HoldsLid.spot(s.w) ~= nil) == answers, opened .. " are open: " .. tostring(HoldsLid.spot(s.w)))
+			Stage.close(s)
+		end
+		local late = den({})
+		late.hand.since -= 0.4
+		assert(HoldsLid.spot(late.w) == nil, "he has held it for a while, and now it begins")
+		Stage.close(late)
+		for why, set in {
+			["his hand is not on it"] = function(s: any)
+				s.hand = nil
+			end,
+			["it is something else"] = function(s: any)
+				s.hand.name = "Strongbox"
+			end,
+			["there is no such chest"] = function(s: any)
+				s.hand.name = "Pocket9"
+			end,
+			["it is open"] = function(s: any)
+				s.chest:SetAttribute("Turned", true)
+			end,
+			["it has no lid"] = function(s: any)
+				s.chest.Lid:Destroy()
+			end,
+			["it has no hinge"] = function(s: any)
+				s.chest:SetAttribute("Hinge", nil)
+			end,
+		} :: { [string]: any } do
+			local s = den({})
+			set(s)
+			local many = #s.root:GetDescendants()
+			assert(HoldsLid.spot(s.w) == nil, why .. ": and it is asked for")
+			assert(HoldsLid.begin(s.w) == nil, why .. ": and it begins")
+			assert(#s.root:GetDescendants() == many and #s.bodies == 0 and #s.all == 0, why .. ": it has touched something")
+			Stage.close(s)
+		end
+	end)
+
+	t.test("it holds the lid: nothing else begins while he is in the room of the chest that may be the one", function()
+		for opened = 0, 4 do
+			local s = den({}, opened)
+			local name = "Marks." .. s.chest.Name
+			Stage.put(s, name .. "_hole", CFrame.new(0, -68.4, 6), V(2, 3, 6))
+			Stage.put(s, name .. ".Body", CFrame.new(0, -69.2, -4.6), V(2.7, 1.6, 1.7))
+			assert(HoldsLid.waits(s.w) == (opened >= 2), opened .. " are open, and it says " .. tostring(HoldsLid.waits(s.w)))
+			s.feet = V(20, -70, 30)
+			assert(not HoldsLid.waits(s.w), "he is far away, and it waits")
+			Stage.close(s)
+		end
+	end)
+
+	t.test("it holds the lid: with less motion nothing jerks; and it does without a body", function()
+		for seen = 0, 1 do
+			local s = den({ seen = seen, seed = 3, calm = true })
+			local fast, before, wide = 0, 0, 0
+			local each = holding()
+			Stage.run(s, HoldsLid.begin(s.w), 1.05, function(x, t)
+				each(x, t)
+				local deg = lidOf(x)
+				fast, before, wide = math.max(fast, math.abs(deg - before)), deg, math.max(wide, deg)
+			end)
+			assert(wide > 8, "it does not give at all")
+			assert(fast < 3 and s.rumbles == 0, ("%.1f degrees in a picture"):format(fast))
+			assert(not s.said.Squeal and s.said.KnockWood.share <= 0.6, "it is loud")
+			Stage.close(s)
+		end
+		for seen = 0, 2 do
+			local s = den({ seen = seen, seed = 3 })
+			s.w.shades.body = function()
+				return nil
+			end
+			Stage.run(s, HoldsLid.begin(s.w), 1.05, holding())
+			assert(said(s, "Squeal") == 2 and said(s, "KnockWood") == 2, "without a body it does nothing")
+			Stage.close(s)
+		end
+	end)
+
+	t.test("it holds the lid: over as soon as he turns round, if a great one waits here or it has not been opened", function()
+		for _, why in { "room", "hole", "refused" } do
+			for seen = 0, 2 do
+				local s = den({ seen = seen, seed = 3 })
+				s.cards[why] = true
+				local reel, open = HoldsLid.begin(s.w), if why == "refused" then 0 else FULL
+				local each = holding(function(x: any, t: number)
+					if why == "refused" then
+						x.chest:SetAttribute("Turned", nil)
+						x.wood.CFrame, x.iron.CFrame = x.hinge * SHUT[1], x.hinge * SHUT[2]
+					end
+					looksAt(x, if t > 6 then V(0, -66, 9) else x.rim)
+				end)
+				local over = Stage.run(s, reel, 20, each)
+				assert(over > 6 and over < 7.4, why .. ": it is over at " .. over)
+				assert(math.abs(lidOf(s) - open) < 0.01 and not s.said.ScratchOne and not s.said.Scratch, why .. ": it has moved the lid")
+				Stage.close(s)
+			end
+		end
 	end)
 end

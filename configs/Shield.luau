@@ -33,20 +33,27 @@ local Shield = {
 	OnArmAtFirst = true,
 
 	--[[
-		HOW IT IS HELD (2026-12-29, the developer: "let it come a little straighter in front, at the chest and on the screen;
-		it is rather crooked, with an open lean"). Raised it stood 52 degrees to the left and leaned back 40: now it stands
-		upright before the chest and looks ahead.
-		  Eye   in your own picture: x to the right, y up, z toward you (studs from your eyes). Raised, its upper edge is a
-		        good way under the dot: whoever comes is seen over it.
+		HOW IT IS HELD (2026-12-30, the developer, looking at the game: "quite near the player's chest, but not taking the
+		screen: up to a few centimetres above the life bar, and not as far as the bag, a very small gap between them; as it is
+		now, only straighter, more in line"). So it stands square in the lower left corner, its back to you, its rim level:
+		between the edge of the screen and the bag, never before either the bag or the dot. Raised it goes up in the same
+		place and no further to the right.
+		  Eye   in your own picture: x to the right, y up, z toward you (studs from the camera), for the shield of the smith in
+		        a picture 80 degrees high. Every other shield, and every other width of the picture, has its upper RIGHT corner
+		        where that one has it (`Corner`, half its width and height; Shared/Anim/ViewArms.framed).
+		  Hang  nothing is in the right hand, so nobody fights: a hand lower.
 		  Body  as everybody else sees it: from the body's middle, the shoulder at (-0.97, 0.85, 0). An arm has one length,
 		        so the shield is moved to where the elbow fits (Shared/Anim/WeaponPose.shield).
 	]]
 	Places = {
 		Eye = {
-			Low = stand(Vector3.new(-1.90, -2.00, -1.82), Vector3.new(-0.36, 0.08, -0.93), 3),
-			Run = stand(Vector3.new(-2.00, -2.12, -1.72), Vector3.new(-0.44, 0.10, -0.89), 6),
-			Up = stand(Vector3.new(-0.34, -1.72, -1.96), Vector3.new(-0.06, 0.10, -0.99), 1),
+			Hang = stand(Vector3.new(-1.64, -2.26, -1.70), Vector3.new(0, 0.05, -1), 0),
+			Low = stand(Vector3.new(-1.62, -2.07, -1.70), Vector3.new(0, 0.05, -1), 0),
+			Run = stand(Vector3.new(-1.64, -2.20, -1.70), Vector3.new(-0.05, 0.06, -1), 1.5),
+			Up = stand(Vector3.new(-1.62, -1.70, -1.70), Vector3.new(0, 0.05, -1), 0),
 		},
+		Corner = Vector3.new(1.022, 1.275, 0),
+		Gap = 16, -- pixels left free before the bag, on every screen
 		Body = {
 			Low = stand(Vector3.new(-1.12, -0.14, -0.80), Vector3.new(-0.50, 0.05, -0.86), 4),
 			Run = stand(Vector3.new(-1.22, -0.22, -0.42), Vector3.new(-0.88, 0.05, -0.47), 8),

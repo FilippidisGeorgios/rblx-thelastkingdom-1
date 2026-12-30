@@ -10,10 +10,12 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Fear = ReplicatedStorage.Shared.Fear
 local BehindYou = require(Fear.Frights.BehindYou) :: any
 local HeadInHole = require(Fear.Frights.HeadInHole) :: any
 local LooksIn = require(Fear.Frights.LooksIn) :: any
+local ReadsWithYou = require(Fear.Frights.ReadsWithYou) :: any
 local Stage = require(script.Parent.FrightStage)
 
 local FLOOR = -70
@@ -787,6 +789,453 @@ return function(t: any)
 		s.feet = Vector3.new(0, FLOOR, -11.8)
 		s.t += 60
 		assert(HeadInHole.spot(s.w) == nil, "that was long ago")
+		Stage.close(s)
+	end)
+
+	--======================================================================
+	-- ReadsWithYou
+	--======================================================================
+	-- a hall and a pier in it, the map on the pier's face; they stand before it and hold it before their eyes
+	local HALF = 2.05 -- of the pier's breadth
+	local function atMap(options: any): any
+		options.hollows = { { Vector3.new(-16, FLOOR, 16), Vector3.new(18, FLOOR + 12, -16) } }
+		options.solids = options.solids or { { Vector3.new(-4.1, FLOOR, HALF), Vector3.new(-0.04, FLOOR + 12, -HALF) } }
+		options.at = options.at or Vector3.new(4.5, FLOOR, 0)
+		options.look = options.look or toward(270)
+		local s = Stage.new(options)
+		Stage.put(s, "Marks.map", CFrame.lookAt(Vector3.new(0, FLOOR + 5, 0), Vector3.new(1, FLOOR + 5, 0)), Vector3.new(3.5, 2.62, 0.02))
+		for i, name in { "lever_ossuary", "lever_study", "lever_gaol" } do
+			Stage.put(s, "Marks." .. name, CFrame.new(-60, FLOOR + 3, 10 * i))
+		end
+		s.reading = ""
+		return s
+	end
+
+	-- the places on the sheet (it is 1066 by 800), and where the arm comes from
+	local PLACES: { [string]: Vector2 } = {
+		lever_ossuary = Vector2.new(454, 133),
+		lever_study = Vector2.new(454, 414),
+		lever_gaol = Vector2.new(796, 587),
+		gate = Vector2.new(179, 508),
+		here = Vector2.new(707, 238),
+	}
+	local ELBOW = Vector2.new(1060, 880)
+
+	-- What lies upon the sheet, as numbers: for every shadow its place, its turn, its strips.
+	local function shadowsOf(s: any): { any }
+		local layer = s.sheet and s.sheet:FindFirstChild("ShadowOnMap")
+		local all = {}
+		for _, box in if layer and layer.Visible then layer:GetChildren() else {} do
+			if box.Visible then
+				local one = { x = box.Position.X.Offset, y = box.Position.Y.Offset, turn = math.rad(-box.Rotation), strips = {} :: { any }, scale = 1 }
+				for _, d in box:GetChildren() do
+					if d:IsA("UIScale") then
+						one.scale = d.Scale
+					elseif d.Visible then
+						local keys = d:FindFirstChildOfClass("UIGradient").Transparency.Keypoints
+						assert(#keys <= 20 and keys[1].Time == 0 and keys[#keys].Time == 1, "Roblox does not take such a gradient")
+						for i = 2, #keys do
+							assert(keys[i].Time > keys[i - 1].Time, "its points are not in their order")
+						end
+						table.insert(one.strips, { d.Position.X.Offset, d.Position.Y.Offset, d.Size.X.Offset, d.Size.Y.Offset, keys })
+					end
+				end
+				table.insert(all, one)
+			end
+		end
+		return all
+	end
+	-- How dark it is at a point of the sheet (0 to 1).
+	local function darkAt(all: { any }, at: Vector2): number
+		local light = 1
+		for _, one in all do
+			local x, y, c, n = at.X - one.x, at.Y - one.y, math.cos(one.turn), math.sin(one.turn)
+			local u, v = (x * c - y * n) / one.scale + 100, (x * n + y * c) / one.scale + 100
+			for _, p in one.strips do
+				if v >= p[2] and v < p[2] + p[4] and u >= p[1] and u <= p[1] + p[3] then
+					local k = (u - p[1]) / p[3]
+					for i = 2, #p[5] do
+						local a, b = p[5][i - 1], p[5][i]
+						if k <= b.Time then
+							light *= a.Value + (b.Value - a.Value) * (k - a.Time) / math.max(1e-6, b.Time - a.Time)
+							break
+						end
+					end
+					break
+				end
+			end
+		end
+		return 1 - light
+	end
+	-- The place the finger rests on: it is dark on this side of it, and light beyond.
+	local function pointsAt(s: any): string?
+		local all = shadowsOf(s)
+		for name, at in PLACES do
+			local way = (ELBOW - at).Unit
+			if darkAt(all, at + way * 22) > 0.2 and darkAt(all, at - way * 16) < 0.05 then
+				return name
+			end
+		end
+		return nil
+	end
+	-- The darkest point of the sheet, and how much of it lies in shadow.
+	local function cover(s: any): (number, number)
+		local all = shadowsOf(s)
+		local most, many, of = 0, 0, 0
+		for x = 13, 1066, 26 do
+			for y = 12, 800, 25 do
+				local dark = darkAt(all, Vector2.new(x, y))
+				most, of = math.max(most, dark), of + 1
+				many += if dark > 0.1 then 1 else 0
+			end
+		end
+		return most, many / of
+	end
+
+	local READING: { [string]: (any, number) -> () } = {
+		["they read on"] = function() end,
+	}
+	for _, at in { 0.4, 2.4, 4.5, 6.4 } do
+		READING[("they put it down after %.1f s"):format(at)] = function(s, time)
+			s.reading = if time < at then "" else nil
+		end
+	end
+	for how, does in READING do
+		for _, seen in { 0, 2, 4 } do
+			t.test(("ReadsWithYou, time %d, when %s"):format(seen + 1, how), function()
+				Stage.rules("ReadsWithYou", function(calm: boolean)
+					local s = atMap({ calm = calm, seen = seen, seed = 60 + seen })
+					return s, function()
+						return ReadsWithYou.begin(s.w, if seen > 2 then { which = 2, late = true } else nil)
+					end
+				end, does, 14)
+			end)
+		end
+	end
+
+	-- the second time: they put it down after two seconds, and then
+	local AFTER: { [string]: (any, number) -> () } = {
+		["they look on"] = function() end,
+		["they turn away for good"] = function(s, time)
+			s.look = turning(time, 2, 2.3, 270, 90)
+		end,
+		["they turn away, and look round"] = function(s, time)
+			s.look = if time < 4.5 then turning(time, 2, 2.3, 270, 90) else turning(time, 4.5, 5, 90, 270)
+		end,
+		["they walk at it"] = function(s, time)
+			local b = inUse(s)
+			if time > 2.3 and b then
+				s.look = flat(b.at.Position - s.feet).Unit
+			end
+			s.walk = if time > 2.3 then 14 else 0
+		end,
+		["they walk past it"] = function(s, time)
+			s.look = if time > 2.1 then toward(312) else toward(270)
+			s.walk = if time > 2.1 then 11 else 0
+		end,
+		["they walk off backwards"] = function(s, time)
+			s.feet = Vector3.new(4.5 + 6 * math.clamp(time - 2, 0, 1.5), FLOOR, 0)
+		end,
+	}
+	for how, does in AFTER do
+		for _, open in { true, false } do
+			t.test(("ReadsWithYou, time 2, %s, and %s"):format(if open then "begun while they read" else "begun when it is down", how), function()
+				Stage.rules("ReadsWithYou", function(calm: boolean)
+					local s = atMap({ calm = calm, seen = 1, seed = 70 })
+					s.reading = if open then "" else nil
+					return s, function()
+						return ReadsWithYou.begin(s.w)
+					end
+				end, function(s, time)
+					s.reading = if open and time < 2 then "" else nil
+					does(s, if open then time else time + 2)
+				end, 16)
+			end)
+		end
+	end
+
+	t.test("ReadsWithYou: a head leans in from the right, and its finger rests on a lever that nobody has pulled", function()
+		local pointed = {}
+		for seed = 1, 12 do
+			local s = atMap({ seed = seed })
+			s.root.Marks.lever_study:SetAttribute("Turned", true)
+			local reel = ReadsWithYou.begin(s.w)
+			Stage.run(s, reel, 1.6)
+			assert(s.said.Breath and s.said.Breath.where == "right" and #shadowsOf(s) == 0, "it is there before the breath")
+			Stage.run(s, reel, 1.7)
+			assert(darkAt(shadowsOf(s), Vector2.new(930, 170)) > 0.25, "no head is over the sheet")
+			assert(darkAt(shadowsOf(s), Vector2.new(560, 170)) == 0)
+			Stage.run(s, reel, 1.7)
+			local at = pointsAt(s)
+			assert(at and s.said.Tick, "it points at nothing")
+			pointed[at] = (pointed[at] or 0) + 1
+			Stage.close(s)
+		end
+		assert(pointed.lever_ossuary and not pointed.lever_study and not pointed.gate and not pointed.here, "it points wrong")
+	end)
+
+	t.test("ReadsWithYou: one lever is left: that one; none: the gate; nobody knows of any: no hand", function()
+		for _, last in { "lever_ossuary", "lever_study", "lever_gaol", "gate" } do
+			local s = atMap({})
+			for _, lever in s.root.Marks:GetChildren() do
+				lever:SetAttribute("Turned", lever.Name ~= last)
+			end
+			local reel = ReadsWithYou.begin(s.w)
+			Stage.run(s, reel, 5)
+			assert(pointsAt(s) == last, ("it points at %s, not at %s"):format(tostring(pointsAt(s)), last))
+			Stage.close(s)
+		end
+		local s = atMap({})
+		s.root.Marks.lever_gaol:Destroy()
+		s.root.Marks.lever_study:SetAttribute("Turned", true)
+		s.root.Marks.lever_ossuary:SetAttribute("Turned", true)
+		local reel = ReadsWithYou.begin(s.w)
+		Stage.run(s, reel, 5)
+		assert(#shadowsOf(s) == 1 and not s.said.Tick, "it says what nobody knows")
+		Stage.close(s)
+	end)
+
+	t.test("ReadsWithYou: it turns its face to them and opens its mouth, and the map can be read all the time", function()
+		for _, seen in { 0, 2 } do
+			local s = atMap({ seen = seen, seed = 3 })
+			s.root.Marks.lever_study:SetAttribute("Turned", true)
+			s.root.Marks.lever_gaol:SetAttribute("Turned", true)
+			local reel = ReadsWithYou.begin(s.w)
+			local time, darkest, widest = 0, 0, 0
+			while Stage.run(s, reel, 0.5) == math.huge do
+				time += 0.5
+				local dark, wide = cover(s)
+				darkest, widest = math.max(darkest, dark), math.max(widest, wide)
+				if seen == 0 and time == 6.5 then
+					-- (between its lips there is light, and under them its chin)
+					local all, holes = shadowsOf(s), 0
+					for y = 200, 380, 4 do
+						holes += if darkAt(all, Vector2.new(905, y)) < 0.05 and darkAt(all, Vector2.new(905, y + 60)) > 0.2 then 1 else 0
+					end
+					assert(s.said.Neck and s.said.BreathIn and holes > 2, "its mouth is shut")
+				end
+			end
+			assert(darkest > 0.3 and darkest < 0.45, ("it is %.2f dark"):format(darkest))
+			assert(widest > 0.1 and widest < 0.34, ("it lies over %.2f of the sheet"):format(widest))
+			assert(time > 7 and time < 10 and s.said.BareStep.where == "behind")
+			Stage.close(s)
+		end
+	end)
+
+	t.test("ReadsWithYou: who puts the map down finds nobody, and the light comes again", function()
+		local s = atMap({})
+		local reel = ReadsWithYou.begin(s.w)
+		Stage.run(s, reel, 5)
+		assert(#shadowsOf(s) == 2 and s.w.dark.share() < 0.6 and s.hush[#s.hush] == true)
+		s.reading, s.all = nil, {}
+		Stage.run(s, reel, 0.3)
+		assert(#shadowsOf(s) == 0 and s.hush[#s.hush] == false, "it is there still")
+		assert(Stage.run(s, reel, 2) < 1.5, "it does not end")
+		Stage.run(s, nil, 1.3)
+		assert(s.w.dark.share() > 0.99, "the light does not come")
+		assert(#s.all == 0 and #s.bodies == 0 and not s.sheet:FindFirstChild("ShadowOnMap"))
+		Stage.close(s)
+	end)
+
+	t.test("ReadsWithYou: the third time the finger lies there already, and goes to where they stand", function()
+		local s = atMap({ seen = 2 })
+		s.root.Marks.lever_ossuary:SetAttribute("Turned", true)
+		s.root.Marks.lever_gaol:SetAttribute("Turned", true)
+		local reel = ReadsWithYou.begin(s.w)
+		Stage.run(s, reel, 0.05)
+		assert(pointsAt(s) == "lever_study", "it does not lie there")
+		Stage.run(s, reel, 4.3)
+		assert(pointsAt(s) == "here", "it does not come to them")
+		-- the open hand reaches beyond the place, and then it is a fist upon it
+		Stage.run(s, reel, 2.1)
+		local beyond = PLACES.here - (ELBOW - PLACES.here).Unit * 110
+		assert(darkAt(shadowsOf(s), beyond) > 0.2, "it does not open over them")
+		Stage.run(s, reel, 0.8)
+		assert(darkAt(shadowsOf(s), beyond) < 0.05 and darkAt(shadowsOf(s), PLACES.here) > 0.2 and s.said.Neck, "it does not clench")
+		Stage.close(s)
+
+		-- they are looking at the sheet already: it grows out of it
+		local s2 = atMap({ seen = 2 })
+		local reel2 = ReadsWithYou.begin(s2.w, { which = 2, late = true })
+		Stage.run(s2, reel2, 0.1)
+		assert(cover(s2) < 0.05, "it leaps upon the sheet")
+		Stage.run(s2, reel2, 1.4)
+		assert(cover(s2) > 0.3 and pointsAt(s2))
+		Stage.close(s2)
+	end)
+
+	t.test("ReadsWithYou: when the map goes down half of somebody stands at the nearer corner of the pier, and goes when it was seen", function()
+		for _, aside in { -1.1, 1.1 } do
+			for _, before in { 2.6, 4.5, 8 } do
+				local s = atMap({ seen = 1, at = Vector3.new(before, FLOOR, aside) })
+				local reel = ReadsWithYou.begin(s.w)
+				Stage.run(s, reel, 3)
+				assert(not inUse(s) and s.said.Breath and s.said.Breath.where == "left" and s.dims == 0, "it is there while they read")
+				s.reading = nil
+				Stage.run(s, reel, 0.1)
+				local b = inUse(s)
+				assert(b, "nobody is there when the sheet goes down")
+				local head = s.Shades.head(b)
+				local to = head - s.eye().Position
+				assert(head.Z * aside > 0 and math.abs(head.Z) > HALF, "it stands at the farther corner")
+				assert(not s.cast(s.eye().Position, to), "they do not see its face")
+				assert(math.deg(s.look:Angle(to.Unit)) < 45 and to.Magnitude > 2.2, "it is not in the picture")
+				assert(s.cast(s.eye().Position, to - Vector3.new(0, 0, math.sign(aside) * 1.6)), "nothing hides the other half of it")
+				assert(b.at.LookVector:Dot(-flat(to).Unit) > 0.98 and b.stare == 1, "it does not look at them")
+				Stage.run(s, reel, 0.5)
+				assert(inUse(s) and not s.said.BlowSoft, "it goes before they have seen it")
+				Stage.run(s, reel, 0.8)
+				assert(not inUse(s) and s.said.BlowSoft and s.w.dark.share() < 0.6, "it stays")
+				Stage.run(s, reel, 2.2)
+				assert(s.said.ScratchOne and s.said.ScratchOne.where.Z * aside < 0, "nothing is heard on the other side")
+				Stage.close(s)
+			end
+		end
+	end)
+
+	t.test("ReadsWithYou: who comes toward it finds nobody; who has turned away hears nothing until they look round", function()
+		local s = atMap({ seen = 1, at = Vector3.new(4.5, FLOOR, 1.1) })
+		local reel = ReadsWithYou.begin(s.w)
+		Stage.run(s, reel, 1)
+		s.reading, s.walk = nil, 14
+		s.look = toward(250)
+		local long = Stage.run(s, reel, 4)
+		assert(long < 4 and s.said.BlowSoft and not inUse(s), ("it is over after %.2f s"):format(long))
+		assert(s.t - s.said.BlowSoft.t > long - 0.5, ("it waits for them: %.2f s"):format(long - (s.t - s.said.BlowSoft.t)))
+		assert(s.nearest > 1.6, ("it waits until they are %.1f from it"):format(s.nearest))
+		Stage.close(s)
+
+		local s2 = atMap({ seen = 1 })
+		local reel2 = ReadsWithYou.begin(s2.w)
+		Stage.run(s2, reel2, 1)
+		s2.reading, s2.look, s2.all = nil, toward(90), {}
+		Stage.run(s2, reel2, 5)
+		assert(inUse(s2) and not s2.said.BlowSoft and s2.dims == 0, "it does not wait")
+		s2.look = toward(270)
+		Stage.run(s2, reel2, 1.2)
+		assert(not inUse(s2) and s2.said.BlowSoft and s2.dims == 1)
+		Stage.close(s2)
+
+		local s3 = atMap({ seen = 1 })
+		local reel3 = ReadsWithYou.begin(s3.w)
+		Stage.run(s3, reel3, 1)
+		s3.reading, s3.look = nil, toward(90)
+		Stage.run(s3, reel3, 8.5)
+		assert(not inUse(s3) and not s3.said.BlowSoft and s3.dims == 0, "it goes with a noise that nobody asked for")
+		Stage.close(s3)
+	end)
+
+	t.test("ReadsWithYou: if the map is down already it comes in a breath of dark", function()
+		local s = atMap({ seen = 1 })
+		s.reading = nil
+		local reel = ReadsWithYou.begin(s.w)
+		local lit = 1
+		Stage.run(s, reel, 0.4, function()
+			if not inUse(s) then
+				lit = s.w.dark.share()
+			end
+		end)
+		assert(inUse(s) and lit < 0.12, ("it comes while it is %.2f light"):format(lit))
+		Stage.run(s, reel, 0.4)
+		assert(s.w.dark.share() > 0.5 and inUse(s), "they do not see it")
+		Stage.close(s)
+	end)
+
+	t.test("ReadsWithYou: without a pier, too far from it or too near, beside a friend, or with no map it lets it be", function()
+		local function none(why: string, options: any, with: ((s: any) -> ())?)
+			for _, open in { true, false } do
+				options.seen = 1
+				local s = atMap(table.clone(options))
+				s.reading = if open then "" else nil
+				if with then
+					with(s)
+				end
+				assert(ReadsWithYou.begin(s.w) == nil, "it comes " .. why)
+				assert(#s.hush == 0 and #s.bodies == 0 and #s.all == 0 and s.dims == 0, "it has touched something " .. why)
+				Stage.close(s)
+			end
+		end
+		none("on a wall", { solids = { { Vector3.new(-4.1, FLOOR, 16), Vector3.new(-0.04, FLOOR + 12, -16) } } })
+		none("far from it", { at = Vector3.new(11, FLOOR, 0) })
+		none("too near", { at = Vector3.new(1.8, FLOOR, 0) })
+		none("where friends stand", {}, function(s)
+			s.others = { Vector3.new(-1.5, FLOOR + 3, 3), Vector3.new(-1.5, FLOOR + 3, -3) }
+		end)
+		none("without the map", {}, function(s)
+			s.root.Marks.map:Destroy()
+		end)
+		-- and nothing falls upon a sheet they do not hold
+		local s = atMap({})
+		s.reading = nil
+		assert(ReadsWithYou.begin(s.w) == nil and #s.hush == 0)
+		Stage.close(s)
+	end)
+
+	t.test("ReadsWithYou: the first look at the map is honest, and so is one soon after another", function()
+		local s = atMap({ seed = 61 })
+		s.w.visit = 4001
+		-- asked five times a second, as in the game: what comes in `seconds`
+		local function ask(open: boolean, seconds: number): any
+			s.reading = if open then "" else nil
+			for _ = 1, math.round(seconds * 5) do
+				s.t += 0.2
+				local spot = ReadsWithYou.spot(s.w)
+				if spot then
+					return spot
+				end
+			end
+			return nil
+		end
+		assert(not ask(false, 2) and not ask(true, 6), "the first look is not honest")
+		assert(not ask(false, 10) and not ask(true, 6), "one follows at the heels of another")
+		assert(not ask(false, 30))
+		local spot = ask(true, 6)
+		assert(spot and spot.key == "map2" and spot.which == 0 and not spot.late, "the second look is honest too")
+		assert(not ask(true, 6) and not ask(false, 60), "it comes when no map was opened")
+		-- another sheet than the map
+		s.reading = "a letter"
+		for _ = 1, 20 do
+			s.t += 0.2
+			assert(ReadsWithYou.spot(s.w) == nil, "it reads letters too")
+		end
+		-- the finger; and if nobody asked while it was opened it is told so
+		assert(not ask(false, 2))
+		s.w.seen = 2
+		s.t += 1.2
+		spot = ask(true, 0.2)
+		assert(spot and spot.key == "map3" and spot.which == 2 and spot.late, "it does not know that it is late")
+		Stage.close(s)
+	end)
+
+	t.test("ReadsWithYou: behind the pier it stands only when they have read, and at the moment its row lets it", function()
+		local s = atMap({ seen = 1, seed = 62 })
+		s.w.visit = 4002
+		local opened = 0
+		local function look(seconds: number): (any, number)
+			s.t += 50
+			s.reading = nil
+			ReadsWithYou.spot(s.w)
+			s.reading, opened = "", s.t
+			for _ = 1, math.round((seconds + 1) * 5) do
+				s.t += 0.2
+				s.reading = if s.t - opened <= seconds then "" else nil
+				local spot = ReadsWithYou.spot(s.w)
+				if spot then
+					return spot, s.t - opened
+				end
+			end
+			return nil, 0
+		end
+		assert(look(4) == nil, "the first look")
+		assert(look(1.6) == nil, "they have hardly looked at it")
+		local spot, when = look(5)
+		local through = Config.get("Frights").Areas.tombs.Kinds.reads.Through
+		assert(spot and spot.which == 1 and spot.key == "map3")
+		if table.find(through, "panel") then
+			assert(s.reading == "" and when >= 2.5 and when < 3, ("it asks after %.1f s"):format(when))
+		else
+			assert(s.reading == nil and when > 5 and when < 5.5, ("it asks after %.1f s"):format(when))
+		end
 		Stage.close(s)
 	end)
 end

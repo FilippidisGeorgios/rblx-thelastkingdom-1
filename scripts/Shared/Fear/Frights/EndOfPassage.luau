@@ -39,6 +39,8 @@
 
 	With less motion the flame only sinks, softly, it does not come out of the black, and nothing about it is sudden.
 
+	It is also the one of whom somebody warns them on the lids of the coffins (Frights/Words, "do not turn round"): `glimpse`.
+
 	Location: ReplicatedStorage.Shared.Fear.Frights.EndOfPassage
 ]]
 
@@ -151,6 +153,31 @@ local function ahead(w: Fright.World): (Vector3?, string)
 	return nil, ""
 end
 
+--[[
+	Where it can stand in the black they are looking into. Of five ways a little beside their look those that go far enough: it is in the
+	middle of them. Nil: a wall is too near, a friend is there, or the other face.
+]]
+local function black(w: Fright.World): Vector3?
+	local eye = w.eye()
+	local dir = eye.LookVector
+	if math.abs(dir.Y) > 0.4 then
+		return nil
+	end
+	local sum, many = 0, 0
+	for i = -2, 2 do
+		if not w.cast(eye.Position, Fright.turned(dir, i * 7) * (GONE + 3)) then
+			sum, many = sum + i, many + 1
+		end
+	end
+	if many == 0 then
+		return nil
+	end
+	dir = Fright.turned(dir, sum / many * 7)
+	local hit = w.cast(eye.Position, dir * MOST)
+	local at = eye.Position + dir * ((if hit then hit.far else MOST) - 1)
+	return if between(w, eye.Position, at) == 0 and nobody(w, eye.Position, at) and alone(w, at) then at else nil
+end
+
 -- which place has lain before them, and since when
 local before, since = "", 0
 
@@ -172,6 +199,72 @@ end
 --==========================================================================
 local function near(from: number, to: number, k: number): number
 	return from + (to - from) * math.clamp(k, 0, 1)
+end
+
+--[[
+	FOR ANOTHER FRIGHT: it has stood behind them all the time. As soon as their look comes to rest in the black, in the next `wait`
+	seconds of the reel's chapter, it opens its eyes. They look past them; then they find them, and are wide. It shuts them, and the
+	teeth are there a little longer. Then `done` is told whether there was anything to be seen. What it answers makes an end of it.
+]]
+function EndOfPassage.glimpse(w: Fright.World, r: Reel.Reel, wait: number, done: (seen: boolean) -> ()): () -> ()
+	local far = w.farFace()
+	local side = Fright.side(w)
+	local soft = if w.calm then 2.4 else 1
+	local stay = if w.calm then 1.5 else 1.05
+	local at = nil :: Vector3?
+	local there, ask, looked, over = 0, 0, Vector3.zero, false
+	local function gone()
+		over = true
+		w.far.hide(far)
+	end
+	r:always(gone)
+	r:during(0, wait + 4, function(_, t, dt)
+		if over then
+			return
+		end
+		local eye = w.eye()
+		local wall = at
+		if not wall then
+			if t > wait then
+				gone()
+				done(false)
+			elseif t >= ask then
+				ask = t + 0.1
+				if eye.LookVector:Dot(looked) > 0.985 then -- (ten degrees in a tenth of a second)
+					at = black(w)
+				end
+				looked = eye.LookVector
+			end
+			return
+		end
+		there += dt
+		local to = wall - eye.Position
+		if to.Magnitude < GONE and there > 0.45 then
+			there = math.max(there, stay)
+		end
+		local hidden = eye.LookVector:Dot(to.Unit) < math.cos(math.rad(WIDE))
+		if t >= ask then
+			ask = t + 0.1
+			hidden = hidden or between(w, eye.Position, wall) > 0 or not nobody(w, eye.Position, wall)
+		end
+		local shuts = (there - stay) / soft
+		if hidden or shuts > 0.55 then
+			gone()
+			done(true)
+			return
+		end
+		local found = there - 0.4
+		local sees = near(0, 1, found / (0.07 * soft))
+		w.far.at(far, eye.Position + to.Unit * math.min(GONE + 4, to.Magnitude))
+		w.far.set(far, {
+			eyes = (near(0, 0.75, there / (0.1 * soft)) + 0.35 * sees) * (1 - near(0, 1, shuts / 0.1)),
+			grin = near(0, 1, (there - 0.05) / (0.14 * soft)) * (1 - near(0, 1, (shuts - 0.3) / 0.22)),
+			gape = 0,
+			gaze = Vector2.new(-side, 0.1):Lerp(AT_THEM, sees),
+			pupil = 1,
+		}, side * 13 * Fright.ease(math.clamp(found / (0.18 * soft), 0, 1)), 1, LID * (1 - 0.7 * sees))
+	end)
+	return gone
 end
 
 function EndOfPassage.begin(w: Fright.World, spot: any?): Reel.Reel?
@@ -485,7 +578,7 @@ function EndOfPassage.begin(w: Fright.World, spot: any?): Reel.Reel?
 					tilt = near(0, 18, (there - 0.3) / 0.4)
 					gape = 0.6 * Fright.ease(math.clamp((there - 0.5) / 0.7, 0, 1))
 				end
-				if studs < GONE - 2 or there > (if count == 1 then 7 elseif last then 1.7 else 5) then
+				if studs < GONE - 2 or there > (if count == 1 then 7 elseif last then 1.7 else 5) or (last and unseen > 0.12) then
 					if last then
 						r:cut()
 						w.far.hide(far)
@@ -521,28 +614,13 @@ function EndOfPassage.begin(w: Fright.World, spot: any?): Reel.Reel?
 			local rests = dir:Dot(looked) > 0.997 -- (less than five degrees in a tenth of a second)
 			looked = dir
 			-- (whoever only looks to it again finds nothing: it is where they turn)
-			if not rests or way:Dot(Sense.level(dir)) > 0.77 or math.abs(dir.Y) > 0.4 then
-				return
-			end
-			-- the black before them: of five ways a little beside their look those that go far enough. It stands in the middle of it
-			local sum, many = 0, 0
-			for i = -2, 2 do
-				if not w.cast(eye.Position, Fright.turned(dir, i * 7) * (GONE + 3)) then
-					sum, many = sum + i, many + 1
-				end
-			end
-			if many == 0 then
-				return
-			end
-			dir = Fright.turned(dir, sum / many * 7)
-			local hit = w.cast(eye.Position, dir * MOST)
-			local where = eye.Position + dir * ((if hit then hit.far else MOST) - 1)
-			if between(w, eye.Position, where) > 0 or not nobody(w, eye.Position, where) or not alone(w, where) then
+			local where = if rests and way:Dot(Sense.level(dir)) <= 0.77 then black(w) else nil
+			if not where then
 				return
 			end
 			count += 1
 			shown, there, unseen, clear, edge, ask = true, 0, 0, true, false, 0
-			wall, way, long = where, Sense.level(dir), REACH[count]
+			wall, way, long = where, Sense.level(where - eye.Position), REACH[count]
 			eyes, grin, gape, tilt = 0, 0, 0, 0
 		end)
 	end

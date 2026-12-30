@@ -15,6 +15,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Fear = ReplicatedStorage.Shared.Fear
 local Dark = require(Fear.Dark)
 local Reel = require(Fear.Reel)
+local Crowns = require(Fear.Frights.Crowns) :: any
 local SomebodyHome = require(Fear.Frights.SomebodyHome) :: any
 local TiredEyes = require(Fear.Frights.TiredEyes) :: any
 local WatchTrees = require(Fear.Frights.WatchTrees) :: any
@@ -1269,6 +1270,410 @@ return function(t: any)
 		end)
 		assert(him.gutters >= 3 and s.mostLids > 0.2 and s.mostLids < 0.36, ("%d, %.2f"):format(him.gutters, s.mostLids))
 		assert(s.jolts == 0 and s.rumbles == 0, "the picture is thrown")
+		Reel.stop(reel)
+		Stage.close(s)
+	end)
+
+	--======================================================================
+	-- Crowns
+	--======================================================================
+	-- A tree as the wood has it: its true trunk is unseen, what is seen of it is there for the eye only. (`Height` is not its height.)
+	local function plant(s: any, x: number, z: number, high: number?): any
+		local folder = s.root:FindFirstChild("MeshTrees")
+		if not folder then
+			folder = Instance.new("Folder")
+			folder.Name = "MeshTrees"
+			folder.Parent = s.root
+		end
+		local foot, h = Vector3.new(x, FLOOR, z), high or 38
+		local model = Instance.new("Model")
+		model.Name = "Tree"
+		model:SetAttribute("Height", 11)
+		model:SetAttribute("Family", "Oak")
+		local tree: any = { foot = foot, high = h, model = model }
+		local made: { [string]: { size: Vector3, at: CFrame } } = {
+			Trunk = { size = Vector3.new(14, 1.9, 1.9), at = CFrame.new(foot + Vector3.new(0, 7, 0)) * CFrame.Angles(0, 0, math.rad(90)) },
+			Bark = { size = Vector3.new(1.9, h - 8, 1.9), at = CFrame.new(foot + Vector3.new(0, (h - 8) / 2, 0)) * CFrame.Angles(0, 0.7, 0) },
+			Leaves = { size = Vector3.new(12, 16, 12), at = CFrame.new(foot + Vector3.new(0, h - 8, 0)) },
+		}
+		for name, what in made do
+			local p = Instance.new("Part")
+			p.Name, p.Size, p.CFrame, p.Anchored, p.CanCollide, p.CanQuery = name, what.size, what.at, true, false, false
+			p.Transparency = if name == "Trunk" then 1 else 0
+			p.Parent = model
+			tree[name] = p
+			tree[name .. "Was"] = p.CFrame
+		end
+		model.Parent = folder
+		return tree
+	end
+	-- how far its top is from where it belongs, in degrees about its foot; + to the right of their picture
+	local function leans(s: any, tree: any): number
+		local top = Vector3.new(0, tree.high, 0)
+		local now = (tree.Leaves.CFrame * tree.LeavesWas:Inverse()) * (tree.foot + top)
+		local right = flat(tree.foot - s.feet).Unit:Cross(Vector3.yAxis)
+		return math.deg(math.atan2((now - tree.foot):Dot(right), (now - tree.foot).Y))
+	end
+	local function atRest(tree: any): boolean
+		return tree.Leaves.CFrame == tree.LeavesWas and tree.Bark.CFrame == tree.BarkWas
+	end
+	-- He, led by hand: `way(time)` says where he is, and whether he walks, stands, or is held ("held").
+	local function led(s: any, way: (number) -> (Vector3, string)): (any, number) -> ()
+		local model = Instance.new("Model")
+		model.Name = "TheHuntsman"
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.Anchored, p.CanCollide, p.CanQuery, p.Parent = "HumanoidRootPart", Vector3.one, true, false, false, model
+		model.PrimaryPart = p
+		model.Parent = s.root
+		s.hunter = model
+		local function put(_: any, time: number)
+			local at, how = way(time)
+			model:PivotTo(CFrame.new(at + Vector3.new(0, 4, 0)))
+			model:SetAttribute("Move", if how == "stands" then 0 else 8.5)
+			model:SetAttribute("Frozen", if how == "held" then true else nil)
+			s.hunterAt, s.hunterFar = at, flat(at - s.feet).Magnitude
+		end
+		put(nil, 0)
+		return put
+	end
+	-- Round them, `far` studs off, `speed` studs a second; and trees all along that way, and others farther out, where he never is.
+	local function round(s: any, far: number, speed: number, trees: number): ({ any }, (number) -> Vector3)
+		local all = {}
+		for i = 1, trees do
+			local a = i / trees * 2 * math.pi
+			table.insert(all, plant(s, math.sin(a) * (far + 5), -math.cos(a) * (far + 5)))
+		end
+		return all, function(time)
+			local a = time * speed / far
+			return Vector3.new(math.sin(a) * far, FLOOR, -math.cos(a) * far)
+		end
+	end
+	-- which trees began to move, when, and how far from him
+	local function watch(s: any, trees: { any }): ((number) -> (), { any })
+		local moving: { [any]: any }, began = {}, {}
+		return function(time)
+			for _, tree in trees do
+				assert(tree.Trunk.CFrame == tree.TrunkWas, "its true trunk was moved")
+				if atRest(tree) then
+					moving[tree] = nil
+				else
+					local one = moving[tree]
+					if not one then
+						one = { t = time, far = flat(tree.foot - s.hunterAt).Magnitude, most = 0 }
+						moving[tree] = one
+						table.insert(began, one)
+					end
+					one.most, one.till = math.max(one.most, math.abs(leans(s, tree))), time
+				end
+			end
+		end, began
+	end
+
+	local WALKS: { [string]: ((any, number) -> ())? } = {
+		["they look away"] = function(s)
+			s.look = Vector3.new(0, 0, 1)
+		end,
+		["they look at him"] = nil,
+		["they turn to and fro"] = function(s, time)
+			s.look = toward(if time % 4 < 2.6 then 180 else 0)
+		end,
+		["they walk from him, and look back"] = function(s, time)
+			s.look = toward(if time % 6 < 4.5 then 180 else 0)
+			s.walk = if time % 6 < 4.5 then 9 else 0
+		end,
+	}
+	for how, does in WALKS do
+		for seen = 0, 3 do
+			t.test(("Crowns, seen %d times: the rules, %s"):format(seen, how), function()
+				Stage.rules("Crowns", function(calm)
+					local s = wood({ calm = calm, seen = seen, facts = { fires = seen } })
+					for i = 1, 6 do
+						plant(s, if i % 2 == 0 then 6 else -5, -84 + i * 9, 20 + i * 6)
+					end
+					s.him = huntsman(s, Vector3.new(0, FLOOR, -84), { late = 0.1 })
+					return s, function()
+						local reel = Crowns.begin(s.w)
+						reel:ends(17)
+						return reel
+					end
+				end, function(s, time)
+					if does then
+						does(s, time)
+					end
+					s.him.step(time)
+				end, 18, HIS)
+			end)
+		end
+	end
+
+	t.test("Crowns: the trees he comes past, one a second at most, five in a row, and then twenty seconds none", function()
+		for _, fires in { 0, 3 } do
+			local s = wood({ facts = { fires = fires } })
+			local trees, way = round(s, 50, 10, 40)
+			local apart = {}
+			for i = 1, 12 do
+				local a = i / 12 * 2 * math.pi
+				table.insert(apart, plant(s, math.sin(a) * 72, -math.cos(a) * 72))
+			end
+			local step = led(s, function(time)
+				return way(time), "walks"
+			end)
+			local see, began = watch(s, trees)
+			local reel = Crowns.begin(s.w)
+			local rest = if fires == 3 then 4 else 20
+			Stage.run(s, reel, 34, function(_, time)
+				step(nil, time)
+				see(time)
+				for _, tree in apart do
+					assert(atRest(tree), "a tree where he is not")
+				end
+			end)
+			assert(#began >= 7, ("only %d"):format(#began))
+			for i, one in began do
+				assert(one.far < 11.5, ("he was %.1f studs from it"):format(one.far))
+				local before = began[i - 1]
+				if before then
+					local since = one.t - before.t
+					assert(since > 0.95, ("%.2f s after the last"):format(since))
+					if (i - 1) % 5 == 0 then
+						assert(since > rest - 0.1 and since < rest + 2, ("%d fires: %.1f s after five"):format(fires, since))
+					else
+						assert(since < 3, ("the row is torn: %.1f s"):format(since))
+					end
+				end
+				if one.till and one.t < 28 then
+					assert(one.till - one.t > 4 and one.till - one.t < 4.6, ("it swings for %.1f s"):format(one.till - one.t))
+					local least, most = if fires == 3 then 3.4 else 2.2, if fires == 3 then 4.8 else 3
+					assert(one.most > least and one.most < most, ("%d fires: %.2f degrees"):format(fires, one.most))
+				end
+			end
+			assert(#heard(s, "Branch") == #began, "not a crack for each")
+			Reel.stop(reel)
+			for _, tree in trees do
+				assert(atRest(tree), "not put back")
+			end
+			Stage.close(s)
+		end
+	end)
+
+	t.test("Crowns: none where he stands, is held, is too near or too far, leaps, or there are no trees", function()
+		local cases: { [string]: any } = {
+			["he stands"] = { far = 50, does = "stands" },
+			["somebody has him before them"] = { far = 50, does = "held" },
+			["too near"] = { far = 17, does = "walks" },
+			["too far"] = { far = 84, does = "walks" },
+			["he leaps"] = { far = 50, does = "walks", leaps = true },
+			["no trees"] = { far = 50, does = "walks", trees = 0 },
+		}
+		for how, case in cases do
+			local s = wood()
+			local trees, way = round(s, case.far, 9, case.trees or 40)
+			local step = led(s, function(time)
+				return way(if case.leaps then math.floor(time / 0.25) * 1.4 else time), case.does
+			end)
+			local see, began = watch(s, trees)
+			local reel = Crowns.begin(s.w)
+			Stage.run(s, reel, 9, function(_, time)
+				step(nil, time)
+				see(time)
+			end)
+			assert(#began == 0 and #s.all == 0, ("%s: %d trees, %d sounds"):format(how, #began, #s.all))
+			Reel.stop(reel)
+			Stage.close(s)
+		end
+	end)
+
+	t.test("Crowns: it goes aside in their picture, away from where he passes, and still swings when they turn round", function()
+		for _, side in { -1, 1 } do
+			local s = wood()
+			local tree = plant(s, 0, -44)
+			-- (he comes toward them and passes it on one side)
+			local step = led(s, function(time)
+				return Vector3.new(side * 5, FLOOR, -60 + time * 8.5), "walks"
+			end)
+			local reel = Crowns.begin(s.w)
+			local first, cracked, late, most = nil :: number?, nil :: number?, 0, 0
+			Stage.run(s, reel, 8, function(_, time)
+				step(nil, time)
+				local now = leans(s, tree)
+				if not cracked and s.said.Branch then
+					cracked = time
+					local on = s.hunterAt.Z - tree.foot.Z
+					assert(on > -4 and on < 1, ("he is %.1f studs past it"):format(on))
+				end
+				if cracked then
+					if not first and math.abs(now) > 1.8 then
+						first = math.sign(now)
+					end
+					most = math.max(most, math.abs(now))
+					if time - cracked > 1.4 and time - cracked < 2.4 then
+						late = math.max(late, math.abs(now))
+					end
+				end
+			end)
+			assert(first == -side, "it goes toward him")
+			assert(late > 0.35 and late < most * 0.5, ("%.2f degrees after two seconds, %.2f at first"):format(late, most))
+			assert(atRest(tree), "it does not stand as it stood")
+			-- the crack: from its side, and near enough to be heard
+			local at = heard(s, "Branch")[1].where
+			assert(flat(at).Unit:Dot(flat(tree.foot).Unit) > 0.999 and flat(at).Magnitude < 24, "it cracks elsewhere")
+			Reel.stop(reel)
+			Stage.close(s)
+		end
+	end)
+
+	-- He walks past a tree, is held for `long` seconds, and walks on; and half a second later he is held again (`again`).
+	local function holding(seen: number, long: number, again: number?): (any, any, any, any)
+		local s = wood({ seen = seen })
+		local tree = plant(s, 5, -40)
+		local walked, was = 0, 0
+		local step = led(s, function(time)
+			local after = time - 2 - long
+			local held = time > 2 and (after < 0 or (after > 0.5 and after < 0.5 + (again or 0)))
+			walked += if held then 0 else (time - was) * 8.5
+			was = time
+			return Vector3.new(0, FLOOR, -56 + walked), if held then "held" else "walks"
+		end)
+		return s, tree, step, Crowns.begin(s.w)
+	end
+	t.test("Crowns: he has hold of it: it creaks, stays bent as long as they look, and springs back when they do not", function()
+		local s, tree, step, reel = holding(1, 5)
+		local bent = {}
+		Stage.run(s, reel, 14, function(_, time)
+			step(nil, time)
+			if time > 5.6 and time < 6.9 then
+				table.insert(bent, leans(s, tree))
+			end
+		end)
+		local creak, cracks = heard(s, "Creak"), heard(s, "Branch")
+		assert(#creak == 1 and #cracks == 2, ("%d creaks, %d cracks"):format(#creak, #cracks))
+		local began = s.t - 14
+		assert(math.abs(creak[1].t - began - 3.25) < 0.3, ("the creak at %.2f"):format(creak[1].t - began))
+		assert(math.abs(cracks[2].t - began - 7.1) < 0.2, ("it springs back at %.2f"):format(cracks[2].t - began))
+		for _, now in bent do
+			assert(now > 2.8 and now < 3.7, ("%.2f degrees while he holds it"):format(now))
+		end
+		assert(atRest(tree), "it stays bent")
+		Reel.stop(reel)
+		Stage.close(s)
+
+		-- the first time nobody knows yet what the trees tell: it only comes to rest
+		s, tree, step, reel = holding(0, 6)
+		Stage.run(s, reel, 7.5, step)
+		assert(#heard(s, "Creak") == 0 and atRest(tree), "the first time")
+		Reel.stop(reel)
+		Stage.close(s)
+
+		-- the one that stands beside him, not the one he passed last
+		s, tree, step, reel = holding(1, 5)
+		local beside, bends = plant(s, -1, -34.6), 0
+		Stage.run(s, reel, 10, function(_, time)
+			step(nil, time)
+			if time > 6.3 and time < 6.8 then
+				assert(atRest(tree), "it is the one he passed")
+				bends = math.abs(leans(s, beside))
+			end
+		end)
+		assert(#heard(s, "Creak") == 1 and bends > 2.8, "it is not the one beside him")
+		assert(#heard(s, "Branch") == 2, "he has let it go, and as he leaves it it cracks again")
+		Reel.stop(reel)
+		Stage.close(s)
+
+		-- once in a row: they look away for a moment, and he does not do it again
+		s, tree, step, reel = holding(1, 5, 4)
+		Stage.run(s, reel, 14, step)
+		assert(#heard(s, "Creak") == 1 and #heard(s, "Branch") == 2 and atRest(tree), "again and again")
+		Reel.stop(reel)
+		Stage.close(s)
+
+		-- they look away before he has laid his hand on it
+		s, tree, step, reel = holding(1, 1)
+		Stage.run(s, reel, 9, step)
+		assert(#heard(s, "Creak") == 0 and #heard(s, "Branch") == 1, "a short look")
+		Reel.stop(reel)
+		Stage.close(s)
+	end)
+
+	t.test("Crowns: he is gone, and the tree he held goes back without a sound", function()
+		local s, tree, step, reel = holding(1, 60)
+		Stage.run(s, reel, 12, function(_, time)
+			step(nil, time)
+			if time > 6 then
+				s.hunter, s.hunterAt, s.hunterFar = nil, nil, 999
+			end
+		end)
+		assert(#heard(s, "Creak") == 1 and #heard(s, "Branch") == 1 and atRest(tree), "it cracks, or stays bent")
+		Reel.stop(reel)
+		Stage.close(s)
+	end)
+
+	t.test("Crowns: whoever knows of it must look up: far off every other row is silent, but not on the way out", function()
+		local cases = {
+			{ seen = 2, fires = 0, far = 50, cracks = false },
+			{ seen = 2, fires = 0, far = 34, cracks = true },
+			{ seen = 2, fires = 3, far = 50, cracks = true },
+			{ seen = 1, fires = 0, far = 50, cracks = true },
+		}
+		for _, case in cases do
+			local s = wood({ seen = case.seen, facts = { fires = case.fires } })
+			local trees, way = round(s, case.far, 10, 30)
+			local step = led(s, function(time)
+				return way(time), "walks"
+			end)
+			local see, began = watch(s, trees)
+			local reel = Crowns.begin(s.w)
+			Stage.run(s, reel, 5, function(_, time)
+				step(nil, time)
+				see(time)
+			end)
+			assert(#began >= 2, "no tree moves")
+			local n = #heard(s, "Branch")
+			assert((n > 0) == case.cracks, ("seen %d, %d fires, %d studs: %d cracks"):format(case.seen, case.fires, case.far, n))
+			Reel.stop(reel)
+			Stage.close(s)
+		end
+	end)
+
+	t.test("Crowns: the trees come to this screen while they walk", function()
+		local s = wood()
+		local step = led(s, function(time)
+			return Vector3.new(0, FLOOR, -70 + time * 6), "walks"
+		end)
+		local reel = Crowns.begin(s.w)
+		local tree
+		Stage.run(s, reel, 8, function(_, time)
+			step(nil, time)
+			if time > 1 and not tree then
+				tree = plant(s, 4, -30)
+			end
+		end)
+		assert(#heard(s, "Branch") == 1 and not atRest(tree), "it does not know it")
+		Reel.stop(reel)
+		assert(atRest(tree), "broken off, and it leans")
+		Stage.close(s)
+	end)
+
+	t.test("Crowns, less motion: one slow bow, and up again", function()
+		local s = wood({ calm = true })
+		local tree = plant(s, 0, -44)
+		local step = led(s, function(time)
+			return Vector3.new(5, FLOOR, -60 + time * 8.5), "walks"
+		end)
+		local reel = Crowns.begin(s.w)
+		local was, turns, way, most = 0, 0, 0, 0
+		Stage.run(s, reel, 8, function(_, time)
+			step(nil, time)
+			local now = leans(s, tree)
+			assert(math.abs(now - was) < 2.6 / 60, ("%.1f degrees a second"):format(math.abs(now - was) * 60))
+			local to = math.sign(now - was)
+			if to ~= 0 and to ~= way and math.abs(now - was) > 1e-3 then
+				turns += 1
+				way = to
+			end
+			most = math.max(most, math.abs(now))
+			was = now
+		end)
+		assert(turns == 2 and most > 1.2 and most < 2.2 and atRest(tree), ("%d ways, %.2f degrees"):format(turns, most))
 		Reel.stop(reel)
 		Stage.close(s)
 	end)

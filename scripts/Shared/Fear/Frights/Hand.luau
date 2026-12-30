@@ -5,8 +5,8 @@
 	straight up, the hand wide open. It takes him by the foot. He stumbles, and is past it.
 
 	    0.00   clods roll, the ground cracks, at the edge of his light
-	    ~0.3   it breaks open: an arm, as far as it goes. The flame sinks.
-	    ~0.8   it falls on his foot: he stumbles over it
+	    ~0.4   it breaks open, before his feet (where he goes, and not where he looked): an arm, as far as it goes. The flame sinks.
+	    ~1.0   it falls on his foot: he stumbles over it
 	           It stands up again and grasps after him, up, open, down, shut, until he has looked at it (or for two seconds);
 	           then it is drawn under: a pull, and only the hand stands out; another, and its fingers hold on to the edge; and they slip.
 
@@ -15,9 +15,9 @@
 
 	THE SECOND TIME there is no sound before it and nothing to be seen: his foot is held for a moment. He turns round, and there it is, a
 	few steps back, and grasps. And while he stands and looks at it, another breaks out right before him.
-	THE THIRD TIME (below the ground) it is there already: at the edge of his light an arm stands out of the earth, the fingers hanging,
-	like something long dead. Whoever comes near is taken by the foot. Whoever stops and looks sees the fingers open. Whoever looks away
-	does not find it again.
+	THE THIRD TIME (below the ground) it is there already: at the edge of his light an arm stands out of the earth, limp at the wrist, like
+	something long dead. Whoever comes near is taken by the foot. Whoever stops and looks: his flame sinks, the hand is lifted, turns its
+	palm to him and opens. Whoever looks away does not find it again.
 	THE FOURTH TIME there is no hand. Something strikes the ground from below, just where he stands, wherever he goes.
 
 	For somebody who has asked for less motion: the picture is not thrown, he does not stumble, and it comes out slowly.
@@ -31,6 +31,7 @@ local Fear = script.Parent.Parent
 local Arms = require(Fear.Arms)
 local Fright = require(Fear.Fright)
 local Reel = require(Fear.Reel)
+local Sense = require(Fear.Sense)
 
 local Hand = {}
 
@@ -41,20 +42,29 @@ local LIGHT = Color3.fromRGB(178, 194, 196) -- (cold: a hand in a warm light is 
 
 local BESIDE = 1.15 -- studs its hole is beside his way
 local REACH = 2.3 -- studs from the hole to his feet: so near it takes him
-local AHEAD = 0.46 -- seconds before he is there it breaks out
+local AHEAD = 0.6 -- seconds before he is there it breaks out: time to see it, and none to stop
 local STIRS = 0.4 -- and so long before that the earth moves
+local FARTHEST = 22 -- studs
+local UNDER = 2.7 -- nearer than this it stands below his picture
 local BEFORE = 5.4 -- studs before somebody who stands
 local DARKNESS = 12.5 -- studs: farther than the flame shows anything below the ground
+local LOOKS = 1.2 -- seconds he has looked at one that seems long dead
 
 --==========================================================================
 -- THE GROUND
 --==========================================================================
 type Place = { at: Vector3, normal: Vector3 }
 
+-- Is it earth that was met, and not the stone or the wood that lies on it?
+local function earth(hit: Sense.Hit?): boolean
+	local thing = if hit then hit.thing else nil
+	return thing ~= nil and thing:IsA("Terrain")
+end
+
 -- Soft, all but level ground under `from`, nobody near it, no grave of the real ones either; `seen`: and he can see it.
 local function place(w: Fright.World, from: Vector3, seen: boolean): Place?
 	local hit = w.cast(Vector3.new(from.X, w.feet().Y + 3.4, from.Z), UP * -5)
-	if not (hit and hit.thing:IsA("Terrain") and hit.normal.Y > 0.7) then
+	if not (hit and earth(hit) and hit.normal.Y > 0.7) then
 		return nil
 	end
 	local eye = w.eye().Position
@@ -87,12 +97,14 @@ type One = {
 	since: number, -- seconds of this phase
 	seen: number, -- seconds he has looked at it
 	away: number, -- and since when he has not
+	least: number, -- seconds the earth moves before it breaks out for somebody who walks onto it
 	fuse: number?, -- it breaks out so long after the earth has moved, wherever he is
 	lean: Vector3,
 	wrist: Vector3, -- from its shoulder
 	v: Vector3,
 	grip: number,
 	glow: any,
+	bright: number,
 }
 
 local function toHim(w: Fright.World, at: Vector3): (Vector3, number)
@@ -102,6 +114,9 @@ end
 
 local function go(one: One, phase: string)
 	one.phase, one.since = phase, 0
+	if phase == "grasps" then
+		one.seen = 0 -- (what he has seen before he was past it does not count: he is to turn round to it)
+	end
 end
 
 -- A body under its hole, of which only the arm will be seen. False: there is none free.
@@ -134,11 +149,17 @@ local function draw(w: Fright.World, one: One, a: Arms.Arm, dt: number, to: Vect
 	one.grip += (grip - one.grip) * (1 - math.exp(-dt * 18))
 	Arms.lead(a, a.side, shoulder + one.wrist, want, one.grip, UP * 0.3 - way)
 	-- (a light of its own that shows it when the flame has sunk: close before it, and so small that it lights nothing else)
-	one.glow = one.glow or w.shades.glow(one.at, LIGHT, 0, 3.4, false)
+	local bright = if w.dark.share() > 0.9 then 1 else 3.4
+	if one.glow and one.bright ~= bright then
+		one.glow.off(0.12)
+		one.glow = nil
+	end
+	one.bright = bright
+	one.glow = one.glow or w.shades.glow(one.at, LIGHT, 0, bright, false)
 	local palm = a.s.hands[a.side]
-	local lit = palm.at + palm.fingers * 0.3 + (way + UP) * 0.45
+	local lit = palm.at + palm.fingers * 0.3 + (way + UP) * 0.32
 	one.glow.point.WorldPosition = lit
-	one.glow.light.Range = math.clamp((lit.Y - one.at.Y) * 0.7, if one.phase == "goes" then 0.75 else 0, 1.3)
+	one.glow.light.Range = math.clamp((lit.Y - (w.ground(lit) or one.at.Y)) * 0.6, 0, 0.95)
 end
 
 local function drop(w: Fright.World, one: One)
@@ -190,7 +211,7 @@ local function step(w: Fright.World, one: One, dt: number)
 			w.shades.crumbs(at + UP * 0.15, 3, UP, 0.3, 30)
 		end
 		Arms.widen(one.b, 0, 0.7 * math.min(1, since / STIRS))
-		if since > (one.fuse or 99) or (since > STIRS * 0.7 and far < REACH + w.speed() * AHEAD) then
+		if since > (one.fuse or 99) or (since > one.least and far < REACH + w.speed() * AHEAD) then
 			breaks(w, one)
 		elseif since > 4 then
 			go(one, "shuts")
@@ -208,14 +229,27 @@ local function step(w: Fright.World, one: One, dt: number)
 			go(one, "over")
 		end
 	elseif phase == "still" then
-		-- (whoever stands and looks: the fingers that hung there open)
+		-- it hangs over his way, limp at the wrist. Whoever stands and looks: his flame sinks, its joints crack, it is lifted, its palm turns to
+		-- him, and its fingers open
 		a.deep = 0.1
-		local opens = Arms.smooth((one.seen - 1.4) / 0.9)
-		draw(w, one, a, dt, at + UP * (1.4 + 0.3 * opens) + way * 0.35, at + UP * (0.9 + 5 * opens) + way * 2.4, 0.15 - 1.15 * opens, 12)
+		local k = Arms.smooth((one.seen - LOOKS) / 1.1)
+		local hangs, points = at + UP * 1.5 + one.lean * 0.7 + way * 0.2, at + UP * 0.6 + one.lean * 3 + way * 0.6
+		draw(w, one, a, dt, hangs:Lerp(at + UP * 2 + way * 0.35, k), points:Lerp(at + UP * 6 + way * 2.4, k), 0.1 - 1.1 * k, 12)
+		for i, s in { 0, 0.3, 0.52, 0.86 } do
+			if one.away == 0 and one.seen >= LOOKS + s and one.seen - dt < LOOKS + s then
+				w.say("Neck", at + UP * 1.6, 0.5 + 0.12 * i, 1.1 - 0.06 * i)
+				if i == 1 then
+					w.dark.dim(0.4, 2.4, 0.9, 0.8)
+				end
+			end
+		end
 		if far < REACH + w.speed() * 0.12 then
 			w.say("BreathIn", at, 1, 1.15)
+			if w.dark.share() > 0.9 then
+				w.dark.dim(0.35, 1.6, 0.9, if w.calm then 0.4 else 0.05)
+			end
 			go(one, "falls")
-		elseif one.seen > 2.7 then
+		elseif one.seen > LOOKS + 1.7 then
 			go(one, "goes")
 		elseif since > 14 or (since > 1 and one.away > 0.35) then
 			go(one, "shuts")
@@ -249,18 +283,18 @@ local function step(w: Fright.World, one: One, dt: number)
 	elseif phase == "grasps" then
 		-- it comes down on nothing, and shuts; up again, wide open; and again
 		a.deep = 0
-		local k = (since + 0.33) % 0.66
+		local k = (since + 0.48) % 0.78
 		if k < dt then
 			one.lean = Vector3.new(w.random:NextNumber(-0.45, 0.45), 0, w.random:NextNumber(-0.45, 0.45))
 		end
-		if k < 0.33 then
+		if k < 0.48 then
 			draw(w, one, a, dt, at + UP * 1.8 + way * 0.35 + one.lean, at + UP * 6 + way * 2, -1, 15)
 		else
 			draw(w, one, a, dt, at + UP * 1.35 + way * 0.95 + one.lean, at + UP * 1.2 + way * 4, 0.45, 24)
 		end
 		if strikes(0.1) then
 			w.say("CrySoft", at - UP * 2, 0.8, 0.7)
-		elseif since > 0.6 and (one.seen > 1.2 or since > 2.2) then
+		elseif since > 0.6 and (one.seen > 1.5 or since > 2.4) then
 			go(one, "goes")
 		end
 	elseif phase == "goes" then
@@ -291,7 +325,7 @@ local function strikes(w: Fright.World, r: Reel.Reel)
 		r:at(t, function()
 			local feet = w.feet()
 			local ground = w.cast(feet + UP, UP * -3)
-			if not (ground and ground.thing:IsA("Terrain")) then
+			if not (ground and earth(ground)) then
 				return
 			end
 			w.say("BlowSoft", feet - UP * 2, 0.55 + 0.12 * i, 0.5)
@@ -327,8 +361,8 @@ function Hand.begin(w: Fright.World): Reel.Reel?
 	end)
 	local function add(p: Place, phase: string, fuse: number?): One
 		local one: One = {
-			at = p.at, b = Arms.breach(w, p.at, p.normal), a = nil, phase = phase, since = 0, seen = 0, away = 0, fuse = fuse,
-			lean = Vector3.zero, wrist = -UP, v = Vector3.zero, grip = 0, glow = nil,
+			at = p.at, b = Arms.breach(w, p.at, p.normal), a = nil, phase = phase, since = 0, seen = 0, away = 0, least = 99, fuse = fuse,
+			lean = Vector3.zero, wrist = -UP, v = Vector3.zero, grip = 0, glow = nil, bright = 0,
 		}
 		table.insert(ones, one)
 		return one
@@ -356,6 +390,7 @@ function Hand.begin(w: Fright.World): Reel.Reel?
 			return nil
 		end
 		Arms.widen(first.b, 1, 1)
+		first.lean = ((w.feet() + way * DARKNESS - p.at) * flat).Unit
 		if time == 1 then
 			(first.a :: Arms.Arm).deep = 0
 			w.say("EarthBreaks", p.at, 0.7)
@@ -363,18 +398,46 @@ function Hand.begin(w: Fright.World): Reel.Reel?
 			w.dark.dim(0.45, 3, 0.9, if w.calm then 0.4 else 0.05)
 		end
 	else
-		local far = math.min(REACH + w.speed() * (AHEAD + STIRS), 14, w.around.ahead - 1.6)
-		p = if far > 4.5 then before(way, far, BESIDE) else nil
+		-- (where he would be past it before he has seen it there is no room for it; nor before somebody who stands)
+		local speed = w.speed()
+		local least = math.max(4.5, UNDER + speed * 0.42)
+		local far = math.min(REACH + speed * (AHEAD + STIRS), FARTHEST, w.around.ahead - 1.6)
+		p = if far > least then before(way, far, BESIDE) else nil
+		if not p then
+			far *= 0.75
+			p = if far > least then before(way, far, BESIDE) else nil
+		end
 		if not p then
 			return nil
 		end
 		first = add(p, "stirs")
+		first.least = math.clamp((far - REACH) / speed - AHEAD, 0.08, STIRS * 0.7)
+	end
+	local from = w.feet()
+
+	-- It is to break out where he goes, and that is not always where he looked when the earth moved: then it is another hole.
+	local function onHisWay()
+		local went = (w.feet() - from) * flat
+		local to = (first.at - w.feet()) * flat
+		if went.Magnitude < 0.8 or went.Unit:Dot(to) < 2 then
+			return -- (he has stopped, or goes another way: he hears it, and that is all)
+		end
+		if (to - went.Unit * went.Unit:Dot(to)).Magnitude > BESIDE + 0.45 then
+			local q = before(went.Unit, math.min(REACH + w.speed() * AHEAD, to.Magnitude), BESIDE)
+			if q then
+				Arms.shut(first.b)
+				first.at, first.b = q.at, Arms.breach(w, q.at, q.normal)
+			end
+		end
 	end
 
 	-- whoever stands: another, right before him; `stood`: for how long he has
 	local stood = 0
 	r:during(0, 60, function(_, _, dt)
 		stood = if w.speed() < 1 then stood + dt else 0
+		if first.phase == "stirs" and first.since < first.least and first.since + dt >= first.least then
+			onHisWay()
+		end
 		if #ones == 1 then
 			local other: Place? = nil
 			if first.phase == "stirs" and stood > 0.5 then

@@ -6,26 +6,31 @@
 
 	    0.50     (after the pull: the lever's own iron stop) silence
 	    0.85     bare feet: it comes out of the dark at the back of the cell, eight studs in less than half a second
-	    1.27     it strikes: the iron, a cry, the picture thrown away from it, half of the light for a moment; the whole grille leaps
+	    1.27     it strikes: the iron, a cry, the picture thrown away from it. His flame sinks, and stays sunk as long as it is there: the
+	             bars are black, and what hangs behind them is pale.
 	    -        and there it hangs, high over him: both hands round the bars, its feet on the iron that lies across them. It throws
 	             itself back and against them, twice. It is not looking at him yet.
 	    LOOK     whoever turns to it: its head comes round, and for a quarter of a second it only looks. Then one arm shoots out to him
 	             through the bars, up to the shoulder, and it tears at the iron with the other.
-	    +1.5     the third time the grille gives, by a hand's breadth. That is all. It slides down the bars until it sits on its heels;
-	             and the hand that clawed turns over, and lies open. It begs.
-	    +5.5     the light goes out for a breath. Where it sat lie the bones that lay at the back of the cell.
+	    +1.65    the third time the grille springs out of its bed, its foot foremost, with the whole of it on the iron: over him. It holds.
+	             It falls shut.
+	    +2.55    it slides down the bars until it sits on its heels; and the hand that clawed turns over, and lies open. It begs.
+	    +6.6     the light goes out for a breath. Where it sat lie the bones that lay at the back of the cell.
 
-	Nothing of it leaves the cell but that arm. WHOEVER GOES UP TO IT: before he is there it is snatched back into the dark, its arms still
-	out to him, as if something in there had it by the spine. Whoever runs off, or never looks, has only heard it. In each of these the
-	bones lie at the bars when he looks again, and stay there for this visit (but not where he has gone to the bars and looks in).
+	Nothing of it comes through the bars but that arm. WHOEVER GOES UP TO IT: before he is there it is snatched back into the dark, its
+	arms still out to him, its feet off the ground, as if something in there had it by the spine; its face is the last of it. Whoever
+	runs off, or never looks, has only heard it. In each of these the bones lie at the bars when he looks again, and stay there for this
+	visit (but not where he has gone to the bars and looks in).
 
 	THE SECOND TIME nothing runs. It has been standing at the bars all the while, quite still, and has watched him pull. Whoever sees it
-	sees its head go slowly to one side; the light sinks, and it has never been there. (Who does not turn hears it shift its hands.)
-	THE THIRD TIME there are the feet and the blow: the iron leaps, dust falls, and nobody is behind it. Then the feet go away again.
+	sees his flame sink, and its face not sink with it, and its head go slowly to one side; then it is dark for a breath, and it has
+	never been there. (Who does not turn hears it shift its hands.)
+	THE THIRD TIME there are the feet and the blow: the iron springs out, and stays out, as if somebody hung on it, and is torn at, and
+	something breathes; and nobody is there. It falls shut. Then the feet go away again.
 	THE FOURTH TIME somebody knocks on the iron, three times, politely.
 
 	For somebody who has asked for less motion: the grille stands still, it hangs there without throwing itself about, nothing is thrown,
-	and it goes back into the dark on its own feet, its face to him.
+	the flame sinks slowly, and it goes back into the dark on its own feet, its face to him.
 
 	A FRIEND: it follows the lever's own clock (`At`), not the hand that pulled it, and it stands in the same gap for everybody: whoever
 	is within 25 studs has it at the same moment.
@@ -57,10 +62,17 @@ local BAR = 0.088 -- from bar to bar, as a share of the whole grille
 local HIGH = 9.6 -- the grille turns about its upper edge, so high over the floor
 local CLOSE, SOON = 3.4, 0.36 -- it is gone before he is nearer than so (and so many seconds before that, as fast as he comes)
 local LOOKS = 0.27 -- seconds it only looks
-local TEARS = 1.55 -- and tears at the bars
+local TEARS = 2.05 -- and tears at the bars
+local BLOWS = { 0.5, 0.94, 1.38 } -- at these moments
+local SPRINGS = 0.36 -- the last time the grille springs out by so much (the sine of its angle), and falls shut
+local HOLDS = 0.6 -- seconds after that
+local LEANS = 0.2 -- (by so much when nobody hangs on it)
 local BEGS = 4 -- and holds its hand out
 
-local LIGHT = Color3.fromRGB(255, 206, 150)
+local SUNK, SINKS = 0.35, 0.24 -- of his flame: as long as it is there, and while it claws
+local LONGEST = 34 -- seconds
+local LIGHT = Color3.fromRGB(196, 200, 190) -- on its face, and on the hand that comes out (pale: the flame does not do this)
+local BLACK, BLACKER = Color3.new(0, 0, 0), 0.85 -- the iron goes black as the flame sinks: so it is the paler thing behind it
 
 local flat = Vector3.new(1, 0, 1)
 local UP = Vector3.yAxis
@@ -68,6 +80,7 @@ local UP = Vector3.yAxis
 type Place = {
 	grille: BasePart,
 	home: CFrame,
+	color: Color3,
 	face: Vector3, -- the gap its face comes to: in the plane of the bars, on the floor
 	out: Vector3, -- out of the cell
 	right: Vector3, -- to the right hand of whoever looks out of it
@@ -78,7 +91,7 @@ type Place = {
 -- How it holds itself at the bars, in studs over the floor: its feet (on the floor, or on the iron that lies across the bars), its head,
 -- its hands; how far its feet are behind the iron; how far its back is bent (degrees).
 type Pose = { feet: number, head: number, right: number, left: number, back: number, bow: number }
-local HANGS: Pose = { feet = 1.45, head = 5.5, right = 6.05, left = 5, back = 0.35, bow = 0 }
+local HANGS: Pose = { feet = 3.45, head = 5.75, right = 7.4, left = 5.2, back = 1, bow = 20 }
 local STANDS: Pose = { feet = 0, head = 4.6, right = 3.75, left = 3.55, back = 0.7, bow = 5 }
 local SITS: Pose = { feet = 0, head = 3, right = 2.5, left = 3.35, back = 1.3, bow = 26 }
 
@@ -90,7 +103,7 @@ local lever: Instance? = nil
 
 -- The bars nearest to `from` (they are shut in on the other side).
 local function cellNear(w: Fright.World, from: Vector3): Place?
-	if #grilles == 0 or not grilles[1].Parent then
+	if #grilles == 0 or not grilles[1]:IsDescendantOf(Workspace) then
 		grilles = {}
 		local halls = w.find("Halls")
 		local all: { Instance } = if halls then halls:GetChildren() else {}
@@ -128,6 +141,7 @@ local function cellNear(w: Fright.World, from: Vector3): Place?
 	return {
 		grille = grille,
 		home = grille.CFrame,
+		color = grille.Color,
 		face = face,
 		out = out,
 		right = right,
@@ -137,7 +151,7 @@ local function cellNear(w: Fright.World, from: Vector3): Place?
 end
 
 local function theLever(w: Fright.World): PVInstance?
-	if not (lever and lever.Parent) then
+	if not (lever and lever:IsDescendantOf(Workspace)) then
 		lever = w.find(LEVER)
 	end
 	return if lever and lever:IsA("PVInstance") then lever else nil
@@ -172,12 +186,25 @@ type Iron = {
 	since: number, -- seconds since the last blow, and how hard it was
 	hard: number,
 	off: Vector3, -- how far the bars are from their place just now
-	gave: number, -- 0 as it always stood .. 1 its foot has come out
-	gives: number, -- (and whither that goes)
+	gave: number, -- 0 as it always stood .. 1 it has sprung out, its foot foremost
+	wide: number, -- (by so much: the sine of its angle)
+	falls: number?, -- seconds since it falls shut
+	black: number, -- 0 as it always was .. 1 as black as it goes; and whither that goes, how fast
+	blacks: number,
+	quick: number,
 }
 
 local function newIron(cell: Place): Iron
-	return { cell = cell, since = 9, hard = 0, off = Vector3.zero, gave = 0, gives = 0 }
+	return { cell = cell, since = 9, hard = 0, off = Vector3.zero, gave = 0, wide = 0, falls = nil, black = 0, blacks = 0, quick = 40 }
+end
+
+-- Whither the grille has turned about its upper edge, and whoever hangs on it with it.
+local function turnOf(iron: Iron): CFrame
+	if iron.gave < 1e-3 then
+		return CFrame.identity
+	end
+	local top = iron.cell.face + UP * HIGH
+	return CFrame.new(top) * CFrame.fromAxisAngle(iron.cell.right, math.asin(iron.wide * iron.gave)) * CFrame.new(-top)
 end
 local function strikes(iron: Iron, hard: number)
 	iron.since, iron.hard = 0, hard
@@ -185,13 +212,26 @@ end
 local function trembles(w: Fright.World, iron: Iron, dt: number)
 	iron.since += dt
 	local t, cell = iron.since, iron.cell
+	iron.black += (iron.blacks - iron.black) * (1 - math.exp(-dt * iron.quick))
+	cell.grille.Color = cell.color:Lerp(BLACK, BLACKER * iron.black)
 	if w.calm then
 		return
 	end
 	iron.off = if t > 1.4 then Vector3.zero else cell.out * (iron.hard * math.exp(-t * 4.2) * math.sin(t * 74))
-	iron.gave += (iron.gives - iron.gave) * (1 - math.exp(-dt * 30))
-	local top = cell.face + UP * HIGH
-	cell.grille.CFrame = CFrame.new(top) * CFrame.fromAxisAngle(cell.right, math.rad(1.7) * iron.gave) * CFrame.new(-top) * cell.home + iron.off
+	local falls = iron.falls
+	if falls then
+		iron.falls = falls + dt
+		iron.gave = math.max(0, 1 - ((falls + dt) / 0.3) ^ 2)
+		if iron.gave <= 0 then
+			iron.falls, iron.wide = nil, 0
+			strikes(iron, 0.1)
+			w.say("Iron", cell.face + UP * 2, 0.8, 0.94)
+			w.rumble(0.6)
+		end
+	elseif iron.wide > 0 then
+		iron.gave += (1 - iron.gave) * (1 - math.exp(-dt * 22))
+	end
+	cell.grille.CFrame = turnOf(iron) * cell.home + iron.off
 end
 
 -- The bones that lie at the back of the cell lie at the bars. (Only where nobody sees it happen.)
@@ -224,21 +264,22 @@ local function feet(w: Fright.World, r: Reel.Reel, cell: Place, at: number, a: n
 	end
 end
 
--- The blow itself, for ears and hands. Answers when the light went (it may not sink again within a second).
-local function blow(w: Fright.World, cell: Place, iron: Iron, cry: boolean): number
+-- The blow itself, for ears and hands. (`cry`: somebody hangs there, and his flame stays sunk until it is gone; else for `lasts`.)
+local function blow(w: Fright.World, cell: Place, iron: Iron, cry: boolean, lasts: number?)
 	local at = cell.face + UP * 4.4
 	w.say("Iron", at)
 	if cry then
 		w.say("Cry", at)
+		w.dark.dim(SUNK, LONGEST, 0.9, 0)
+		iron.blacks, iron.quick = 1, if w.calm then 5 else 40
 	else
 		w.say("BodyDown", at, 0.6)
+		w.dark.dim(0.5, lasts or 0.12, 0.5)
 	end
 	strikes(iron, 0.14)
-	w.dark.dim(0.5, 0.12, 0.35)
 	w.shades.crumbs(cell.face + cell.out * 0.5 + UP * 6.6, 9, cell.out, 0.5)
 	-- away from where it comes from
 	Fright.strike(w, 1.2, if cell.out:Dot(w.eye().RightVector) < 0 then 2.4 else -2.4, 1)
-	return w.now()
 end
 
 --==========================================================================
@@ -258,6 +299,7 @@ type Held = {
 	begs: number, -- 0 that hand claws, 1 it lies open
 	stare: number, -- how much its face is turned to him
 	tilt: number,
+	turn: CFrame, -- (how far it had swung out with the iron, a picture ago)
 	t: number,
 }
 
@@ -267,7 +309,7 @@ local function smooth(x: number): number
 end
 
 local function newHeld(s: any, pose: Pose): Held
-	return { s = s, arm = { s = s, out = Vector3.zAxis }, pose = table.clone(pose), to = pose, quick = 9, knees = 0.2, leans = 0, aside = 0, swing = 0, reach = 0, begs = 0, stare = 0, tilt = 0, t = 0 }
+	return { s = s, arm = { s = s, out = Vector3.zAxis }, pose = table.clone(pose), to = pose, quick = 9, knees = 0.2, leans = 0, aside = 0, swing = 0, reach = 0, begs = 0, stare = 0, tilt = 0, turn = CFrame.identity, t = 0 }
 end
 
 -- It throws itself back, and is there again at each of `blows` (seconds): how far it is thrown back at `t`.
@@ -298,8 +340,8 @@ local function holds(w: Fright.World, h: Held, cell: Place, iron: Iron, dt: numb
 	s.bow, s.stare, s.tilt = p.bow, h.stare, h.tilt
 	-- its face in the gap: it bends its knees, and leans over its feet
 	if h.swing < 0.05 and s.real then
-		local away = cell.face + UP * p.head + out * 0.1 + iron.off - w.shades.head(s)
-		h.knees = math.clamp(h.knees - away.Y * math.min(1, dt * 14), -0.1, 1.6)
+		local away = cell.face + UP * p.head + out * 0.1 + iron.off - h.turn:Inverse() * w.shades.head(s)
+		h.knees = math.clamp(h.knees - away.Y * math.min(1, dt * 14), -0.1, 2.6)
 		h.leans = math.clamp(h.leans - away:Dot(out) / math.max(1.5, p.head - p.feet) * math.min(1, dt * 18), -0.35, 0.35)
 		h.aside += away:Dot(right) * math.min(1, dt * 24)
 	end
@@ -321,7 +363,7 @@ local function holds(w: Fright.World, h: Held, cell: Place, iron: Iron, dt: numb
 			-- through the gap between: it claws from side to side; then it only lies there, open, and shakes a little
 			local gone = smooth(h.begs)
 			local wild = (1 - gone) * (if w.calm then 0.25 else 1)
-			local eye = w.eye().Position
+			local eye = turnOf(iron):Inverse() * w.eye().Position
 			local shoulder = Arms.shoulder(h.arm, side)
 			local aim = eye - UP * (1.3 + 1.4 * gone) - shoulder
 			aim = Fright.turned(aim.Unit, 40 * math.sin(t * 10) * wild) + UP * (0.25 * math.sin(t * 6.3) * wild)
@@ -345,6 +387,16 @@ local function holds(w: Fright.World, h: Held, cell: Place, iron: Iron, dt: numb
 		s.hands[side] = { at = at, fingers = fingers, palm = palm, elbow = elbow, weight = 1 }
 		s.open[side] = grip
 	end
+	-- and all of it with the iron, wherever that has swung
+	local turn = turnOf(iron)
+	h.turn = turn
+	if iron.gave >= 1e-3 then
+		s.real = turn * s.real
+		for _, hand in s.hands do
+			hand.at = turn * hand.at
+			hand.fingers, hand.palm = turn:VectorToWorldSpace(hand.fingers), turn:VectorToWorldSpace(hand.palm)
+		end
+	end
 end
 
 -- Stands it on its feet behind the bars, `deep` studs in.
@@ -364,17 +416,26 @@ local function somebody(w: Fright.World, r: Reel.Reel, cell: Place, s: any, wait
 	local glow: any = nil
 	local phase: string, since = "waits", 0
 	local seen, unseen, looked = 0, 0, false
-	local struck = -9 -- when the light went last
+	local sunk = false -- his flame
 	local far = 0 -- how far he was from the bars a picture ago, and how fast that grows less
 	local comes = 0
+	-- his flame comes up again
+	local function rises(within: number)
+		if sunk then
+			sunk = false
+			w.dark.lift(within)
+			iron.blacks, iron.quick = 0, 3 / within
+		end
+	end
 	r:always(function()
-		cell.grille.CFrame = cell.home
+		cell.grille.CFrame, cell.grille.Color = cell.home, cell.color
 		if glow then
 			glow.off(0.05)
 		end
 		if s.used then
 			w.shades.away(s)
 		end
+		rises(0.9)
 		w.hush(false)
 	end)
 	local function go(to: string)
@@ -395,13 +456,18 @@ local function somebody(w: Fright.World, r: Reel.Reel, cell: Place, s: any, wait
 		light(0.2)
 		w.shades.away(s)
 		bonesToTheBars(w, cell)
-		cell.grille.CFrame = cell.home
-		r:ends(0.8)
+		iron.wide, iron.gave, iron.falls = 0, 0, nil
+		rises(1.4)
+		r:during(0, 1.4, function(_, _, dt)
+			trembles(w, iron, dt)
+		end)
+		r:ends(1.4)
 	end
 	-- he looks: the light goes, and with the light, it
 	local function goesOut()
 		r:cut()
 		light(0.05)
+		rises(1.1)
 		w.dark.out(0.36, 0.7)
 		w.say("BreathIn", cell.face + UP * 2.6, 1, 0.8)
 		r:during(0, 0.12, function(_, _, dt)
@@ -409,7 +475,7 @@ local function somebody(w: Fright.World, r: Reel.Reel, cell: Place, s: any, wait
 		end)
 		r:at(0.14, function()
 			w.shades.away(s)
-			cell.grille.CFrame = cell.home
+			cell.grille.CFrame, cell.grille.Color = cell.home, cell.color
 			if not stands then
 				bonesToTheBars(w, cell)
 				w.say("KnockDull", cell.face + UP * 0.6, 0.5, 1.4)
@@ -422,28 +488,35 @@ local function somebody(w: Fright.World, r: Reel.Reel, cell: Place, s: any, wait
 				end)
 			end
 		end
-		r:ends(1.8)
+		-- (and nothing is to be heard for a while)
+		r:at(1.8, function() end)
 	end
 	-- he comes up to it: something has it by the spine, and it is gone into the dark behind it, its arms still out to him
 	local function snatched()
 		r:cut()
-		light(0.1)
 		w.say(if w.calm then "Breath" else "Whoosh", cell.face + UP * 4 - cell.out, 0.8, 1.15)
-		if w.now() - struck > 1.3 then
-			w.dark.dim(0.35, 0.2, 0.9, 0.42)
-		end
 		local from = s.at.Position
 		local floor = cell.face.Y + s.sole
+		local range = if glow then glow.light.Range else 0
 		local gone = 0
+		if iron.wide > 0 then
+			iron.falls = iron.falls or 0
+		end
 		r:during(0, 4, function(_, t, dt)
+			trembles(w, iron, dt)
 			if not s.used then
 				return
 			end
-			trembles(w, iron, dt)
-			-- (with less motion it lets go, and walks backwards)
-			gone = if w.calm then gone + dt * 4.6 * smooth(t / 0.5) else 3 * t + 26 * t * t
+			-- (it does not touch the ground; with less motion it lets go, and walks backwards)
+			if w.calm then
+				-- (and never lets him come nearer than he may)
+				local his = ((cell.face - w.eye().Position) * flat).Magnitude
+				gone = math.max(gone + dt * 4.6 * smooth(t / 0.5), CLOSE + 0.8 - his)
+			else
+				gone = 2 * t + 20 * t * t
+			end
 			local at = from - cell.out * gone
-			at = Vector3.new(at.X, from.Y + (floor - from.Y) * smooth(gone / 1.6), at.Z)
+			at = Vector3.new(at.X, from.Y + (floor - from.Y) * smooth(gone / (if w.calm then 1.6 else cell.deep)), at.Z)
 			s.at = CFrame.lookAt(at, at + cell.out)
 			s.real = nil
 			s.motion.style.crouch = math.max(0.2, s.motion.style.crouch - dt * 3)
@@ -454,15 +527,24 @@ local function somebody(w: Fright.World, r: Reel.Reel, cell: Place, s: any, wait
 				Arms.lead(h.arm, side, Arms.shoulder(h.arm, side) + (cell.out + way * 0.12 + UP * 0.15) * 9, w.eye().Position, -0.8 * arms)
 				s.hands[side].weight = arms
 			end
+			if glow then
+				-- (the light goes with its face, as long as there is any)
+				glow.point.WorldPosition = w.shades.head(s) + cell.out * 1.1 + UP * 0.2
+				glow.light.Range = range * (1.25 - 0.75 * math.min(1, gone / cell.deep))
+			end
 			if gone > cell.deep - 0.8 then
+				light(0.05)
 				w.shades.away(s)
-				cell.grille.CFrame = cell.home
 			end
 		end)
 		r:when(0.4, 4, function()
 			return not s.used
 		end, function()
 			r:cut()
+			rises(1.4)
+			r:during(0, 1.5, function(_, _, dt)
+				trembles(w, iron, dt)
+			end)
 			r:at(0.9, function()
 				w.say("Breath", cell.face + UP * 3 - cell.out * cell.deep, 1, 0.85)
 			end)
@@ -518,7 +600,10 @@ local function somebody(w: Fright.World, r: Reel.Reel, cell: Place, s: any, wait
 			local k = smooth(1 - left / LEAP)
 			if k > 0 then
 				s.real = s.at + UP * (HANGS.feet * k)
-				s.bow = 14 * (1 - k)
+				s.bow = 14 + (HANGS.bow - 14) * k
+				-- (its knees drawn up)
+				h.knees = 0.2 + 2 * k
+				s.motion.style.crouch = h.knees / s.motion.scale
 				s.open = s.open or {}
 				for _, side in { "Right", "Left" } do
 					local way = if side == "Right" then cell.right else -cell.right
@@ -529,9 +614,11 @@ local function somebody(w: Fright.World, r: Reel.Reel, cell: Place, s: any, wait
 			end
 			return
 		end
-		local now = ((cell.face - eye.Position) * flat).Magnitude
-		comes += (math.clamp((far - now) / math.max(dt, 1e-3), 0, 26) - comes) * math.min(1, dt * 16)
-		far = now
+		local his = ((cell.face - eye.Position) * flat).Magnitude
+		comes += (math.clamp((far - his) / math.max(dt, 1e-3), 0, 26) - comes) * math.min(1, dt * 16)
+		far = his
+		-- (its face comes nearer with the iron it hangs on)
+		local now = his - iron.wide * iron.gave * (HIGH - h.pose.head)
 		local struckNow = phase == "hangs" and since <= 0.1
 		if now < CLOSE + SOON * comes and not struckNow then
 			snatched()
@@ -545,12 +632,18 @@ local function somebody(w: Fright.World, r: Reel.Reel, cell: Place, s: any, wait
 			return
 		end
 		if phase == "stands" then
-			-- it only looks
+			-- it only looks; his flame sinks, and its face does not sink with it
 			if not looked and seen > 0.1 then
 				looked = true
 				since = 0
+				sunk = w.dark.dim(SUNK, LONGEST, 0.9, 1.6)
+				iron.blacks, iron.quick = 1, 1.9
+				glow = w.shades.glow(cell.face + cell.out * 0.7 + UP * STANDS.head, LIGHT, 0, 1.6, false)
 			end
 			if looked then
+				if glow then
+					glow.light.Range = 2.6 * smooth(since / 1.6)
+				end
 				h.tilt = -27 * smooth((since - 0.7) / 1.5)
 				if since > 2.5 then
 					if w.calm then
@@ -570,8 +663,9 @@ local function somebody(w: Fright.World, r: Reel.Reel, cell: Place, s: any, wait
 			end
 		elseif phase == "hangs" then
 			if since <= dt then
-				struck = blow(w, cell, iron, true)
-				glow = w.shades.glow(cell.face + cell.out * 1.2 + UP * 3.4, LIGHT, 7, 1.4, true)
+				blow(w, cell, iron, true)
+				sunk = true
+				glow = w.shades.glow(cell.face + cell.out * 0.7 + UP * HANGS.head, LIGHT, 2.8, 2.3, false)
 			end
 			local blows = { 0.62, 1.1 }
 			h.swing = if w.calm then 0 else thrown(since, blows)
@@ -601,21 +695,26 @@ local function somebody(w: Fright.World, r: Reel.Reel, cell: Place, s: any, wait
 				w.say("Iron", at, 0.8, 1.06)
 				strikes(iron, 0.12)
 				Fright.strike(w, 2.4, w.random:NextNumber(-1.5, 1.5), 1)
+				w.dark.dim(SINKS, TEARS + 0.4, 1.3, 0.2)
 			end
 		elseif phase == "claws" then
 			h.reach = math.min(1, h.reach + dt / (if w.calm then 0.5 else 0.11))
-			local blows = { 0.5, 0.94, 1.38 }
-			h.swing = if w.calm then 0 else 0.7 * thrown(since, blows)
-			for i, at in blows do
+			h.swing = if w.calm then 0 else 0.7 * thrown(since, BLOWS)
+			for i, at in BLOWS do
 				if not w.calm and past(at, dt) then
 					strikes(iron, 0.09)
-					w.say("Iron", cell.face + UP * 5, 0.45, 1.08)
+					w.say("Iron", cell.face + UP * 5, if i == 3 then 1 else 0.45, 1.08)
 					if i == 3 then
-						iron.gives = 1
-						w.say("Hinge", cell.face + UP * 1, 0.9, 0.7)
-						w.shades.crumbs(cell.face + cell.out * 0.5 + UP * 6.6, 8, cell.out, 0.4)
+						-- the grille springs out of its bed, with it on it (as far as he leaves room for it)
+						iron.wide = math.clamp((his - CLOSE - 0.9) / (HIGH - h.pose.head), 0.03, SPRINGS)
+						w.say("Hinge", cell.face + UP * 1, 1, 0.8)
+						w.shades.crumbs(cell.face + cell.out * 0.5 + UP * 6.6, 12, cell.out, 0.5)
+						Fright.strike(w, 2.6, 0, 1)
 					end
 				end
+			end
+			if iron.wide > 0 and not iron.falls and since > BLOWS[3] + HOLDS then
+				iron.falls = 0
 			end
 			if since > TEARS + 0.25 then
 				go("begs")
@@ -640,9 +739,9 @@ local function somebody(w: Fright.World, r: Reel.Reel, cell: Place, s: any, wait
 		end
 		holds(w, h, cell, iron, dt)
 		if glow then
-			-- from under its jaw; before the hand that comes out; over the one that lies open
+			-- close before its brow; a little farther when the hand comes out, and over the one that lies open
 			local k = smooth(h.reach)
-			glow.point.WorldPosition = cell.face + cell.out * (1.2 + 1.5 * k - 0.5 * h.begs) + UP * (h.pose.head - 2 + 0.3 * k + 2 * smooth(h.begs))
+			glow.point.WorldPosition = turnOf(iron) * (cell.face - cell.right * 0.35 + cell.out * (0.8 + 0.3 * k) + UP * (h.pose.head + 0.1))
 		end
 	end)
 end
@@ -672,15 +771,32 @@ local function nobody(w: Fright.World, r: Reel.Reel, cell: Place, wait: number, 
 		local run = (cell.deep - 1) / RUN
 		feet(w, r, cell, wait, cell.deep, 1)
 		r:at(wait + run, function()
-			blow(w, cell, iron, false)
+			blow(w, cell, iron, false, 1.9)
+			-- out it springs, as if a whole body hung on it; and there it stays, and is torn at; and there is none
+			local his = ((cell.face - w.eye().Position) * flat).Magnitude
+			iron.wide = math.clamp((his - CLOSE) / HIGH, 0.03, LEANS)
+		end)
+		for _, at in { 0.7, 1.25 } do
+			r:at(wait + run + at, function()
+				if not w.calm then
+					strikes(iron, 0.1)
+					w.say("Iron", cell.face + UP * 5, 0.4, 1.1)
+				end
+			end)
+		end
+		r:at(wait + run + 1.5, function()
+			w.say("Breath", cell.face + UP * 5 + cell.out * 1.2)
+		end)
+		r:at(wait + run + 1.9, function()
+			iron.falls = 0
 		end)
 		-- and away again, slower
 		for i = 0, 4 do
-			r:at(wait + run + 2.3 + 0.34 * i, function()
+			r:at(wait + run + 2.8 + 0.34 * i, function()
 				w.say("BareStep", cell.face - cell.out * (1 + 1.6 * i), 0.7 - 0.12 * i, 0.95)
 			end)
 		end
-		long = wait + run + 4.6
+		long = wait + run + 5
 	end
 	r:during(0, long, function(_, _, dt)
 		trembles(w, iron, dt)
