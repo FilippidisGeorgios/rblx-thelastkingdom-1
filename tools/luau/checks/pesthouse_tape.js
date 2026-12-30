@@ -112,6 +112,14 @@ const WATCH = `
 		end
 		return out
 	end
+	-- what the body of the person says ("Caught" and its like)
+	function tape.body()
+		local c, a = Players:GetPlayers()[1].Character, {}
+		for name, v in if c then c:GetAttributes() else {} do
+			if name ~= "ScenePose" and type(v) ~= "userdata" and type(v) ~= "vector" then table.insert(a, name) table.insert(a, v) end
+		end
+		return a
+	end
 	function tape.now() return workspace:GetServerTimeNow() end
 	return tape`;
 
@@ -126,7 +134,7 @@ function record(script, { seed = 1, most = 90, danger = 0, people = ['puppet'], 
 	const end = G.time + most;
 	while (G.time < end && !G.people.every((p) => p.idle)) {
 		G.tick();
-		frames.push({ t: G.time, now: ask('now'), you: [me.at[0], me.at[1], me.yaw * 180 / Math.PI], alive: me.alive, caught: me.caught, torch: me.torch ? [me.torch.lit, me.torch.left, me.torch.full] : null, changes: ask('look'), dead: ask('dead') });
+		frames.push({ t: G.time, now: ask('now'), you: [me.at[0], me.at[1], me.yaw * 180 / Math.PI], alive: me.alive, caught: me.caught, torch: me.torch ? [me.torch.lit, me.torch.left, me.torch.full] : null, changes: ask('look'), dead: ask('dead'), body: ask('body') });
 	}
 	return { ways: place.toJS(ways), frames, marks };
 }
@@ -184,15 +192,20 @@ function replay(E, tape, { from = 0, to = Infinity, look, each } = {}) {
 	const fn = Object.fromEntries(['set', 'dead', 'tag', 'gone'].map((n) => [n, place.get(E.apply, n)]));
 	const map = tape.ways.map((w) => E.ways.get(w)), about = new Set();
 	const shift = () => E.now();
+	/* The attributes of a thing as they are now: new ones, and none that is not there any more. */
+	const says = (thing, attrs) => {
+		const now = new Map(); for (let k = 0; k < attrs.length; k += 2) now.set(attrs[k], attrs[k + 1]);
+		for (const [name, v] of now) if (!thing.taped || thing.taped.get(name) !== v) E.say(thing, name, v);
+		for (const name of thing.taped ? thing.taped.keys() : []) if (!now.has(name)) E.say(thing, name, undefined);
+		thing.taped = now;
+	};
 	const give = (f, moment) => {
+		if (f.body && f.alive) says(E.X.prop(E.me, 'Character'), f.body);
 		for (const [i, name, [kind, ...v]] of f.changes) if (map[i - 1]) place.call(fn.set, map[i - 1], name, kind, ...(TIMES.has(name.slice(1)) && typeof v[0] === 'number' ? [v[0] - f.now + moment] : v));
 		const here = new Set();
 		for (const [n, , at, attrs] of f.dead) {
 			here.add(n); const type = attrs[attrs.indexOf('Type') + 1], [m] = place.call(fn.dead, n, type, ...at); if (type === E.num('Nurse', 'Id')) E.her = m;
-			for (let k = 0; k < attrs.length; k += 2) E.say(m, attrs[k], attrs[k + 1]);
-			if (!m.taped) m.taped = new Map(); const now = new Map(); for (let k = 0; k < attrs.length; k += 2) now.set(attrs[k], attrs[k + 1]);
-			for (const name of m.taped.keys()) if (!now.has(name)) E.say(m, name, undefined);
-			m.taped = now; if (!about.has(n)) { about.add(n); place.call(fn.tag, n); }
+			says(m, attrs); if (!about.has(n)) { about.add(n); place.call(fn.tag, n); }
 		}
 		for (const n of about) if (!here.has(n)) { about.delete(n); place.call(fn.gone, n); }
 		const lit = f.torch && f.torch[0];

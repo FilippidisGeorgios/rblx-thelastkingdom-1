@@ -560,7 +560,7 @@ const LUA = `
 	-- (for a scene that begins late in the house)
 	function api.light(id, i) local t = Trials.devHandle(1, "house") t.dev.light(id, i and list()[i] or nil) end
 	function api.take(i) local t = Trials.devHandle(1, "house") t.dev.take(list()[i]) end
-	function api.gesture() local t = Trials.devHandle(1, "house") local b = t.dev.nurse().brain() b.gesture = true b.state = "Far" b.till = os.clock() + 1e6 for _, c in t.dev.candles() do c.prompt.Enabled = true end end
+	function api.gesture(soon) local t = Trials.devHandle(1, "house") local b = t.dev.nurse().brain() b.gesture = true if soon then b.state, b.here, b.till = "Gone", false, os.clock() + soon else b.state = "Far" b.till = os.clock() + 1e6 end for _, c in t.dev.candles() do c.prompt.Enabled = true end end
 	function api.more()
 		local house = workspace:FindFirstChild("PestHouse", true)
 		local out = { doors = {}, lamps = 0, up = {}, drawn = 0, takes = nil }

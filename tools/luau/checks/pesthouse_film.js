@@ -100,7 +100,7 @@ const scenes = {
 	} },
 	/* the first fire: the ward is light, and those who lie awake draw their blankets over their heads */
 	ward: { from: 'fire', to: 'end', every: 0.7, look: (t, f, m) => turning(toward(f, -121, -206, 6), toward(f, -146.5, -181, 4.6), t, m.fire + 1.2, 0.8), *play(G, me, { begins, later }) {
-		yield* begins(me); later(G); me.at = [-125, -199]; me.torch.left = 20; yield* me.turn([-121, -206]); yield* me.use('Fire_ward'); G.mark('fire'); yield* me.stay(7); G.mark('end');
+		yield* begins(me); later(G); me.at = [-123.4, -202]; yield* me.turn([-121, -206]); yield* me.use('Fire_ward'); G.mark('fire'); yield* me.stay(7); G.mark('end');
 	} },
 	/* the third fire: the window comes in, every flame dies, and far away one candle burns */
 	gust: { from: 'fire', to: 'star', every: 0.75, look: (t, f, m) => (t < m.wind + 1.5 ? toward(f, 55, -108, 7.5) : t < m.go ? turning(toward(f, 55, -108, 7.5), toward(f, 63, -131, 6), t, m.wind + 1.5, 0.7) : null), *play(G, me, { begins, later }) {
@@ -108,8 +108,8 @@ const scenes = {
 		yield* me.until(() => G.windAt !== undefined, 5); G.mark('wind'); yield* me.stay(2.4); G.mark('go'); me.flood(() => true); yield* me.walk([145.5, -199.5], 20, 3); G.mark('star'); yield* me.use('Candle_star'); G.mark('lit'); yield* me.stay(3); G.mark('end');
 	} },
 	/* one whose flame has died, and who does not go: she comes, and has them */
-	caught: { from: 'out', to: 'end', every: 0.6, look: (t, f, m, her) => (her ? toward(f, her[0], her[2], 6.9) : { yaw: 0, pitch: 0 }), *play(G, me, { begins, later }) {
-		yield* begins(me); later(G); me.at = [-116, -150]; yield* me.stay(0.5); yield* me.turn([-116, -200]); G.place.luau('local p = game:GetService("Players"):GetPlayers()[1] require(game:GetService("ServerScriptService").Server.World.TorchService).light(p, 1.2)');
+	caught: { from: 'out', to: 'end', every: 0.6, look: (t, f, m, her) => (her ? toward(f, her[0], her[2], 7.4) : { yaw: 0, pitch: 0 }), *play(G, me, { begins, later }) {
+		yield* begins(me); later(G, 1); me.at = [-116, -150]; yield* me.stay(0.5); yield* me.turn([-116, -200]); G.place.luau('local p = game:GetService("Players"):GetPlayers()[1] require(game:GetService("ServerScriptService").Server.World.TorchService).light(p, 1.2)');
 		yield* me.until(() => !me.torch.lit, 10); G.mark('out'); yield* me.until(() => me.caught || !me.alive, 40); G.mark('caught'); yield* me.stay(1.6); G.mark('end');
 	} },
 	/* beside a bed, in the dark: somebody gets up; and in the light again, he stands with his arms before his face */

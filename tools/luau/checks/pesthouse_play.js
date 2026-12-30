@@ -23,8 +23,8 @@ const act = (G, most = 60, each) => { const done = run(G, most, () => { if (each
 
 /* In the yard, with a burning torch, and the door open: how every scene begins. */
 function* begins(me) { yield* me.until(() => me.G.nurse.state !== 'none', 20); yield* me.walk([5.2, -83.4], 14, 2.5); yield* me.use('TakeTorch'); yield* me.stay(1.2); }
-/* A scene that begins later: she has stepped back already, and is somewhere else. */
-const later = (G) => { G.place.call(G.fn.gesture); };
+/* A scene that begins later: she has stepped back already, and is somewhere else; `soon`: in so many seconds she is about. */
+const later = (G, soon) => { G.place.call(G.fn.gesture, soon); };
 
 const scenes = {
 	/* THE CORRIDOR: the candles go out one after another; she stands; a step forward, and she takes one back. */
