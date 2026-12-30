@@ -733,10 +733,11 @@ function pivotOf(self) {
 function pivotTo(self, target) {
 	if (isA(self, 'BasePart')) { putAt(self, multiply(target, inverse(prop(self, 'PivotOffset')))); return; }
 	if (!isA(self, 'Model')) { putAt(self, target); return; }
-	const back = inverse(pivotOf(self));
+	const back = inverse(pivotOf(self)), primary = primaryOf(self);
 	const moved = (cf) => multiply(target, multiply(back, cf));
 	const below = descendants(self);
-	for (const d of below) if (isA(d, 'BasePart')) putAt(d, moved(cframeOf(d)));
+	// (the primary part is put, not moved: turned a hundred times out of its own last turning it would grow, for each time doubles the error)
+	for (const d of below) if (isA(d, 'BasePart')) putAt(d, d === primary ? multiply(target, inverse(prop(d, 'PivotOffset'))) : moved(cframeOf(d)));
 	for (const d of below) if (d.$values.WorldPivot !== undefined) d.$values.WorldPivot = moved(d.$values.WorldPivot);
 	if (self.$values.WorldPivot !== undefined || !primaryOf(self)) self.$values.WorldPivot = target;
 }

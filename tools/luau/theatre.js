@@ -39,20 +39,23 @@ const FOLDER = process.env.TLK_BODIES || path.join(process.env.TEMP || '/tmp', '
 const V = (v) => [v.X, v.Y, v.Z];
 const EACH = 1 / 60;
 
-/* Three at a time on this computer (the film is drawn on it, and Studio is open): whoever comes later waits his turn. */
+/* Three at a time on this computer (the film is drawn on it, and Studio is open), and a second or a third only while there is memory
+   for it: whoever comes later waits his turn. */
+const ROOM = 500 * 2 ** 20;
 function turn(most = 3) {
 	const locks = Array.from({ length: most }, (_, i) => path.join(require('node:os').tmpdir(), `tlk_theatre_${i + 1}.lock`)), alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 	const holder = (lock) => { try { return Number(fs.readFileSync(lock, 'utf8')); } catch { return -1; } };
 	if (locks.some((l) => holder(l) === process.pid)) return;
 	let lock;
 	for (let waited = 0; !lock; waited += 1) {
-		for (const l of locks) {
+		const tight = require('node:os').freemem() < ROOM && locks.some((l) => { const pid = holder(l); return pid > 0 && alive(pid); });
+		for (const l of tight ? [] : locks) {
 			const pid = holder(l);
 			if (pid > 0 && !alive(pid)) { try { fs.unlinkSync(l); } catch { /* somebody else was quicker */ } }
 			try { fs.writeFileSync(l, String(process.pid), { flag: 'wx' }); lock = l; break; } catch (e) { if (e.code !== 'EEXIST') throw e; }
 		}
 		if (lock) break;
-		if (waited === 0) console.log('(three theatres are playing: waiting)');
+		if (waited === 0) console.log('(other theatres are playing: waiting)');
 		if (waited > 600) throw new Error('the other theatres never ended');
 		Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
 	}
@@ -76,8 +79,8 @@ function remotes(place) {
 /* What hangs on a body's joints goes with it (the offline place has no physics): said once, holds from then on. */
 function bodiesFollow(place) {
 	place.world.steppers.push(() => {
-		const stage = place.find('Workspace.TLK_Shades');
-		for (const m of stage ? stage.$children : []) if (X.isA(m, 'Model') && X.prop(m, 'PrimaryPart')) place.solveJoints(X.prop(m, 'PrimaryPart'));
+		const stage = place.find('Workspace.TLK_Shades'), here = place.service('Workspace').$children.filter((m) => /^dead_/.test(m.$name));
+		for (const m of [...(stage ? stage.$children : []), ...here]) if (X.isA(m, 'Model') && X.prop(m, 'PrimaryPart')) place.solveJoints(X.prop(m, 'PrimaryPart'));
 	});
 }
 
@@ -93,7 +96,7 @@ const AREAS = {
 	},
 	wood: {
 		root: 'Workspace.Gameplay.Battleground.Decorations.Area6.Forest', more: [],
-		bodies: ['dead_guard', 'dead_buried', 'dead_villager', 'dead_burned'],
+		bodies: ['dead_guard', 'dead_buried', 'dead_villager', 'dead_burned', 'dead_huntsman'],
 		earth: { x: [-420, 260], y: [-40, 60], z: [-1560, -1180] }, models: ['assets/Models/garth/garth.glb', 'assets/Models/works/works.glb'], kit: null,
 		shelf: { StagSkull: 'ServerStorage.Assets.Forest.StagSkull', Rope: 'ServerStorage.Assets.WorksKit.BellRope_Hemp', Scarecrow: 'Workspace.Gameplay.Battleground.Decorations.Area3.Garden.Scarecrow' }, // (configs/Frights.Shelf)
 		fog: [10, 42], lamp: { range: 13, power: 1.3, color: [1, 0.86, 0.66] }, even: 0.1, floor: 3,
@@ -225,7 +228,8 @@ function theatre({ area = 'tombs', say = false, print } = {}) {
 	function see({ wide = 420, high = 236, bright = 0 } = {}) {
 		const c = X.prop(camera, 'CFrame'), from = [c.X, c.Y, c.Z], to = [c.X - c.$02, c.Y - c.$12, c.Z - c.$22], [share] = place.call(place.get(Dark, 'share'));
 		const stage = place.find('Workspace.TLK_Shades'), parts = [], meshes = [], lamps = [], sheets = [];
-		for (const o of stage ? stage.$children : []) {
+		// (the frights' own, and whoever a scene has stood in the Workspace: "dead_huntsman" and the like)
+		for (const o of [...(stage ? stage.$children : []), ...place.service('Workspace').$children.filter((q) => /^dead_/.test(q.$name))]) {
 			if (X.isA(o, 'Model') && all.knows(o)) { const r = X.prop(o, 'PrimaryPart'); if (r && inUse(r)) meshes.push(...all.stand(o)); } else for (const p of X.isA(o, 'BasePart') ? [o, ...X.partsOf(o)] : X.partsOf(o)) if (inUse(p) && X.prop(p, 'Transparency') < 0.9) parts.push(p);
 		}
 		for (const a of place.service('Workspace').$children.find((q) => X.isA(q, 'Terrain')).$children) {

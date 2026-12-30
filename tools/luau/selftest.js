@@ -177,6 +177,14 @@ check('node: with boxes, rays meet parts', () => {
 		table.insert(out, below(100 + 6000)) workspace.Q1500:Destroy() table.insert(out, tostring(below(100 + 3000))) table.insert(out, below(100 + 6000))
 		return table.concat(out, " ")`), ['nil A nil A A B B nil Q3000 nil Q3000']);
 });
+check('node: a model turned a thousand times is still as large as it was', () => {
+	const p = open('default');
+	const [far, long] = p.luau(`local m = Instance.new("Model") local a, b = Instance.new("Part"), Instance.new("Part") a.Parent, b.Parent = m, m
+		a.CFrame, b.CFrame = CFrame.new(1, 2, 3), CFrame.new(1, 6, 3) m.PrimaryPart = a m.Parent = workspace
+		for i = 1, 1000 do local at = m:GetPivot().Position m:PivotTo(CFrame.lookAt(at, at + Vector3.new(math.sin(i), 0.1, math.cos(i)))) end
+		return (b.Position - a.Position).Magnitude, a.CFrame.LookVector.Magnitude`);
+	assert.ok(Math.abs(far - 4) < 1e-4 && Math.abs(long - 1) < 1e-6, `${far} ${long}`);
+});
 check('node: render steps, by priority, on a client only', () => {
 	const p = open('default', { side: 'client' });
 	p.luau(`_G.log = {} local R = game:GetService("RunService")

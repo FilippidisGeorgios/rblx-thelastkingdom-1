@@ -1101,8 +1101,13 @@ function FrightController.Start()
 	player:GetAttributeChangedSignal("Frights"):Connect(readTimes)
 
 	-- hands
+	-- (the server's prompts are all called "Prompt"; the mark they hang on bears the telling name: Server/World/Trial/Util)
+	local function nameOf(prompt: ProximityPrompt): string
+		local mark = prompt.Parent
+		return if prompt.Name == "Prompt" and mark then mark.Name else prompt.Name
+	end
 	local function promptAt(prompt: ProximityPrompt): Fright.Hand
-		return { name = prompt.Name, since = os.clock(), at = PromptController.home(prompt) or feet }
+		return { name = nameOf(prompt), since = os.clock(), at = PromptController.home(prompt) or feet }
 	end
 	ProximityPromptService.PromptButtonHoldBegan:Connect(function(prompt: ProximityPrompt, who: Player)
 		if who == player then
@@ -1119,7 +1124,8 @@ function FrightController.Start()
 			opened = promptAt(prompt)
 			handAt = os.clock()
 			local v = visit
-			if v and (string.find(prompt.Name, "^Lever_") or string.find(prompt.Name, "^Pocket") or string.find(prompt.Name, "^FirePrompt")) then
+			local called = nameOf(prompt)
+			if v and (string.find(called, "^Lever_") or string.find(called, "^Pocket") or string.find(called, "^FirePrompt")) then
 				Director.stir(v.director, cfg.Stir)
 			end
 		end

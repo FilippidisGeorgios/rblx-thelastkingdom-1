@@ -15,10 +15,17 @@
 	    to him. Each fire that is lit makes him quicker (`Speeds.Stalk`).
 	  * Nobody can stare for ever: after `Gutter.After` seconds with him near, the lantern gutters for a breath and in that
 	    breath he comes a few steps nearer (never nearer than `Gutter.Nearest`: a stare alone never kills).
-	  * After he has had somebody he goes away (`Away`) for a while.
+	  * After he has had somebody he goes away (`Away`) for a while. Nobody sees him go: whoever looks holds him, and in the
+	    moment when nobody looks he is gone.
+
+	AND WHAT THE WOOD MAY ASK OF HIM (2026-12-30; Trial/Forest, Trial/Huntsman)
+	  * `gentle`: for some seconds he takes nobody and comes only so near (he has walked up behind somebody who lights a fire).
+	  * `waitSeen`: he stands where he was put until somebody has looked at him.
+	  * `vanish`: he is gone, for so long.
 
 	STATES
 	  Away    gone: at the far end of the wood until the time is up.
+	  Wait    he stands and looks at them, and does not come.
 	  Still   somebody is looking at him (or has just looked away: `Wake`).
 	  Gutter  the breath in which the lantern is out.
 	  Stalk   nobody looks: he walks to the nearest body that is not in a fire's light.
@@ -27,6 +34,9 @@
 
 	Place: both places (pure; Server/Domain).
 ]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Sight = require(ReplicatedStorage.Shared.World.Sight)
 
 local HuntsmanBrain = {}
 HuntsmanBrain.__index = HuntsmanBrain
@@ -37,6 +47,7 @@ export type Action = {
 	goal: Vector3?, -- where to walk (nil: stand)
 	speed: number,
 	face: Vector3?, -- where to look while standing
+	gone: boolean?, -- nobody looks: he is at `goal` in one moment, without the way between
 	gutter: boolean?, -- the lanterns go out now (true once)
 	take: string?, -- he has touched this one
 }
@@ -53,20 +64,7 @@ end
 	Whether somebody with their eyes at `eye`, looking along `look`, has him (standing at `him`) before them. Pure: the clear
 	line between the two is the world's to say.
 ]]
-function HuntsmanBrain.inView(see: any, eye: Vector3, look: Vector3, him: Vector3): boolean
-	local to = flat(him - eye)
-	if to.Magnitude > see.Reach then
-		return false
-	end
-	if to.Magnitude < 0.5 then
-		return true
-	end
-	local l = flat(look)
-	if l.Magnitude < 0.01 then
-		return false
-	end
-	return math.deg(math.acos(math.clamp(l.Unit:Dot(to.Unit), -1, 1))) <= see.HalfAngle
-end
+HuntsmanBrain.inView = Sight.has
 
 export type Brain = typeof(setmetatable(
 	{} :: {
@@ -80,6 +78,10 @@ export type Brain = typeof(setmetatable(
 		lastSeenAt: number, -- when somebody last had him in view
 		stared: number, -- how long they have been looking at him, near
 		gutterLeft: number,
+		gentleNear: number, -- so near he comes, and no nearer
+		gentleTill: number, -- until then he takes nobody
+		only: string?, -- and goes for this one alone
+		waitTill: number, -- he stands until somebody has looked at him, or until then
 	},
 	HuntsmanBrain
 ))
@@ -97,6 +99,10 @@ function HuntsmanBrain.new(cfg: any, hides: { Vector3 }): Brain
 		lastSeenAt = -math.huge,
 		stared = 0,
 		gutterLeft = 0,
+		gentleNear = 0,
+		gentleTill = -math.huge,
+		only = nil,
+		waitTill = -math.huge,
 	}, HuntsmanBrain)
 end
 
@@ -133,10 +139,35 @@ function HuntsmanBrain.leave(self: Brain, here: Vector3, targets: { Target })
 	self.hide = best
 end
 
+-- He goes away for `seconds`, from the moment when nobody looks at him.
+function HuntsmanBrain.vanish(self: Brain, here: Vector3, targets: { Target }, seconds: number)
+	self:leave(here, targets)
+	self.away = seconds
+end
+
+-- For `seconds` from `now` on he takes nobody and comes no nearer than `near` studs; `only`: he goes for this one, wherever they are.
+function HuntsmanBrain.gentle(self: Brain, near: number, seconds: number, now: number, only: string?)
+	self.gentleNear = near
+	self.gentleTill = now + seconds
+	self.only = only
+end
+
+-- He stands where he is until somebody has looked at him (or `seconds` are over).
+function HuntsmanBrain.waitSeen(self: Brain, seconds: number, now: number)
+	self.waitTill = now + seconds
+end
+
 -- The one he goes for: the nearest who is not in the firelight; he does not change his mind for a few steps.
-local function choose(self: Brain, here: Vector3, targets: { Target }): Target?
+local function choose(self: Brain, here: Vector3, targets: { Target }, only: string?): Target?
 	local best: Target? = nil
 	local bestD = math.huge
+	if only then
+		for _, t in targets do
+			if t.id == only then
+				return t
+			end
+		end
+	end
 	for _, t in targets do
 		if not t.safe then
 			local d = apart(t.at, here) - (if t.id == self.target then 12 else 0)
@@ -167,17 +198,21 @@ function HuntsmanBrain.update(self: Brain, dt: number, now: number, here: Vector
 	local cfg = self.cfg
 
 	if self.state == "Away" then
+		local hide = self.hide
+		local there = not hide or apart(hide, here) <= 4
+		if not there and watched then
+			return { state = "Away", speed = 0 } -- (nobody sees him go; and the time begins when he is gone)
+		end
 		self.away -= dt
 		if self.away > 0 then
-			local hide = self.hide
-			if hide and apart(hide, here) > 4 then
-				-- (he may be seen going: it is the one time he is)
-				return { state = "Away", goal = hide, speed = cfg.Speeds.Away }
+			if there then
+				return { state = "Away", speed = 0 }
 			end
-			return { state = "Away", speed = 0 }
+			return { state = "Away", goal = hide, speed = cfg.Speeds.Away, gone = true }
 		end
 		self.state = "Still"
 	end
+	local gentle = now < self.gentleTill
 
 	local near, nearD = nearest(here, targets)
 	if not near then
@@ -187,18 +222,18 @@ function HuntsmanBrain.update(self: Brain, dt: number, now: number, here: Vector
 	end
 
 	-- walked into: a touch is a touch, whoever is looking
-	if not near.safe and nearD <= cfg.TouchReach then
+	if not near.safe and nearD <= cfg.TouchReach and not gentle then
 		return { state = self.state, speed = 0, take = near.id }
 	end
 
-	local target = choose(self, here, targets)
+	local target = choose(self, here, targets, if gentle then self.only else nil)
 	self.target = target and target.id
 
 	-- the breath in which the lantern is out
 	if self.gutterLeft > 0 then
 		self.gutterLeft -= dt
 		self.state = "Gutter"
-		if target and apart(target.at, here) > cfg.Gutter.Nearest then
+		if target and apart(target.at, here) > math.max(cfg.Gutter.Nearest, if gentle then self.gentleNear else 0) then
 			return { state = "Gutter", goal = target.at, speed = cfg.Gutter.Speed }
 		end
 		return { state = "Gutter", speed = 0 }
@@ -206,6 +241,7 @@ function HuntsmanBrain.update(self: Brain, dt: number, now: number, here: Vector
 
 	if watched then
 		self.lastSeenAt = now
+		self.waitTill = -math.huge
 		self.state = "Still"
 		if target and nearD <= cfg.Gutter.Within then
 			self.stared += dt
@@ -227,6 +263,11 @@ function HuntsmanBrain.update(self: Brain, dt: number, now: number, here: Vector
 		return { state = "Still", speed = 0 }
 	end
 
+	if now < self.waitTill then
+		self.state = "Wait"
+		return { state = "Wait", speed = 0, face = near.at }
+	end
+
 	if not target then
 		self.state = "Lurk"
 		return { state = "Lurk", goal = near.at, speed = self:stalkSpeed() }
@@ -234,6 +275,10 @@ function HuntsmanBrain.update(self: Brain, dt: number, now: number, here: Vector
 
 	self.state = "Stalk"
 	local d = apart(target.at, here)
+	if gentle and d <= self.gentleNear then
+		self.state = "Wait"
+		return { state = "Wait", speed = 0, face = target.at }
+	end
 	if d <= cfg.KillReach then
 		return { state = "Stalk", speed = 0, take = target.id }
 	end

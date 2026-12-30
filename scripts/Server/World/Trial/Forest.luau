@@ -149,12 +149,20 @@ function Forest.create(ctx: any, def: any)
 		local prompt = Util.prompt(ctx.folder, at + Vector3.new(0, -1.2, 0), "FirePrompt_" .. fireDef.id, "Light it", "Watch-fire", F.Hold, 9)
 		local stub = candle(ctx.folder, at + Vector3.new(1.75, -4.2, -1.1), F.Candle)
 
+		-- their back is to the wood now
+		table.insert(connections, prompt.PromptButtonHoldBegan:Connect(function(who: Player)
+			if state == "cold" then
+				hunter.whileLighting(who, at, litCount)
+			end
+		end))
+
 		local function burn()
 			state = "lit"
 			m:SetAttribute("Burns", true)
 			m:SetAttribute("Catches", nil)
 			table.insert(glowing, at)
 			litCount += 1
+			hunter.burns(at)
 			ctx.progress(litCount, #cfg.Fires)
 			rise(at)
 			if litCount >= #cfg.Fires and not finished then
