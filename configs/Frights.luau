@@ -48,7 +48,7 @@ local Frights = {
 	Shelf = {
 		StagSkull = "ServerStorage.Assets.Forest.StagSkull",
 		Rope = "ServerStorage.Assets.WorksKit.BellRope_Hemp",
-		Scarecrow = "Workspace.Gameplay.Battleground.Decorations.Area3.Garden.Scarecrow",
+		Scarecrow = "ServerStorage.Assets.Forest.Scarecrow", -- (the one of the kitchens' garden, kept: tools/BuildYards, "shelf")
 	},
 
 	Stir = 0.06, -- a lever, a chest, a page: so much of the dread at once

@@ -55,10 +55,11 @@ local Album = {
 	-- at: what it stands on; turn: degrees, which way it looks (0: to +Z)
 	Places = {
 		{
-			{ area = 2, at = V(-154.8, 6.46, -400.5), turn = -90 },
-			{ area = 2, at = V(146.8, 6.46, -304.5), turn = 90 },
-			{ area = 3, at = V(-114.5, 6.46, -687), turn = 180 },
-			{ area = 3, at = V(-27, 6.8, -702.2), turn = 0 },
+			-- the Drowned Yards: in the two lofts, under the old tree, at the blind end of the garden's wall
+			{ area = 2, mark = "Decorations.Area2.Yards.Marks.picture_a" },
+			{ area = 2, mark = "Decorations.Area2.Yards.Marks.picture_b" },
+			{ area = 2, mark = "Decorations.Area2.Yards.Marks.picture_c" },
+			{ area = 2, mark = "Decorations.Area2.Yards.Marks.picture_d" },
 			{ area = 4, mark = "Decorations.Area4.Catacombs.Marks.picture_a" },
 			{ area = 4, mark = "Decorations.Area4.Catacombs.Marks.picture_b" },
 		},

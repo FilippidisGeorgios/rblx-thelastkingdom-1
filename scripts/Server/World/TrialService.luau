@@ -30,8 +30,11 @@
 	}
 	A PRESSURE module has the same shape (`start`/`stop`) and a ctx without `done`.
 
-	Chambers 1 and 2 predate this and run their own services; they still call
-	AreaService.clear. They are not listed in configs/Trials.
+	Area 1 predates this and runs its own service (BarricadeService), which still
+	calls AreaService.clear. It is not listed in configs/Trials.
+
+	One trial may be the work of TWO areas (the Drowned Yards are the second and the
+	third): its row says which it clears (`clears = { 2, 3 }`).
 
 	Place: Forgotten Lands ONLY (Server/World). Phase: Areas.
 ]]
@@ -237,7 +240,9 @@ local function finish(trial: Live)
 	end
 	say("trial", nil)
 	log:info(("area %d trial complete — gate rising"):format(trial.area))
-	AreaService.clear(trial.area)
+	for _, index in trial.def.clears or { trial.area } do
+		AreaService.clear(index)
+	end
 end
 
 local function onTaskDone(trial: Live, id: string)

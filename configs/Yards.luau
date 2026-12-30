@@ -28,9 +28,9 @@ local Yards = {
 	-- THE LAKE
 	--======================================================================
 	Lake = {
-		-- the ground it covers, wall to wall (whole cells of terrain: four studs)
-		X0 = -172,
-		X1 = 172,
+		-- the ground it covers: its edges lie inside the stone of the walls (whole cells of terrain: four studs)
+		X0 = -184,
+		X1 = 184,
 		Z0 = -728,
 		Z1 = -232,
 		Top = 16, -- no water is ever written above this
@@ -107,36 +107,37 @@ local Yards = {
 		{ x = -106.4, z = -285, kind = "raft", yaw = 30 },
 		{ x = -134, z = -312.5, kind = "raft", yaw = 6 },
 		{ x = -143, z = -320.5, kind = "bed", yaw = 60 },
-		{ x = -152, z = -329.5, kind = "raft", yaw = -12 },
-		{ x = -159, z = -339, kind = "door", yaw = 5 },
-		-- the south way: the wall of the paddock, the tack room, the stables, the hay barn, the grain store
-		{ x = 20, z = -410, kind = "raft", yaw = 7 },
-		{ x = 10, z = -413, kind = "bed", yaw = 88 },
-		{ x = 0, z = -409.5, kind = "hay", yaw = -14 },
-		{ x = -9.2, z = -412, kind = "raft", yaw = 3 },
-		{ x = -52.6, z = -414, kind = "raft", yaw = -6 },
-		{ x = -62.2, z = -410.5, kind = "door", yaw = 92 },
-		{ x = -155, z = -388.4, kind = "raft", yaw = 11 },
-		{ x = -160, z = -379, kind = "door", yaw = -4 },
+		{ x = -149.5, z = -328.5, kind = "raft", yaw = -12 },
+		{ x = -151, z = -336.5, kind = "barrels", yaw = 10 },
+		-- the south way: from the stables by the hay barn, the grain store and the other cottage
+		{ x = 20.5, z = -411, kind = "raft", yaw = 7 },
+		{ x = 10.5, z = -413.5, kind = "bed", yaw = 88 },
+		{ x = 0.5, z = -410, kind = "hay", yaw = -14 },
+		{ x = -10, z = -412, kind = "raft", yaw = 3 },
+		{ x = -51.5, z = -412.5, kind = "raft", yaw = -6 },
+		{ x = -62, z = -410.5, kind = "door", yaw = 92 },
+		{ x = -152.5, z = -388.3, kind = "raft", yaw = 11 },
+		{ x = -148.6, z = -379.5, kind = "door", yaw = -4 },
 		-- the middle: from the wagons to the old tree, and on to the hay barn
-		{ x = 34, z = -297, kind = "table", yaw = 30 },
-		{ x = 26, z = -307, kind = "raft", yaw = -20 },
-		{ x = 18, z = -317.5, kind = "door", yaw = 40 },
-		{ x = 10.5, z = -328, kind = "raft", yaw = 10 },
-		{ x = -6.5, z = -358, kind = "raft", yaw = 16 },
-		{ x = -13, z = -368.5, kind = "bed", yaw = 28 },
-		{ x = -20, z = -380, kind = "raft", yaw = 0 },
-		{ x = -25, z = -390, kind = "barrels", yaw = 45 },
-		-- at 7: the west walk, the arch, the garden, the wood pile
-		{ x = -168, z = -432, kind = "raft", yaw = 0 },
-		{ x = -163.5, z = -478, kind = "raft", yaw = 8 },
-		{ x = -158, z = -488, kind = "bed", yaw = 10 },
-		{ x = -150.5, z = -496, kind = "hay", yaw = -18 },
-		{ x = -150, z = -569.5, kind = "raft", yaw = 5 },
-		{ x = -152.5, z = -578.5, kind = "door", yaw = -8 },
-		{ x = -157, z = -599, kind = "raft", yaw = 12 },
-		{ x = -161.5, z = -608.5, kind = "bed", yaw = -5 },
-		{ x = -164, z = -617.5, kind = "barrels", yaw = 10 },
+		{ x = 33, z = -291, kind = "table", yaw = 30 },
+		{ x = 27, z = -301, kind = "raft", yaw = -20 },
+		{ x = 19, z = -311, kind = "door", yaw = 40 },
+		{ x = 11, z = -321.5, kind = "raft", yaw = 10 },
+		{ x = 6, z = -331, kind = "hay", yaw = 24 },
+		{ x = -5.5, z = -357.5, kind = "raft", yaw = 16 },
+		{ x = -13, z = -368, kind = "bed", yaw = 28 },
+		{ x = -20, z = -379, kind = "raft", yaw = 0 },
+		{ x = -25, z = -387.5, kind = "barrels", yaw = 45 },
+		{ x = -28.5, z = -395.8, kind = "raft", yaw = -9 },
+		-- for the second height: behind the arch, in the garden, by the wood pile and the tower's foot
+		{ x = -153, z = -500.5, kind = "raft", yaw = 8 },
+		{ x = -151, z = -510.5, kind = "bed", yaw = 10 },
+		{ x = -149, z = -553, kind = "raft", yaw = 5 },
+		{ x = -151, z = -597, kind = "raft", yaw = 12 },
+		{ x = -154, z = -607.5, kind = "bed", yaw = -5 },
+		{ x = -158, z = -618.5, kind = "raft", yaw = 21 },
+		{ x = -160.5, z = -629, kind = "door", yaw = 8 },
+		{ x = -165, z = -638.5, kind = "barrels", yaw = 10 },
 	} :: { Float },
 
 	--======================================================================
@@ -193,6 +194,12 @@ local Yards = {
 		Turns = 3, -- how often the wheel goes round
 		Near = 7,
 	},
+	-- The two quays the wheels stand on (stone of tools/BuildYards): the box of the top, how high it lies, where the wheel is.
+	-- One turns it with one's back to the lake.
+	Quays = {
+		{ X0 = -158, X1 = -145, Z0 = -372, Z1 = -342, Top = 13.2, Wheel = Vector3.new(-155.6, 13.2, -355) },
+		{ X0 = -178, X1 = -163, Z0 = -670, Z1 = -645, Top = 8.2, Wheel = Vector3.new(-175.4, 8.2, -657) },
+	},
 
 	-- The first showing: one of the dead stands on a raft; he sees you, and comes, and steps into the water
 	Showing = { At = Vector3.new(119, 0, -317), After = 1.2, Latest = 7, Wake = 74, Speed = 48 },
@@ -210,8 +217,8 @@ local Yards = {
 
 	-- The child's boat with its candle: a few leaps ahead of whoever is farthest on
 	Boat = { Ahead = 30, Speed = 7, Ways = {
-		{ Vector3.new(130, 0, -286), Vector3.new(120, 0, -306), Vector3.new(84, 0, -300), Vector3.new(40, 0, -312), Vector3.new(0, 0, -300), Vector3.new(-50, 0, -290), Vector3.new(-96, 0, -312), Vector3.new(-140, 0, -346), Vector3.new(-152, 0, -360) },
-		{ Vector3.new(-152, 0, -376), Vector3.new(-146, 0, -432), Vector3.new(-148, 0, -478), Vector3.new(-152, 0, -500), Vector3.new(-84, 0, -520), Vector3.new(-84, 0, -566), Vector3.new(-140, 0, -596), Vector3.new(-152, 0, -628) },
+		{ Vector3.new(133, 0, -286), Vector3.new(121, 0, -308), Vector3.new(84, 0, -300), Vector3.new(44, 0, -316), Vector3.new(-6, 0, -300), Vector3.new(-50, 0, -292), Vector3.new(-90, 0, -312), Vector3.new(-128, 0, -334), Vector3.new(-139, 0, -352) },
+		{ Vector3.new(-139, 0, -376), Vector3.new(-138, 0, -432), Vector3.new(-142, 0, -478), Vector3.new(-143, 0, -504), Vector3.new(-134, 0, -532), Vector3.new(-139, 0, -560), Vector3.new(-139, 0, -596), Vector3.new(-148, 0, -634), Vector3.new(-157, 0, -655) },
 	} },
 
 	--======================================================================

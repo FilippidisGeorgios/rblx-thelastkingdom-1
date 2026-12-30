@@ -58,8 +58,8 @@ local Skins = {
 	-- what an area is called on a square ("Clear the stables")
 	AreaNames = {
 		"the barracks",
-		"the stables",
-		"the kitchens",
+		"the Drowned Yards",
+		"the Drowned Yards",
 		"the catacombs",
 		"the smithy",
 		"the King's Wood",

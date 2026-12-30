@@ -140,8 +140,8 @@ local PALETTE = {
 ]]
 local AREAS = {
 	{ label = "OUTER WARD", subtitle = "Barricaded from the inside." },
-	{ label = "STABLES", subtitle = "Whatever left did not use the door." },
-	{ label = "KITCHENS", subtitle = "Cold ovens. A boarded well." },
+	{ label = "THE DROWNED YARDS", subtitle = "It feels the water." }, -- the stables and the kitchens, under one lake (docs/systems/DrownedYards.md)
+	{ label = "THE DROWNED YARDS", subtitle = "It feels the water." }, -- (one place with the second: configs/Castle.Joined)
 	{ label = "CATACOMBS", subtitle = "Do not run. Do not speak." },
 	{ label = "SMITHY", subtitle = "It was still working when it stopped." },
 	{ label = "THE KING'S WOOD", subtitle = "Do not turn your back." }, -- it took the Great Hall's place (docs/systems/Forest.md)
@@ -233,7 +233,7 @@ local function areaAt(position: Vector3): number?
 	if index < 1 or index > CHAMBERS then
 		return nil
 	end
-	return index
+	return Castle.Joined[index] or index
 end
 
 --==========================================================================
@@ -755,7 +755,8 @@ function AreaService.Start()
 		local chamber = battleground:FindFirstChild(("Chamber%d"):format(index))
 		clearRemnantBars(chamber)
 
-		local gate = buildGate(index, chamber or battleground)
+		-- (one opening has no gate: configs/Castle.Open)
+		local gate = if Castle.Open[index] then nil else buildGate(index, chamber or battleground)
 		if gate then
 			gates[index] = gate
 			built += 1

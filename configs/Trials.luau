@@ -1,15 +1,16 @@
 --!strict
 --[[
 	Config: Trials
-	What each chamber ASKS of the party (docs/systems/Trials.md). One entry per
-	chamber that has a data-driven trial; chambers 1 and 2 predate this and run
-	their own services (BarricadeService, WinchService), which still call
-	AreaService.clear themselves.
+	What each area ASKS of the party (docs/systems/Trials.md). One entry per
+	area that has a data-driven trial; area 1 predates this and runs its own
+	service (BarricadeService), which still calls AreaService.clear itself.
 
 	Read via: Config.get("Trials")
 
 	SCHEMA
 	Trials[areaIndex] = {
+		ownsWaves = boolean?,                  -- nobody of configs/Encounters comes here
+		clears = { number }?,                  -- the areas that are done with it (without it: this one)
 		phases = {
 			{
 				id = string,
@@ -31,6 +32,7 @@
 
 local Catacombs = require(script.Parent.Catacombs)
 local Forest = require(script.Parent.Forest)
+local Yards = require(script.Parent.Yards)
 
 -- Nine pages in the Catacombs, each on a little table that the builder named Paper1 .. Paper9.
 local CatacombPages = {}
@@ -44,56 +46,29 @@ for _, page in Forest.Pages do
 	table.insert(ForestPages, { at = "Decorations.Area6.Forest.Marks." .. page.mark, title = page.title, sign = page.sign, lines = page.lines })
 end
 
-local Trials = {
+local Trials: { [number]: any } = {
 	--======================================================================
-	-- 3 — Kitchens. The supper bell (2026-12-27; the cook's broth and the villagers it cured are kept in `RetiredTrials`).
+	-- 2 and 3 — the Drowned Yards (2026-12-30, docs/systems/DrownedYards.md): the stables and the kitchens under one lake.
 	--
-	-- The yard is quiet until somebody rings the supper bell. Then every dead one in it comes to eat, in three courses, and round
-	-- the bell hang four cauldrons of burning fat: pull a chain and it goes over on whoever stands before it. When the last
-	-- course is down the gate opens. Everything stands in one place and nothing is carried (Trial/Supper, configs/Works).
+	-- It feels the water. Two sluices let the lake out, one step each; over the roofs to the first, over the walls to the second,
+	-- and then over the bare ground to the gate, before it. One task (Trial/Yards); its numbers and words are configs/Yards.
+	-- (The supper bell and the cellar are kept in `RetiredTrials`, the winch of the stables' gate in World/WinchService.)
 	--======================================================================
-	[3] = {
-		-- the bell calls its own dead
+	[2] = {
+		-- the dead of the roofs are its own
 		ownsWaves = true,
+		-- one work, two areas: both are cleared by it, and the gate that rises is the third's
+		clears = { 2, 3 },
 
 		phases = {
 			{
-				id = "supper",
-				hint = "Ring the supper bell",
-				tasks = { { id = "supper", kind = "supper", root = "Decorations.Area3.Supper" } },
+				id = "yards",
+				hint = Yards.Line,
+				tasks = { { id = "yards", kind = "yards" } },
 			},
 		},
 
 		pressure = {},
-
-		--[[
-			The cellar (BigRun.md, built by tools/BuildCellar.luau; the verb is Trial/Cellar): a stair beside the kitchen
-			hall, a door that wants a key, a larder, a LOW passage you must crouch through, and a flooded vault under the
-			Dairy where the dead dig up through the floor. The key is somewhere in the yard (five spots, one holds it,
-			rolled each run). Never needed for the gate; paid in the hoard's prize.
-		]]
-		deeds = {
-			{
-				id = "cellar",
-				kind = "cellar",
-				root = "Decorations.Area3.Cellar",
-				places = {
-					"Decorations.Area3.Store",
-					"Decorations.Area3.Smokehouse",
-					"Decorations.Area3.Granary",
-					"Decorations.Area3.CooksHouse",
-					"Decorations.Area3.Bakehouse",
-					"Decorations.Area3.Garden",
-					"Decorations.Area3.Sty",
-				},
-				searches = 5,
-				radius = 24,
-				searchHold = 1.4,
-				crawlers = { count = 2 },
-				larderPrize = "deed_kitchen_larder",
-				prize = "deed_kitchen_hoard",
-			},
-		},
 	},
 
 	--======================================================================

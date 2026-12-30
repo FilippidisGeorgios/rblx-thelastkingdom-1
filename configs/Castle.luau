@@ -44,6 +44,12 @@ local Castle = {
 
 	-- The ground inside the walls.
 	GroundY = 2,
+
+	-- Two areas that are ONE place (2026-12-30): whoever stands in the third is still in the second (the Drowned Yards,
+	-- docs/systems/DrownedYards.md). Its work clears both; the way out is the gate of the last.
+	Joined = { [3] = 2 } :: { [number]: number },
+	-- Cross-walls whose opening has no gate in it.
+	Open = { [2] = true } :: { [number]: boolean },
 }
 
 -- Derived values, so nobody re-derives them by hand.

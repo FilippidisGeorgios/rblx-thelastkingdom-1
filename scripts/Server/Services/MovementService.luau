@@ -42,6 +42,7 @@ local Constants = require(ReplicatedStorage.Shared.Constants)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Stamina = require(ReplicatedStorage.Shared.Stamina)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
+local Lake = require(ReplicatedStorage.Shared.World.Lake)
 
 local MovementService = {}
 
@@ -269,7 +270,8 @@ local function step(dt: number)
 		local moving = Vector3.new(v.X, 0, v.Z).Magnitude > c.Stamina.MovingSpeed
 		local rolling = now < state.rollUntil
 		local crouched = player:GetAttribute("Crouching") == true
-		local allowed = state.shift and state.guard == nil and Stamina.canRun(state.bar) and not crouched
+		-- (nobody runs in the water: Shared/World/Lake)
+		local allowed = state.shift and state.guard == nil and Stamina.canRun(state.bar) and not crouched and not Lake.has(root.Position, Lake.level())
 		-- the speed is on whenever the run is allowed (so the first steps are already fast); the bar drains only on the move
 		if allowed then
 			setPace(state, humanoid, c.Run.SpeedMult, true)

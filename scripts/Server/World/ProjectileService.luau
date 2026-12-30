@@ -110,10 +110,14 @@ type Shot = {
 }
 
 local live: { Shot } = {}
-local landedHandlers: { (at: Vector3, sourceId: string, struck: any?) -> () } = {}
+type Landed = (at: Vector3, sourceId: string, struck: any?, into: Enum.Material) -> ()
+local landedHandlers: { Landed } = {}
 
--- `handler(at, sourceId, struck)` is told of every shot that comes down: where, whose, and the entity it went into (nil: a wall).
-function ProjectileService.onLanded(handler: (at: Vector3, sourceId: string, struck: any?) -> ()): () -> ()
+--[[
+	`handler(at, sourceId, struck, into)` is told of every shot that comes down: where, whose, the entity it went into (nil: a
+	wall) and of what the place is (Water: it fell into the lake of the Drowned Yards).
+]]
+function ProjectileService.onLanded(handler: Landed): () -> ()
 	table.insert(landedHandlers, handler)
 	return function()
 		local i = table.find(landedHandlers, handler)
@@ -441,12 +445,12 @@ local function step(shot: Shot, dt: number): boolean
 			})
 			retire(shot, nil) -- it went into a body; nothing to stick into
 		else
-			-- A wall, a barricade, a house. This is the miss that cover earns.
-			retire(shot, hit.Position - shot.direction * 0.4)
+			-- A wall, a barricade, a house. This is the miss that cover earns. (Water takes it: nothing sticks in it.)
+			retire(shot, if hit.Material == Enum.Material.Water then nil else hit.Position - shot.direction * 0.4)
 			entity = nil
 		end
 		for _, handler in table.clone(landedHandlers) do
-			task.spawn(handler, hit.Position, shot.sourceId, entity)
+			task.spawn(handler, hit.Position, shot.sourceId, entity, hit.Material)
 		end
 		return false
 	end

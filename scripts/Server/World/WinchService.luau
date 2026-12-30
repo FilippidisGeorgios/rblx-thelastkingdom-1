@@ -834,6 +834,12 @@ function WinchService.Start()
 		return
 	end
 
+	-- (2026-12-30: the Drowned Yards took the place of the stables; the winch is kept for whoever wants it back)
+	if Config.get("Trials")[AREA] then
+		log:info("area 2 has a trial of its own (configs/Trials): the winch stands idle")
+		return
+	end
+
 	hintEvent = Net.getEvent("ObjectiveHint")
 	AreaService.onEnter(AREA, begin)
 
