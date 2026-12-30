@@ -133,8 +133,8 @@ local function play(by: Model, seconds: number, spec: any)
 	local fov = camera.FieldOfView
 	local began = os.clock()
 	camera.CameraType = Enum.CameraType.Scriptable
-	local held = character:FindFirstChild("HeldLantern")
-	local light = held and held:FindFirstChild("LanternLight", true)
+	local held = character:FindFirstChild("HeldTorch") or character:FindFirstChild("HeldLantern")
+	local light = held and (held:FindFirstChild("TorchLight", true) or held:FindFirstChild("LanternLight", true))
 	local bright = if light and light:IsA("PointLight") then light.Brightness else 0
 
 	local function frame(t: number)
