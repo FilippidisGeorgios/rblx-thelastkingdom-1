@@ -12,19 +12,20 @@ This page is the list of everything they said, with a tick for what is done. Not
 **Every area has one hunter, and every hunter has one rule.** The rule is written on the screen in one short line as you come in, and it is *shown* once before it can kill.
 Few of the dead (7 to 10 in an area), and the hunter. Nothing hurts a hunter; you learn him, and get your work done under his nose.
 
-Almost all the rules are about **light**, and the light means something else each time. That is what makes nine areas one journey:
+**Since 30 December there are eight places, not nine** ([NewMap.md](NewMap.md), after the developer's words of that day: the kitchens are not a perfect idea; take some areas out, put new ones in, join two in one):
 
-| # | Area | Hunter | The rule | What you do | From |
+| # | Place | Hunter | The rule | What you do | From |
 |---|---|---|---|---|---|
-| 1 | Outer ward: **the pest house** | the Plague Nurse | *She fears fire. Do not let yours go out.* | light the fever fires, ward by ward | their idea |
-| 2 | Stables: **the horses' graves** | the Face Thief | *Hold your light to a face before you come near.* | three horse brasses, three graves, the winch | their idea |
-| 3 | Kitchens: **the cistern** below | the Drowned One | *It feels the water. Stay out of it.* | planks, barrels, three sluices | their idea |
-| 4 | Graveyard: **the catacombs** | the Doctor, and the Embalmer behind you | *He is blind. He hears.* | three levers | is there; the mummy is their idea |
-| 5 | Smithy: **the royal mine** | the Overseer | *His light turns you to stone. Hide.* | push the powder cart to the fallen mouth | their idea |
-| 6 | **The King's wood** | the Huntsman | *He moves only when nobody looks.* | three watch-fires | is there |
-| 7 | **The Rows** | the Weeping Women | *Do not wake them. No light. Crouch.* | the way home | their idea |
-| 8 | Inner ward: **the hall of mirrors** | your own shadow | *You can see it only in the mirrors.* | find the way through | their idea |
-| 9 | The keep: **the throne** | the King | *Nothing hurts him. Let him break himself.* | pillars, his armour three times, the key | their idea |
+| 1 | **The pest house** (area 1) | the Nurse | *She fears fire. Do not let yours go out.* | carry fire to four fever fires | their idea |
+| 2 | **The drowned yards** (areas 2 and 3 in one) | the Drowned One | *It feels the water. Stay out of it.* | open two sluices; then run | their idea, in the kitchens' stead |
+| 3 | **The Catacombs** (area 4) | the Doctor; the Embalmer behind you | *He is blind. He hears.* | three levers | is there; the mummy is their idea |
+| 4 | **The great pit** (area 5) | the Overseer | *His light turns you to stone. Hide.* | three switches, the powder cart, the ride | their idea |
+| 5 | **The King's Wood** (area 6) | the Huntsman | *He moves only when nobody looks.* | three watch-fires | is there |
+| 6 | **The Weeping Rows** (area 7) | seven Weeping Women | *Do not wake them. No light. Crouch.* | three bells, tied; then run | their idea |
+| 7 | **The house of mirrors** (area 8) | your own shadow | *You can see it only in the mirrors.* | seven crossings | their idea |
+| 8 | **The throne** (area 9) | the King | *Nothing hurts him. Let him break himself.* | pillars, his armour three times, the key | their idea |
+
+The Face Thief has no place of his own any more: he is the one too many at two of the camps.
 
 ## 2. The story (to be locked in `docs/Story.md`)
 
@@ -56,13 +57,13 @@ chapter, with a rule that can be learnt, and the next chapter breaks the rule of
 - [~] 11. The edges of the screen when hit: about 10%, softly red, stronger on the side the blow came from. **Colour only, never blood** (their rule since 2026-12-30)
 - [~] 12. Life comes back by itself: 4 seconds out of a fight, then 3% every 2 seconds (easy), 1% (hard); no fire needed
 - [~] 13. The heart: stronger, and felt on the screen when a hunter is near
-- [ ] 14. Catacombs: faces in the walls again
+- [~] 14. Catacombs: faces in the walls again
 - [~] 15. Catacombs: the blind one 15 to 20% faster, 15 to 20% wider (his look, not his reach)
 - [~] 16. Catacombs: the lantern reaches 2/5 of what it did; low graphics do not see far; many lanterns do not light it all
-- [ ] 17. Catacombs: jump scares; ten times more frightening from every side
+- [~] 17. Catacombs: jump scares; ten times more frightening from every side
 - [~] 18. Catacombs: wood and stones where one crouches put right
-- [ ] 19. The wood: ten times more frightening
-- [ ] 20. Kitchens: the pit with its ring of stone ("the royal tomb of Vergina")
+- [~] 19. The wood: ten times more frightening
+- [x] 20. Kitchens: the pit with its ring of stone ("the royal tomb of Vergina"): gone with the kitchens
 
 ### Stage 2: the thread
 - [ ] 21. The toymaker at the start; a toy and its picture in every area, on the way, "Papa..."
@@ -71,16 +72,16 @@ chapter, with a rule that can be learnt, and the next chapter breaks the rule of
 - [ ] 24. The last person: the sister, all the toys, the whole story, the mother lives (The Last Kingdom 2)
 
 ### Stage 3: the new areas
-- [ ] 25. Area 1: the pest house and the Plague Nurse
-- [ ] 26. Area 3: the cistern and the Drowned One
-- [ ] 27. Area 5: the royal mine and the Overseer
-- [ ] 28. Area 7: the Weeping Women
-- [ ] 29. Area 8: the hall of mirrors
-- [ ] 30. Area 9: the King who cannot be hurt
-- [ ] 31. Area 2: the horses' graves and the Face Thief (alone: he wears the toymaker's face)
+- [ ] 25. The pest house and the Plague Nurse (being built)
+- [~] 26. The Drowned One: not under the kitchens but in their stead, a lake over two old areas ([DrownedYards.md](../systems/DrownedYards.md))
+- [ ] 27. The great pit and the Overseer
+- [ ] 28. The Weeping Women in the Rows
+- [ ] 29. The house of mirrors
+- [ ] 30. The throne: the King who cannot be hurt
+- [ ] 31. The Face Thief: one too many at two of the camps
 - [ ] 32. Area 4: the Embalmer, a mummy who comes from behind and runs when he is looked at for a second
 - [ ] 33. 7 to 10 of the dead in an area (**written**: `Scaling.many`, `Dead.spec`); other shapes than today's where it is more frightening (ghosts, things in the water)
-- [ ] 34. Some areas run into each other; some are closed like a maze from the gate on
+- [~] 34. Some areas run into each other (the two yards are one); some are closed like a maze from the gate on (the pest house, the Catacombs, the mirrors)
 
 ### Stage 4: the films
 - [ ] 35. Every scene of the album looked at frame by frame: bread in the air, a crown bigger than the head, hands that touch nothing
