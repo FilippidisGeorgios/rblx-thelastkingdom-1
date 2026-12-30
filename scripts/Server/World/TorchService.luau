@@ -270,7 +270,13 @@ local function put(player: Player, lit: boolean, left: number, full: number): bo
 		return false
 	end
 	local old = held[player]
-	if old then
+	-- (whatever he held goes first: a friend has lifted him, and the dead stick of his fall is still in his hand)
+	for _, thing in character:GetChildren() do
+		if thing.Name == MODEL then
+			thing:Destroy()
+		end
+	end
+	if old and old.model.Parent then
 		old.model:Destroy()
 	end
 	local model, core = build(hand)
