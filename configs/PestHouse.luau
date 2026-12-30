@@ -231,11 +231,12 @@ solid("bundle", 31.4, -91, 2.2, 2.2, 2.4) -- a tub of torches by the hearth: for
 -- THE FLAMES
 --==========================================================================
 -- the four fever fires, in the order of the way
+-- (`wake`: whoever was alone and lost his life wakes there, by the last fire he has lit that still burns, looking at it)
 local FIRES = {
-	{ id = "ward", at = V(-121, FLOOR, -206) },
-	{ id = "linen", at = V(-35, FLOOR, -168) },
-	{ id = "still", at = V(51, FLOOR, -117) },
-	{ id = "last", at = V(151, FLOOR, -203.5) },
+	{ id = "ward", at = V(-121, FLOOR, -206), wake = V(-117.5, FLOOR + 3, -200) },
+	{ id = "linen", at = V(-35, FLOOR, -168), wake = V(-30, FLOOR + 3, -173) },
+	{ id = "still", at = V(51, FLOOR, -117), wake = V(46, FLOOR + 3, -122) },
+	{ id = "last", at = V(151, FLOOR, -203.5), wake = V(147.5, FLOOR + 3, -209.5) },
 }
 local FIRE_BODY = { 3.4, 3.4, 4.6 }
 for _, f in FIRES do
@@ -318,7 +319,7 @@ local PestHouse = {
 	Window = { x = 56, z = -109, Wide = 5, Sill = 4.6, Head = 8.8 },
 	-- the shut doors on the south side of the corridor (nobody opens them)
 	Closets = { -41, -64, -87, -110 },
-	-- where whoever was alone and lost his life wakes, looking at the door
+	-- where whoever was alone and lost his life wakes before the first fire burns, looking at the door
 	Wake = { At = V(0, 5, -78), Look = V(0, 5, -100) },
 	-- the arrival yard before the door: everything south of this line stays as it was
 	Yard = -84,

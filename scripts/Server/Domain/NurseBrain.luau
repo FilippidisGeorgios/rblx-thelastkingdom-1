@@ -86,6 +86,7 @@ export type Brain = typeof(setmetatable(
 		made: number,
 		-- Run
 		star: Vector3,
+		toStar: { number }, -- how far it is to the star from everywhere (PestPlan.field)
 		began: number,
 		whole: number,
 		dawdled: number,
@@ -150,12 +151,19 @@ function NurseBrain.new(house: any, random: () -> number, pace: number?): Brain
 	for id in house.Gust.Shut do
 		before[id] = true
 	end
+	local all = PestPlan.new(house, cfg.Radius, { shut = { wash = true } })
+	local star = house.Fires[#house.Fires].at
+	for _, c in house.Candles do
+		if c.id == house.Gust.Star then
+			star = c.at
+		end
+	end
 	return setmetatable({
 		house = house,
 		cfg = cfg,
 		-- (the rooms behind the shut door are not there for her either, until the wind has opened it)
 		plan = PestPlan.new(house, cfg.Radius, { shut = before }),
-		all = PestPlan.new(house, cfg.Radius, { shut = { wash = true } }),
+		all = all,
 		random = random,
 		pace = pace or 1,
 		state = "Wait",
@@ -187,7 +195,8 @@ function NurseBrain.new(house: any, random: () -> number, pace: number?): Brain
 		from = nil,
 		still = 0,
 		made = math.huge,
-		star = house.Fires[#house.Fires].at,
+		star = star,
+		toStar = all:field(star.X, star.Z),
 		began = 0,
 		whole = 1,
 		dawdled = 0,
@@ -734,6 +743,13 @@ local function leave(self: Brain, now: number, dt: number)
 	end
 end
 
+-- How far somebody still has to go to the star: by the way round the shelves and through the door, so that whoever goes it comes nearer with
+-- every step.
+function NurseBrain.left(self: Brain, at: Vector3): number
+	local far = self.all:along(self.toStar, at.X, at.Z)
+	return if far < 1e5 then far else apart(at, self.star)
+end
+
 --[[
 	The dark run. Behind the last of them who has no fire: `Behind.From` at first, `Behind.To` when he is at the star. Whoever does not come
 	nearer to it loses `Dawdle` studs of that in every second.
@@ -749,7 +765,7 @@ local function run(self: Brain, now: number, dt: number, sight: Sight, events: {
 		if self:isSafe(p.at, sight.rings) then
 			fire = p
 		else
-			local r = apart(p.at, self.star)
+			local r = self:left(p.at)
 			if r > left then
 				last, left = p, r
 			end
@@ -815,6 +831,9 @@ function NurseBrain.gust(self: Brain, now: number, star: Vector3, sight: Sight)
 	self.plan = self.all
 	self.state = "Run"
 	self.gesture = true
+	if apart(star, self.star) > 2 then
+		self.toStar = self.all:field(star.X, star.Z)
+	end
 	self.star = star
 	self.began = now
 	self.dawdled = 0
@@ -822,7 +841,7 @@ function NurseBrain.gust(self: Brain, now: number, star: Vector3, sight: Sight)
 	self.path, self.goal, self.standing = nil, nil, false
 	local near = self:nearest(sight.people)
 	local from = if near then near.at else star
-	self.whole = math.max(apart(from, star), 1)
+	self.whole = math.max(if near then self:left(from) else 1, 1)
 	-- one of her places on this side of the door that has flown open: by the way round the shelves so far from them as it says
 	local want = self.house.Gust.Behind.From
 	local best: Vector3?, bestOff = nil, math.huge
@@ -894,7 +913,13 @@ function NurseBrain.step(self: Brain, now: number, dt: number, sight: Sight): { 
 			self.came = now
 			self.path, self.standing = nil, false
 			local p = person(sight.people, longest)
-			if p and apart(p.at, self.at) > self.cfg.Skip.Over and not watched(self, sight, self.at) then
+			-- (where the light of his friends shuts the way to him, it shuts it: she does not get round it like this)
+			if
+				p
+				and apart(p.at, self.at) > self.cfg.Skip.Over
+				and not watched(self, sight, self.at)
+				and self.plan:way(self.at.X, self.at.Z, p.at.X, p.at.Z, sight.rings)
+			then
 				self.state, self.here = "Skip", false
 				self.till = now + self.cfg.Skip.Gone
 			end

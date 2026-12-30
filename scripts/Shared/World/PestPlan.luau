@@ -455,6 +455,55 @@ function PestPlan.way(self: Plan, ax: number, az: number, bx: number, bz: number
 	return straight(self, points, lights)
 end
 
+--[[
+	How far every knot of the net is from one place, by the way round everything: made once (some ten thousandths of what a frame has for each
+	knot, so when nothing else goes on), asked as often as one likes (`along`).
+]]
+export type Field = { number }
+
+function PestPlan.field(self: Plan, x: number, z: number): Field
+	local far: Field = table.create(self.wide * self.deep, math.huge)
+	local first = knotAt(self, x, z)
+	if not first then
+		return far
+	end
+	local px, pz = placeOf(self, first)
+	far[first] = math.sqrt((px - x) ^ 2 + (pz - z) ^ 2)
+	local queue: { number }, waiting: { [number]: boolean } = { first }, { [first] = true }
+	local head = 1
+	while head <= #queue do
+		local node = queue[head]
+		head += 1
+		waiting[node] = false
+		local links = linksOf(self, node)
+		local col, row = (node - 1) % self.wide, (node - 1) // self.wide
+		for i, step in STEPS do
+			if bit32.btest(links, bit32.lshift(1, i - 1)) then
+				local to = (row + step[2]) * self.wide + col + step[1] + 1
+				local g = far[node] + LONG[i] * NET
+				if g < far[to] - 1e-6 then
+					far[to] = g
+					if not waiting[to] then
+						waiting[to] = true
+						table.insert(queue, to)
+					end
+				end
+			end
+		end
+	end
+	return far
+end
+
+-- How far (x, z) is from the place that `field` was made for. Without an end where there is no way.
+function PestPlan.along(self: Plan, field: Field, x: number, z: number): number
+	local node = knotAt(self, x, z)
+	if not node then
+		return math.huge
+	end
+	local px, pz = placeOf(self, node)
+	return field[node] + math.sqrt((px - x) ^ 2 + (pz - z) ^ 2)
+end
+
 -- How long a way is, from where it begins.
 function PestPlan.long(from: Vector3, way: { Vector3 }): number
 	local sum, last = 0, from

@@ -297,6 +297,20 @@ function PestHouse.create(ctx: any, _def: any)
 		end
 	end
 
+	-- where one who was alone wakes: by the last fire he has lit that still burns, with its ring round him; before the first, in the yard
+	local order: { Basket } = {}
+	local function wakeBy()
+		for i = #order, 1, -1 do
+			local b = order[i]
+			if b.burning then
+				local at = house.Fires[b.number].wake
+				DeathService.setRespawnPoint(CFrame.lookAt(at, Vector3.new(b.at.X, at.Y, b.at.Z)))
+				return
+			end
+		end
+		DeathService.setRespawnPoint(CFrame.lookAt(house.Wake.At, house.Wake.Look))
+	end
+
 	local gust: () -> ()
 	local finish: (Basket) -> ()
 
@@ -319,6 +333,8 @@ function PestHouse.create(ctx: any, _def: any)
 			count += 1
 			lamp(b.number)
 		end
+		table.insert(order, b)
+		wakeBy()
 		if count >= #house.Fires and not over then
 			finish(b)
 			return
@@ -440,6 +456,7 @@ function PestHouse.create(ctx: any, _def: any)
 				Cue.play(b.at + Vector3.new(0, F.High, 0), S.Out)
 			end
 		end
+		wakeBy()
 		for _, player in Players:GetPlayers() do
 			local root = player.Character and player.Character.PrimaryPart
 			if root and apart(root.Position, at) < G.Reach then
@@ -650,6 +667,15 @@ function PestHouse.create(ctx: any, _def: any)
 		end
 	end
 
+	local function inFire(at: Vector3): boolean
+		for _, b in baskets do
+			if b.burning and apart(b.at, at) < F.Ring then
+				return true
+			end
+		end
+		return false
+	end
+
 	local function stepBearers()
 		local B = house.Box
 		local many = #Players:GetPlayers() > 1
@@ -663,8 +689,8 @@ function PestHouse.create(ctx: any, _def: any)
 			local at = root.Position
 			local had = bearers[player]
 			if had and had ~= character and not TorchService.has(player) then
-				-- he has woken: in the yard with a new torch; where a friend lifted him, with a burnt-out one
-				if TorchService.give(player, house.contains(at)) then
+				-- he has woken: in the yard or by a fire with a new torch; where a friend lifted him in the dark, with a burnt-out one
+				if TorchService.give(player, house.contains(at) and not inFire(at)) then
 					bearers[player] = character
 				end
 			elseif TorchService.has(player) then
@@ -934,7 +960,7 @@ function PestHouse.create(ctx: any, _def: any)
 			setUp(at)
 			nurse = Nurse.create(ctx, house, Scaling.hunterPace())
 			nurse.start()
-			DeathService.setRespawnPoint(CFrame.lookAt(house.Wake.At, house.Wake.Look))
+			wakeBy()
 			-- the torch burns down where she may come, and only since she has stepped back
 			TorchService.setClock(function(_player: Player, where: Vector3): boolean
 				return nurse.brain().gesture and not over and house.isDark(where)

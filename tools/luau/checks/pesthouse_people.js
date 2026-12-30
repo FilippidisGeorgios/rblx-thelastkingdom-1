@@ -198,6 +198,7 @@ class Person {
 		for (const p of G.people) if (p.alive && p.torch && p.torch.lit) list.push([...p.at, 10 + 8 * Math.min(1, p.torch.left / p.torch.full * 3)]);
 		for (const f of G.fires) if (f.burning) list.push([f.x, f.z, 30]);
 		for (let i = 0; i < 5; i++) if ([1, 2, 3].some((k) => G.lit.has(`c${String(3 * i + k).padStart(2, '0')}a`))) list.push([G.cfg.Pairs[3 * i + 1], -103, 15]);
+		if (G.windAt !== undefined && G.lit.has('star')) { const [x, , z] = G.cfg.Candles.find((c) => c.id === 'star').at; list.push([x, z, 9]); }
 		if (G.count >= 4) list.push([130, -170, 90]);
 		return list;
 	}
@@ -559,7 +560,7 @@ const LUA = `
 	-- (for a scene that begins late in the house)
 	function api.light(id, i) local t = Trials.devHandle(1, "house") t.dev.light(id, i and list()[i] or nil) end
 	function api.take(i) local t = Trials.devHandle(1, "house") t.dev.take(list()[i]) end
-	function api.gesture() local t = Trials.devHandle(1, "house") local b = t.dev.nurse().brain() b.gesture = true b.state = "Far" b.till = os.clock() + 1e6 end
+	function api.gesture() local t = Trials.devHandle(1, "house") local b = t.dev.nurse().brain() b.gesture = true b.state = "Far" b.till = os.clock() + 1e6 for _, c in t.dev.candles() do c.prompt.Enabled = true end end
 	function api.more()
 		local house = workspace:FindFirstChild("PestHouse", true)
 		local out = { doors = {}, lamps = 0, up = {}, drawn = 0, takes = nil }

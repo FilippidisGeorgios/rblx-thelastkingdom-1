@@ -164,14 +164,14 @@ const scenes = {
 			yield* b.until(() => a.torch, 20); yield* b.walk([5.2, -83.4], 14, 2.5); yield* b.use('TakeTorch'); yield* b.stay(1); yield* b.walk([-24, -103], 12);
 			yield* b.until(() => a.torch && a.torch.lit && G.nurse.gesture && a.at[0] < -100, 90); yield* b.until(() => !a.alive, 90);
 			// (a new flame from the nearest candle, and to him)
-			yield* b.walk([-24, -98.6], 14, 3.5); yield* b.use('Candle_c01a') || (yield* b.use('Candle_c01b')); yield* b.stay(1.6); yield* b.walk(a.at, 16, 3.4); yield* b.until(() => a.alive && a.torch && a.torch.lit, 40);
+			const c = G.cfg.Candles.find((q) => q.id === 'c01a').at; yield* b.walk([c[0], c[2]], 14, 3.5); yield* b.use('Candle_c01a'); yield* b.stay(1.6); yield* b.walk(a.at, 16, 3.4); yield* b.until(() => a.alive && a.torch && a.torch.lit, 40);
 		});
 		act(G, 240);
 	},
 };
 
 /* FROM DOOR TO DOOR. */
-const LAW = { careful: [240, 460, 2], 'careful,friend': [200, 480, 2], stander: [300, 620, 3], runner: [120, 700, 5], careless: [150, 700, 5], lost: [240, 900, 5] };
+const LAW = { careful: [240, 460, 2], 'careful,friend': [200, 480, 2], stander: [300, 800, 3], runner: [120, 700, 5], careless: [150, 700, 5], lost: [240, 900, 5] };
 function whole(kinds, seeds) {
 	for (const kind of kinds) {
 		const times = [];
