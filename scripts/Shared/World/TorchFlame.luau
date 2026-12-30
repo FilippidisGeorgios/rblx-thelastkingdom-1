@@ -1,0 +1,81 @@
+--!strict
+--[[
+	TorchFlame
+	The torch of the Pest House as a clock (docs/systems/PestHouse.md): how long a new flame burns, how much is left of it a moment later,
+	how wide it shines, how large it is, when it dips. Plain reckoning: Server/World/TorchService burns it down by these rules and every
+	screen draws it by them (Controllers/FlameController), so that what one sees is what is left.
+
+	The numbers are configs/PestHouse.Torch.
+
+	Location: ReplicatedStorage.Shared.World.TorchFlame (pure; scripts/Tests/Torch.spec).
+]]
+
+export type Rules = {
+	Full: number,
+	Hard: number,
+	Rate: number,
+	RunRate: number,
+	Fast: number,
+	Range: number,
+	Least: number,
+	Wide: number,
+	Gutter: number,
+	Ring: number,
+	Low: number,
+}
+
+local TorchFlame = {}
+
+-- How long a new flame burns. `danger`: how hard the run is, 0 to 1 (Shared/Scaling.getRunDanger of its 100 points).
+function TorchFlame.full(rules: Rules, danger: number): number
+	return rules.Full + (rules.Hard - rules.Full) * math.clamp(danger, 0, 1)
+end
+
+-- What is left of `left` seconds after `dt` more, for a bearer who goes `speed` studs a second: the wind of a run eats it.
+function TorchFlame.burn(left: number, dt: number, speed: number, rules: Rules): number
+	return math.max(0, left - dt * (if speed > rules.Fast then rules.RunRate else rules.Rate))
+end
+
+-- How far its light reaches. It is whole while more than `Wide` of the flame is left, and from there it draws in evenly.
+function TorchFlame.range(left: number, full: number, rules: Rules): number
+	if left <= 0 or full <= 0 then
+		return 0
+	end
+	local share = left / full
+	if share >= rules.Wide then
+		return rules.Range
+	end
+	return rules.Least + (rules.Range - rules.Least) * share / rules.Wide
+end
+
+-- How large the flame itself is, 1 for a new one: it is seen to go down long before the light draws in.
+function TorchFlame.size(left: number, full: number): number
+	if left <= 0 or full <= 0 then
+		return 0
+	end
+	local share = math.clamp(left / full, 0, 1)
+	return 0.42 + 0.58 * share ^ 0.8
+end
+
+--[[
+	The dips of its last seconds: 1 is a quiet flame, 0 none at all. They come more than once and less than twice in a second (never
+	quicker, docs/systems/Fear.md), and each is deeper than the one before.
+]]
+function TorchFlame.gutter(left: number, rules: Rules): number
+	if left <= 0 then
+		return 0
+	elseif left >= rules.Gutter then
+		return 1
+	end
+	local gone = 1 - left / rules.Gutter -- 0 to 1 over the last seconds
+	local beat = (left * 1.4) % 1 -- (counted from the end: the last dip is the one that ends it)
+	local dip = math.max(0, 1 - math.abs(beat - 0.18) / 0.18)
+	return 1 - dip * (0.3 + 0.45 * gone)
+end
+
+-- Whether its bearer may take fire anew: it is out, or low enough.
+function TorchFlame.mayTake(lit: boolean, left: number, full: number, rules: Rules): boolean
+	return not lit or left <= full * rules.Low
+end
+
+return TorchFlame

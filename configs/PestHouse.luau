@@ -145,7 +145,7 @@ local RACKS = {
 	{ -58, -179, -22, -179 },
 	{ -12, -179, 2, -179 },
 	{ -73, -195, -44, -195 },
-	{ -34, -195, -6, -195 },
+	{ -34, -195, 2, -195 },
 }
 for _, r in RACKS do
 	solid("rack", (r[1] + r[3]) / 2, (r[2] + r[4]) / 2, math.max(math.abs(r[3] - r[1]), 0.8), math.max(math.abs(r[4] - r[2]), 0.8), 8)
@@ -466,7 +466,7 @@ local PestHouse = {
 			V(-139.5, FLOOR, -130), V(-139.5, FLOOR, -184), V(-150, FLOOR, -211), V(-97, FLOOR, -206), V(-88.5, FLOOR, -176), V(-105, FLOOR, -132),
 			V(-64, FLOOR, -115), V(-14, FLOOR, -120), V(-68, FLOOR, -150), V(-6, FLOOR, -151), V(-65, FLOOR, -187), V(-28, FLOOR, -187), V(-50, FLOOR, -206),
 			V(24, FLOOR, -202), V(55, FLOOR, -184), V(11, FLOOR, -172), V(33, FLOOR, -158), V(13, FLOOR, -128), V(38, FLOOR, -134),
-			V(70, FLOOR, -121), V(100, FLOOR, -127), V(127.7, FLOOR, -134), V(153, FLOOR, -180), V(86.2, FLOOR, -174), V(113.9, FLOOR, -194), V(72, FLOOR, -196),
+			V(70, FLOOR, -121), V(100, FLOOR, -127), V(120.8, FLOOR, -133), V(153, FLOOR, -180), V(86.2, FLOOR, -174), V(113.9, FLOOR, -194), V(72, FLOOR, -196),
 		},
 	},
 
