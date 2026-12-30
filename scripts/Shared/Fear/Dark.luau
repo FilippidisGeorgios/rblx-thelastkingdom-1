@@ -30,7 +30,7 @@ local Dark = {}
 export type Rules = {
 	PerSecond: number, -- hard changes of the light in any one second
 	Longest: number, -- seconds of real darkness
-	Candles: number, -- studs: flames so near go with the lantern
+	Candles: number, -- studs: flames so near go with the lantern (and a great fire from as far as it really shines)
 }
 
 type Dim = {
@@ -40,13 +40,15 @@ type Dim = {
 	up: number, -- when it begins to come back
 	till: number, -- when it is all there again
 }
-type One = { light: Light, base: number, flame: BasePart?, was: number, dim: Dim, enabled: boolean }
+type One = { light: Light, base: number, flames: { BasePart }, was: number, dim: Dim, enabled: boolean }
 
 local HARD = 0.3 -- so much of the light within QUICK seconds is a hard change
 local QUICK = 0.25
 local STEEP = 1.5 -- (a flame that comes back is quickest in the middle of its coming)
 local BLACK = 0.12 -- under this it is dark
+local SLOW = 0.21 -- (a flame that comes back is still under BLACK for so much of its coming)
 local OTHERS = 0.3 -- under this the lanterns of the others and the candles are out too (they know only on and off)
+local REACH = 0.8 -- so much of its own range a light must be away to be left burning (a watch-fire lights the black from 27 studs)
 
 local rules: Rules = { PerSecond = 2, Longest = 1.2, Candles = 14 }
 local clock: () -> number = os.clock
@@ -121,7 +123,8 @@ local function plan(share: number, seconds: number, back: number, fall: number, 
 		share, back, fall = math.max(share, 0.25), math.max(back, 1), math.max(fall, 0.65)
 	end
 	if share < BLACK then
-		seconds = math.min(seconds, rules.Longest)
+		-- (the end of the sinking and the beginning of the coming back are dark too)
+		seconds = math.max(0, math.min(seconds, rules.Longest - fall * BLACK - back * SLOW))
 	end
 	local down = now + fall
 	local up = down + seconds
@@ -155,17 +158,26 @@ function Dark.out(seconds: number, back: number): boolean
 	return Dark.dim(0, seconds, back, 0)
 end
 
-local function flameOf(light: Instance): BasePart?
+-- What shines by itself with this light: its flame, and the wax of the same candle that glows with it.
+local function flamesOf(light: Instance): { BasePart }
+	local list: { BasePart } = {}
 	local p = light.Parent
-	return if p and p:IsA("BasePart") and p.Material == Enum.Material.Neon then p else nil
+	local candle = if p then p.Parent else nil
+	if p and p:IsA("BasePart") then
+		local parts: { Instance } = if candle and candle:IsA("Model") then candle:GetChildren() else { p }
+		for _, q in parts do
+			if q:IsA("BasePart") and q.Material == Enum.Material.Neon and (q.Position - p.Position).Magnitude < 2 then
+				table.insert(list, q)
+			end
+		end
+	end
+	return list
 end
 
-local function hide(p: BasePart?, on: boolean)
-	if not p then
-		return
-	end
+local function hide(p: BasePart, on: boolean)
 	if on then
-		if not hidden[p] then
+		-- (what a fright has made unseen itself is its own to bring back)
+		if not hidden[p] and p.Transparency < 1 then
 			hidden[p] = p.Transparency
 			p.Transparency = 1
 		end
@@ -184,7 +196,7 @@ function Dark.one(light: Light, share: number, seconds: number, back: number, fa
 	ones[light] = {
 		light = light,
 		base = base,
-		flame = flameOf(light),
+		flames = if have then have.flames else flamesOf(light),
 		was = base,
 		enabled = if have then have.enabled else light.Enabled,
 		dim = { share = math.clamp(share, 0, 1), from = now, down = down, up = down + seconds, till = down + seconds + math.max(back, 0) },
@@ -274,11 +286,10 @@ local function putOut(eye: Vector3)
 	end
 	for _, light in CollectionService:GetTagged("TLK_Lod") do
 		local p = light.Parent
-		if light:IsA("PointLight") and p and p:IsA("BasePart") and (p.Position - eye).Magnitude <= rules.Candles and light:GetAttribute("LodWant") == nil then
+		if light:IsA("PointLight") and p and p:IsA("BasePart") and (p.Position - eye).Magnitude <= math.max(rules.Candles, light.Range * REACH) and light:GetAttribute("LodWant") == nil then
 			light:SetAttribute("LodWant", false) -- (DetailLodController would light it again)
 			off(light)
-			local flame = flameOf(light)
-			if flame then
+			for _, flame in flamesOf(light) do
 				hide(flame, true)
 				table.insert(balls, flame)
 			end
@@ -382,7 +393,9 @@ function Dark.step(eye: Vector3, own: Instance?)
 			if one.enabled and not wasOn[light] then
 				light.Enabled = true
 			end
-			hide(one.flame, false)
+			for _, flame in one.flames do
+				hide(flame, false)
+			end
 		else
 			light.Brightness = one.base * is
 			-- (put out it is no point of light from afar either: GlintController asks for LodWant)
@@ -391,7 +404,9 @@ function Dark.step(eye: Vector3, own: Instance?)
 				light:SetAttribute("LodWant", if gone then false else nil)
 				light.Enabled = not gone and one.enabled
 			end
-			hide(one.flame, gone)
+			for _, flame in one.flames do
+				hide(flame, gone)
+			end
 		end
 	end
 end
@@ -412,7 +427,9 @@ function Dark.clear()
 			light:SetAttribute("LodWant", nil)
 			light.Enabled = one.enabled
 		end
-		hide(one.flame, false)
+		for _, flame in one.flames do
+			hide(flame, false)
+		end
 	end
 	for p, was in hidden do
 		if p.Parent then

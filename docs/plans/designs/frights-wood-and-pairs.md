@@ -476,7 +476,7 @@ Ten of the camp's places lie up on the burners' mounds (y 18 to 24): eyes that l
 **Low / no sound.** Feet under a beam can be read at any size and on Low. Without sound it is still good.
 
 ### 16. The scarecrow knows (wood) - sure 7.5
-**Where.** The orchard, (-102,-1254), 15 studs from the fire. Seen from the way in, from the gap in the wall and from every side of the fire I tried.
+**Where.** The orchard, (-108,-1264), 12.6 studs from the fire (the fire's mark and twelve studs west; at the old place it stood behind the iron basket). Seen from the way in, from the gap in the wall and from every side of the fire I tried.
 
 **When.** As long as the orchard's fire does not burn.
 

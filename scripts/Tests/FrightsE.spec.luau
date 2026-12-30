@@ -580,10 +580,10 @@ return function(t: any)
 	--======================================================================
 	-- PutDown
 	--======================================================================
-	t.test("PutDown: the rules hold, at every visit", function()
-		for seen = 0, 3 do
-			local ways: { boolean } = if seen == 1 then { false, true } else { false }
-			for _, back in ways do
+	for seen = 0, 3 do
+		local ways: { boolean } = if seen == 1 then { false, true } else { false }
+		for _, back in ways do
+			t.test(("PutDown: the rules hold, time %d%s"):format(seen + 1, if back then ", and they look round" else ""), function()
 				Stage.rules(`PutDown {seen}{if back then " (they look round)" else ""}`, function(calm: boolean)
 					local s = stair({ seen = seen, calm = calm, seed = seen })
 					down(s, 0)
@@ -600,9 +600,9 @@ return function(t: any)
 						s.look, s.walk = Vector3.new(-1, -0.1, 0).Unit, 9
 					end
 				end, 60)
-			end
+			end)
 		end
-	end)
+	end
 
 	t.test("PutDown: it falls past where they look, and never touches them", function()
 		local s = stair({})

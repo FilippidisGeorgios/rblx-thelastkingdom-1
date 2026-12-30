@@ -365,6 +365,8 @@ for _, name in {
 	LIMBS[name] = true
 end
 
+local casts: { [BasePart]: boolean } = {} -- what threw a shadow before it was in your own hand (and does again when you are seen from outside)
+
 local function gatherWorn(character: Model)
 	table.clear(worn)
 	for _, d in character:GetDescendants() do
@@ -452,6 +454,15 @@ local function showBody(hidden: boolean)
 		if w.part.LocalTransparencyModifier ~= want then
 			w.part.LocalTransparencyModifier = want
 		end
+		--[[
+			What you hold throws no shadow on your own screen (2026-12-30): the lantern hangs on the belt, BEHIND the shield and the
+			hand, and with the shield in the corner of the picture half of every passage was black. (The bars of the lantern itself
+			do: they are meant to run over the walls.)
+		]]
+		if w.part.CastShadow and w.thing ~= "HeldLantern" then
+			casts[w.part] = true
+			w.part.CastShadow = false
+		end
 	end
 end
 
@@ -529,6 +540,12 @@ local function wholeBody(character: Model)
 			(d :: any).LocalTransparencyModifier = 0
 		end
 	end
+	for part in casts do
+		if part.Parent then
+			part.CastShadow = true
+		end
+	end
+	table.clear(casts)
 end
 
 local function fallenView(dt: number, character: Model, camera: Camera)

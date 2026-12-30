@@ -112,7 +112,7 @@ function bodies(folder, { cell = 0.05 } = {}) {
 		for (const part of Object.keys(parts)) {
 			let m = mesh(parts[part].mesh), own = true;
 			if (!m && otherSide(part) !== part && parts[otherSide(part)]) m = mirrored(mesh(parts[otherSide(part)].mesh));
-			for (const other of LEND) {
+			for (const other of part.endsWith('UpperArm') ? ['dead_starved', ...LEND] : LEND) { // (its arm is whole; the others' end before the elbow)
 				if (m) break;
 				const o = told[`Undead/${other}`];
 				if (!o || !o.parts[part]) continue;
@@ -166,7 +166,9 @@ function bodies(folder, { cell = 0.05 } = {}) {
 	/* The pieces of a body as it stands now, each { pos, nrm, idx, tone } in the world. */
 	function stand(model) {
 		const b = body(model), now = frames(model), out = [];
+		const unseen = new Set(model.$children.filter((c) => X.isA(c, 'BasePart') && X.prop(c, 'Transparency') > 0.9).map((c) => String(c.$name))); // (what a fright has hidden of a body: Fear/Arms.bare)
 		for (const p of b.pieces) {
+			if (unseen.has(p.part)) continue;
 			const n = p.pos.length / 3, pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), s1 = p.full;
 			// (a bone the model has not: the end of a finger goes with the one before it)
 			const M = p.names.map((name, i) => {

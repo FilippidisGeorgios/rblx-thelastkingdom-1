@@ -91,7 +91,7 @@ const AREAS = {
 		earth: { x: [-200, 200], y: [-104, 96], z: [-1010, -720] },
 		build: 'tools/BuildTombs.luau',
 		bodies: ['dead_guard', 'dead_buried', 'dead_starved', 'dead_scullion'],
-		shelf: {}, models: ['assets/Models/tombs/tombs.glb', 'assets/Models/tombs/tombs2.glb'], kit: 'ServerStorage.Assets.TombKit',
+		shelf: {}, models: ['assets/Models/tombs/tombs.glb', 'assets/Models/tombs/tombs2.glb', 'assets/Models/vault/vault.glb'], kit: 'ServerStorage.Assets.TombKit',
 		fog: [7, 20], lamp: { range: 13, power: 1.45, color: [1, 0.86, 0.66] }, even: 0.02, floor: -70,
 	},
 	wood: {
@@ -179,6 +179,9 @@ function theatre({ area = 'tombs', say = false, print } = {}) {
 	const base = X.partsOf(place.find(A.root)).filter((p) => area !== 'wood' || p.$name === 'Trunk' || !(X.isA(p, 'MeshPart') || X.isA(p, 'UnionOperation')) || Math.max(...V(X.prop(p, 'Size'))) < 9);
 	kit.solid(base);
 	const you = { at: [0, 0], y: A.floor, yaw: 0, pitch: 0, speed: 0, tall: 4.6, turn: null };
+	let woken = false; // (the first seconds of a player are seen through the waking of ViewController: 52 degrees wide, not 80)
+	const candles = [];
+	(function walk(i) { for (const c of i.$children) { if (X.isA(c, 'PointLight') && c.$parent && X.isA(c.$parent, 'BasePart')) candles.push(c); walk(c); } })(place.find('Workspace.Gameplay'));
 
 	const set = (o, k, v) => place.set(o, k, v);
 	/* What a ray meets of the earth and of all that is solid: { d, p } or null. */
@@ -230,11 +233,16 @@ function theatre({ area = 'tombs', say = false, print } = {}) {
 		const stage = place.find('Workspace.TLK_Shades'), parts = [], meshes = [], lamps = [], sheets = [];
 		// (the frights' own, and whoever a scene has stood in the Workspace: "dead_huntsman" and the like)
 		for (const o of [...(stage ? stage.$children : []), ...place.service('Workspace').$children.filter((q) => /^dead_/.test(q.$name))]) {
-			if (X.isA(o, 'Model') && all.knows(o)) { const r = X.prop(o, 'PrimaryPart'); if (r && inUse(r)) meshes.push(...all.stand(o)); } else for (const p of X.isA(o, 'BasePart') ? [o, ...X.partsOf(o)] : X.partsOf(o)) if (inUse(p) && X.prop(p, 'Transparency') < 0.9) parts.push(p);
+			if (X.isA(o, 'Model') && all.knows(o)) { const r = X.prop(o, 'PrimaryPart'); if (r && inUse(r)) meshes.push(...all.stand(o)); } else for (const p of X.isA(o, 'BasePart') ? [o, ...X.partsOf(o)] : X.partsOf(o)) if (inUse(p) && p.$name !== 'Mask' && X.prop(p, 'Transparency') < 0.9) parts.push(p); // (Mask: the wall's own earth laid over a face, Fear/WallFace; here it would be a pale slab)
 		}
 		for (const a of place.service('Workspace').$children.find((q) => X.isA(q, 'Terrain')).$children) {
 			const l = X.isA(a, 'Attachment') && a.$children.find((q) => X.isA(q, 'PointLight'));
 			if (l && X.prop(l, 'Enabled') && X.prop(l, 'Brightness') > 0.01) { const q = X.prop(l, 'Color'); lamps.push({ at: V(X.prop(a, 'WorldPosition')), range: X.prop(l, 'Range') * 1.4, power: X.prop(l, 'Brightness') * 0.8, color: [q.R, q.G, q.B] }); }
+		}
+		for (const l of candles) { // the candles and fires of the place
+			if (!l.$parent || !X.prop(l, 'Enabled') || X.prop(l, 'Brightness') < 0.01) continue;
+			const p = X.cframeOf(l.$parent), q = X.prop(l, 'Color');
+			if (Math.hypot(p.X - from[0], p.Y - from[1], p.Z - from[2]) < A.fog[1] + X.prop(l, 'Range')) lamps.push({ at: [p.X, p.Y, p.Z], range: X.prop(l, 'Range') * 1.4, power: X.prop(l, 'Brightness') * 0.8, color: [q.R, q.G, q.B] });
 		}
 		const gui = place.find(`Players.${me.$name}.PlayerGui.TLK_Frights.FarFace`);
 		if (gui && X.prop(gui, 'Enabled')) {
@@ -272,9 +280,11 @@ function theatre({ area = 'tombs', say = false, print } = {}) {
 		place.luau('local h = ... h:SetAttribute("Crouching", nil)', humanoid);
 		step(); face(whither);
 		if (scene.before) scene.before(api);
-		for (let t = 0; t < (scene.warm ?? 0.8); t += EACH) step();
+		for (let t = 0; t < (scene.warm ?? (woken ? 0.8 : 16)); t += EACH) step();
+		woken = true;
 		you.speed = walk;
-		place.luau('_G.told = {}; require(game:GetService("ReplicatedStorage").Shared.Fear.Dark).calm = ...', calm);
+		// (twice a second the controller asks the screen again whether less motion is wanted: so it is the screen that must say it)
+		place.luau('local on = ...; _G.told = {}; require(game:GetService("ReplicatedStorage").Shared.Fear.Dark).calm = on; require(game:GetService("Players").LocalPlayer.PlayerScripts.Client.UI.ScreenEdges).still = function() return on end', Boolean(calm));
 		const plan = (scene.do || []).map((d) => (typeof d === 'string' ? { t: Number(/@\s*([\d.]+)/.exec(d)[1]), what: d.replace(/@.*/, '') } : d)).sort((a, b) => a.t - b.t);
 		const pictures = [], lines = [];
 		if (play) place.luau('local p, name = ... p:SetAttribute("PlayFright", name)', me, play);

@@ -116,7 +116,7 @@ const walk = (who, speed, dt, choose) => {
 const you = { at, way, here };
 const pick = () => cells[Math.floor(rnd() * cells.length)];
 const EACH = 1 / 30;
-let next = 6, turn = 0, darkFor = 0, darkest = 0;
+let next = 6, turn = 0, darkFor = 0, darkest = 0, darkAt = 0;
 const [Dark, Shades] = place.luau('local F = game:GetService("ReplicatedStorage").Shared.Fear; return require(F.Dark), require(F.Shades)');
 const share = place.get(Dark, 'share');
 const from = Date.now();
@@ -148,11 +148,11 @@ while (t < minutes * 60) {
 	t += EACH;
 	if (args.includes('--where') && Math.floor(t / 10) !== Math.floor((t - EACH) / 10)) console.log(`        ${clock()}  they ${you.at.map((v) => v.toFixed(0))} to ${you.here}, the hunter ${doc.at.map((v) => v.toFixed(0))} to ${doc.here}: ${Math.hypot(you.at[0] - doc.at[0], you.at[1] - doc.at[1]).toFixed(0)} studs, ${place.luau(`local s = require(game:GetService("Players").LocalPlayer.PlayerScripts.Client.Controllers.FrightController).state() return ("way %.0f, dread %.2f, %s"):format(s.far, s.dread, s.running or "nothing runs")`)[0]}`);
 	const [light] = place.call(share);
-	if (light < 0.08) { darkFor += EACH; darkest = Math.max(darkest, darkFor); } else darkFor = 0;
+	if (light < 0.08) { darkFor += EACH; if (darkFor > darkest) { darkest = darkFor; darkAt = t; } } else darkFor = 0;
 }
-if (darkest > 1.4) bad(`the light was away for ${darkest.toFixed(2)} s`);
+if (darkest > 1.3) bad(`the light was away for ${darkest.toFixed(2)} s`);
 const came = heard.filter(([, s]) => / begins/.test(s));
 if (!came.length) bad('nothing came at all');
-console.log(`${came.length} in ${minutes} minutes (${((Date.now() - from) / 1000).toFixed(0)} s of work); darkest ${darkest.toFixed(2)} s; ${place.unwritten && place.unwritten.size ? `not written offline: ${[...place.unwritten.keys ? place.unwritten.keys() : []].slice(0, 12).join(', ')}` : ''}`);
+console.log(`${came.length} in ${minutes} minutes (${((Date.now() - from) / 1000).toFixed(0)} s of work); darkest ${darkest.toFixed(2)} s, at ${Math.floor(darkAt / 60)}:${String(Math.floor(darkAt % 60)).padStart(2, "0")}; ${place.unwritten && place.unwritten.size ? `not written offline: ${[...place.unwritten.keys ? place.unwritten.keys() : []].slice(0, 12).join(', ')}` : ''}`);
 if (args.includes('--look')) console.log(place.luau(`local p = game:GetService('Players').LocalPlayer; local c = p.Character; local h = c and c:FindFirstChildOfClass('Humanoid'); return tostring(c), tostring(h), tostring(c and c.PrimaryPart), tostring(c and c.PrimaryPart and c.PrimaryPart.Position), os.clock(), tostring(p:GetAttribute('FrightLog')), tostring(workspace.CurrentCamera.CFrame.Position), tostring(p.PlayerGui:FindFirstChild('TLK_Frights')), tostring(workspace:FindFirstChild('Doctor')), tostring(workspace:FindFirstChild('Doctor') and workspace.Doctor:GetAttribute('Doctor')), tostring(workspace:FindFirstChild('Doctor') and workspace.Doctor:GetPivot().Position)`).join(' | '));
 process.exitCode = wrong.length ? 1 : 0;

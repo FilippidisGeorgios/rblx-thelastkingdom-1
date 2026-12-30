@@ -111,7 +111,7 @@ local feet, eyeAt = Vector3.zero, CFrame.identity
 local speed = 0
 
 local lastPage: string? = nil
-local blowAt, focusAt, handAt, movedAt = -math.huge, -math.huge, -math.huge, 0
+local blowAt, focusAt, handAt, pageAt, movedAt = -math.huge, -math.huge, -math.huge, -math.huge, 0
 local hand: Fright.Hand? = nil
 local opened: Fright.Hand? = nil
 local walkedSince: number?, stillSince: number?, slowSince: number? = nil, nil, nil
@@ -456,7 +456,11 @@ local function gatherReasons(v: Visit, now: number, character: Model, humanoid: 
 	r.fight = now - blowAt < b.Blow or fightNear()
 	r.hand = hand ~= nil or now - handAt < b.Hand
 	r.page = DocumentController.reading() ~= nil
-	r.panel = not r.page and (ViewController.isFree() or GuiService.MenuIsOpen or UserInputService:GetFocusedTextBox() ~= nil)
+	if r.page then
+		pageAt = now
+	end
+	-- (a page that has just been shut is no panel: the mouse stays free for some tenths of a second after it)
+	r.panel = not r.page and now - pageAt > 0.5 and (ViewController.isFree() or GuiService.MenuIsOpen or UserInputService:GetFocusedTextBox() ~= nil)
 	r.caught = player:GetAttribute("Caught") == true
 	r.fallen = humanoid.Health <= 0 or ViewController.watching() ~= nil
 	local camera = Workspace.CurrentCamera

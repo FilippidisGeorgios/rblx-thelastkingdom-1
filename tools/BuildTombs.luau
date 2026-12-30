@@ -637,6 +637,78 @@ local function seat(at: CFrame, wide: number, back: number, deep: number, most: 
 	return best, moved
 end
 
+--[[
+	What leans: its foot out on the sand, its head against the earth. The walls are bent like the inside of a barrel, so no one angle is
+	right (the coffins and the lids stood 0.6 to 3.9 studs free of their walls, leaning out into the room: found 2026-12-30). `at` =
+	foot(...); the thing is `wide` and `tall`, and its back lies `back` studs behind the plane that is given out (its middle, -Z out).
+	The earth itself is asked behind eighteen points of its back: of all leans the one whose head comes nearest to the wall, with
+	nothing of it in the earth but its foot, against which the sand may lie. Where the wall is open behind it (a hole, a corner)
+	it goes a step or two along the wall; and it does not stand where another one leans already.
+]]
+local leaning: { Vector3 } = {}
+local function leanAt(at: CFrame, wide: number, tall: number, back: number, deep: number): (CFrame, number)
+	local toWall = at.ZVector
+	local function behind(p: Vector3): number
+		local hit = cast(p - toWall * 3, toWall * 6.5)
+		return if hit then hit.Distance - 3 else 3.5
+	end
+	local best, least = at, math.huge
+	for lean = 6, 18, 2 do
+		local set, head, out, touches = at, 0, back + 0.6, false
+		for _ = 1, 6 do
+			-- (it stands on the lowest ground under its foot, and as that comes out the ground is another)
+			local low = math.huge
+			for _, x in { -0.3, 0, 0.3 } do
+				for _, d in { 0.1, 0.6, 1 } do
+					local p = at * V3(x * wide, 0, -out - deep * d)
+					low = math.min(low, groundAt(p.X, p.Z, FLOOR + 2.6))
+				end
+			end
+			set = CFrame.new(0, low - 0.08 - at.Y, 0) * at * CFrame.new(0, 0, -out) * CFrame.Angles(rad(lean), 0, 0) * CFrame.new(0, tall / 2, 0)
+			local gap = math.huge
+			head = math.huge
+			for _, h in { -0.47, -0.3, 0, 0.25, 0.42, 0.5 } do
+				for _, x in { -0.4, 0, 0.4 } do
+					local free = behind(set * V3(x * wide, h * tall, back)) + (if h < -0.4 then 0.7 elseif h < -0.2 then 0.35 else 0)
+					gap = math.min(gap, free)
+					if h > 0.4 then
+						head = math.min(head, free)
+					end
+				end
+			end
+			if math.abs(gap) < 0.05 then
+				touches = true
+				break
+			end
+			out -= gap
+		end
+		local worth = head + lean * 0.022 + (if touches and out < back + 3.4 then 0 else 50) -- (farther out there is no wall behind it, or a corner)
+		if worth < least then
+			best, least = set, worth
+		end
+	end
+	return best, least
+end
+local function leanTo(at: CFrame, wide: number, tall: number, back: number, deep: number): CFrame
+	local best, least = nil :: CFrame?, math.huge
+	for _, s in { 0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5, 3, -3, 3.5, -3.5 } do
+		local one, worth = leanAt(at * CFrame.new(s, 0, 0), wide, tall, back, deep)
+		worth += math.abs(s) * 0.12
+		for _, other in leaning do
+			local d = one.Position - other
+			if V3(d.X, 0, d.Z).Magnitude < wide + 0.35 then
+				worth += 100
+			end
+		end
+		if worth < least then
+			best, least = one, worth
+		end
+	end
+	local set = best :: CFrame
+	table.insert(leaning, set.Position)
+	return set
+end
+
 --==========================================================================
 -- PART: stairs
 --==========================================================================
@@ -736,7 +808,7 @@ local function things(): string
 	end
 	local function lidWords(at: CFrame, text: string)
 		-- a coffin's lid against the wall, words scratched on the side that was inside. `at`: the foot of the wall, -Z out
-		local lean = at * CFrame.new(0, 3.15, -0.95) * CFrame.Angles(rad(-9), 0, 0)
+		local lean = leanTo(at, 2.4, 6.5, 0.27, 0.1)
 		local lid = lean * CFrame.fromMatrix(Vector3.zero, V3(1, 0, 0), V3(0, 0, 1), V3(0, -1, 0))
 		mesh("CoffinLid_Wood", lid, words)
 		local w = (store() :: any).Words:Clone() :: Part
@@ -751,10 +823,8 @@ local function things(): string
 		n("words")
 	end
 	local function coffin(at: CFrame, dead: boolean, parent: Instance)
-		-- a coffin on its foot against the wall; `at`: the foot of the wall, -Z out. The farther its foot is out, the more it leans
-		local set, k = seat(at, 2.4, 0.4, 0.7, 1)
-		at = set
-		local up = at * CFrame.new(0, 3.3, -0.35) * CFrame.Angles(rad(-5 - 8.5 * k), 0, 0)
+		-- a coffin on its foot, its head against the wall; `at`: the foot of the wall, -Z out
+		local up = leanTo(at, 2.4, 6.7, 0, 1.34)
 		mesh("Coffin_Wood", up * CFrame.fromMatrix(Vector3.zero, V3(-1, 0, 0), V3(0, 0, -1), V3(0, -1, 0)), parent)
 		if dead then
 			mesh("Shroud_Linen", up * CFrame.new(0, -0.15, -0.2) * CFrame.fromMatrix(Vector3.zero, V3(0, 1, 0), V3(0, 0, -1), V3(-1, 0, 0)), parent)
@@ -1214,7 +1284,7 @@ local function things(): string
 			take(V3(x, 0, z))
 		end
 		coffin(foot(2, 6, "W", 2.5, 1.4), true, inHalls)
-		coffin(foot(2, 6, "W", 2.5, -1.8), false, inHalls)
+		coffin(foot(3, 6, "S", 2.5, 0), false, inHalls)
 		shelves(foot(3, 7, "E", 3), inHalls)
 	end
 	-- the foot of the stair

@@ -95,7 +95,7 @@ function look(o) {
 		}
 		for (let t = 0; t < idx.length; t += 3) {
 			const a = idx[t], b = idx[t + 1], c = idx[t + 2];
-			if (sz[a] < 0.12 || sz[b] < 0.12 || sz[c] < 0.12 || sz[a] > far) continue;
+			if (sz[a] < 0.12 || sz[b] < 0.12 || sz[c] < 0.12 || sz[a] > far || sz[b] > far || sz[c] > far) continue;
 			const ax = sx[a], ay = sy[a], bx = sx[b], by = sy[b], cx = sx[c], cy = sy[c], area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
 			if (area > -1e-7 && area < 1e-7) continue;
 			const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), x1 = Math.min(width - 1, Math.ceil(Math.max(ax, bx, cx))), y0 = Math.max(0, Math.floor(Math.min(ay, by, cy))), y1 = Math.min(height - 1, Math.ceil(Math.max(ay, by, cy)));

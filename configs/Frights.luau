@@ -119,7 +119,7 @@ local Frights = {
 				-- one step too many
 				steps = { size = "small", weight = 4, most = 5, Module = "Steps", needs = { walks = 3, behind = 10, friend = false, far = 80, hears = true } },
 				-- a hand out of the earth, beside the foot
-				hand = { size = "mid", weight = 2, most = 3, Module = "Hand", needs = { walks = 1, ahead = 6, earth = true } },
+				hand = { size = "mid", weight = 2, most = 3, Module = "Hand", needs = { walks = 1, ahead = 9, earth = true } },
 				-- a lantern far ahead that is no friend's
 				stranger = { size = "mid", weight = 1.5, most = 1, from = 120, Module = "Stranger", needs = { ahead = 40, couldBe = false, far = 80, levers = { most = 2 } } },
 				-- the light goes out, and somebody stands there when it comes back
@@ -134,7 +134,7 @@ local Frights = {
 				-- two eyes at the end of a long passage
 				face = { size = "mid", weight = 0, most = 4, Module = "EndOfPassage", Chance = { 0.5, 0.4 }, needs = { far = 60 } },
 				-- a far candle is hidden for a moment; and somebody stands before a near one
-				crossing = { size = "small", weight = 0, most = 4, Module = "Crossing", Chance = { 0.3, 0.3 } },
+				crossing = { size = "small", weight = 0, most = 4, Module = "Crossing", Chance = { 0.5, 0.45 } }, -- (only six candles are ever seen from so far, each is asked once a visit)
 				shape = { size = "mid", weight = 0, most = 1, from = 60, Module = "BeforeCandle", Chance = { 0.35, 0.25 } },
 				-- hands out of both walls of a narrow passage
 				hands = { size = "big", weight = 0, most = 1, from = 90, Module = "BothWalls", Card = { 1, 0.6 }, needs = { far = 70 } },
@@ -150,7 +150,7 @@ local Frights = {
 				-- "We put them down here instead"
 				fall = { size = "mid", weight = 0, most = 1, from = 0, Module = "PutDown", Card = { 1, 0.5 }, Through = { "stair" } },
 				-- somebody reads the map with you
-				reads = { size = "mid", weight = 0, most = 2, from = 30, Module = "ReadsWithYou", Chance = { 1, 0.7 }, Through = { "page" }, needs = { far = 80 } },
+				reads = { size = "mid", weight = 0, most = 2, from = 30, Module = "ReadsWithYou", Chance = { 1, 0.7 }, Through = { "page", "hand", "panel" }, needs = { far = 80 } },
 				-- "The dead sit up when I call them"
 				linen = { size = "mid", weight = 0, most = 1, from = 60, Module = "FortySecond", Card = { 1, 0.5 }, needs = { far = 80 } },
 				-- the coffins that lean by the walls
@@ -161,7 +161,7 @@ local Frights = {
 				child = { size = "small", weight = 0, most = 1, from = 30, Module = "Counts", Thread = true, Card = { 1, 0.6 } },
 				-- small ones that make a lid, a rope, a chest suspect
 				tomb = { size = "mid", weight = 0, most = 1, from = 60, Module = "StoneLid", Card = { 0.6, 0.5 }, needs = { far = 80 } },
-				rope = { size = "small", weight = 0, most = 1, Module = "RopePulls", Card = { 1, 0.6 }, Through = { "hand" } },
+				rope = { size = "mid", weight = 0, most = 1, Module = "RopePulls", Card = { 1, 0.6 }, Through = { "hand" } },
 				chest = { size = "small", weight = 0, most = 1, Module = "HoldsLid", Card = { 1, 0.6 }, Through = { "hand", "hole" } },
 			},
 			--[[
@@ -184,7 +184,7 @@ local Frights = {
 		wood = {
 			Area = 6,
 			Root = "Decorations.Area6.Forest",
-			Bodies = { "dead_buried", "dead_guard", "dead_burned", "dead_villager" },
+			Bodies = { "dead_buried", "dead_guard", "dead_burned", "dead_villager", "dead_buried" }, -- (the scarecrow keeps one of the buried to itself)
 			Kinds = {
 				twig = { size = "small", weight = 2.5, Module = "Nothing", needs = { hears = true }, With = { { at = 0, say = "Twig", from = "side", far = { 16, 26 } }, { at = 1.1, say = "Twig", from = "side", far = { 12, 20 }, chance = 0.35 } } },
 				leaves = { size = "small", weight = 1.5, Module = "Nothing", needs = { hears = true }, With = { { at = 0, say = "Leaves", from = "behind", far = { 14, 22 } }, { at = 0.22, say = "Leaves", from = "behind", far = { 14, 22 } }, { at = 0.42, say = "Leaves", from = "behind", far = { 14, 22 } } } },
@@ -196,7 +196,7 @@ local Frights = {
 				steps = { size = "small", weight = 3, most = 4, Module = "Steps", needs = { walks = 3, behind = 8, friend = false, far = 45, hears = true } },
 				-- a burned one stands with its back to a trunk, and its head goes with you
 				tree = { size = "mid", weight = 2, most = 3, Module = "BehindTree", needs = { walks = 1, far = 45 } },
-				hand = { size = "mid", weight = 1.5, most = 2, Module = "Hand", needs = { walks = 1, ahead = 6, earth = true, far = 45 } },
+				hand = { size = "mid", weight = 1.5, most = 2, Module = "Hand", needs = { walks = 1, ahead = 9, earth = true, far = 45 } },
 				dark = { size = "big", weight = 2, most = 1, from = 100, Module = "LightsOut", needs = { ahead = 6, friend = false, far = 60, moved = 40 } },
 				-- a stag's skull on a rope
 				skull = { size = "big", weight = 2, most = 1, from = 60, Module = "FallingSkull", needs = { walks = 1.5, ahead = 8, far = 45, moved = 40 } },
@@ -214,7 +214,7 @@ local Frights = {
 				-- three knocks from inside the shed
 				home = { size = "mid", weight = 0, most = 1, from = 20, Module = "SomebodyHome", Card = { 1, 0.7 }, needs = { hears = true, far = 45 } },
 				-- the scarecrow whose head turns
-				scarecrow = { size = "small", weight = 0, most = 1, from = 0, Module = "Scarecrow", Thread = true, Chance = { 1, 1 } },
+				scarecrow = { size = "mid", weight = 0, most = 1, from = 0, Module = "Scarecrow", Thread = true, Chance = { 1, 1 } },
 				-- your own lids, when you hold him with your look
 				lids = { size = "small", weight = 0, most = 1, from = 0, Module = "TiredEyes", Thread = true, Chance = { 1, 1 }, Through = { "hunter" } },
 				-- the crowns of the trees shake where he walks

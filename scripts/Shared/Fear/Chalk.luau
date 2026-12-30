@@ -19,7 +19,7 @@
 
 	The little drawings (`tally`, `fourHundred`, `sun`, `small`, `man`, `tall`) are lists of lines: a child has made them.
 
-	Location: ReplicatedStorage.Shared.Fear.Chalk (used by Frights/Counts, Runs, Words)
+	Location: ReplicatedStorage.Shared.Fear.Chalk (used by Frights/Counts, Runs, Watcher, Words)
 ]]
 
 local Fear = script.Parent

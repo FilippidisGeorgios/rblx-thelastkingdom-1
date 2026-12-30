@@ -178,7 +178,7 @@ function Reel.step(self: Reel, dt: number): boolean
 		end
 	end
 	local ends = self.endAt
-	if (ends and t >= ends) or not left then
+	if (ends and t >= ends) or not (left or ends) then
 		Reel.stop(self)
 		return true
 	end

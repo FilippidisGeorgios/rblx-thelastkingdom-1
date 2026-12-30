@@ -220,7 +220,7 @@ function Stage.new(options: Options?): any
 				return b
 			end
 		end
-		local b = { name = name, used = false, at = CFrame.new(0, -320, 0), looks = true, bow = 0, lean = 0, stare = 0, tilt = 0, hands = {}, open = nil, real = nil, trip = nil, onStep = nil, sole = 3, k = 1, acted = {} }
+		local b = { name = name, used = false, at = CFrame.new(0, -320, 0), looks = true, bow = 0, lean = 0, stare = 0, tilt = 0, hands = {}, open = nil, real = nil, trip = nil, onStep = nil, sole = 3, k = 1, acted = {}, motion = { style = { crouch = 0 }, scale = 1 } }
 		table.insert(s.bodies, b)
 		return b
 	end
@@ -562,6 +562,9 @@ function Stage.new(options: Options?): any
 			w.facts.ahead, w.facts.behind, w.facts.walls = w.around.ahead, w.around.behind, w.around.walls
 		end
 		moveBodies(dt)
+	end
+	-- (the light is reckoned after the fright of this picture has spoken, as in the game: Client/Controllers/FrightController)
+	s.stepLight = function()
 		Dark.step(eye().Position)
 	end
 	-- (measured when the picture is ready: after the fright has put everything where it belongs)
@@ -592,15 +595,16 @@ function Stage.run(s: any, reel: any?, seconds: number, each: ((s: any, t: numbe
 		s.step(EACH)
 		t += EACH
 		local over = reel ~= nil and Reel.step(reel, EACH)
-		s.measure(EACH)
-		if over then
-			return t
-		end
 		for i = #s.louds, 1, -1 do
 			local l = s.louds[i]
 			if not l.over and Reel.step(l.reel, EACH) then
 				l.over = true
 			end
+		end
+		s.stepLight()
+		s.measure(EACH)
+		if over then
+			return t
 		end
 	end
 	return math.huge
