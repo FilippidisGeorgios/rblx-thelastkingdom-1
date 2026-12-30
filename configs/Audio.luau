@@ -104,7 +104,6 @@ local Audio = {
 		undead_brute_heavy = 0.76,
 		undead_knight = 0.8,
 		plague_doctor = 0.68,
-		the_huntsman = 0.7,
 	},
 	-- one of them near you, now and then; and one that has just seen you
 	DeadMoan = {

@@ -9,6 +9,8 @@ signals, services, vectors and frames, and a clock that moves only when it is to
     node tools/luau/run.js world my.luau a b        one file inside a place (--client --boot --boxes --seconds=5)
     node tools/luau/selftest.js                     checks the tool itself: run it after any change in this folder
     node tools/luau/checks/tombs.js --say           builds the Catacombs offline and measures them (15 seconds)
+    node tools/luau/checks/huntsman.js              the Huntsman on the server: does he move only while nobody looks (10 seconds)
+    node tools/luau/checks/huntsman_screen.js       the same on a player's own screen; `film <folder>`: a strip of each of his stills
 
 From a script of your own:
 

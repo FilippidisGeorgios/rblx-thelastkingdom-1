@@ -37,6 +37,10 @@
 	DISTANCE. A body further than ACTIVE_RANGE from the camera is not animated (rest pose). Nearer, it is posed every
 	frame within NEAR, every second frame within MID, every third beyond.
 
+	HE WHO STANDS (2026-12-30). A body may be taken out of all this and stood somewhere in ONE pose, for as long as somebody
+	wants it so (`ZombieAnimController.stand`): the Huntsman of the King's Wood, whom nobody ever sees move
+	(Client/Controllers/HuntsmanController).
+
 	SMOOTH STEPS (2026-11-05). The server moves a body by setting its anchored root a few times a second, which reaches a
 	client as a jump; within ACTIVE_RANGE every frame draws the root a little behind the server, between the last two
 	places it sent. Only the picture changes: hits, reach and sight stay on the server's numbers.
@@ -93,6 +97,16 @@ local IDENTITY = CFrame.new()
 
 type Clip = ClipPlayer.Clip
 type Snapshot = { t: number, cf: CFrame }
+
+--[[
+	One who stands: `at`, where he is drawn (nil: where the server has him, a little late as all are); `make`, his pose there and
+	how open his hands are (ZombieMotion.fingers), worked out once for every time `again` is set.
+]]
+export type Stand = {
+	at: CFrame?,
+	again: boolean,
+	make: (rig: ClipPlayer.Rig, at: CFrame) -> ({ [string]: CFrame }, { [string]: number }),
+}
 
 type Layer = {
 	clip: Clip,
@@ -160,6 +174,7 @@ type Agent = {
 	snaps: { Snapshot },
 	gap: number,
 	written: CFrame?,
+	stand: Stand?, -- he is no more moved than a statue
 }
 
 local set: ZombieAnims.Set? = nil
@@ -723,6 +738,14 @@ local function smooth(agent: Agent, root: BasePart, now: number)
 			table.remove(snaps, 1)
 		end
 	end
+	local stand = agent.stand
+	if stand and stand.at then
+		if not samePlace(current, stand.at :: CFrame) then
+			root.CFrame = stand.at :: CFrame
+		end
+		agent.written = root.CFrame
+		return
+	end
 	if #snaps < 2 then
 		agent.written = current
 		return
@@ -926,6 +949,7 @@ local function setup(instance: Instance)
 		snaps = {},
 		gap = 0.05,
 		written = nil,
+		stand = nil,
 	}
 	if agent.crawler > 0 or model:GetAttribute("Unarmed") then
 		agent.style = nil -- a crawler holds nothing, nor does one who was a prisoner
@@ -1014,6 +1038,35 @@ function ZombieAnimController.hold(model: Model, seconds: number)
 	end
 end
 
+--[[
+	Stands this body in one pose (`stand`: see the type), or lets it move again (nil). False: there is no such body here.
+	Whoever gives a Stand may change `at` and set `again` in it afterwards; it is read at every picture.
+]]
+function ZombieAnimController.stand(model: Model, stand: Stand?): boolean
+	local agent = agents[model]
+	if not agent then
+		return false
+	end
+	if agent.stand and not stand and agent.motion then
+		agent.motion.last = nil -- (its feet are wherever it stands now)
+	end
+	agent.stand = stand
+	return true
+end
+
+-- Where the server last put this body, how fast it was going then (studs a second), and how many seconds ago that was.
+function ZombieAnimController.placed(model: Model): (CFrame?, Vector3, number)
+	local agent = agents[model]
+	local snaps = if agent then agent.snaps else nil
+	local new = if snaps then snaps[#snaps] else nil
+	if not (snaps and new) then
+		return nil, Vector3.zero, 0
+	end
+	local before = snaps[#snaps - 1]
+	local long = if before then new.t - before.t else 0
+	return new.cf, if before and long > 0.01 and long < 0.6 then (new.cf.Position - before.cf.Position) / long else Vector3.zero, os.clock() - new.t
+end
+
 function ZombieAnimController.Init() end
 
 function ZombieAnimController.Start()
@@ -1054,6 +1107,21 @@ function ZombieAnimController.Start()
 		frame += 1
 		local now = os.clock()
 		for _, agent in agents do
+			local stand = agent.stand
+			if stand then
+				local root = agent.model.PrimaryPart
+				if stand.again and agent.active and root and findRig(agent) then
+					stand.again = false
+					local rig = agent.rig :: ClipPlayer.Rig
+					local pose, open = stand.make(rig, stand.at or agent.written or root.CFrame)
+					agent.pose = pose
+					ClipPlayer.write(rig, pose)
+					if agent.motion then
+						ZombieMotion.fingers(agent.motion, rig, 2, open)
+					end
+				end
+				continue
+			end
 			-- (Frozen: somebody is looking at the Huntsman. He stops in the middle of the step he was in)
 			if agent.active and now >= agent.heldUntil and agent.model:GetAttribute("Frozen") ~= true then
 				agent.waited += dt

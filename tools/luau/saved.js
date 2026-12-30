@@ -27,7 +27,7 @@ const { read } = require('../film/rbxl.js');
 const X = require('./roblox.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const ALIAS = { size: 'Size', Color3uint8: 'Color', shape: 'Shape', MaterialVariantSerialized: 'MaterialVariant', Health_XML: 'Health', MeshContent: 'MeshId', TextureContent: 'TextureID', WorldPivotData: 'WorldPivot' };
+const ALIAS = { size: 'Size', Color3uint8: 'Color', shape: 'Shape', MaterialVariantSerialized: 'MaterialVariant', Health_XML: 'Health', MeshContent: 'MeshId', TextureContent: 'TextureID', WorldPivotData: 'WorldPivot', Part0Internal: 'Part0', Part1Internal: 'Part1' };
 const SKIP = new Set(['AttributesSerialize', 'Tags', 'Name', 'UniqueId', 'HistoryId', 'SourceAssetId', 'DefinesCapabilities', 'Capabilities', 'ScriptGuid']);
 
 /* Attributes as Roblox writes them: a count, then name, kind, value. */
@@ -175,7 +175,7 @@ class Saved {
 }
 
 /* Only these things of a place, by their full names, with all that is in them (what they refer to outside is lost). */
-const CUT = 1; // another number when what is written changes
+const CUT = 2; // another number when what is written changes (2: the welds too)
 function part(name, wanted) {
 	const file = fileNamed(name), was = fs.statSync(file);
 	const key = crypto.createHash('sha1').update(JSON.stringify([CUT, file, was.mtimeMs, was.size, [...wanted].sort()])).digest('hex').slice(0, 20);

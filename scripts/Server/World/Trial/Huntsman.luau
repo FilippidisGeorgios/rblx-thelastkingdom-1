@@ -180,6 +180,8 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 		local params = RaycastParams.new()
 		params.FilterType = Enum.RaycastFilterType.Exclude
 		params.FilterDescendantsInstances = ignore
+		-- (leaves and ferns stop nobody's look: he stands behind them and is seen. Every screen asks the same: HuntsmanController)
+		params.RespectCanCollide = true
 		return params
 	end
 

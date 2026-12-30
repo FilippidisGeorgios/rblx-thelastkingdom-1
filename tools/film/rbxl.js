@@ -178,7 +178,7 @@ function read(file, wanted) {
 	for (const o of all) for (const k in o.props) if (typeof o.props[k] === 'number' && REFS.has(k)) o.props[k] = byRef.get(o.props[k]) || null;
 	return { all, roots: all.filter((o) => !o.parent), unread };
 }
-const REFS = new Set(['PrimaryPart', 'Part0', 'Part1', 'Attachment0', 'Attachment1', 'Adornee']);
+const REFS = new Set(['PrimaryPart', 'Part0', 'Part1', 'Part0Internal', 'Part1Internal', 'Attachment0', 'Attachment1', 'Adornee']); // (Internal: a WeldConstraint's)
 
 function path(o) { const s = []; for (; o; o = o.parent) s.unshift(o.name); return s.join('.'); }
 function find(root, dotted) { let o = root; for (const n of dotted.split('.')) { o = o && o.children.find((c) => c.name === n); } return o; }

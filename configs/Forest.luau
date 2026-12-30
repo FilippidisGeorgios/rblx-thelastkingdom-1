@@ -106,6 +106,18 @@ local Forest = {
 		-- half behind a trunk (Domain/HuntsmanWays.peek): the thinnest that hides him, how far from him it may be, how far from you;
 		-- he waits there so long to be looked at, and does it no more often than this
 		Peek = { Radius = 0.8, Within = 8, From = 13, To = 34, Wait = 4, Every = 12, Lately = 8 },
+		--[[
+			ON EACH PLAYER'S OWN SCREEN (Client/Controllers/HuntsmanController). Seen: as far as `Reach`, and `Over` degrees beyond the
+			edge of the picture. `Keep`: seconds out of sight before he may be stood elsewhere, `Every` so many. `Ahead`: the
+			server walks him on for about so long after he has been seen here; `Least`: but never nearer than this by reckoning.
+			`Lost`, `Wait`: so many studs and seconds from where the server has him, and he is put right. `Dark`: seconds he is gone
+			beyond Gutter.Seconds.
+		]]
+		Screen = { Reach = 44, Over = 2, Keep = 0.2, Every = 0.15, Ahead = 0.2, Least = 4, Lost = 4, Wait = 0.8, Dark = 0.2 },
+		-- what is heard when he is found so many studs `Nearer` than he was last seen (or a third of the way): farther than `Soft` a
+		-- silence, nearer than `Full` all of it; no oftener than `Every` seconds. `Forget`: after so long it does not count
+		-- where he was
+		Sting = { Nearer = 5, Soft = 24, Full = 12, Every = 6, Silence = 1, Forget = 20 },
 		-- once he has been so near, he may be gone when you look again: how surely, for how long, how often in a run
 		Vanish = { Within = 20, Chance = 0.3, Seconds = 9, Most = 2 },
 

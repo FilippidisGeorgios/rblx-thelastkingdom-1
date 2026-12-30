@@ -124,6 +124,7 @@ local slowness = 1 / 60 -- seconds a picture takes, on the whole
 local told = false -- print what happens
 local toldReasons = ""
 
+local hushWanted, hushTill, hushed = false, -math.huge, false -- the silence of the place: who asked for it, and whether it is so
 local stepped: { (run: number, duck: number) -> () } = {} -- who wants to be told of each of the player's own footfalls
 local wall: WallFace.Face? = nil
 local far: FarFace.Far? = nil
@@ -133,6 +134,30 @@ local function say(text: string)
 	if told then
 		log:info(text)
 	end
+end
+
+--==========================================================================
+-- THE HUSH. One switch (AudioController), and two who ask for it: what goes on here (the clock, a fright), and whatever is real: a fire
+-- is being lit, the Huntsman stands there (`silence`, for so many seconds). Neither takes it from the other.
+--==========================================================================
+local function letHush()
+	local on = hushWanted or os.clock() < hushTill
+	if on ~= hushed then
+		hushed = on
+		AudioController.hush(on)
+	end
+end
+local function setHush(on: boolean)
+	hushWanted = on
+	letHush()
+end
+
+function FrightController.silence(seconds: number)
+	hushTill = math.max(hushTill, os.clock() + math.clamp(seconds, 0, 8))
+	letHush()
+end
+function FrightController.silent(): boolean
+	return os.clock() < hushTill
 end
 
 --==========================================================================
@@ -525,7 +550,7 @@ local function breakOff(why: string)
 		put(r.reel)
 		Dark.lift(0.3)
 		Voice.clear(0.2)
-		AudioController.hush(false)
+		setHush(false)
 	end
 end
 
@@ -571,7 +596,7 @@ end
 local function spent(v: Visit, what: string, now: number)
 	local range = cfg.Busy.Spent[what]
 	Director.spent(v.director, now, random:NextNumber(range[1], range[2]))
-	AudioController.hush(false)
+	setHush(false)
 	say("peace after " .. what)
 end
 
@@ -700,7 +725,7 @@ local function clearAll()
 	if far then
 		FarFace.hide(far)
 	end
-	AudioController.hush(false)
+	setHush(false)
 	ViewController.lids(0)
 end
 
@@ -826,10 +851,10 @@ local function look(dt: number, now: number, character: Model, humanoid: Humanoi
 	local answer = Director.update(at.director, dt * quicker, now, facts, clockBusy())
 	if answer.hush then
 		say(("a hush of %.1f s"):format(answer.hush))
-		AudioController.hush(true)
+		setHush(true)
 	end
 	if answer.calm then
-		AudioController.hush(false)
+		setHush(false)
 	end
 	if answer.fright then
 		play(at, answer.fright, nil, now)
@@ -994,7 +1019,7 @@ local function makeWorld()
 		rumble = function(share: number)
 			Rumble.play("fright", share)
 		end,
-		hush = AudioController.hush,
+		hush = setHush,
 		lids = ViewController.lids,
 		sheet = DocumentController.sheet,
 		glint = function(from: number, to: number, half: number): Fright.Glint?
@@ -1071,6 +1096,8 @@ function FrightController.state(): any
 		running = running and running.name,
 		threads = if v then #v.threads else 0,
 		far = hunterFar,
+		hand = hand and hand.name,
+		hushed = hushed,
 		times = times, -- (a check may say how often one has come)
 	}
 end
@@ -1128,6 +1155,13 @@ function FrightController.Start()
 			if v and (string.find(called, "^Lever_") or string.find(called, "^Pocket") or string.find(called, "^FirePrompt")) then
 				Director.stir(v.director, cfg.Stir)
 			end
+		end
+	end)
+
+	-- the server: a cold fire's wood is taken hold of near them (World/Trial/Huntsman.whileLighting)
+	Net.getEvent("FrightEvent").OnClientEvent:Connect(function(message: any)
+		if type(message) == "table" and message.name == "hush" and type(message.seconds) == "number" then
+			FrightController.silence(message.seconds)
 		end
 	end)
 
@@ -1194,6 +1228,7 @@ function FrightController.Start()
 			local now = os.clock()
 			local dt = math.min(now - last, 1)
 			last = now
+			letHush()
 			local character = player.Character
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 			if character and humanoid and character.PrimaryPart then
