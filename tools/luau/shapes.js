@@ -10,7 +10,8 @@
 		                                    shapes, beside whatever it met before (the earth)
 
 	A mesh of the kit tells in its attribute `Own` where its own origin lies (the builders use it too), so a part that a tool
-	has set, turned and made larger can be put back over the model it was made from.
+	has set, turned and made larger can be put back over the model it was made from. A mesh of one of the files that is not in the kit
+	is laid into the part's box, with the half turn that Studio's importer gives every model.
 */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -62,10 +63,10 @@ function roundOf(part) {
 }
 
 function shapes(place, kitName, files) {
-	const kit = place.find(kitName), known = new Map(), done = new Map();
+	const kit = kitName ? place.find(kitName) : null, known = new Map(), done = new Map();
 	for (const f of files) for (const [name, m] of models(path.resolve(place.root, f))) if (!known.has(name)) known.set(name, m);
 	const attribute = X.classInfo('Instance').members.GetAttribute.fn;
-	const originals = new Map(kit.$children.filter((c) => X.isA(c, 'BasePart')).map((c) => [c.$name, c]));
+	const originals = new Map((kit ? kit.$children : []).filter((c) => X.isA(c, 'BasePart')).map((c) => [c.$name, c]));
 
 	function triangles(part) {
 		const c = X.cframeOf(part), size = V(X.prop(part, 'Size')), before = done.get(part);
@@ -77,6 +78,11 @@ function shapes(place, kitName, files) {
 			// the kit's half turn about y leaves the sizes on their own axes
 			const place2 = (p) => V(X.pointToWorld(c, X.vectorToObject(frame, new X.Vector3((p[0] - frame.X) * k[0], (p[1] - frame.Y) * k[1], (p[2] - frame.Z) * k[2]))));
 			world = model.points.map(place2);
+			faces = model.faces;
+		} else if (model && X.isA(part, 'MeshPart')) {
+			if (!model.box) { const lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; for (const p of model.points) p.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }); model.box = { mid: lo.map((v, i) => (v + hi[i]) / 2), size: lo.map((v, i) => Math.max(1e-3, hi[i] - v)) }; }
+			const { mid, size: was } = model.box, k = size.map((v, i) => v / was[i]);
+			world = model.points.map((p) => V(X.pointToWorld(c, new X.Vector3((mid[0] - p[0]) * k[0], (p[1] - mid[1]) * k[1], (mid[2] - p[2]) * k[2]))));
 			faces = model.faces;
 		} else if (roundOf(part)) {
 			const shape = roundOf(part);

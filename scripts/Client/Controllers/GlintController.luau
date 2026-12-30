@@ -204,7 +204,7 @@ end
 function GlintController.seen(eye: CFrame, from: number, to: number, half: number): Glint?
 	local best, most = nil :: Glint?, half
 	for _, g in glints do
-		if g.kind ~= "eyes" and g.want > 0.5 then
+		if (g.kind == "candle" or g.kind == "lantern") and g.want > 0.5 then
 			local way = g.part.Position - eye.Position
 			local mid = way.Unit:Dot(eye.LookVector)
 			if way.Magnitude >= from and way.Magnitude <= to and mid > most then
@@ -257,7 +257,8 @@ function GlintController.Start()
 		t += dt
 		local k = 1 - math.exp(-dt * EASE)
 		for _, g in glints do
-			local want = if now < g.out then 0 else g.want
+			local shut = now < g.out or g.part:GetAttribute("GlintShut") == true
+			local want = if shut then 0 else g.want
 			if want == 0 and g.now < 0.01 then
 				if g.gui.Enabled then
 					g.gui.Enabled = false
@@ -265,7 +266,7 @@ function GlintController.Start()
 				continue
 			end
 			-- (what goes past in front of a flame cuts it off, it does not dim it)
-			g.now += (want - g.now) * (if now < g.out then math.min(1, k * 3) else k)
+			g.now += (want - g.now) * (if shut then math.min(1, k * 3) else k)
 			g.gui.Enabled = true
 			local flame = 1 - g.spec.Flicker * math.clamp(0.5 + math.noise(t * 2.6, g.seed) + 0.6 * math.noise(t * 9, g.seed + 5), 0, 1)
 			g.core.BackgroundTransparency = 1 - g.now * flame

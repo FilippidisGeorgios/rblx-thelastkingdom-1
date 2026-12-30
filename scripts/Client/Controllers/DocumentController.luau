@@ -50,6 +50,12 @@ function DocumentController.reading(): string?
 	return if have and have.isOpen() then readTitle or "" else nil
 end
 
+-- The sheet that is open just now; nil: none.
+function DocumentController.sheet(): GuiObject?
+	local have = ui
+	return if have and have.isOpen() then have.sheet else nil
+end
+
 function DocumentController.Start()
 	-- the sheet is there before the first page is taken up
 	task.spawn(function()

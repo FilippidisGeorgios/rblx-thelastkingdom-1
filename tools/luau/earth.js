@@ -220,10 +220,10 @@ own('ReplaceMaterial', (e, region, resolution, from, to) => {
 });
 own('Clear', (e) => { e.occ.fill(0); e.mat.fill(0); e.columns.clear(); });
 
-/* The earth of a saved place (its name or its file), or bare air for `name` null; `where`: the piece of it that is wanted, in studs. */
+/* The earth of a saved place (its name, its file, or what saved.js gave of it), or bare air for `name` null; `where`: the piece of it that is wanted, in studs. */
 function earth(name, where) {
 	if (name === null) return new Earth(null, where);
-	const { place } = fileOf(name), terrain = place.all.find((o) => o.class === 'Terrain');
+	const { place } = (name.place ? name : fileOf(name)), terrain = place.all.find((o) => o.class === 'Terrain');
 	return new Earth(terrain.props.SmoothGrid, where);
 }
 

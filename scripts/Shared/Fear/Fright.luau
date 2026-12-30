@@ -65,6 +65,8 @@ export type World = {
 	opened: () -> Hand?, -- the last one that was done (a chest, a lever)
 	onStep: (fn: (run: number, duck: number) -> ()) -> (() -> ()), -- told of each of their own footfalls; answers how to stop
 
+	others: () -> { Vector3 }, -- the ground under the other players that are near (60 studs) and alive
+
 	-- the place
 	cast: Sense.Cast, -- a ray against the earth and whatever is solid
 	ground: (at: Vector3) -> number?, -- the height of the floor under a point
@@ -72,6 +74,7 @@ export type World = {
 	find: (path: string) -> Instance?, -- in the area's own folder: "Marks.pocket1", "Bones"
 	hunter: () -> (Vector3?, number), -- where the one who hunts is, and how far along the way (999: there is none)
 	hunting: () -> Instance?, -- his model
+	thing: (name: string) -> Instance?, -- what the place itself has not (configs/Frights.Shelf; "Lantern"): copy it, never move it
 
 	-- what it is made of
 	shades: typeof(Shades),
@@ -85,6 +88,8 @@ export type World = {
 	kick: (offset: Vector3, seconds: number) -> (), -- the eyes are moved for a moment (studs)
 	rumble: (share: number) -> (),
 	hush: (on: boolean) -> (), -- the sounds of the place go away and come back
+	lids: (cover: number) -> (), -- their eyelids: 0 open .. 1 shut
+	sheet: () -> GuiObject?, -- the page or the map they hold, as it lies on the screen, while it is open
 	glint: (from: number, to: number, half: number) -> Glint?, -- a far flame that is seen just now
 	cross: (g: Glint, seconds: number) -> (), -- something goes past in front of it
 }

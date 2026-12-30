@@ -701,6 +701,7 @@ local function clearAll()
 		FarFace.hide(far)
 	end
 	AudioController.hush(false)
+	ViewController.lids(0)
 end
 
 local function enter(name: string, now: number)
@@ -884,6 +885,22 @@ end
 --==========================================================================
 function FrightController.Init() end
 
+-- Where the other players stand who are near and alive.
+local function others(): { Vector3 }
+	local list: { Vector3 } = {}
+	for _, p in Players:GetPlayers() do
+		local body = if p ~= player then p.Character else nil
+		local human = body and body:FindFirstChildOfClass("Humanoid")
+		if body and human and human.Health > 0 then
+			local at = body:GetPivot().Position - Vector3.new(0, 3, 0)
+			if (at - feet).Magnitude < 60 then
+				table.insert(list, at)
+			end
+		end
+	end
+	return list
+end
+
 local function makeWorld()
 	world = {
 		random = random,
@@ -952,6 +969,11 @@ local function makeWorld()
 		hunting = function(): Instance?
 			return hunterModel
 		end,
+		thing = function(name: string): Instance?
+			local shelf = ReplicatedStorage:FindFirstChild("TLK_Frights")
+			return shelf and shelf:FindFirstChild(name)
+		end,
+		others = others,
 		shades = Shades,
 		dark = Dark,
 		face = WallFace,
@@ -973,6 +995,8 @@ local function makeWorld()
 			Rumble.play("fright", share)
 		end,
 		hush = AudioController.hush,
+		lids = ViewController.lids,
+		sheet = DocumentController.sheet,
 		glint = function(from: number, to: number, half: number): Fright.Glint?
 			local g = GlintController.seen(eyeAt, from, to, math.cos(math.rad(half)))
 			return if g then { any = g, at = g.part.Position, far = (g.part.Position - eyeAt.Position).Magnitude } else nil

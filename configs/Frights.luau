@@ -40,6 +40,17 @@ local Frights = {
 		GapSure = 12, -- the same for one that is certain
 		GapSmall = 5,
 	},
+	--[[
+		THINGS THAT A FRIGHT NEEDS AND ITS PLACE HAS NOT: copies of them are laid out for every client (Server/World/FrightService,
+		ReplicatedStorage.TLK_Frights), and a fright asks for one by its name (`w.thing`). Beside these there is always "Lantern", the
+		one a hand carries, standing by itself.
+	]]
+	Shelf = {
+		StagSkull = "ServerStorage.Assets.Forest.StagSkull",
+		Rope = "ServerStorage.Assets.WorksKit.BellRope_Hemp",
+		Scarecrow = "Workspace.Gameplay.Battleground.Decorations.Area3.Garden.Scarecrow",
+	},
+
 	Stir = 0.06, -- a lever, a chest, a page: so much of the dread at once
 	Again = 150, -- seconds away from a place after which coming back is a new visit
 

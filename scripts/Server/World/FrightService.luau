@@ -6,6 +6,7 @@
 	Client/Controllers/FrightController makes them, and tells here the name of one that has come.
 
 	  the player's attribute `Frights`   "dark=2,steps=5": what the client reads when the profile is there
+	  ReplicatedStorage.TLK_Frights     copies of the things a fright needs and its own place has not (configs/Frights.Shelf)
 
 	A client can tell nonsense: only names of configs/Frights are counted, a few in a second, and nothing depends on them but what
 	this same player is frightened by.
@@ -19,12 +20,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Server = script.Parent.Parent
 local FrightMemory = require(Server.Domain.FrightMemory)
 local DataService = require(Server.Services.DataService)
+local LanternService = require(script.Parent.LanternService)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Logger = require(ReplicatedStorage.Shared.Util.Logger)
 
 local FrightService = {}
 
 FrightService.Name = "FrightService"
+
+local log = Logger.new("FrightService")
 
 local GAP = 0.25 -- seconds that one word from a client costs; a few may come together
 local BURST = 8
@@ -72,7 +77,34 @@ local function onJoined(player: Player)
 	end
 end
 
+-- A thing by its full name, from a service on.
+local function thingAt(path: string): Instance?
+	local at: Instance? = game
+	for name in string.gmatch(path, "[^%.]+") do
+		at = at and at:FindFirstChild(name)
+	end
+	return at
+end
+
+local function layOut()
+	local shelf = Instance.new("Folder")
+	shelf.Name = "TLK_Frights"
+	for name, path in Config.get("Frights").Shelf do
+		local thing = thingAt(path)
+		if thing then
+			local copy = thing:Clone()
+			copy.Name = name
+			copy.Parent = shelf
+		else
+			log:warn(("%s is not there: the fright that needs it will not come"):format(path))
+		end
+	end
+	LanternService.display(shelf, CFrame.new()).Name = "Lantern"
+	shelf.Parent = ReplicatedStorage
+end
+
 function FrightService.Init()
+	layOut()
 	names = FrightMemory.names(Config.get("Frights"))
 end
 

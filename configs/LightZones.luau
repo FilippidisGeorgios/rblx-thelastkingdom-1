@@ -41,7 +41,8 @@ local LightZones = {
 		real dark a flame is the one thing that is seen a long way: a point, with nothing round it. So each is drawn as a point from
 		From studs on (whole from Full on, where the flame itself is lost in the dark) until Far, when nothing stands between.
 		`Front`: only from before it (eyes). A part with the tag and the attribute `Glint` = one of the kinds is one; the candles
-		under the ground and the lanterns of the others are found without a tag. The attribute `GlintFar` is a Far of its own.
+		under the ground and the lanterns of the others are found without a tag. The attribute `GlintFar` is a Far of its own; while
+		`GlintShut` is true it is not drawn (an eye that blinks).
 	]]
 	Glints = {
 		Tag = "TLK_Glint",
@@ -51,6 +52,8 @@ local LightZones = {
 			candle = { Far = 90, Size = 3, Color = Color3.fromRGB(255, 184, 104), Flicker = 0.4 },
 			lantern = { Far = 60, Size = 4, Color = Color3.fromRGB(255, 214, 152), Flicker = 0.18 },
 			eyes = { Far = 42, Size = 3, Color = Color3.fromRGB(206, 210, 178), Flicker = 0, Front = true },
+			-- (what looks into the firelight in the wood: amber, small and low, so that nobody takes it for his)
+			beast = { Far = 48, Size = 2, Color = Color3.fromRGB(255, 178, 84), Flicker = 0 },
 		},
 	},
 

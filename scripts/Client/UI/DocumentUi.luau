@@ -46,6 +46,7 @@ export type Page = {
 
 export type Handle = {
 	gui: ScreenGui,
+	sheet: GuiObject, -- the sheet itself, for something that falls upon it (Shared/Fear/Frights/ReadsWithYou)
 	open: (page: Page) -> (),
 	show: (image: string, aspect: number) -> (),
 	isOpen: () -> boolean,
@@ -194,6 +195,7 @@ function DocumentUi.create(): Handle
 
 	handle = {
 		gui = gui,
+		sheet = page,
 
 		open = function(what)
 			clear()

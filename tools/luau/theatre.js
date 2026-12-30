@@ -3,16 +3,17 @@
 	theatre.js - film strips of the frights (docs/systems/Fear.md) without Studio: the real place, the game's own client running in it,
 	the game's own bodies, seen by the offline camera from the player's eyes.
 
-		node --max-old-space-size=2600 tools/luau/theatre.js <fright> <out.png> [key=value ...]
+		node tools/luau/theatre.js <fright> <out.png> [key=value ...]
 
 		at=x,z          where they stand (the middle of a way: CatacombMaze.centre)      look=degrees or look=x,y,z   whither
 		seen=0          how often this one has come before              calm=1           less motion
 		from=0 to=4 every=0.25      seconds of it, and one picture for so many           cols=5 wide=420 high=236
 		bright=1        more light than there is in the game (to see where things are)
-		do="walk 12 @1; stand @3; turn 90 0.4 @3.5; look 12,-66,-800 @5; crouch @6; up @7; hold Lever_x @8; let @9; done Lever_x @9"
+		do="walk 12 @1; stand @3; turn 90 0.4 @3.5; look 12,-66,-800 @5; crouch @6; up @7; hold Lever_x @8; let Lever_x @9; done Lever_x @9;
+		    page A letter @1; page map @1; page shut @5; go x,z @3; lua <code> @2"
 		                what the player does, and when
 
-	It prints what was said, dimmed and thrown, second by second. As a module, for a film of several scenes with one start (20 s):
+	It prints what was said, dimmed and thrown, second by second. As a module, for a film of several scenes with one start (4 s):
 
 		const { theatre } = require('./tools/luau/theatre.js');
 		const T = theatre({ area: 'tombs' });
@@ -25,31 +26,34 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { open } = require('./place.js');
-const { saved, forget } = require('./saved.js');
+const { part } = require('./saved.js');
 const { earth } = require('./earth.js');
 const { shapes } = require('./shapes.js');
 const { bodies } = require('./bodies.js');
 const { look, png } = require('./look.js');
+const { flat } = require('./flat.js');
 const X = require('./roblox.js');
 
 const FOLDER = process.env.TLK_BODIES || path.join(process.env.TEMP || '/tmp', 'film');
 const V = (v) => [v.X, v.Y, v.Z];
 const EACH = 1 / 60;
 
-/* One theatre at a time on this computer: each takes most of a gigabyte. Whoever comes later waits his turn. */
-function turn() {
-	const lock = path.join(require('node:os').tmpdir(), 'tlk_theatre.lock'), alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
-	for (let waited = 0; ; waited += 1) {
-		try { fs.writeFileSync(lock, String(process.pid), { flag: 'wx' }); break; } catch (e) {
-			if (e.code !== 'EEXIST') throw e;
-			let pid = 0;
-			try { pid = Number(fs.readFileSync(lock, 'utf8')); } catch { continue; }
-			if (pid === process.pid) return;
-			if (!pid || !alive(pid)) { try { fs.unlinkSync(lock); } catch { /* somebody else was quicker */ } continue; }
-			if (waited === 0) console.log('(another theatre is playing: waiting)');
-			if (waited > 600) throw new Error('the other theatre never ended');
-			Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
+/* Three at a time on this computer (the film is drawn on it, and Studio is open): whoever comes later waits his turn. */
+function turn(most = 3) {
+	const locks = Array.from({ length: most }, (_, i) => path.join(require('node:os').tmpdir(), `tlk_theatre_${i + 1}.lock`)), alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+	const holder = (lock) => { try { return Number(fs.readFileSync(lock, 'utf8')); } catch { return -1; } };
+	if (locks.some((l) => holder(l) === process.pid)) return;
+	let lock;
+	for (let waited = 0; !lock; waited += 1) {
+		for (const l of locks) {
+			const pid = holder(l);
+			if (pid > 0 && !alive(pid)) { try { fs.unlinkSync(l); } catch { /* somebody else was quicker */ } }
+			try { fs.writeFileSync(l, String(process.pid), { flag: 'wx' }); lock = l; break; } catch (e) { if (e.code !== 'EEXIST') throw e; }
 		}
+		if (lock) break;
+		if (waited === 0) console.log('(three theatres are playing: waiting)');
+		if (waited > 600) throw new Error('the other theatres never ended');
+		Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
 	}
 	process.on('exit', () => { try { if (Number(fs.readFileSync(lock, 'utf8')) === process.pid) fs.unlinkSync(lock); } catch { /* it is gone */ } });
 }
@@ -82,15 +86,20 @@ const AREAS = {
 		more: ['Workspace.Gameplay.Battleground.Decorations.Area4.WallTorches', 'ServerStorage.Assets.TombKit'],
 		earth: { x: [-200, 200], y: [-104, 96], z: [-1010, -720] },
 		build: 'tools/BuildTombs.luau',
-		models: ['assets/Models/tombs/tombs.glb', 'assets/Models/tombs/tombs2.glb'], kit: 'ServerStorage.Assets.TombKit',
+		bodies: ['dead_guard', 'dead_buried', 'dead_starved', 'dead_scullion'],
+		shelf: {}, models: ['assets/Models/tombs/tombs.glb', 'assets/Models/tombs/tombs2.glb'], kit: 'ServerStorage.Assets.TombKit',
 		fog: [7, 20], lamp: { range: 13, power: 1.45, color: [1, 0.86, 0.66] }, even: 0.02, floor: -70,
 	},
 	wood: {
 		root: 'Workspace.Gameplay.Battleground.Decorations.Area6.Forest', more: [],
-		earth: { x: [-420, 260], y: [-40, 60], z: [-1560, -1180] }, models: [], kit: null,
+		bodies: ['dead_guard', 'dead_buried', 'dead_villager', 'dead_burned'],
+		earth: { x: [-420, 260], y: [-40, 60], z: [-1560, -1180] }, models: ['assets/Models/garth/garth.glb', 'assets/Models/works/works.glb'], kit: null,
+		shelf: { StagSkull: 'ServerStorage.Assets.Forest.StagSkull', Rope: 'ServerStorage.Assets.WorksKit.BellRope_Hemp', Scarecrow: 'Workspace.Gameplay.Battleground.Decorations.Area3.Garden.Scarecrow' }, // (configs/Frights.Shelf)
 		fog: [10, 42], lamp: { range: 13, power: 1.3, color: [1, 0.86, 0.66] }, even: 0.1, floor: 3,
 	},
 };
+
+const FLAT = new Set(['DocumentUi', 'TiredEyes', 'ScreenEdges']); // what of the screen is drawn over the picture (flat.js)
 
 const DIGITS = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 7, 1, 7], 4: [5, 5, 7, 1, 1], 5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 1, 2, 2], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7], '.': [0, 0, 0, 0, 2] };
 function write(rgb, width, x, y, text, size = 2) {
@@ -113,16 +122,36 @@ function theatre({ area = 'tombs', say = false, print } = {}) {
 		},
 	});
 	place.patience = 1e9;
-	const castle = saved('ForgottenLands');
-	for (const name of [A.root, ...A.more, 'ServerStorage.Assets.Undead.dead_guard', 'ServerStorage.Assets.Undead.dead_buried']) castle.into(place, name);
-	const ground = earth('ForgottenLands', A.earth).under(place);
-	forget();
+	const things = [A.root, ...A.more, ...Object.values(A.shelf), ...A.bodies.map((n) => `ServerStorage.Assets.Undead.${n}`)], castle = part('ForgottenLands', ['Workspace.Terrain', ...things]);
+	for (const name of things) castle.into(place, name);
+	const ground = earth(castle, A.earth).under(place);
 	if (A.build) { const [tool] = place.runFile(path.join(place.root, A.build)); for (const part of ['earth', 'things']) place.call(tool, part); }
 	place.luau(`
 		local shelf = Instance.new("Folder")
 		shelf.Name = "TLK_Bodies"
 		for _, m in game:GetService("ServerStorage").Assets.Undead:GetChildren() do m:Clone().Parent = shelf end
 		shelf.Parent = game:GetService("ReplicatedStorage")
+		-- what the server lays out beside them (Server/World/FrightService); the lantern in its outline
+		local more = Instance.new("Folder")
+		more.Name = "TLK_Frights"
+		for name, thing in ... do local copy = thing:Clone() copy.Name = name copy.Parent = more end
+		local lantern = Instance.new("Model")
+		lantern.Name = "Lantern"
+		for _, r in { { "Hang", 0.2, 0.2, 0.2, 0, 1 }, { "Cap", 0.7, 0.2, 0.7, -0.84, 0 }, { "Rim", 0.6, 0.07, 0.6, -0.93, 0 }, { "Rim", 0.6, 0.07, 0.6, -1.5, 0 }, { "Glass", 0.46, 0.52, 0.46, -1.21, 0.6 }, { "Flame", 0.16, 0.16, 0.16, -1.13, 0 } } do
+			local p = Instance.new("Part")
+			p.Name, p.Size, p.CFrame, p.Transparency, p.Anchored = r[1], Vector3.new(r[2], r[3], r[4]), CFrame.new(0, r[5], 0), r[6], true
+			p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+			p.Color = if r[1] == "Flame" then Color3.fromRGB(255, 220, 150) elseif r[1] == "Glass" then Color3.fromRGB(200, 160, 100) else Color3.fromRGB(46, 41, 38)
+			p.Parent = lantern
+			if r[1] == "Flame" then
+				local l = Instance.new("PointLight")
+				l.Name, l.Color, l.Range, l.Brightness = "LanternLight", Color3.fromRGB(255, 214, 152), 9, 1.2
+				l.Parent = p
+				lantern.PrimaryPart = p
+			end
+		end
+		lantern.Parent = more
+		more.Parent = game:GetService("ReplicatedStorage")
 		-- everything a fright says, dims and throws is written down
 		_G.told = {}
 		local V = require(game:GetService("ReplicatedStorage").Shared.Fear.Voice)
@@ -131,7 +160,8 @@ function theatre({ area = 'tombs', say = false, print } = {}) {
 			table.insert(_G.told, { "says", name, if typeof(where) == "Instance" then where.Name else where, share or 1 })
 			return was(name, where, share, speed)
 		end
-	`);
+	`, place.toLua(Object.fromEntries(Object.entries(A.shelf).map(([name, at]) => [name, place.find(at)]))));
+	for (const at of Object.values(A.shelf)) place.luau('(...):Destroy()', place.find(at));
 	remotes(place);
 	bodiesFollow(place);
 	place.boot();
@@ -141,7 +171,7 @@ function theatre({ area = 'tombs', say = false, print } = {}) {
 	const [humanoid] = place.luau('return game:GetService("Players").LocalPlayer.Character:FindFirstChildOfClass("Humanoid")');
 	const [camera] = place.luau('workspace.CurrentCamera.CameraType = Enum.CameraType.Custom; return workspace.CurrentCamera');
 	const [Controller, Dark, Shades] = place.luau('local p = game:GetService("Players").LocalPlayer; local F = game:GetService("ReplicatedStorage").Shared.Fear; return require(p.PlayerScripts.Client.Controllers.FrightController), require(F.Dark), require(F.Shades)');
-	const kit = shapes(place, A.kit || 'ServerStorage.Assets', A.models), all = bodies(FOLDER);
+	const kit = shapes(place, A.kit, A.models), all = bodies(FOLDER);
 	const base = X.partsOf(place.find(A.root)).filter((p) => area !== 'wood' || p.$name === 'Trunk' || !(X.isA(p, 'MeshPart') || X.isA(p, 'UnionOperation')) || Math.max(...V(X.prop(p, 'Size'))) < 9);
 	kit.solid(base);
 	const you = { at: [0, 0], y: A.floor, yaw: 0, pitch: 0, speed: 0, tall: 4.6, turn: null };
@@ -181,7 +211,8 @@ function theatre({ area = 'tombs', say = false, print } = {}) {
 			const p = prompt(a);
 			if (!p) throw new Error(`no prompt named ${a}`);
 			signal({ hold: 'PromptButtonHoldBegan', let: 'PromptButtonHoldEnded', done: 'PromptTriggered' }[what], p);
-		} else if (what === 'page') place.fire(place.luau('return game:GetService("ReplicatedStorage").Remotes.DocumentEvent.OnClientEvent')[0], place.toLua(a === 'map' ? { kind: 'picture' } : { kind: 'open', title: text.trim().slice(5) || 'A page', body: 'words' }));
+		} else if (what === 'page' && a === 'shut') place.fire(place.luau('return game:GetService("Players").LocalPlayer.PlayerGui.DocumentUi.Veil.MouseButton1Click')[0]);
+		else if (what === 'page') place.fire(place.luau('return game:GetService("ReplicatedStorage").Remotes.DocumentEvent.OnClientEvent')[0], place.toLua(a === 'map' ? { kind: 'picture', image: 'the map', aspect: 4 / 3 } : { kind: 'open', title: text.trim().slice(5) || 'A page', body: 'words' }));
 		else if (what === 'lua') place.luau(text.trim().slice(4));
 		else throw new Error(`what is "${what}"?`);
 	}
@@ -204,7 +235,26 @@ function theatre({ area = 'tombs', say = false, print } = {}) {
 			sheets.push({ at: [at[0], at[1] + off.Y, at[2]], spots: gui.$children.filter((f) => X.isA(f, 'Frame') && X.prop(f, 'Visible')).sort((a, b) => X.prop(a, 'ZIndex') - X.prop(b, 'ZIndex')).map((f) => { const q = X.prop(f, 'Position'), s = X.prop(f, 'Size'), k = X.prop(f, 'BackgroundColor3'); return { x: (q.X.Scale - 0.5) * size[0], y: (0.5 - q.Y.Scale) * size[1], w: s.X.Scale * size[0], h: s.Y.Scale * size[1], turn: X.prop(f, 'Rotation'), color: [k.R * 255, k.G * 255, k.B * 255], show: 1 - X.prop(f, 'BackgroundTransparency'), round: f.$name !== 'tooth' }; }) });
 		}
 		const lantern = { ...A.lamp, power: A.lamp.power * share }, near = base.filter((p) => { const q = X.cframeOf(p); return Math.hypot(q.X - from[0], q.Z - from[2]) < (bright ? 60 : A.fog[1] + 6) && p.$parent !== null; });
-		return look({ ground, kit, parts: [...near, ...parts], meshes, sheets, from, to, lamp: bright ? { ...lantern, range: 40, power: 1.3 * bright } : lantern, lamps, even: bright ? 0.2 : A.even, fog: bright ? null : A.fog, far: bright ? 60 : A.fog[1] + 4, fov: X.prop(camera, 'FieldOfView'), width: wide, height: high });
+		const picture = look({ ground, kit, parts: [...near, ...parts], meshes, sheets, from, to, lamp: bright ? { ...lantern, range: 40, power: 1.3 * bright } : lantern, lamps, even: bright ? 0.2 : A.even, fog: bright ? null : A.fog, far: bright ? 60 : A.fog[1] + 4, fov: X.prop(camera, 'FieldOfView'), width: wide, height: high });
+		const pane = place.find(`Players.${me.$name}.PlayerGui`);
+		points(picture, c, pane.$children.find((q) => q.$name === 'TLK_Glints'));
+		for (const g of pane.$children.filter((q) => X.isA(q, 'ScreenGui') && FLAT.has(q.$name)).sort((a, b) => X.prop(a, 'DisplayOrder') - X.prop(b, 'DisplayOrder'))) flat(picture, g);
+		return picture;
+	}
+	/* Flames and eyes far off, as Client/Controllers/GlintController draws them: a point, never smaller than one of the picture's. */
+	function points(picture, c, folder) {
+		const { width: w, height: h, rgb } = picture, k = h / 2 / Math.tan(X.prop(camera, 'FieldOfView') * Math.PI / 360);
+		for (const g of folder ? folder.$children : []) {
+			if (!X.prop(g, 'Enabled')) continue;
+			const q = X.prop(g, 'Adornee'); if (!q || !q.$parent) continue;
+			const d = X.pointToObject(c, X.prop(q, 'Position')); if (d.Z > -0.5) continue;
+			const x = w / 2 + d.X / -d.Z * k, y = h / 2 - d.Y / -d.Z * k, core = g.$children.filter((f) => X.isA(f, 'Frame')).pop(), show = 1 - X.prop(core, 'BackgroundTransparency'), col = X.prop(core, 'BackgroundColor3'), size = Math.max(0.8, X.prop(g, 'Size').X.Offset / 6 * h / 1080);
+			for (let j = Math.floor(y - size * 3); j <= y + size * 3; j++) for (let i = Math.floor(x - size * 3); i <= x + size * 3; i++) {
+				if (i < 0 || j < 0 || i >= w || j >= h) continue;
+				const far = Math.hypot(i + 0.5 - x, j + 0.5 - y), a = show * (far < size ? 1 : far < size * 3 ? 0.16 : 0), p = (j * w + i) * 3;
+				[col.R, col.G, col.B].forEach((v, n) => { rgb[p + n] += (v * 255 - rgb[p + n]) * a; });
+			}
+		}
 	}
 
 	/* One film: see the head of this file. Answers { pictures, told }. */
@@ -254,7 +304,7 @@ module.exports = { theatre, remotes, bodiesFollow, turn, AREAS };
 
 if (require.main === module) {
 	const [play, file, ...rest] = process.argv.slice(2);
-	if (!file) { console.log('node --max-old-space-size=2600 tools/luau/theatre.js <fright> <out.png> [at=x,z look=deg seen=0 from=0 to=4 every=0.25 do="walk 12 @1"]'); process.exit(1); }
+	if (!file) { console.log('node tools/luau/theatre.js <fright> <out.png> [at=x,z look=deg seen=0 from=0 to=4 every=0.25 do="walk 12 @1"]'); process.exit(1); }
 	const o = Object.fromEntries(rest.map((a) => { const i = a.indexOf('='); return [a.slice(0, i), a.slice(i + 1)]; })), num = (k, v) => (o[k] === undefined ? v : Number(o[k]));
 	const T = theatre({ area: o.area || 'tombs', say: o.say === '1' });
 	T.film({ play: play === '-' ? undefined : play, file, at: (o.at || '35,-800').split(',').map(Number), look: (o.look || '0').includes(',') ? o.look.split(',').map(Number) : num('look', 0), seen: num('seen', 0), calm: o.calm === '1', walk: num('walk', 0), from: num('from', 0), to: num('to', 4), every: num('every', 0.25), cols: num('cols', 5), wide: num('wide', 420), high: num('high', 236), bright: num('bright', 0), do: (o.do || '').split(';').filter((s) => s.trim()) });

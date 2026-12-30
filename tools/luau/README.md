@@ -32,12 +32,12 @@ From a script of your own:
 
 ## The theatre: a film strip of a fright
 
-    node --max-old-space-size=800 --max-semi-space-size=16 tools/luau/theatre.js dark strip.png at=28,-796 look=180 from=1.4 to=1.9 every=0.05
-    node ... tools/luau/theatre.js shoulder strip.png at=-36,-764 look=0 to=3 do="hold Lever_lever_ossuary @0.2; let @1.7"
+    node tools/luau/theatre.js dark strip.png at=28,-796 look=180 from=1.4 to=1.9 every=0.05
+    node tools/luau/theatre.js shoulder strip.png at=-36,-764 look=0 to=3 do="hold Lever_lever_ossuary @0.2; let @1.7"
 
 The real place, built by its tools, the game's own client in it, the game's own bodies (`bodies.js`: skinned, bent by the same joints)
-seen from the player's eyes with the game's own light and dark; beside the strip it prints what was said and when. Ten to fifteen
-seconds. `bright=1` shows where things are. One plays at a time on this computer (it takes 0.8 GB); the next one waits. As a module
+seen from the player's eyes with the game's own light and dark; beside the strip it prints what was said and when. Five to ten
+seconds. `bright=1` shows where things are. Three play at a time on this computer; a fourth one waits. As a module
 (`theatre({ area }).film({...})`) it films several scenes with one start. The meshes of the bodies lie outside the repository
 (`%TEMP%/film`: bodies.json and mesh/*.npz, made by tools/film; another folder: the environment variable TLK_BODIES).
 

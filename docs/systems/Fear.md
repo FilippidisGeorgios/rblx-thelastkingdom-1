@@ -43,7 +43,7 @@ great things that are NOT there, each a few seconds long, most of them once in a
 | All of it running: facts, reasons, one at a time, threads beside | `Client/Controllers/FrightController` |
 | How often each has come | `Server/World/FrightService`, `Server/Domain/FrightMemory`, profile field `frights` (v10) |
 | The tests | `Tests/Fear.spec`, `Tests/Frights*.spec` with the made-up place `Tests/FrightStage` |
-| A walk of some minutes with the game's own client | `node --max-old-space-size=2600 tools/luau/checks/frights.js 5 1` |
+| A walk of some minutes with the game's own client | `node tools/luau/checks/frights.js 5 1` |
 
 **To see one in Studio:** in play, on the client, `game.Players.LocalPlayer:SetAttribute("PlayFright", "dark")` in the place it belongs
 to; `SetAttribute("FrightLog", true)` prints what comes, what is in the way, what found no room.
@@ -78,7 +78,16 @@ end
   `onStep`.
 - A head that leaps at them: two or three pictures at 2 to 3 studs (so that it is known for what it is), then at 1 stud within a tenth of
   a second, and it shakes there for a sixth; a light under its jaw (`w.shades.glow`), 0.95 below the eyes and half a stud before it.
-- Things of the place are never changed: `w.shades.copy(thing)` for one that moves; or change it and put it back in `always`.
+- Things of the place: `w.find("Halls.Shroud_Linen")` (a path in the area's own folder). They are never changed for good:
+  `w.shades.copy(thing)` for one that moves; or change it on this screen and put it back in `always`. What a fright makes itself
+  (parts, plates) it puts into `w.shades.folder()` and destroys in `always`. What the place has not: `w.thing("StagSkull")`, `"Rope"`,
+  `"Scarecrow"`, `"Lantern"` (configs/Frights.Shelf): copy it.
+- Points of light far off: a small unseen anchored part with the attribute `Glint` ("lantern" with a PointLight in it, "beast" amber
+  eyes, two parts to a pair), and THEN the tag `TLK_Glint`; `GlintShut` = true shuts an eye. It needs up to 0.2 s to appear.
+- The screen: `w.sheet()` is the page or the map they hold (a layer over it: a Frame that clips, ZIndex 8), `w.lids(0..1)` their eyelids.
+- In the wood a fire's mark (`Marks.Fire_orchard`, `_camp`, `_hollow`) carries `Catches` for the five seconds in which it grows, then
+  `Burns`. A lever, a chest or a gate that was used carries `At` or `Turned` on its mark.
+- `w.others()`: where friends stand. `w.hunter()`, `w.hunting()`: the real one, his place and his model.
 - `Fright.sees`, `Fright.unseen`, `Fright.stand`, `Fright.side`, `Fright.turned`, `Fright.strike` (the blow all great ones share).
 - A thread (`Thread = true`) runs for minutes beside the others and asks for its loud moment: `w.loud("leap", reel)`.
 

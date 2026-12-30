@@ -5,7 +5,7 @@
 	hollow boxes in the earth, a player who walks, stands, turns and crouches, bodies that are only told where they are. What a
 	fright does here is written down, and the RULES THAT HOLD FOR ALL OF THEM are asked of each one by `Stage.rules`:
 
-	  * it ends by itself, and then everything is as it was before: no body, no light, no copy, nothing moved;
+	  * it ends by itself, and then everything is as it was before: no body, no light, no copy, nothing moved, nothing left behind;
 	  * the same when it is broken off, at any moment;
 	  * the light never changes more often, nor stays away longer, than Fear/Dark allows: nothing it asks for is refused;
 	  * nothing is louder than 0.6 (the row's volume by the clip's own peak), and every sound it asks for is there;
@@ -13,9 +13,15 @@
 	  * for somebody who has asked for less motion the picture is not thrown about.
 
 	    local s = Stage.new({ seen = 1, walk = 12 })          -- a passage along -Z, 40 studs ahead, 40 behind
+	    Stage.put(s, "Marks.pocket1_hole", CFrame.new(3, -68, -12))   -- a thing of the place
 	    local reel = LightsOut.begin(s.w)
-	    Stage.run(s, reel, 10)
+	    Stage.run(s, reel, 10)                                -- (a fourth argument: what the player does, at every picture)
 	    assert(s.said.Cry)
+
+	    Stage.rules("LightsOut", function(calm)
+	        local s = Stage.new({ calm = calm })
+	        return s, function() return LightsOut.begin(s.w) end
+	    end, function(s, t) s.walk = if t < 2 then 12 else 0 end, 9)
 
 	Location: TestService.Tests.FrightStage (used by the Frights*.spec; it is no spec itself)
 ]]
@@ -138,6 +144,12 @@ function Stage.new(options: Options?): any
 		nearest = math.huge,
 		nearestName = "",
 		louds = {} :: { any },
+		others = {} :: { Vector3 }, -- where friends stand
+		lids = 0, -- how far their eyes are shut
+		mostLids = 0,
+		sheet = nil :: any, -- the page they hold (made when `reading` is set)
+		shelf = nil :: any,
+		things = nil :: any, -- the shelf (`w.thing`): a Folder; what is not in it is made as a plain model
 		listeners = {} :: { any },
 		w = nil :: any,
 	}
@@ -453,6 +465,28 @@ function Stage.new(options: Options?): any
 		hush = function(on: boolean)
 			table.insert(s.hush, on)
 		end,
+		lids = function(cover: number)
+			s.lids, s.mostLids = cover, math.max(s.mostLids, cover)
+		end,
+		sheet = function(): GuiObject?
+			if s.reading == nil then
+				return nil
+			end
+			if not s.sheet then
+				local page = Instance.new("ImageLabel")
+				page.Name = "Page"
+				page.Size = UDim2.fromOffset(1066, 800)
+				page.Parent = gui
+				s.sheet = page
+			end
+			return s.sheet
+		end,
+		thing = function(name: string): Instance?
+			return s.shelf(name)
+		end,
+		others = function(): { Vector3 }
+			return s.others
+		end,
 		glint = function(from: number, to: number)
 			local g = s.glint
 			return if g and g.far >= from and g.far <= to then g else nil
@@ -462,6 +496,43 @@ function Stage.new(options: Options?): any
 		end,
 	}
 	s.w = w
+
+	-- (what lies on the shelf in the game, as simple things of the same names and about the same size)
+	local SHELF: { [string]: { { any } } } = {
+		StagSkull = { { "StagSkullMesh", Vector3.new(3.8, 4, 3), Vector3.zero } },
+		Rope = { { "Rope", Vector3.new(0.33, 3.17, 0.32), Vector3.zero } },
+		Scarecrow = {
+			{ "Scarecrow_Wood", Vector3.new(5.5, 7.75, 0.5), Vector3.new(0, 3.9, 0) }, { "Scarecrow_Coat", Vector3.new(4.9, 3.6, 2), Vector3.new(0, 4.7, 0) },
+			{ "Scarecrow_Head", Vector3.new(1.4, 1.55, 1.3), Vector3.new(0, 7.2, 0) }, { "Scarecrow_Hat", Vector3.new(3, 1.4, 3), Vector3.new(0, 7.5, 0) },
+			{ "Scarecrow_Thread", Vector3.new(0.26, 0.9, 0.3), Vector3.new(0, 7.3, -0.5) }, { "Scarecrow_Straw", Vector3.new(6.3, 4, 1.6), Vector3.new(0, 4.6, 0) },
+			{ "Scarecrow_Rope", Vector3.new(1.6, 3.2, 1.3), Vector3.new(0, 5.2, 0) },
+		},
+		Lantern = { { "Hang", Vector3.new(0.2, 0.2, 0.2), Vector3.zero }, { "Glass", Vector3.new(0.46, 0.52, 0.46), Vector3.new(0, -1.2, 0) }, { "Flame", Vector3.new(0.16, 0.16, 0.16), Vector3.new(0, -1.13, 0) } },
+	}
+	s.shelf = function(name: string): Instance?
+		local def = SHELF[name]
+		if not def then
+			return nil
+		end
+		s.things = s.things or {}
+		local have = s.things[name]
+		if not have then
+			have = Instance.new("Model")
+			have.Name = name
+			for _, row in def do
+				local p = Instance.new("Part")
+				p.Name, p.Size, p.CFrame, p.Anchored = row[1], row[2], CFrame.new(row[3]), true
+				p.Parent = have
+				if row[1] == "Flame" then
+					local light = Instance.new("PointLight")
+					light.Name = "LanternLight"
+					light.Parent = p
+				end
+			end
+			s.things[name] = have
+		end
+		return have
+	end
 
 	local gone, looked = 0, 0
 	s.step = function(dt: number)
@@ -529,6 +600,34 @@ function Stage.run(s: any, reel: any?, seconds: number, each: ((s: any, t: numbe
 		end
 	end
 	return math.huge
+end
+
+--[[
+	Puts a thing into the area's folder by its path ("Marks.pocket1.Lid"): a part, and folders for whatever stands above it. A path that
+	is there already is given back as it is.
+]]
+function Stage.put(s: any, path: string, at: CFrame?, size: Vector3?): any
+	local node: Instance = s.root
+	local names = string.split(path, ".")
+	for i, name in names do
+		local have = node:FindFirstChild(name)
+		if not have or (i == #names and at) then
+			local new: Instance
+			if i == #names and at then
+				local p = Instance.new("Part")
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+				p.Size, p.CFrame = size or Vector3.one, at
+				new = p
+			else
+				new = Instance.new("Folder")
+			end
+			new.Name = name
+			new.Parent = node
+			have = new
+		end
+		node = have :: Instance
+	end
+	return node
 end
 
 function Stage.close(s: any)
@@ -600,11 +699,20 @@ local function leftOver(s: any, before: { [Instance]: any }, may: { string }): s
 	if #s.listeners > 0 then
 		return "it still listens to their steps"
 	end
+	if s.lids ~= 0 then
+		return "their eyes are still half shut"
+	end
 	if s.hush[#s.hush] == true then
 		return "the sounds of the place are still away"
 	end
 	if Dark.share() < 0.999 then
 		return "it is still dark"
+	end
+	-- what it has made itself (the two faces stay where they are kept: hidden)
+	for _, d in s.root:GetDescendants() do
+		if not before[d] and d ~= s.sheet and d.Name ~= "WallFace" and d.Name ~= "FarFace" and not d:FindFirstAncestor("WallFace") and not d:FindFirstAncestor("FarFace") and not table.find(may, d.Name) then
+			return d:GetFullName() .. " was left behind"
+		end
 	end
 	for thing, was in before do
 		if table.find(may, thing.Name) then
@@ -623,20 +731,23 @@ end
 local NEAR = { dead_guard = true, dead_buried = true }
 
 --[[
-	All the rules, for one fright. `make(calm)` answers a new stage and the reel that was begun on it (nil: it had no room: a fault
-	here); `each`: what the player does; `most`: how long it may last; `leaves`: the names of things that are meant to stay as the
+	All the rules, for one fright. `make(calm)` answers a new stage and a function that begins the fright on it (or the reel itself,
+	if nothing was put into the world by then); nil: it had no room, which is a fault here. `each`: what the player does; `most`: how long it may last; `leaves`: the names of things that are meant to stay as the
 	fright left them.
 ]]
-function Stage.rules(name: string, make: (calm: boolean) -> (any, any?), each: ((s: any, t: number) -> ())?, most: number?, leaves: { string }?)
+function Stage.rules(name: string, make: (calm: boolean) -> (any, any), each: ((s: any, t: number) -> ())?, most: number?, leaves: { string }?)
 	local longest = most or 20
 	local may = leaves or {}
 	local sounds = Config.get("Frights").Sounds
+	local function begun(reel: any): any
+		return if type(reel) == "function" then reel() else reel
+	end
 	for _, calm in { false, true } do
 		local how = name .. (if calm then " (less motion)" else "")
-		local before: { [Instance]: any }
-		local s, reel = make(calm)
+		local s, begin = make(calm)
+		local before = photograph(s.root)
+		local reel = begun(begin)
 		assert(reel, how .. ": it had no room")
-		before = photograph(s.root)
 		local long = Stage.run(s, reel, longest + 1, each)
 		assert(long <= longest, ("%s: it does not end (%.0f s)"):format(how, longest))
 		Stage.run(s, nil, 3)
@@ -668,8 +779,9 @@ function Stage.rules(name: string, make: (calm: boolean) -> (any, any?), each: (
 		-- broken off, at twelve moments
 		for i = 1, 12 do
 			local at = took * (i - 0.5) / 12
-			local s2, reel2 = make(calm)
+			local s2, begin2 = make(calm)
 			local before2 = photograph(s2.root)
+			local reel2 = begun(begin2)
 			if Stage.run(s2, reel2, at, each) == math.huge then
 				Reel.stop(reel2)
 				Dark.lift(0.3)

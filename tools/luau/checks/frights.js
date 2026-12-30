@@ -3,7 +3,7 @@
 	checks/frights.js - lets somebody walk through the Catacombs for some minutes, on the earth of the saved place, with the game's own
 	client running, and tells which frights came and when (docs/systems/Fear.md).
 
-		node --max-old-space-size=2600 tools/luau/checks/frights.js [minutes] [seed] [play=<name>] [--again] [--say]
+		node tools/luau/checks/frights.js [minutes] [seed] [play=<name>] [--again] [--say]
 
 	`play=dark` plays that one by its name as soon as they are in; `--again`: it is their second visit; `--say`: whatever is printed.
 	The walk: from the first room along the ways of the maze to the levers and the chests, now and then they stand still, look
@@ -11,10 +11,10 @@
 	Exit code 1 when something went wrong: an error, a body left standing, the light away for too long, no fright at all.
 */
 const { open } = require('../place.js');
-const { saved, forget } = require('../saved.js');
+const { part } = require('../saved.js');
 const { earth } = require('../earth.js');
 const X = require('../roblox.js');
-const { remotes, bodiesFollow, turn } = require('../theatre.js');
+const { remotes, bodiesFollow, turn: myTurn } = require('../theatre.js');
 
 const args = process.argv.slice(2), say = args.includes('--say'), again = args.includes('--again');
 const [minutes = 5, seed = 1] = args.filter((a) => /^[\d.]+$/.test(a)).map(Number);
@@ -33,14 +33,12 @@ const place = open('world', {
 	},
 });
 place.patience = 1e9;
-turn();
+myTurn();
 const ROOM = 'Workspace.Gameplay.Battleground.Decorations.Area4';
-const castle = saved('ForgottenLands');
-castle.into(place, `${ROOM}.Catacombs`);
-castle.into(place, 'ServerStorage.Assets.Undead.dead_guard');
-castle.into(place, 'ServerStorage.Assets.Undead.dead_buried');
-const ground = earth('ForgottenLands', { x: [-200, 200], y: [-104, 60], z: [-1010, -720] }).under(place);
-forget();
+const things = [`${ROOM}.Catacombs`, ...['dead_guard', 'dead_buried', 'dead_starved', 'dead_scullion'].map((n) => `ServerStorage.Assets.Undead.${n}`)];
+const castle = part('ForgottenLands', ['Workspace.Terrain', ...things]);
+for (const name of things) castle.into(place, name);
+const ground = earth(castle, { x: [-200, 200], y: [-104, 60], z: [-1010, -720] }).under(place);
 place.luau(`
 	local shelf = Instance.new("Folder")
 	shelf.Name = "TLK_Bodies"

@@ -9,12 +9,20 @@
 		castle.into(place, 'ServerStorage.Assets.TombKit');
 
 	What stands above the thing in the tree is made too (alone, without its other children). Properties, attributes, tags and
-	references come along; what the offline engine does not know is left out. The file is read once (2 seconds for the castle) and
+	references come along; what the offline engine does not know is left out. The file is read once (5 seconds for the castle) and
 	is kept until `forget()`: a long run says that when it has what it needs, for a read castle takes half a gigabyte.
+
+	Whoever needs only some things of it, again and again, says which:
+		const castle = part('ForgottenLands', ['Workspace.Terrain', 'ServerStorage.Assets.TombKit']);
+	The first time they are cut out of the file and laid in the temporary folder; from then on that takes no time and no memory.
 	The earth is one lump of voxels: tools/luau/earth.js.
 */
+const { execFileSync } = require('node:child_process');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const v8 = require('node:v8');
 const { read } = require('../film/rbxl.js');
 const X = require('./roblox.js');
 
@@ -81,7 +89,7 @@ function value(m, v) {
 }
 
 const files = new Map();
-function saved(name) {
+function fileNamed(name) {
 	let file = name;
 	if (!fs.existsSync(file)) {
 		const all = [];
@@ -91,6 +99,10 @@ function saved(name) {
 		file = all.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
 		if (file === undefined) throw new Error(`no saved place ${name} in backups/`);
 	}
+	return file;
+}
+function saved(name) {
+	const file = fileNamed(name);
 	if (!files.has(file)) files.set(file, new Saved(read(file)));
 	return files.get(file);
 }
@@ -162,7 +174,47 @@ class Saved {
 	}
 }
 
+/* Only these things of a place, by their full names, with all that is in them (what they refer to outside is lost). */
+const CUT = 1; // another number when what is written changes
+function part(name, wanted) {
+	const file = fileNamed(name), was = fs.statSync(file);
+	const key = crypto.createHash('sha1').update(JSON.stringify([CUT, file, was.mtimeMs, was.size, [...wanted].sort()])).digest('hex').slice(0, 20);
+	const at = path.join(os.tmpdir(), 'tlk_parts', `${path.basename(file, '.rbxl')}_${key}.bin`);
+	// (by a process of its own: the half gigabyte goes with it)
+	if (!fs.existsSync(at)) execFileSync(process.execPath, ['--max-old-space-size=2600', __filename, 'cut', file, at, ...wanted], { stdio: ['ignore', 'inherit', 'inherit'] });
+	const list = v8.deserialize(fs.readFileSync(at));
+	for (const o of list) { o.children = []; o.parent = null; }
+	for (const o of list) {
+		if (o.up >= 0) { o.parent = list[o.up]; o.parent.children.push(o); }
+		for (const k in o.props) { const v = o.props[k]; if (v && v.$at !== undefined) o.props[k] = list[v.$at]; }
+	}
+	return new Saved({ all: list, roots: list.filter((o) => !o.parent) });
+}
+
+function cut(file, at, wanted) {
+	const whole = new Saved(read(file)), index = new Map(), list = [];
+	const add = (o) => {
+		if (index.has(o)) return index.get(o);
+		const up = o.parent ? add(o.parent) : -1;
+		index.set(o, list.length);
+		list.push({ class: o.class, name: o.name, props: o.props, up });
+		return index.get(o);
+	};
+	const all = (o) => { add(o); o.children.forEach(all); };
+	for (const one of wanted) { const o = whole.find(one); if (!o) throw new Error(`${one} is not in ${file}`); all(o); }
+	for (const o of list) {
+		const props = {};
+		for (const [k, v] of Object.entries(o.props)) props[k] = v && typeof v === 'object' && v.children ? (index.has(v) ? { $at: index.get(v) } : null) : v;
+		o.props = props;
+	}
+	fs.mkdirSync(path.dirname(at), { recursive: true });
+	fs.writeFileSync(`${at}.${process.pid}`, v8.serialize(list));
+	fs.renameSync(`${at}.${process.pid}`, at);
+}
+
 /* The files that were read are half a gigabyte in memory: whoever has taken what they need says so. */
 function forget() { files.clear(); }
 
-module.exports = { saved, fileOf: saved, forget, attributes };
+module.exports = { saved, part, fileOf: saved, forget, attributes };
+
+if (require.main === module && process.argv[2] === 'cut') cut(process.argv[3], process.argv[4], process.argv.slice(5));

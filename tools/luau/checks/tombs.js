@@ -10,7 +10,7 @@
 */
 const path = require('node:path');
 const { open } = require('../place.js');
-const { saved } = require('../saved.js');
+const { part } = require('../saved.js');
 const { earth } = require('../earth.js');
 const { shapes } = require('../shapes.js');
 const X = require('../roblox.js');
@@ -20,9 +20,9 @@ const bad = (text) => { wrong.push(text); console.log(`WRONG  ${text}`); };
 const ROOM = 'Workspace.Gameplay.Battleground.Decorations.Area4';
 const place = open('world', { print: (kind, text) => { if (kind !== 'print') bad(`the tool: ${text}`); } });
 place.patience = 1e9;
-const castle = saved('ForgottenLands');
-for (const name of ['ServerStorage.Assets.TombKit', `${ROOM}.Catacombs`, `${ROOM}.WallTorches`]) castle.into(place, name);
-const ground = earth('ForgottenLands', { x: [-200, 200], y: [-104, 96], z: [-1000, -720] }).under(place);
+const things = ['ServerStorage.Assets.TombKit', `${ROOM}.Catacombs`, `${ROOM}.WallTorches`], castle = part('ForgottenLands', ['Workspace.Terrain', ...things]);
+for (const name of things) castle.into(place, name);
+const ground = earth(castle, { x: [-200, 200], y: [-104, 96], z: [-1000, -720] }).under(place);
 const [tool] = place.runFile(path.join(place.root, 'tools/BuildTombs.luau'));
 const texts = ['earth', 'things'].map((part) => place.call(tool, part).map(String).join(' '));
 if (say) console.log(texts.join('\n'));

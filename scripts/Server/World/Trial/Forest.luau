@@ -141,6 +141,9 @@ function Forest.create(ctx: any, def: any)
 		end
 		local at = Util.position(m)
 		local state = "cold"
+		-- (what every screen may know of it, for what happens round a fire: Shared/Fear/Frights/WatchTrees)
+		m:SetAttribute("Catches", nil)
+		m:SetAttribute("Burns", nil)
 		local anchor = part(ctx.folder, "Fire_" .. fireDef.id, Vector3.new(1, 1, 1), CFrame.new(at - Vector3.new(0, 0.8, 0)), Color3.new(), Enum.Material.SmoothPlastic)
 		anchor.Transparency = 1
 		local prompt = Util.prompt(ctx.folder, at + Vector3.new(0, -1.2, 0), "FirePrompt_" .. fireDef.id, "Light it", "Watch-fire", F.Hold, 9)
@@ -148,6 +151,8 @@ function Forest.create(ctx: any, def: any)
 
 		local function burn()
 			state = "lit"
+			m:SetAttribute("Burns", true)
+			m:SetAttribute("Catches", nil)
 			table.insert(glowing, at)
 			litCount += 1
 			ctx.progress(litCount, #cfg.Fires)
@@ -164,6 +169,7 @@ function Forest.create(ctx: any, def: any)
 
 		local function catchFire()
 			state = "catching"
+			m:SetAttribute("Catches", true)
 			prompt.Enabled = false
 			stub:Destroy()
 			Cue.play(at, cfg.Sounds.Catch)

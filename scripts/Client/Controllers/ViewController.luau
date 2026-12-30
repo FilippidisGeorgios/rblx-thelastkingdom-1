@@ -859,6 +859,34 @@ local function lid(parent: Instance, top: boolean): Frame
 	return f
 end
 
+-- Eyes that will not stay open: the lids come down over the picture by `cover` (0 open .. 1 shut), the upper one farther than the
+-- lower, as tired ones do. Nothing is taken from the player: they walk and look as before. (Shared/Fear/Frights/TiredEyes)
+local tired: { gui: ScreenGui, upper: Frame, lower: Frame }? = nil
+function ViewController.lids(cover: number)
+	local have = tired
+	if cover <= 0.001 then
+		if have then
+			have.gui.Enabled = false
+		end
+		return
+	end
+	if not have then
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "TiredEyes"
+		gui.IgnoreGuiInset = true
+		gui.ResetOnSpawn = false
+		gui.DisplayOrder = 13 -- (under the eyes that open, under every panel)
+		gui.Parent = player:WaitForChild("PlayerGui")
+		have = { gui = gui, upper = lid(gui, true), lower = lid(gui, false) }
+		tired = have
+	end
+	local l = have :: any
+	local k = math.min(cover, 1)
+	l.upper.Size = UDim2.fromScale(1.2, 0.82 * k)
+	l.lower.Size = UDim2.fromScale(1.2, 0.36 * k)
+	l.gui.Enabled = true
+end
+
 --[[
 	The eyes open on the place: black, a slit, shut, half, a last small blink, open; the blur clears and the view settles
 	from narrow to the player's own. Nothing is taken from the player meanwhile: they can already walk.

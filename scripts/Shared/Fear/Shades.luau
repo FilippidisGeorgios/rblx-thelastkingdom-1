@@ -537,17 +537,18 @@ function Shades.crumbs(at: Vector3, many: number, out: Vector3?, seconds: number
 		k.s = -(seconds or 0.08) * (i - 1) / many
 		k.lies = (lies or 18) + random:NextNumber(0, 4)
 	end
-	local dust = puff
-	if not (dust and dust.Parent and dust.Parent.Parent) then
+	local have = puff
+	if not (have and have.Parent and have.Parent.Parent) then
 		local point = Instance.new("Attachment")
 		point.Parent = Workspace.Terrain
-		dust = earthDust(point)
-		dust.EmissionDirection = Enum.NormalId.Bottom
-		dust.Speed = NumberRange.new(0.6, 2.4)
-		puff = dust
+		local new = earthDust(point)
+		new.EmissionDirection = Enum.NormalId.Bottom
+		new.Speed = NumberRange.new(0.6, 2.4)
+		puff, have = new, new
 	end
-	local d = dust :: ParticleEmitter
-	(d.Parent :: Attachment).WorldPosition = at
+	local d = have :: ParticleEmitter
+	local from = d.Parent :: Attachment
+	from.WorldPosition = at
 	d:Emit(math.clamp(math.ceil(many * 0.6), 2, 9))
 end
 
@@ -661,11 +662,16 @@ function Shades.copy(thing: Instance): PVInstance?
 		end
 	end
 	still(copy)
+	-- (it is nobody's prop, candle or bell: whoever looks after such things by their tag does not know it)
+	local function plain(d: Instance)
+		for _, tag in d:GetTags() do
+			d:RemoveTag(tag)
+		end
+	end
+	plain(copy)
 	for _, d in copy:GetDescendants() do
 		still(d)
-	end
-	for _, tag in copy:GetTags() do
-		copy:RemoveTag(tag)
+		plain(d)
 	end
 	copy.Parent = folder()
 	return copy
