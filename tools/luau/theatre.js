@@ -7,6 +7,7 @@
 
 		at=x,z          where they stand (the middle of a way: CatacombMaze.centre)      look=degrees or look=x,y,z   whither
 		seen=0          how often this one has come before              calm=1           less motion
+		y=-30           how high they stand (on a stair; else the floor)
 		from=0 to=4 every=0.25      seconds of it, and one picture for so many           cols=5 wide=420 high=236
 		bright=1        more light than there is in the game (to see where things are)
 		do="walk 12 @1; stand @3; turn 90 0.4 @3.5; look 12,-66,-800 @5; crouch @6; up @7; hold Lever_x @8; let Lever_x @9; done Lever_x @9;
@@ -177,14 +178,16 @@ function theatre({ area = 'tombs', say = false, print } = {}) {
 	const you = { at: [0, 0], y: A.floor, yaw: 0, pitch: 0, speed: 0, tall: 4.6, turn: null };
 
 	const set = (o, k, v) => place.set(o, k, v);
+	/* What a ray meets of the earth and of all that is solid: { d, p } or null. */
+	const meets = (o, d) => { const r = place.world.hooks.raycast(new X.Vector3(...o), new X.Vector3(...d)); return r === undefined ? null : { d: r.Distance, p: V(r.Position) }; };
 	/* One picture of the game: where they are, whither they look, then the clock goes on. */
 	function step(dt = EACH) {
 		if (you.turn) { const q = you.turn; q.t += dt; const k = Math.min(1, q.t / q.long), e = k * k * (3 - 2 * k); you.yaw = q.y0 + (q.y1 - q.y0) * e; you.pitch = q.p0 + (q.p1 - q.p0) * e; if (k >= 1) you.turn = null; }
 		if (you.speed) { // nobody walks through the earth
-			const d = [-Math.sin(you.yaw), 0, -Math.cos(you.yaw)], hit = ground.ray([you.at[0], you.y + 2.4, you.at[1]], d, 1.6);
+			const d = [-Math.sin(you.yaw), 0, -Math.cos(you.yaw)], hit = meets([you.at[0], you.y + 2.4, you.at[1]], d.map((v) => v * 1.6));
 			if (!hit) { you.at[0] += d[0] * you.speed * dt; you.at[1] += d[2] * you.speed * dt; }
 		}
-		const g = ground.ray([you.at[0], you.y + 3, you.at[1]], [0, -1, 0], 12);
+		const g = meets([you.at[0], you.y + 2.6, you.at[1]], [0, -12, 0]);
 		if (g) you.y = g.p[1];
 		const cs = Math.cos(you.yaw), sn = Math.sin(you.yaw), cp = Math.cos(you.pitch), sp = Math.sin(you.pitch);
 		set(root, 'CFrame', new X.CFrame(you.at[0], you.y + 3, you.at[1], cs, 0, sn, 0, 1, 0, -sn, 0, cs));
@@ -307,5 +310,5 @@ if (require.main === module) {
 	if (!file) { console.log('node tools/luau/theatre.js <fright> <out.png> [at=x,z look=deg seen=0 from=0 to=4 every=0.25 do="walk 12 @1"]'); process.exit(1); }
 	const o = Object.fromEntries(rest.map((a) => { const i = a.indexOf('='); return [a.slice(0, i), a.slice(i + 1)]; })), num = (k, v) => (o[k] === undefined ? v : Number(o[k]));
 	const T = theatre({ area: o.area || 'tombs', say: o.say === '1' });
-	T.film({ play: play === '-' ? undefined : play, file, at: (o.at || '35,-800').split(',').map(Number), look: (o.look || '0').includes(',') ? o.look.split(',').map(Number) : num('look', 0), seen: num('seen', 0), calm: o.calm === '1', walk: num('walk', 0), from: num('from', 0), to: num('to', 4), every: num('every', 0.25), cols: num('cols', 5), wide: num('wide', 420), high: num('high', 236), bright: num('bright', 0), do: (o.do || '').split(';').filter((s) => s.trim()) });
+	T.film({ play: play === '-' ? undefined : play, file, at: (o.at || '35,-800').split(',').map(Number), look: (o.look || '0').includes(',') ? o.look.split(',').map(Number) : num('look', 0), seen: num('seen', 0), calm: o.calm === '1', walk: num('walk', 0), y: num('y', undefined), from: num('from', 0), to: num('to', 4), every: num('every', 0.25), cols: num('cols', 5), wide: num('wide', 420), high: num('high', 236), bright: num('bright', 0), do: (o.do || '').split(';').filter((s) => s.trim()) });
 }

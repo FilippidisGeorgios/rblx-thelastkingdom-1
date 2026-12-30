@@ -102,7 +102,7 @@ local Frights = {
 		tombs = {
 			Area = 4,
 			Root = "Decorations.Area4.Catacombs",
-			Bodies = { "dead_buried", "dead_guard" }, -- made ready in the first quiet seconds
+			Bodies = { "dead_buried", "dead_guard", "dead_buried", "dead_starved" }, -- made ready in the first quiet seconds
 			Hand = "dead_buried",
 			Kinds = {
 				-- THE SMALL NOTHINGS: a sound, and nothing comes of it
@@ -183,7 +183,7 @@ local Frights = {
 		wood = {
 			Area = 6,
 			Root = "Decorations.Area6.Forest",
-			Bodies = { "dead_buried", "dead_guard" },
+			Bodies = { "dead_buried", "dead_guard", "dead_burned", "dead_villager" },
 			Kinds = {
 				twig = { size = "small", weight = 2.5, Module = "Nothing", needs = { hears = true }, With = { { at = 0, say = "Twig", from = "side", far = { 16, 26 } }, { at = 1.1, say = "Twig", from = "side", far = { 12, 20 }, chance = 0.35 } } },
 				leaves = { size = "small", weight = 1.5, Module = "Nothing", needs = { hears = true }, With = { { at = 0, say = "Leaves", from = "behind", far = { 14, 22 } }, { at = 0.22, say = "Leaves", from = "behind", far = { 14, 22 } }, { at = 0.42, say = "Leaves", from = "behind", far = { 14, 22 } } } },

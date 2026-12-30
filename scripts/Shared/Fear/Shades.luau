@@ -208,13 +208,17 @@ function Shades.body(name: string): Shade?
 	return s
 end
 
--- Makes bodies in advance, one in a picture, so that nothing stops when one is wanted.
+-- Makes bodies in advance, one after another, so that nothing stops when one is wanted. A name that stands there twice: two.
 function Shades.ready(names: { string })
+	local want: { [string]: number } = {}
 	for _, name in names do
-		if not bodies[name] or #bodies[name] == 0 then
+		want[name] = (want[name] or 0) + 1
+		local have = bodies[name] or {}
+		bodies[name] = have
+		if #have < want[name] then
 			local s = make(name)
 			if s then
-				bodies[name] = { s }
+				table.insert(have, s)
 				table.insert(list, s)
 			end
 			task.wait(0.4)
