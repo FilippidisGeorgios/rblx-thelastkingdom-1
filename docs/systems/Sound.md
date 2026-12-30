@@ -7,7 +7,7 @@ Every number of a sound lives in a config; no code names a clip.
 | `configs/Audio` | the world under everything, blows, steps, the siege engine, the things of a room, the screen's own sounds | `Client/Controllers/AudioController`, `EngineController`, `FixtureController`, `Client/UI/Sfx` |
 | `configs/Catacombs.Sounds` | the Doctor's step, the axe, "he has heard someone" | `Server/World/Trial/Cue` |
 | `configs/Forest.Sounds` | the hunting horn, a fire catching, oil poured, the Huntsman's step and blade, the far gate | `Server/World/Trial/Cue` |
-| `configs/PestHouse.Sounds`, `.Nurse.Hum` | a candle and a torch that take fire or go out, the four fires, the window, the wind, a blanket, her shriek; her song (each screen plays it for itself) | `Server/World/Trial/Cue`, `NurseController` |
+| `configs/PestHouse.Sounds`, `.Nurse.Hum` | a candle and a torch that take fire or go out, the four fires, the window, the wind, a blanket, her shriek; her song, a looped sound on her head that ends at 64 studs | `Server/World/Trial/Cue`, `Trial/Nurse` |
 
 ## 1. How loud: measured, not guessed
 

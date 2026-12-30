@@ -493,18 +493,21 @@ function PestHouse.create(ctx: any, _def: any)
 		local now = os.clock()
 		Cue.play(b.at + Vector3.new(0, F.High, 0), S.Shout)
 		nurse.finish(now, b.at)
-		-- the candles of these rooms take fire again, the nearest first
-		local near: { Candle } = {}
+		-- the candles take fire again: one after another in these rooms, the nearest first, and then all through the house (nobody walks
+		-- through it in the dark any more, not one who comes late or goes back for something either)
+		local again: { Candle } = {}
 		for _, c in candles do
-			if not c.lit and (c.room == house.roomAt(b.at) or c.room == "cold" or c.room == "nook") then
-				table.insert(near, c)
+			if not c.lit then
+				table.insert(again, c)
 			end
 		end
-		table.sort(near, function(x, y)
+		table.sort(again, function(x, y)
 			return apart(x.at, b.at) < apart(y.at, b.at)
 		end)
-		for i, c in near do
-			task.delay(0.35 + 0.22 * i, setCandle, c, true)
+		local after = 0.35
+		for _, c in again do
+			after += if c.room == house.roomAt(b.at) or c.room == house.Gust.Door then 0.22 else 0.04
+			task.delay(after, setCandle, c, true)
 		end
 		ctx.progress(count, #house.Fires)
 		ctx.hint(nil)
@@ -695,17 +698,18 @@ function PestHouse.create(ctx: any, _def: any)
 			end
 			local at = root.Position
 			local had = bearers[player]
-			if had and had ~= character and not TorchService.has(player) then
-				-- he has woken: in the yard or by a fire with a new torch; where a friend lifted him in the dark, with a burnt-out one
+			local far = math.max(B.X0 - at.X, at.X - B.X1, B.Z0 - at.Z, at.Z - B.Z1) > house.Torch.Leave
+			if TorchService.has(player) then
+				bearers[player] = if far then nil else character
+				if far then
+					TorchService.clear(player)
+				end
+			elseif had and had ~= character and not far then
+				-- he has woken: in the yard or by a fire with a new torch; where a friend lifted him in the dark, with a burnt-out one. (Far
+				-- away nothing is given: at the next camp nobody needs one. But it is not forgotten either: a new body stands on the arrival
+				-- pad for a moment before it is set down where it wakes)
 				if TorchService.give(player, house.contains(at) and not inFire(at)) then
 					bearers[player] = character
-				end
-			elseif TorchService.has(player) then
-				bearers[player] = character
-				local off = math.max(B.X0 - at.X, at.X - B.X1, B.Z0 - at.Z, at.Z - B.Z1)
-				if off > house.Torch.Leave then
-					TorchService.clear(player)
-					bearers[player] = nil
 				end
 			end
 			-- a friend may take fire from it (the prompt hangs on the torch, and is lost with it)
@@ -968,6 +972,12 @@ function PestHouse.create(ctx: any, _def: any)
 			nurse = Nurse.create(ctx, house, Scaling.hunterPace())
 			nurse.start()
 			wakeBy()
+			-- (the run itself begins a little later than the errand of the first place, and forgets where anybody wakes: said again then)
+			DeathService.onRunBegin(function()
+				if running then
+					wakeBy()
+				end
+			end)
 			-- the torch burns down where she may come, and only since she has stepped back
 			TorchService.setClock(function(_player: Player, where: Vector3): boolean
 				return nurse.brain().gesture and not over and house.isDark(where)

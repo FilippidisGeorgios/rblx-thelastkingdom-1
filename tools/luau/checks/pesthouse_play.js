@@ -11,6 +11,7 @@
 	What a player is here and what he is not: checks/pesthouse_people.js. Exit code: how many things are not as they should be.
 */
 const { Game, KINDS, place_ } = require('./pesthouse_people.js');
+const { unjoined } = require('./pesthouse_stage.js');
 
 let bad = 0;
 const say = (ok, text) => { if (!ok) bad++; console.log(`  ${ok ? 'ok ' : 'BAD'}  ${text}`); };
@@ -25,6 +26,12 @@ const act = (G, most = 60, each) => { const done = run(G, most, () => { if (each
 function* begins(me) { yield* me.until(() => me.G.nurse.state !== 'none', 20); yield* me.walk([5.2, -83.4], 14, 2.5); yield* me.use('TakeTorch'); yield* me.stay(1.2); }
 /* A scene that begins later: she has stepped back already, and is somewhere else; `soon`: in so many seconds she is about. */
 const later = (G, soon) => { G.place.call(G.fn.gesture, soon); };
+
+/* Somebody falls, whoever did it. */
+const kill = (G, p) => { G.place.luau(`
+	local C = require(game:GetService("ServerScriptService").Server.World.CombatService)
+	local e = C.getEntityByInstance((...).Character)
+	C.applyDamage({ sourceId = "nobody", targetId = e.id, amount = e.health.current, damageType = "Physical", flags = { slay = true, ignoreInvulnerability = true } })`, p.player); };
 
 const scenes = {
 	/* THE CORRIDOR: the candles go out one after another; she stands; a step forward, and she takes one back. */
@@ -58,7 +65,9 @@ const scenes = {
 	fires() {
 		const G = start(['puppet']), [me] = G.people; const cfg = G.cfg;
 		me.does(function* () {
-			yield* begins(me); later(G); yield* me.walk([-26, -103], 14);
+			yield* begins(me); later(G);
+			{ const X = require('../roblox.js'), it = G.place.get(me.player, 'Character', 'HeldTorch'), hand = G.place.get(me.player, 'Character', 'LeftHand'), off = unjoined(G.place, it, hand); say(!off.length, `the torch: ${X.partsOf(it).length} parts, each hangs on his hand${off.length ? `; ${off.slice(0, 6).join('; ')}` : ''}`); }
+			yield* me.walk([-26, -103], 14);
 			for (const f of cfg.Fires.slice(0, 2)) {
 				yield* me.walk([f.at[0], f.at[2]], 16, 4.6); const left = me.torch.left, t = G.time;
 				say(yield* me.use(`Fire_${f.id}`), `${f.id}: E is offered`); yield* me.stay(0.3);
@@ -109,7 +118,9 @@ const scenes = {
 			t1 = G.time; say(t1 - t0 > 7 && t1 - t0 < 14, `at a run the flame is out after ${f1(t1 - t0)} s and ${(me.log.way - from).toFixed(0)} studs`);
 			yield* me.until(() => !me.alive, 40); dead = G.time; say(!me.alive && dead - t1 > 4.5 && dead - t1 < 12, `he stands in the dark and has ${f1(dead - t1)} s`);
 			yield* me.stay(1); G.choose(me, 'Revive'); const t = G.time; const up = yield* me.until(() => me.alive && me.torch, 20);
-			say(up && me.torch.lit && me.room() === 'yard', `he wakes ${f1(G.time - t)} s after he has said so, in the ${me.room()}, with a torch that ${me.torch && me.torch.lit ? 'burns' : 'is out'}`);
+			const W = G.cfg.Wake.At, by = () => Math.hypot(me.at[0] - W[0], me.at[1] - W[2]);
+			say(up && me.torch.lit && by() < 3, `he wakes ${f1(G.time - t)} s after he has said so, before the door (${me.at.map((v) => v.toFixed(0))}), with a torch that ${me.torch && me.torch.lit ? 'burns' : 'is out'}`);
+			yield* me.stay(2.5); say(me.torch && me.torch.lit && by() < 3, 'and it is still in his hand two breaths later');
 			say(G.nurse.gesture, 'and what has happened has happened: the corridor is over');
 		});
 		act(G, 120);
@@ -141,7 +152,11 @@ const scenes = {
 			yield* me.until(() => more(G).doors.last, 8); say(Math.abs(G.time - t - cfg.Last.Door) < 0.7, `it opens ${f1(G.time - t)} s after the fire has caught`);
 			say(G.done, 'and the area is done'); yield* me.stay(2.5); yield* me.walk([153, -230], 14); yield* me.stay(8);
 			say(G.nurse.state === 'Gone' && !G.nurse.here, 'she does not come any more');
-			say(me.torch && me.torch.lit && G.lit.size > 20, `${G.lit.size} candles burn again; his torch burns and does not go down (${f1(me.torch.left)})`);
+			say(me.torch && me.torch.lit && G.lit.size === cfg.Candles.length, `${G.lit.size} candles burn again, all of the house; his torch burns and does not go down (${f1(me.torch.left)})`);
+			// who dies here now wakes at the next camp, and nobody puts a torch into his hand there
+			G.place.luau('require(game:GetService("ServerScriptService").Server.World.DeathService).setRespawnPoint(CFrame.new(153, 5, -300))'); kill(G, me); yield* me.until(() => !me.alive, 3); yield* me.stay(0.4);
+			G.choose(me, 'Revive'); yield* me.until(() => me.alive, 8); let had = false; for (let k = 0; k < 20; k++) { yield* me.stay(0.1); had ||= Boolean(me.torch); }
+			say(me.alive && !had && me.at[1] < -290, `one who dies after the end wakes at the next camp (${me.at.map((v) => v.toFixed(0))}) and has no torch there`);
 		});
 		act(G, 60);
 	},
@@ -222,10 +237,6 @@ const scenes = {
 
 	/* WHOEVER IS ALONE WAKES FREE (World/DeathService), at once and always; and so does one whose friend goes home while he lies there. */
 	wakes() {
-		const kill = (G, p) => { G.place.luau(`
-			local C = require(game:GetService("ServerScriptService").Server.World.CombatService)
-			local e = C.getEntityByInstance((...).Character)
-			C.applyDamage({ sourceId = "nobody", targetId = e.id, amount = e.health.current, damageType = "Physical", flags = { slay = true, ignoreInvulnerability = true } })`, p.player); };
 		const gold = (G, p, n) => G.place.luau('local p, n = ... local d = require(game:GetService("ServerScriptService").Server.Services.DataService).get(p) if n then d.currency = n end return d.currency', p.player, n)[0];
 		// what the one who lies there was last told
 		const told = (G, p) => G.place.sent.filter((s) => s.to === p.player && s.args[0] && G.place.get(s.args[0], 'kind') !== undefined && ['downed', 'waiting', 'reviveDenied', 'revived', 'leftRun', 'wiped'].includes(String(G.place.get(s.args[0], 'kind')))).map((s) => ({ kind: String(G.place.get(s.args[0], 'kind')), cost: G.place.get(s.args[0], 'reviveCost'), wait: G.place.get(s.args[0], 'canWait') })).at(-1) || {};

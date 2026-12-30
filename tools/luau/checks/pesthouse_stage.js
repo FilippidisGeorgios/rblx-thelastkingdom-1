@@ -23,6 +23,17 @@ const NAMES = {
 	Kettle: 'Cauldron_Iron', Bucket: 'Bucket_Wood', BucketIron: 'Bucket_Iron', Logs: 'PitLogs_Wood', ChildBed: 'ChildBed_Wood', ChildBedLinen: 'ChildBed_Linen', Wax: 'Candle_2_Wax', Brand: 'Torch_Brand', Flame1: 'Flame', Flame2: 'Flame', Flame3: 'Flame', Flame4: 'Flame',
 };
 
+/* Offline nothing falls and nothing is left behind, so nobody would see it: which parts of `thing` hang on `root` by no joint, or are held fast, or
+   would push somebody. Said in words, one for each; none is as it should be. */
+function unjoined(place, thing, root) {
+	const parts = X.partsOf(thing).filter((p) => p !== root), hung = new Set([root]), joints = [];
+	(function walk(i) { if (X.isA(i, 'JointInstance') || X.isA(i, 'WeldConstraint')) joints.push([X.prop(i, 'Part0'), X.prop(i, 'Part1')]); i.$children.forEach(walk); })(thing);
+	for (let more = true; more;) { more = false; for (const [a, b] of joints) if (a && b && hung.has(a) !== hung.has(b)) { hung.add(a); hung.add(b); more = true; } }
+	return parts.flatMap((p) => [
+		!hung.has(p) && `${p.$name} hangs on no joint`, X.prop(p, 'Anchored') && `${p.$name} is anchored`,
+		!X.prop(p, 'Massless') && `${p.$name} has a weight`, X.prop(p, 'CanCollide') && `${p.$name} is solid`].filter(Boolean));
+}
+
 function stage({ bring = [], options, build = true, bad = (text) => { throw new Error(text); } } = {}) {
 	const names = [AREA, `${WARD}.Structure`, 'MaterialService', ...SHELF, ...bring], castle = part('ForgottenLands', ['Workspace.Terrain', ...names]);
 	const place = open('world', { print: (kind, text, trace) => { if (kind !== 'print') bad(`${kind}: ${text}${trace ? `\n${trace}` : ''}`); }, ...options });
@@ -38,4 +49,4 @@ function stage({ bring = [], options, build = true, bad = (text) => { throw new 
 	};
 }
 
-module.exports = { stage, AREA, WARD, FILES, NAMES, X };
+module.exports = { unjoined, stage, AREA, WARD, FILES, NAMES, X };

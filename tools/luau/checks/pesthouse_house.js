@@ -6,9 +6,11 @@
 
 	Asked of it: is what stands there what configs/PestHouse says (the Nurse finds her ways on that plan, so a bed in another place would
 	be a bed she walks through, or a wall nobody sees); is there a floor everywhere; can nobody get out of the rooms or behind the house;
-	does nothing hang in the air; are the parts and the lights as few as they were meant to be; does the old yard come back.
+	does nothing hang in the air; are the parts and the lights as few as they were meant to be; does the old yard come back; is nothing loose
+	(there is no gravity offline: what is not anchored falls only in the real Studio), and does every piece of the Nurse hang on her by a joint.
 */
-const { stage, AREA, WARD, X } = require('./pesthouse_stage.js');
+const path = require('node:path');
+const { stage, unjoined, AREA, WARD, X } = require('./pesthouse_stage.js');
 
 const say = process.argv.includes('--say'), wrong = [];
 const bad = (text) => { wrong.push(text); console.log(`WRONG  ${text}`); };
@@ -123,6 +125,15 @@ function met(x, z, w, shut = false) {
 
 // 5. the whole of it stays under the castle's wall, and where it was meant to stand
 for (const p of parts) { const c = X.cframeOf(p), r = X.prop(p, 'Size').Y / 2; if (c.Y + r > 62) bad(`${name(p)} is higher than the castle's wall`); if (c.Z > -78) bad(`${name(p)} stands in the arrival yard`); }
+
+{ // nothing is loose; and her body, as tools/BuildNurse.luau makes it, is one thing on one anchored root
+	const loose = parts.filter((p) => !X.prop(p, 'Anchored'));
+	if (loose.length) bad(`${loose.length} parts are not anchored: ${loose.slice(0, 5).map(name).join(', ')}`);
+	place.runFile(path.join(place.root, 'tools/BuildNurse.luau'));
+	const her = place.find('ServerStorage.Assets.Undead.dead_nurse'), root = her && X.prop(her, 'PrimaryPart');
+	if (!root || !X.prop(root, 'Anchored')) bad('the Nurse has no anchored root: she would fall');
+	else { const off = unjoined(place, her, root); if (off.length) bad(`the Nurse: ${off.slice(0, 6).join('; ')}`); else if (say) console.log(`the Nurse: ${X.partsOf(her).length} parts on one anchored root, each by a joint`); }
+}
 
 // 6. it may be built again, and the old yard comes back
 {
