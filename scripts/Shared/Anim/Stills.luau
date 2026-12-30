@@ -38,6 +38,7 @@ export type Row = {
 }
 
 local OPEN: { [string]: number } = { seize = -0.55, reach = -0.75, ground = -0.8, trunk = 0.12 }
+local SIDES: { [string]: number } = { Right = 1, Left = -1 }
 
 local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
@@ -83,7 +84,7 @@ local function hands(s: Still, row: Row, pose: Pose, at: CFrame, eye: Vector3, t
 	local chest = at * ClipPlayer.chest(s.rig, pose)
 	if kind == "seize" then
 		-- on both sides of your face, as far as his arms go
-		for side, x in { Right = 1, Left = -1 } do
+		for side, x in SIDES do
 			out[side] = {
 				at = eye + right * (0.62 * x) - Vector3.new(0, 0.12, 0) - look * 0.1,
 				fingers = look + Vector3.new(0, 0.35, 0) - right * (0.16 * x),
@@ -98,7 +99,7 @@ local function hands(s: Still, row: Row, pose: Pose, at: CFrame, eye: Vector3, t
 		local way = (eye - Vector3.new(0, 0.5, 0) - shoulder).Unit
 		out.Left = { at = shoulder + way * 9, fingers = way + Vector3.new(0, 0.12, 0), palm = Vector3.new(0, -1, 0) + right * 0.35, elbow = Vector3.new(-0.7, -0.6, 0.2), weight = 1 }
 	elseif kind == "ground" then
-		for side, x in { Right = 1, Left = -1 } do
+		for side, x in SIDES do
 			local p = at * Vector3.new(1.15 * x, -s.motion.ground, if x > 0 then -2.5 else -1.9)
 			local y = ground and ground(p) or p.Y
 			out[side] = {

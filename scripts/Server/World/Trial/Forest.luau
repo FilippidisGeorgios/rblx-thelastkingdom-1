@@ -181,6 +181,7 @@ function Forest.create(ctx: any, def: any)
 			prompt.Enabled = false
 			stub:Destroy()
 			Cue.play(at, cfg.Sounds.Catch)
+			hunter.catches(at)
 			hunter.setLit(litCount + 1)
 			ctx.note("It is catching. Watch the trees.", F.CatchSeconds - 1)
 			local f, l = Util.flame(anchor, 1.5, 6)

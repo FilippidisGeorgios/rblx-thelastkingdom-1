@@ -100,12 +100,12 @@ local Forest = {
 			WHILE YOU LIGHT A FIRE (Trial/Huntsman.whileLighting). The first one: he is put down a free lane behind you, comes up it
 			while your hands are full, and stops `Stop` studs behind you; the horn is blown there. `Lead`: he is so many seconds
 			on his way. `Side, Wide, Over, Rise`: Domain/HuntsmanWays.behind. He takes nobody until the fire burns, and is gone
-			for `Gone` seconds when nobody looks.
+			for `Gone` seconds when nobody looks. `Least`: while it catches he comes this near, if they do not look at him.
 		]]
-		Behind = { Stop = 9.5, Lead = 2.4, Side = 54, Wide = 1.8, Over = 3, Rise = 4, Gone = 12 },
+		Behind = { Stop = 9.5, Least = 4, Lead = 2.4, Side = 54, Wide = 1.8, Over = 3, Rise = 4, Gone = 12 },
 		-- half behind a trunk (Domain/HuntsmanWays.peek): the thinnest that hides him, how far from him it may be, how far from you;
 		-- he waits there so long to be looked at, and does it no more often than this
-		Peek = { Radius = 0.95, Within = 5, From = 13, To = 34, Wait = 3, Every = 18, Lately = 6 },
+		Peek = { Radius = 0.8, Within = 8, From = 13, To = 34, Wait = 4, Every = 12, Lately = 8 },
 		-- once he has been so near, he may be gone when you look again: how surely, for how long, how often in a run
 		Vanish = { Within = 20, Chance = 0.3, Seconds = 9, Most = 2 },
 

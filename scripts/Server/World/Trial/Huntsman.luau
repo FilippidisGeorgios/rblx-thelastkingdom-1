@@ -91,6 +91,7 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 	-- how he stands
 	local still: any = nil -- the row of H.Stills he would be found in now
 	local stillFar = 0 -- how far they were when it was chosen
+	local behindTrunk: HuntsmanWays.Trunk? = nil -- the trunk he stands half behind
 	local lastSeen: string? = nil -- the one he was last seen in
 	local had: { [string]: boolean } = {}
 	local wasWatched = false
@@ -240,6 +241,7 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 		local row = HuntsmanWays.still(H.Stills, far, lastSeen, had, rng:NextNumber(), trunk ~= nil)
 		if row then
 			still, stillFar = row, far
+			behindTrunk = trunk
 			m:SetAttribute("Pose", row.name)
 			m:SetAttribute("TrunkAt", if trunk then Vector3.new(trunk.at.X, trunk.radius, trunk.at.Z) else nil)
 		end
@@ -349,7 +351,7 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 			met = true
 			ctx.note(cfg.Met, 5)
 		end
-		if watched and still then
+		if watched and still and brain.state ~= "Gutter" then
 			lastSeen = still.name
 			had[still.name] = true
 		end
@@ -377,20 +379,31 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 			gutters += 1
 			m:SetAttribute("Gutter", gutters)
 		end
-		if prey and (not watched or state == "Gutter") then
+		-- (while the glance away is still forgiven he stands as he was seen)
+		local unseen: boolean = if watched then state == "Gutter" else state ~= "Still"
+		if prey and unseen then
+			local at: Vector3 = (prey :: any).at
 			m:SetAttribute("Prey", tonumber((prey :: any).id))
 			-- half behind a trunk, for somebody who knows that he is there and will look again
-			local spot = nil
-			if state == "Stalk" and action.goal and now - brain.lastSeenAt < H.Peek.Lately and now - peekedAt > H.Peek.Every then
-				spot = HuntsmanWays.peek(allTrunks(), (prey :: any).at, feet, H.Peek)
+			local spot: HuntsmanWays.Peek? = nil
+			local again = state == "Wait" and behindTrunk ~= nil
+			if again then
+				-- (they walk on: he keeps to the edge that they will look at)
+				spot = HuntsmanWays.peek({ behindTrunk :: HuntsmanWays.Trunk }, at, feet, H.Peek)
+			elseif state == "Stalk" and action.goal and now - brain.lastSeenAt < H.Peek.Lately and now - peekedAt > H.Peek.Every then
+				spot = HuntsmanWays.peek(allTrunks(), at, feet, H.Peek)
 			end
 			if spot and not watchedAt(list, standing(spot.at), params) then
-				peekedAt = now
-				moveTo(spot.at, (prey :: any).at)
-				chooseStill(far, spot.trunk)
-				brain:waitSeen(H.Peek.Wait, now)
+				if flat(spot.at - feet).Magnitude > 0.3 then
+					moveTo(spot.at, at)
+				end
+				if not again then
+					peekedAt = now
+					chooseStill(far, spot.trunk)
+					brain:waitSeen(H.Peek.Wait, now)
+				end
 				return
-			elseif state ~= "Wait" or not (still and still.trunk) then
+			elseif not again then
 				chooseStill(far)
 			end
 		end
@@ -552,7 +565,15 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 	]]
 	function handle.whileLighting(player: Player, fire: Vector3, n: number)
 		local m = model
-		if not (m and brain) or silent[fire] then
+		if not (m and brain) then
+			return
+		end
+		local B = H.Behind
+		if cameUpFire == fire then
+			-- (he stands behind them already, and their hands are full once more)
+			brain:gentle(B.Stop, cfg.Fire.Hold + 1.2, os.clock(), tostring(player.UserId))
+		end
+		if silent[fire] then
 			return
 		end
 		silent[fire] = true
@@ -568,7 +589,6 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 			return
 		end
 		local params = throughBodies()
-		local B = H.Behind
 		local stand = Vector3.new(root.Position.X, groundY(root.Position.X, root.Position.Z, root.Position.Y - 3), root.Position.Z)
 		if not cameUp then
 			-- (nobody may see him leave where he is)
@@ -579,13 +599,23 @@ function Huntsman.create(ctx: any, cfg: any, glows: () -> { Vector3 })
 				moveTo(from, stand)
 				pace = brain:stalkSpeed()
 				straightTill = os.clock() + cfg.Fire.Hold
-				brain:gentle(B.Stop, cfg.Fire.Hold + cfg.Fire.CatchSeconds + 1, os.clock(), tostring(player.UserId))
+				brain:gentle(B.Stop, cfg.Fire.Hold + 1.2, os.clock(), tostring(player.UserId))
 			end
 		elseif n >= 2 and flat(m:GetPivot().Position - fire).Magnitude > 45 then
 			local from = HuntsmanWays.behind(world(list, params), stand, fire, 24, B)
 			if from then
 				stepsOnly(from, stand)
 			end
+		end
+	end
+
+	--[[
+		That fire has caught, and burns in `CatchSeconds`: they let go and turn round. Behind whoever lit the first one he stands
+		and may come nearer, but takes nobody before there is light to stand in; at every other there is a moment to turn round.
+	]]
+	function handle.catches(fire: Vector3)
+		if brain then
+			brain:gentle(H.Behind.Least, if cameUpFire == fire then cfg.Fire.CatchSeconds + 1 else 1.2, os.clock())
 		end
 	end
 
