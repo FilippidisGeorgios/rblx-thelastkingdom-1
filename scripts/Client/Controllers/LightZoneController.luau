@@ -16,6 +16,9 @@
 	WHOSE EYES. The zone is asked for the player's own body, and for the CAMERA when that is somewhere else: whoever has fallen in
 	the yard and looks over the shoulder of a friend under the ground must see the friend's dark.
 
+	SOMETHING ELSE FOR A MOMENT (`over`, 2026-12-30). Whose eyes are under the water of the Drowned Yards has the light of that,
+	wherever the boxes are: Client/Controllers/YardsController says so and takes it back.
+
 	Streaming: the boxes are found by their tag and follow it as they stream in and out.
 
 	Place: client (boots in both places; the Hub has no zones, so it does nothing there).
@@ -56,6 +59,8 @@ local current: string? = nil -- the profile now applied, nil = the place's own l
 local tweens: { Tween } = {}
 local dark = false -- the Atmosphere is out and the dark ends the sight
 local darkToken = 0
+local forced: string? = nil -- the profile that wins over every box (LightZoneController.over)
+local byForce = false -- the profile now applied was put on by that
 
 local function capture()
 	for _, key in LIGHTING_KEYS do
@@ -171,19 +176,30 @@ local function step()
 		at = camera.CFrame.Position
 	end
 	local zone = LightZone.pick(list, at)
-	local want = if zone then zone.id else nil
+	local want = forced or (if zone then zone.id else nil)
 	if want == current then
 		return
 	end
 	-- going into a room takes that room's fade in; leaving takes the room being left's fade out
 	local seconds
-	if want then
+	if current and byForce and not forced then
+		seconds = cfg.Profiles[current].FadeOut -- (up out of the water: back at once, into whatever room it is)
+	elseif want then
 		seconds = cfg.Profiles[want].FadeIn
 	else
 		seconds = (current and cfg.Profiles[current].FadeOut) or 1.5
 	end
 	current = want
+	byForce = forced ~= nil
 	apply(want, seconds)
+end
+
+-- For as long as it is said, profile `name` is the light, wherever they are; nil: the boxes again.
+function LightZoneController.over(name: string?)
+	if forced ~= name and cfg then
+		forced = name
+		step()
+	end
 end
 
 function LightZoneController.Init() end

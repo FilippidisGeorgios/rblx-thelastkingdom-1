@@ -116,19 +116,28 @@ const cap = (v, n = 1) => v.map((q) => q.toFixed(n)).join(', ');
 const scenes = {
 	/* The first showing: one of the dead steps into the water, and it comes for him. */
 	showing() {
-		const w = yards(); w.on(150, 13.2, -267); w.face(119, -317); w.start();
-		let stepped = null, came = null, near = 0;
+		// (he waits for whoever climbs the dam to look at him: they turn their back on him for a while first)
+		const w = yards(); w.on(150, 13.2, -267); w.face(182, -250); w.start();
+		w.run(9); if (wire('splash').length) bad('he falls in while nobody looks at him');
+		w.face(126, -284.5);
+		let stepped = null, came = null, near = 0, lost = null;
+		const raft = place.find('Workspace.Gameplay.Battleground.Decorations.Area2.Yards.Floats.Float43');
 		w.run(12, (t) => {
 			const i = w.it();
 			if (stepped === null && wire('splash').length) stepped = t;
 			if (i && i.state === 'show') near = Math.max(near, 1);
 			if (came === null && w.notes().includes(num('Met'))) came = t;
+			if (lost === null && attribute(raft, 'Lost')) lost = t;
 		});
+		if (lost === null || lost < came) bad(`his raft goes down at ${lost}`);
+		const deck = raft.$children.find((p) => p.$name === 'Deck');
+		const lies = X.cframeOf(deck).Y;
+		if (lies > 4) bad(`the server's raft lies at ${lies.toFixed(1)}, not on the ground`);
 		if (stepped === null) bad(`nobody stepped into the water: ${w.dump()}`);
 		if (came === null) bad(`it did not come for him: ${w.state()}`);
 		if (came !== null && (came < 2 || came > 9)) bad(`the first showing took ${came.toFixed(1)} s`);
 		if (w.taken().length) bad('somebody dry was taken');
-		return `he falls in after ${stepped && stepped.toFixed(1)} s, it has him after ${came && came.toFixed(1)}`;
+		return `he falls in after ${stepped && stepped.toFixed(1)} s, it has him after ${came && came.toFixed(1)}, his raft goes down after ${lost && lost.toFixed(1)}`;
 	},
 	/* In the water: how long until it has you, from how far; and dry again after a moment: nothing. */
 	swim() {
@@ -200,16 +209,21 @@ const scenes = {
 	/* A barrel draws it off. */
 	lure() {
 		const w = yards(); w.start(); w.on(-150, 13.2, -346); w.wake(); w.run(4); w.put(-60, -360); w.run(0.2);
+		const barrel = place.luau('return workspace.Gameplay.Battleground.Decorations.Area2.Yards.Things:FindFirstChild("Barrel1")')[0];
+		let gone = null; const looks = (from) => (t) => { if (gone === null && !X.prop(barrel, 'Parent')) gone = from + t; };
 		w.signal(w.prompt('Barrel1'), 'Triggered');
 		w.run(1.2);
 		const lured = w.it().state, land = [-146.6 + num('Barrel', 'Out'), -344.4];
 		if (lured !== 'Lured') bad(`a barrel fell in, and it is in "${lured}"`);
 		// somebody else swims by at a hundred studs' distance: it goes for them all the same
-		w.run(5);
+		w.run(5, looks(1.2));
 		const i = w.it(), d = Math.hypot(i.at[0] - land[0], i.at[2] - land[1]);
 		if (d > 20) bad(`it is ${d.toFixed(0)} studs from the barrel`);
-		w.run(14); if (w.it().state === 'Lured') bad('it never tires of the barrel');
-		return `it goes round it at ${d.toFixed(0)} studs, then "${w.it().state}"`;
+		// it finds it, and has it under
+		w.run(14, looks(6.2));
+		if (gone === null) bad('the barrel floats for ever'); else if (gone > 9) bad(`it does not find the barrel: that goes down after ${gone.toFixed(1)} s by itself`);
+		if (w.it().state === 'Lured') bad('it never tires of the barrel');
+		return `it goes round it at ${d.toFixed(0)} studs, has it under after ${gone === null ? '-' : gone.toFixed(1)} s, then "${w.it().state}"`;
 	},
 	/* One of the dead is thrown in: it has him, and is away for a while. */
 	feed() {

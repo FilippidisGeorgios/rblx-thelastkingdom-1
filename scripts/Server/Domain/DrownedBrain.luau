@@ -79,9 +79,9 @@ export type Brain = typeof(setmetatable(
 		restTill: number,
 		turnTo: Vector3?,
 		prey: string?,
-		lured: { at: Vector3, till: number }?,
+		lured: { at: Vector3, till: number, found: boolean }?,
 		nextLure: number,
-		noise: { at: Vector3, till: number?, seenTill: number }?,
+		noise: { at: Vector3, till: number?, seenTill: number, near: number? }?,
 		wheelAt: Vector3?,
 		wheelTill: number,
 		waveAt: number?,
@@ -138,7 +138,7 @@ end
 
 -- Something fell into the water at `at` (one of the dead, whatever else).
 function DrownedBrain.splash(self: Brain, now: number, at: Vector3)
-	self.noise = { at = flat(at), till = nil, seenTill = now + 14 }
+	self.noise = { at = flat(at), till = nil, seenTill = now + 14, near = nil }
 end
 
 -- An arrow, a barrel. Returns whether it goes to it.
@@ -148,7 +148,7 @@ function DrownedBrain.lure(self: Brain, now: number, here: Vector3, at: Vector3)
 		return false
 	end
 	self.nextLure = now + L.Every
-	self.lured = { at = flat(at), till = now + L.Seconds }
+	self.lured = { at = flat(at), till = now + L.Way, found = false }
 	self.noise = nil
 	return true
 end
@@ -273,8 +273,12 @@ function DrownedBrain.update(self: Brain, now: number, here: Vector3, facts: Fac
 	if lured then
 		if now < lured.till then
 			self.rearTill = nil
-			if apart(here, lured.at) > cfg.SearchRing + 5 then
-				return act("Lured", lured.at, S.Come)
+			-- to the thing itself first, and then round the place where it was
+			if not lured.found then
+				if apart(here, lured.at) >= 4 then
+					return act("Lured", lured.at, S.Come)
+				end
+				lured.found, lured.till = true, now + cfg.Lure.Seconds
 			end
 			return act("Lured", round(self, here, lured.at, cfg.SearchRing), S.Roam * 1.6)
 		end
@@ -348,7 +352,14 @@ function DrownedBrain.update(self: Brain, now: number, here: Vector3, facts: Fac
 		elseif apart(here, noise.at) > cfg.SearchRing + 4 then
 			return act("Come", noise.at, S.Come)
 		else
-			noise.till = noise.till or now + cfg.Search
+			if not noise.till then
+				-- to the very place first: what fell in may float there still (unless a raft or a wall is before it)
+				noise.near = noise.near or now
+				if apart(here, noise.at) >= 4 and now - (noise.near :: number) < 0.9 then
+					return act("Come", noise.at, S.Come)
+				end
+				noise.till = now + cfg.Search
+			end
 			return act("Search", round(self, here, noise.at, cfg.SearchRing), S.Roam * 1.6)
 		end
 	end

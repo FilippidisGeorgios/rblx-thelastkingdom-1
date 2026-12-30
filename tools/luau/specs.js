@@ -50,7 +50,7 @@ function runSpec(place, name, casePart, tell) {
 }
 function openPlace(which, { strict, root, luauNames }) {
 	const { open } = require('./place.js');
-	return open(which, { side: 'server', strict, root, luauNames });
+	return open(which, { side: 'server', strict, root, luauNames, boxes: true }); // (rays meet what a spec builds, as in Studio)
 }
 
 if (!isMainThread) {

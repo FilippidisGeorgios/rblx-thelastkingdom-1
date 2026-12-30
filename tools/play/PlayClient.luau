@@ -13,6 +13,9 @@
 	    _G.fright(kind, at, look, seconds, act?, first?)      hops there, looks that way, does `first`, calls up a fright, does `act`
     _G.walks(kind, at, degrees, seconds, walk?)      the same while they walk that way
     _G.turned(kind, at, look, back, after)      the same after they have looked at a thing and turned away; they turn back after `back`
+	    _G.stand(x, z)                          the point a body's middle has when it stands on the ground there
+	    _G.meet(within)                         looks away from the Huntsman until he is that near and in sight, then at him
+	    _G.steer(goal, seconds)                 pushes toward a point for so long, over water too; answers where it came to
 	To see it afterwards: record it (video_capture), then node tools/play/strip.js.
 ]]
 local PathfindingService = game:GetService("PathfindingService")
@@ -66,6 +69,7 @@ _G.walk = function(points, opts)
 		while true do
 			local r = _G.root()
 			if not r then
+				_G.moveDir, _G.lookAt = nil, nil -- (or the next body walks on where the last one was going)
 				return "no body"
 			end
 			local d = Vector3.new(q.X - r.Position.X, 0, q.Z - r.Position.Z)
@@ -203,6 +207,73 @@ _G.turned = function(kind, at, look, back, after)
 	end)
 	_G.turn(-175, 0.6)
 	task.wait(after)
+end
+_G.stand = function(x, z)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { workspace.Terrain }
+	local hit = workspace:Raycast(Vector3.new(x, 20, z), Vector3.new(0, -60, 0), params)
+	return if hit then hit.Position + Vector3.new(0, 3.1, 0) else Vector3.new(x, 5, z)
+end
+_G.meet = function(within)
+	local function his()
+		for _, m in workspace:GetChildren() do -- (every one of them is a model called SpawnedUnit)
+			if m:GetAttribute("EnemyId") == "the_huntsman" then
+				return m:FindFirstChild("HumanoidRootPart")
+			end
+		end
+		return nil
+	end
+	local function seen(from, him)
+		local params = RaycastParams.new()
+		params.FilterDescendantsInstances = { p.Character, him.Parent }
+		for _, off in { Vector3.zero, Vector3.new(0, 2, 0), Vector3.new(0, -1.5, 0), Vector3.new(0.8, 0.5, 0), Vector3.new(-0.8, 0.5, 0) } do
+			if workspace:Raycast(from, him.Position + off - from, params) then
+				return false
+			end
+		end
+		return true
+	end
+	local t0 = os.clock()
+	local far = 0
+	while os.clock() - t0 < 24 do
+		local him, r = his(), _G.root()
+		if him and r then
+			local to = (him.Position - r.Position) * Vector3.new(1, 0, 1)
+			far = to.Magnitude
+			if far < 7 or (far < within and seen(cam.CFrame.Position, him)) then
+				break
+			end
+			_G.lookAt = r.Position - to.Unit * 30 + Vector3.new(0, 1.5, 0)
+		end
+		task.wait()
+	end
+	_G.lookAt = nil
+	local him = his()
+	if him then
+		_G.look(him.Position + Vector3.new(0, 1, 0), 0.5)
+		him = his()
+		_G.lookAt = him and him.Position + Vector3.new(0, 1, 0)
+	end
+	return ("%.0f after %.1f s"):format(far, os.clock() - t0)
+end
+_G.steer = function(goal, seconds)
+	local t0 = os.clock()
+	while os.clock() - t0 < seconds do
+		local r = _G.root()
+		if not r then
+			break
+		end
+		local d = (goal - r.Position) * Vector3.new(1, 0, 1)
+		if d.Magnitude < 1.2 then
+			break
+		end
+		_G.moveDir = d.Unit
+		task.wait()
+	end
+	_G.moveDir = nil
+	local r = _G.root()
+	return if r then ("%.1f, %.1f, %.1f after %.1f s"):format(r.Position.X, r.Position.Y, r.Position.Z, os.clock() - t0) else "no body"
 end
 local HttpService = game:GetService("HttpService")
 local n = 0

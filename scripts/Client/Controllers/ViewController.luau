@@ -89,7 +89,9 @@ local landGoal = 0
 local dashAt = -math.huge
 local dashFor = 0.5
 local afloatAt = -math.huge -- in the water (Controllers/SwimController): said again at every picture
-local afloatBy, afloatLean = Vector3.zero, 0
+local afloatEyes: Vector3?, afloatLean = nil, 0
+local wetNow, wetEyes = 0, Vector3.new(0, 1.35, 0) -- how much the eyes are a swimmer's, and where those are
+local NECK = Vector3.new(0, 1.5, 0) -- from the middle of a body to where Roblox's camera sits (it adds CameraOffset to that)
 local dashSide = 0
 local kickOffset = Vector3.zero
 -- a cut of your own (2026-11-15): the picture goes with the blade and the eyes a little into the blow, so a cut is FELT in
@@ -732,11 +734,12 @@ local function stepBefore(dt: number)
 	end
 
 	-- in the water
-	local afloat = Vector3.zero
-	if now - afloatAt < 0.15 then
-		afloat = afloatBy
+	local swims = now - afloatAt < 0.15 and afloatEyes ~= nil
+	if swims then
+		wetEyes = afloatEyes :: Vector3
 		lean += afloatLean
 	end
+	wetNow += ((if swims then 1 else 0) - wetNow) * (1 - math.exp(-14 * dt))
 
 	-- a cut: the picture goes with it (or one smooth lean that way and back, the eyes into it at the strike)
 	local swingPush = Vector3.zero
@@ -763,7 +766,7 @@ local function stepBefore(dt: number)
 
 	local kick = (if now < kickUntil then kickOffset else Vector3.zero) + swingPush
 	local ease = math.min(1, dt * bob.Ease)
-	eyeOffset += (want + afloat + Vector3.new(0, -landGoal - dashDip, 0) + kick - eyeOffset) * ease
+	eyeOffset += (want + Vector3.new(0, -landGoal - dashDip, 0) + kick - eyeOffset) * ease
 	leanNow += (lean - leanNow) * ease
 
 	-- (a cut's own shift is not eased: its curve is smooth already, and it must be there when the blade is)
@@ -773,7 +776,20 @@ local function stepBefore(dt: number)
 	local ducked = humanoid:GetAttribute("Crouching") == true
 	crouchNow += ((if ducked then 1 else 0) - crouchNow) * math.min(1, dt * 10)
 	local crouchEye = Config.get("Crouch").EyeShift * crouchNow
-	humanoid.CameraOffset = Vector3.new(cfg.Eye.X, cfg.Eye.Y * scale, cfg.Eye.Z) + eyeOffset + swingNow + crouchEye
+	local offset = Vector3.new(cfg.Eye.X, cfg.Eye.Y * scale, cfg.Eye.Z) + eyeOffset + swingNow + crouchEye
+	if wetNow > 0.004 then
+		-- (a swimmer lies on his belly, and what is over his head for Roblox's camera with him: so both places of the eyes are
+		-- worked out in the world's directions, one goes over into the other, and that is turned back into the lying body's)
+		local lies = root.CFrame.Rotation
+		local ahead = Vector3.new(lies.LookVector.X, 0, lies.LookVector.Z)
+		if ahead.Magnitude < 0.5 then
+			ahead = Vector3.new(lies.UpVector.X, 0, lies.UpVector.Z)
+		end
+		local upright = if ahead.Magnitude > 0.05 then CFrame.lookAlong(Vector3.zero, ahead.Unit) else CFrame.identity
+		local eyes = (upright * (NECK + offset)):Lerp(wetEyes, wetNow)
+		offset = lies:Inverse() * eyes - NECK
+	end
+	humanoid.CameraOffset = offset
 
 	if not waking then
 		local wantAdd = cfg.RunFov * run * moving + dashFov
@@ -855,10 +871,11 @@ function ViewController.throb(degrees: number)
 	throbAt = os.clock()
 end
 
--- In the water, or on the way out of it (Client/Controllers/SwimController): the eyes are moved by `offset`, the picture leans by
--- `lean` degrees, and what you hold is put away. Said again at every picture for as long as it lasts; not said, it is over.
-function ViewController.afloat(offset: Vector3, lean: number)
-	afloatBy, afloatLean, afloatAt = offset, lean, os.clock()
+-- In the water, or on the way out of it (Client/Controllers/SwimController): the eyes are `eyes` from the middle of the body (in the
+-- world's directions; nil: where they are on land), the picture leans by `lean` degrees, and what you hold is put away. Said again
+-- at every picture for as long as it lasts; not said, it is over.
+function ViewController.afloat(eyes: Vector3?, lean: number)
+	afloatEyes, afloatLean, afloatAt = eyes, lean, os.clock()
 end
 
 -- A knock to the eyes for a moment (a pick striking stone): `offset` in studs, for `seconds`.

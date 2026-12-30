@@ -270,6 +270,40 @@ return function(t: any)
 		assert(longest > 45, ("only %.0f from the wheel"):format(longest))
 	end)
 
+	t.test("however far off the barrel fell: it gets there, stays a while, and goes about its business again", function()
+		local brain = DrownedBrain.new(D, WATER, false, 5)
+		local from, barrel = v(80, -334), v(-70, -340)
+		local found: number?, left: number? = nil, nil
+		assert((from - barrel).Magnitude < D.Lure.Within and (from - barrel).Magnitude > 140)
+		assert(brain:lure(100, from, barrel))
+		swim(brain, from, 30, facts({ dry = { v(-164, -360) } }), function(now, here, action)
+			if not found and (here - barrel).Magnitude < 5 then
+				found = now
+			end
+			if found and not left and action.state ~= "Lured" then
+				left = now
+			end
+			return true
+		end)
+		assert(found, "it never came there")
+		assert(left and left - (found :: number) > D.Lure.Seconds - 1, "it did not stay")
+		assert((left :: number) - (found :: number) < D.Lure.Seconds + 1.5, "it stays for ever")
+	end)
+
+	t.test("a splash that it hears from afar: it goes to the very place, then round it, then leaves it", function()
+		local brain = DrownedBrain.new(D, WATER, false, 5)
+		local from, at = v(100, -358), v(-131, -368)
+		brain:splash(100, at)
+		local least, states = math.huge, {}
+		swim(brain, from, 26, facts({}), function(_, here, action)
+			least = math.min(least, (here - at).Magnitude)
+			states[action.state] = true
+			return true
+		end)
+		assert(least < 5, ("no nearer than %.1f"):format(least))
+		assert(states.Come and states.Search and states.Roam, "it does not come, look and leave")
+	end)
+
 	t.test("but nothing draws it from somebody who swims", function()
 		local brain = DrownedBrain.new(D, WATER, false, 5)
 		local f = facts({ swimmers = { { id = "a", at = v(0, -400), since = 3, free = true } } })

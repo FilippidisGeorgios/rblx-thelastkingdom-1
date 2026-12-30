@@ -7,7 +7,7 @@
 	Roblox shows a prompt while its point is on the screen and within its reach. In first person that fails twice: right at a
 	table its point is under the player's eyes, off the screen, so the E goes out just when one comes near; and it shines
 	through walls. So every prompt is kept shut on this client (its reach is 0 here) and this module opens one: the best by
-	Shared/PromptRule (near enough, before the player, nothing solid between: configs/Prompts). The open one is given a reach
+	Shared/PromptRule (near enough, before the player: configs/Prompts) with nothing solid between (Shared/PromptSight). The open one is given a reach
 	that cannot fail, and its unseen mark is carried before the player's eyes while it is open, so Roblox keeps it on the
 	screen. All of it is on this client only: the server keeps the prompt as it was made and still judges the press itself.
 
@@ -31,6 +31,7 @@ local Client = script.Parent.Parent
 local PromptUi = require(Client.UI.PromptUi)
 local Config = require(ReplicatedStorage.Shared.Config)
 local PromptRule = require(ReplicatedStorage.Shared.PromptRule)
+local PromptSight = require(ReplicatedStorage.Shared.PromptSight)
 
 local PromptController = {}
 
@@ -163,46 +164,6 @@ function PromptController.Start()
 		adopt(thing)
 	end
 
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.RespectCanCollide = true
-	params.IgnoreWater = true
-
-	--[[
-		Is the way from the mark to this point of the body free? Asked FROM the mark: a ray does not see the solid it starts
-		inside, so the chest round its own mark is never "in the way", while a wall between is. Bodies do not count, and
-		neither does the thing the prompt says it belongs to (an ObjectValue `Thing` in it: a tree's trunk has hollows).
-	]]
-	local function free(from: Vector3, to: Vector3, character: Model, own: Instance?): boolean
-		local ignore: { Instance } = { character }
-		for _ = 1, 5 do
-			params.FilterDescendantsInstances = ignore
-			local hit = Workspace:Raycast(from, to - from, params)
-			if not hit then
-				return true
-			end
-			local thing = hit.Instance
-			local body = thing:FindFirstAncestorOfClass("Model")
-			local passes = false
-			if thing:IsA("Terrain") then
-				passes = false
-			elseif own and thing:IsDescendantOf(own) then
-				table.insert(ignore, own)
-				passes = true
-			elseif body and body:FindFirstChildOfClass("Humanoid") then
-				table.insert(ignore, body)
-				passes = true
-			elseif PromptRule.isThing(rule, hit.Distance, (thing :: BasePart).Size) then
-				table.insert(ignore, thing)
-				passes = true
-			end
-			if not passes then
-				return false
-			end
-		end
-		return false
-	end
-
 	local function choose(): Known?
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -228,7 +189,7 @@ function PromptController.Start()
 					end
 					local thing = prompt:FindFirstChild("Thing")
 					local own = if thing and thing:IsA("ObjectValue") then thing.Value else nil
-					if w and w < least and (free(home, eye, character, own) or free(home, body, character, own)) then
+					if w and w < least and PromptSight.reaches(rule, home, eye, body, character, own) then
 						best, least = k, w
 					end
 				end

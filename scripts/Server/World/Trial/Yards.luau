@@ -163,6 +163,7 @@ function Yards.create(ctx: any, _def: any)
 		m:SetAttribute("On", s.on)
 		m:SetAttribute("Struck", s.struck)
 		m:SetAttribute("Under", s.under)
+		m:SetAttribute("Lost", s.lost)
 	end
 
 	local function gatherFloats()
@@ -196,13 +197,26 @@ function Yards.create(ctx: any, _def: any)
 		return Floats.top(F, level(), f.rest, f.state, t, bears)
 	end
 
+	-- It goes down for good, with whatever hangs on it.
+	local function lose(name: string)
+		local t = Workspace:GetServerTimeNow()
+		for _, f in floats do
+			if f.name == name and not f.state.lost then
+				f.state.lost, f.state.on = t, false
+				tell(f)
+				event:FireAllClients({ kind = "strike", float = name })
+				Cue.play(Vector3.new(f.home.Position.X, level(), f.home.Position.Z), cfg.Sounds.Crack)
+			end
+		end
+	end
+
 	-- The server's own copy of a float: where the dead stand on it, where an arrow meets it. The screens move theirs themselves.
 	local function layFloats()
 		local h = level()
 		for _, f in floats do
 			local deck = f.model.PrimaryPart
 			if deck then
-				local top = math.max(f.rest, h + F.Over)
+				local top = if f.state.lost then f.rest else math.max(f.rest, h + F.Over)
 				deck.CFrame = f.home + Vector3.new(0, top - deck.Size.Y / 2, 0)
 			end
 		end
@@ -212,6 +226,9 @@ function Yards.create(ctx: any, _def: any)
 	local function wearFloats(on: { [Float]: boolean }, t: number)
 		for _, f in floats do
 			local s = f.state
+			if s.lost then
+				continue
+			end
 			if on[f] then
 				f.last = t
 			end
@@ -234,7 +251,7 @@ function Yards.create(ctx: any, _def: any)
 	local function knock(name: string)
 		local t = Workspace:GetServerTimeNow()
 		for _, f in floats do
-			if f.name == name then
+			if f.name == name and not f.state.lost then
 				local s = f.state
 				s.struck, s.under = t, t + F.UpFor * 0.75
 				s.worn, s.wornAt, s.on = bears, t, false
@@ -438,7 +455,7 @@ function Yards.create(ctx: any, _def: any)
 				end
 			end
 			for _, f in floats do
-				if Floats.on(f.home, f.size, at, 0.7) and Floats.afloat(F, h, f.rest) then
+				if not f.state.lost and Floats.on(f.home, f.size, at, 0.7) and Floats.afloat(F, h, f.rest) then
 					local over_ = at.Y - FEET - topOf(f, t)
 					if over_ > -1.8 and over_ < 1.6 then
 						on[f] = true
@@ -604,6 +621,10 @@ function Yards.create(ctx: any, _def: any)
 			return
 		end
 		phase = "run"
+		local things = find("Things")
+		if things then
+			things:SetAttribute("LitAt", Workspace:GetServerTimeNow() + cfg.Fleet.First) -- the little fleet: each screen lights them
+		end
 		water.lower(L.Levels[#L.Levels], L.Seconds, layFloats)
 		if hunter then
 			hunter.drain()
@@ -687,13 +708,26 @@ function Yards.create(ctx: any, _def: any)
 					if hunter and not hunter.lure(os.clock(), land) then
 						hunter.splash(os.clock(), land)
 					end
-					-- it rolls there a while, and fills, and goes down
+					-- it rolls there a while, and fills, and goes down; or something finds it first, and has it under at a blow
 					local rest = barrel:GetPivot()
+					local gone: number?, taken = nil, false
 					t = 0
-					while t < 9 and barrel.Parent do
+					while barrel.Parent do
 						t += task.wait(0.05)
-						local sinks = math.max(0, t - 6) ^ 2 * 0.9
-						barrel:PivotTo((rest + Vector3.new(0, level() - 0.3 - rest.Position.Y + math.sin(t * 2.2) * 0.12 - sinks, 0)) * CFrame.Angles(math.sin(t * 1.3) * 0.12, t * 0.15, 0))
+						if not gone then
+							if hunter and hunter.state() ~= "Away" and flat(hunter.at() - land).Magnitude < cfg.Barrel.Taken then
+								gone, taken = t, true
+								splash(land, 2)
+							elseif t > cfg.Barrel.Lies then
+								gone = t
+							end
+						end
+						local since = if gone then t - gone else 0
+						local sinks = if taken then since * 16 else since * since * 0.9
+						if sinks > 11 then
+							break
+						end
+						barrel:PivotTo((rest + Vector3.new(0, level() - 0.3 - rest.Position.Y + math.sin(t * 2.2) * 0.12 - sinks, 0)) * CFrame.Angles(math.sin(t * 1.3) * 0.12 + (if taken then since * 3 else 0), t * 0.15, 0))
 					end
 					barrel.Parent = nil
 				end)
@@ -816,10 +850,10 @@ function Yards.create(ctx: any, _def: any)
 		local first: Drowned.Living? = nil
 		local looks = false
 		for _, one in living do
-			if one.feet > L.Levels[1] - 0.5 and flat(one.at - at).Magnitude < 90 then
+			if one.feet > L.Levels[1] - 0.5 and flat(one.at - at).Magnitude < S.Near then
 				first = first or one
 				local root = one.player.Character and one.player.Character:FindFirstChild("HumanoidRootPart")
-				if root and root:IsA("BasePart") and flat(at - one.at).Unit:Dot(flat(root.CFrame.LookVector).Unit) > 0.62 then
+				if root and root:IsA("BasePart") and flat(at - one.at).Unit:Dot(flat(root.CFrame.LookVector).Unit) > S.Look then
 					first, looks = one, true
 				end
 			end
@@ -865,6 +899,12 @@ function Yards.create(ctx: any, _def: any)
 				splash(one.at, 2.4)
 				goUnder(one, 0.9, 8)
 				ctx.note(cfg.Met, 5)
+				task.delay(S.Loses, function()
+					if running then
+						lose("Float" .. S.Float)
+						layFloats()
+					end
+				end)
 			end)
 		end)
 	end
@@ -972,6 +1012,10 @@ function Yards.create(ctx: any, _def: any)
 			water.set(L.Levels[1])
 			gatherFloats()
 			layFloats()
+			local things = find("Things")
+			if things then
+				things:SetAttribute("LitAt", nil) -- (the little fleet has no light until the end)
+			end
 			hangPlanks()
 			setUpPlanks()
 			setUpBarrels()

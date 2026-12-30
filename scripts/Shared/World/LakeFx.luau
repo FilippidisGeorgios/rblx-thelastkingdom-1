@@ -7,9 +7,10 @@
 	of it decides anything.
 
 	    LakeFx.ring(at, size)                  one ring (a stroke of somebody's arm, a drop)
-	    LakeFx.splash(at, size)                something falls in: 0.4 an arrow, 1 a body, 2.4 it takes somebody
+	    LakeFx.splash(at, size, own?)          something falls in: 0.4 an arrow, 1 a body, 2.4 it takes somebody (`own`: the eyes
+	                                           that see it are in it, or beside it: no spray before them, only drops and rings)
 	    LakeFx.wave(at, toward, wide)          a wall of water goes over a ledge, `toward` there
-	    local w = LakeFx.wake()                the wake of one swimmer:
+	    local w = LakeFx.wake()                the wake of one swimmer, and the hill of water over its back:
 	    w.at(point, dir, strength)             at every picture; strength 0..1 (0: nothing)
 	    w.gone()
 
@@ -27,8 +28,15 @@ local RING = "rbxasset://textures/particles/explosion01_shockwave_main.dds"
 local SOFT = "rbxasset://textures/particles/smoke_main.dds"
 
 -- the water is black, and what is thrown up from it is grey: moonlight in drops
-local FOAM = Color3.fromRGB(196, 212, 222)
-local SPRAY = Color3.fromRGB(172, 190, 202)
+-- (darker than one would think: beside a fire they take its light many times over, and a splash there was a white wall)
+local FOAM = Color3.fromRGB(142, 156, 166)
+local SPRAY = Color3.fromRGB(112, 126, 136)
+-- the hill of water over whoever swims just under it (`OVER`: so far it stands out of the lake)
+local HILL = Color3.fromRGB(6, 9, 13)
+local HILL_STEEP = 9 -- degrees: looked at from steeper than this it begins to go, at twice as steep it is gone
+local HILL_CLEAR = 0.45 -- (solid it is a black hole in the lake wherever a fire lights the water)
+local HILL_SIZE = Vector3.new(4.6, 1.7, 9)
+local HILL_OVER = 0.5
 
 type Spot = { at: Attachment, ring: ParticleEmitter, drops: ParticleEmitter, mist: ParticleEmitter, foam: ParticleEmitter }
 
@@ -172,19 +180,22 @@ function LakeFx.ring(at: Vector3, size: number)
 	s.ring:Emit(1)
 end
 
-function LakeFx.splash(at: Vector3, size: number)
+function LakeFx.splash(at: Vector3, size: number, own: boolean?)
 	local s = take(at + Vector3.new(0, 0.06, 0))
 	local k = math.sqrt(size)
 	s.ring.Size = keys({ 0, 0.8 * size }, { 0.3, 5 * size }, { 1, 9 * size })
 	s.ring:Emit(if size > 0.8 then 2 else 1)
 	s.drops.Speed = NumberRange.new(5 * k, 21 * k)
-	s.drops.Size = keys({ 0, 0.32 * k, 0.14 }, { 1, 0.1, 0.05 })
-	s.drops:Emit(math.floor(math.clamp(26 * size, 7, 90)))
+	s.drops.Size = if own then keys({ 0, 0.12, 0.05 }, { 1, 0.06, 0.03 }) else keys({ 0, 0.32 * k, 0.14 }, { 1, 0.1, 0.05 })
+	s.drops:Emit(math.floor(math.clamp(26 * size, 7, 90) * (if own then 0.5 else 1)))
 	s.mist.Size = keys({ 0, 0.8 * k }, { 1, 4 * k })
 	s.mist.Speed = NumberRange.new(2 * k, 9 * k)
-	s.mist:Emit(math.floor(math.clamp(7 * size, 2, 20)))
-	s.foam.Size = keys({ 0, 1.2 * size }, { 1, 3.4 * size })
-	s.foam:Emit(math.floor(math.clamp(4 * size, 1, 8)))
+	if not own then
+		s.mist:Emit(math.floor(math.clamp(7 * size, 2, 20)))
+	end
+	local spread = if own then math.min(size, 1) else size
+	s.foam.Size = keys({ 0, 1.2 * spread }, { 1, 3.4 * spread })
+	s.foam:Emit(math.floor(math.clamp(4 * spread, 1, 8)))
 	if size > 1.5 then
 		-- (and again, as the hole closes)
 		task.delay(0.32, function()
@@ -272,6 +283,17 @@ function LakeFx.wake(): Wake
 		LightInfluence = 0.85,
 		LightEmission = 0.1,
 	})
+	-- the water itself lifts over its back: a low black hill that comes, with the moon on it
+	local hill = carrier("Hill")
+	hill.Material = Enum.Material.SmoothPlastic
+	hill.Color = HILL
+	hill.Reflectance = 0.04 -- (more of it, and from far off it is a blue plate)
+	hill.Size = Vector3.new(HILL_SIZE.X, HILL_SIZE.Y, HILL_SIZE.Z)
+	local round = Instance.new("SpecialMesh")
+	round.MeshType = Enum.MeshType.Sphere
+	round.Parent = hill
+	local high = 0 -- how much of it stands out of the water, 0..1
+	local lastAt = os.clock()
 	local lastRing = 0
 	return {
 		at = function(point: Vector3, dir: Vector3, strength: number)
@@ -280,6 +302,19 @@ function LakeFx.wake(): Wake
 			end
 			local way = Vector3.new(dir.X, 0, dir.Z)
 			local on = strength > 0.04 and way.Magnitude > 0.05
+			local clock = os.clock()
+			high += ((if on then math.clamp(strength * 1.6, 0, 1) else 0) - high) * (1 - math.exp(-5 * math.min(clock - lastAt, 0.2)))
+			lastAt = clock
+			-- (a hill is seen from low down and from far; from a quay above it, it would be a black plate on the water: there one sees
+			-- the body itself go by beneath)
+			local camera = Workspace.CurrentCamera
+			local eye = if camera then camera.CFrame.Position else point
+			local steep = math.deg(math.atan2(math.max(0, eye.Y - point.Y), Vector3.new(eye.X - point.X, 0, eye.Z - point.Z).Magnitude))
+			local seen = math.min(1, high * 2) * (1 - math.clamp((steep - HILL_STEEP) / HILL_STEEP, 0, 1))
+			hill.Transparency = if seen > 0.03 then 1 - (1 - HILL_CLEAR) * seen else 1
+			if high > 0.03 and way.Magnitude > 0.05 then
+				hill.CFrame = CFrame.lookAt(point, point + way) * CFrame.new(0, -HILL_SIZE.Y / 2 + HILL_OVER * high, 1.6)
+			end
 			middle.Enabled = on
 			bow.Enabled = on and strength > 0.45
 			if not on then
@@ -300,6 +335,7 @@ function LakeFx.wake(): Wake
 		end,
 		gone = function()
 			p:Destroy()
+			hill:Destroy()
 		end,
 	}
 end

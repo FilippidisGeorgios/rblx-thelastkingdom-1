@@ -116,6 +116,20 @@ local LightZones = {
 			FadeOut = 3,
 		},
 
+		-- the eyes under the water of that lake (put on by LightZoneController.over, by no box). A body's length is seen
+		Under = {
+			Ambient = Color3.fromRGB(10, 16, 20),
+			OutdoorAmbient = Color3.fromRGB(14, 22, 28),
+			Brightness = 0.35,
+			ExposureCompensation = 0.5,
+			EnvironmentDiffuseScale = 0.05,
+			EnvironmentSpecularScale = 0.1,
+			AtmosphereDensity = 0,
+			Fog = { Start = 0, End = 26, Color = Color3.fromRGB(7, 13, 17) },
+			FadeIn = 0.1,
+			FadeOut = 0.3,
+		},
+
 		-- under the ground: black but for what burns
 		Cellar = {
 			Ambient = Color3.fromRGB(6, 6, 8),
