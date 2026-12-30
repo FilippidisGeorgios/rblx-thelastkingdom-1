@@ -1,4 +1,4 @@
-# Πού σταματήσαμε (29 Δεκεμβρίου 2026) / Where we stopped
+# Πού σταματήσαμε (30 Δεκεμβρίου 2026, 07:20) / Where we stopped
 
 ## Με λίγα λόγια
 
@@ -15,12 +15,13 @@
 | 6 | FPS στις ρυθμίσεις | γραμμένο, **δεν το έχω δει** |
 | 7 | Σπαθί όπως στις ταινίες | γραμμένο, το είδα μόνο σε σχέδια κίνησης, **όχι σε παιχνίδι** |
 | 8 | Ασπίδα ίσια μπροστά στο στήθος | το ίδιο |
-| 9 | Τοξότες έξω | όχι ακόμα |
-| 10 | Ήχοι για τόξο και σπαθί | οι ήχοι υπάρχουν, **δεν έχουν δεθεί με το παιχνίδι** |
-| 11 | Λίγο κόκκινο στις άκρες όταν σε χτυπάνε | όχι ακόμα· θα γίνει **μόνο με χρώμα από τον κώδικα**, χωρίς εικόνες |
-| 12 | Η ζωή γεμίζει μόνη της | όχι ακόμα |
-| 13 | Η καρδιά πιο δυνατή | ο ήχος έτοιμος στον υπολογιστή, το υπόλοιπο όχι |
-| 14 έως 20 | Κατακόμβες, δάσος, κουζίνες | όχι ακόμα |
+| 9 | Τοξότες έξω | γραμμένο |
+| 10 | Ήχοι για τόξο και σπαθί | γραμμένο, δεμένοι με τις κινήσεις, **δεν τους έχω ακούσει στο παιχνίδι** |
+| 11 | Λίγο κόκκινο στις άκρες όταν σε χτυπάνε | γραμμένο, **μόνο χρώμα από τον κώδικα**, καθόλου αίμα |
+| 12 | Η ζωή γεμίζει μόνη της | γραμμένο |
+| 13 | Η καρδιά πιο δυνατή | γραμμένο |
+| 14 έως 19 | Κατακόμβες και δάσος | φάτσες στους τοίχους, λάμπα, σκοτάδι, λιγότερα ζόμπι, Γιατρός και Κυνηγός γραμμένα· από τους 38 φόβους γραμμένοι οι 32 |
+| 20 | Κουζίνες, ο λάκκος | σχεδιασμένο ([kitchens-pit.md](designs/kitchens-pit.md)), όχι ακόμα |
 | 21 έως 41 | Παιχνίδια και ιστορία, νέες περιοχές, ταινίες, ο τελικός έλεγχος | όχι ακόμα, σχεδιασμένα πιο κάτω |
 
 Και οι δύο χώροι χτίζονται σωστά και ο έλεγχος του κώδικα δεν βρίσκει κάτι καινούργιο (29 Δεκεμβρίου, 14:20).
@@ -28,6 +29,31 @@
 ---
 
 *The rest is for whoever goes on with the work.*
+
+## Stopped on 30 December 2026, 07:20, in the middle of the frights
+
+All that is written is on the branch `wip/0.67.0`. **None of it has been played in the game**: it was tried by the offline runner only ([tools/luau](../../tools/luau/README.md)).
+
+**Written and right there:** light and dark, the Doctor, the counts, no archers, the fight, life that mends, the heart, `tools/BuildTombs.luau`, the core of the frights ([Fear.md](../systems/Fear.md)),
+the Huntsman on the server and on each screen (`tools/luau/checks/huntsman.js`, `huntsman_screen.js`), the first meeting at the board and the last road (`huntsman.js board past road`, `FrightsI.spec`), 32 of 38 frights.
+The advert film and the pictures for the page are finished (`assets/Film`, not in git; what goes where: `assets/Film/Texts.md`).
+
+**Next, in this order**
+
+- [ ] The six frights that are not there: `Words` (family A), `Crossing` (D), `RopePulls` (E), `HoldsLid` (F), `Scarecrow` (G), `Crowns` (H). Their designs: [the twelve](designs/frights-catacombs-twelve.md), [the wood](designs/frights-wood-and-pairs.md), [built into the place](designs/frights-built-into-the-place.md).
+- [ ] Not finished: `BehindTree` (three tests of `FrightsG.spec` are red, lines 771, 862, 930); no test names `BothWalls`, `Cell`, `EndOfPassage`, `Hand`, `Shoulder`; there is no `FrightsB.spec` (Hand, BothWalls, Shoulder, Cell). The type check says something about `Hand` 57 and 294, `ReadsWithYou` 312 and 326, `StoneLid` 89, 664, 665.
+- [ ] Every fright on a strip of the theatre, looked at. The shadow on the board has not been seen with his antlers (the theatre has no Huntsman in the wood unless he is put there).
+- [ ] `tools/MendWood.luau` (new, small, may be run twice): the board says "four fires", it is three (also `tools/DressGarth.luau` 705, `tools/BuildForest.luau` 993, 19, 967); and the board is read from behind: turn `Places.GamekeepersBoard` about its
+      middle until the words look toward the way in (normal about (0.95, 0, 0.3)), the mark `Board` a stud before the face. Then he stands behind the reader against the fire of the camp at the gate.
+- [ ] Cases for `HuntsmanBrain.back` in `Huntsman.spec`. `Forest.md` (his new ways, the board, the checks) and `Fear.md` (frights that are told by the server, `Told`).
+- [ ] The frights for two and more (the wood's design, 2, 5, 6, 8, 9, 13): `FrightService` and a pure `Shared/Fear/Pairs`; they come by the same message as the board and the road.
+- [ ] The kitchens' pit, tried offline. The Embalmer from behind.
+- [ ] Then all of it again: every spec of both places, the whole type check, `checks/frights.js` for ten minutes with several seeds (`steps` comes too often), and eyes that did not write it.
+- [ ] Old words about archers: Bestiary 269, 312, 422; Animation 102, 130, 206, 223, 247; Trials 149, 156, 177, 192; AreaPlan 196; Arsenal 161; Spoils 51, 80; Realism 32; Todo 45 to 49; the heads of `Trial/Board` and `Trial/Siege`.
+- [ ] In Studio, besides the list below: run BuildTombs "earth", then "things"; run MendWood; take the noose off `Surroundings.Battlefield.Gallows` and the two skulls out of the void near (-18, -70, -717); destroy `Assets.Archive.Approach.Decorations.Blood` and `Corpse.Blood`;
+      the Veteran's sword still bears the old pommel (a cross in a ring): the new one before the Hub is published.
+
+Windows refuses to start `rojo.exe` on this computer since 30 December (Smart App Control; the file is not signed). It is left alone. `tools/sourcemap.js` and `tools/mksync.js` do without it; the latter has not been tried in Studio yet.
 
 ## First, when Studio opens again
 
@@ -44,20 +70,20 @@
 
 **Fight** (new: `Shared/Anim/SwordMoves`, `ViewArms`, `WeaponPose`; changed: `BodyAnimController`, `ViewController`, `PlayerActionAnims`, `configs/Shield`)
 
-- [ ] `Gear.spec` (lines about 107 to 146): kinds with `blade` have no `hold`; ask instead that every attack is in `SwordMoves.EYE` and `.BODY` and that the lengths differ.
+- [x] `Gear.spec` (lines about 107 to 146): kinds with `blade` have no `hold`; ask instead that every attack is in `SwordMoves.EYE` and `.BODY` and that the lengths differ.
       New specs: the edge leads at contact; the blade is in the picture during the stroke; the point stays above the ground; `begin` is continuous; `next` keeps the chain;
       `ViewArms.place` is exact; the shield is where it is told; `SwordMoves.view` ends at nothing. Look also at `tools/Filmstrip.luau`, `tools/PreviewPose.luau`.
-- [ ] `HitFeelController` + `configs/HitFeel.Stone`: the own stroke meets stone. At `hit / rate` after a swing (`BodyAnimController.onLocalSwing`), nothing living hit and no dead within 10 studs ahead:
+- [x] `HitFeelController` + `configs/HitFeel.Stone`: the own stroke meets stone. At `hit / rate` after a swing (`BodyAnimController.onLocalSwing`), nothing living hit and no dead within 10 studs ahead:
       a ray of 4.2 to 4.4 studs along the look, solid, not a body. Stone or iron: `BodyAnimController.rebound()`, sparks, sound, a small jolt. Wood: `BodyAnimController.stop(0.06)`, dust. Earth: a little dust.
-- [ ] The edges when hit (`buildEdges`, gui `HurtEdges`): only frames and gradients, about a tenth of the screen, gone in 3 to 5 seconds, stronger on the side the blow came from; under 30% life they stay faintly and beat.
-- [ ] `AudioController`: the swing's pitch by move (fell 1.0, back 1.06, crown 0.86, thrust 1.15); `BodyAnimController.onBow(fn(character, state, seconds))` drives the bow
+- [x] The edges when hit (`buildEdges`, gui `HurtEdges`): only frames and gradients, about a tenth of the screen, gone in 3 to 5 seconds, stronger on the side the blow came from; under 30% life they stay faintly and beat.
+- [x] `AudioController`: the swing's pitch by move (fell 1.0, back 1.06, crown 0.86, thrust 1.15); `BodyAnimController.onBow(fn(character, state, seconds))` drives the bow
       (draw about 0.30, speed matched to 0.8 s, faded on "loose" and "lower"; loose about 0.7); the sword out of the scabbard from 0.25 to about 0.4.
-- [ ] `CombatController.swing()`: remember a press that comes up to 0.22 s too early.
+- [x] `CombatController.swing()`: remember a press that comes up to 0.22 s too early.
 - [ ] The gloved fist and sleeve (Blender), on the client only, on `RightHand` and `RightLowerArm`.
-- [ ] `Server/World/MendService` (new) and `configs/Combat.Mend = { After = 4, Every = 2, Share = { Normal = 0.03, Hard = 0.01 } }`; the mode is `workspace:GetAttribute("RunMode")`;
-      a fight is `CombatService.DamageDealt` with the player on either side, or the character's `ShieldHit`; attribute `Mending` for the bar. The fire's warmth leaves `CampService` and `configs/Camp`.
-- [ ] `DreadController` + `configs/Catacombs.Dread`: beat by beat with our own clock (62 to 150 a minute), louder, every beat felt at the edges and by a hair in the view, for everything that hunts (one attribute, `Hunts`).
-- [ ] Archers out: `configs/Encounters` (areas 5 to 8), `configs/Works` 99, `configs/Difficulty` 108, `configs/RetiredTrials` 189, 190, 413; named also in `Enemies`, `Audio`, `Loot`, `Items`, `ZombieAnims`, `ZombieMotion`, specs `BareHands`, `EnemyBrain`.
+- [x] `Server/World/MendService` (new) and `configs/Combat.Mend = { After = 4, Every = 2, Share = { Normal = 0.03, Hard = 0.01 } }`; the mode is `workspace:GetAttribute("RunMode")`;
+      a fight is `CombatService.DamageDealt` with the player on either side, or the character's `ShieldHit`; attribute `Mending` for the bar. The fire's warmth stays.
+- [x] `DreadController` + `configs/Catacombs.Dread`: beat by beat with our own clock (62 to 150 a minute), louder, every beat felt at the edges and by a hair in the view, for everything that hunts (one attribute, `Hunts`).
+- [x] Archers out: `configs/Encounters` (areas 5 to 8), `configs/Works` 99, `configs/Difficulty` 108, `configs/RetiredTrials` 189, 190, 413; named also in `Enemies`, `Audio`, `Loot`, `Items`, `ZombieAnims`, `ZombieMotion`, specs `BareHands`, `EnemyBrain`.
 - [ ] Then play: the four cuts in a chain, the draw, beside a wall, running, crouched, shield up, looking up and down. Photographs of each. Docs: `Animation.md`, `Gear.md`.
 
 **Loading screen and FPS** (`ReplicatedFirst/RoadHome`, `TitleScreen`, `Loading.client`; `UI/FpsMeter`, `SettingsUI`)
@@ -69,7 +95,7 @@
 
 **Catacombs** (`tools/BuildTombs`, `configs/Catacombs`, `Trial/Doctor`, `Domain/DoctorBrain`, `World/LanternService`, `LanternShadeController`, `GraphicsController`)
 
-- [ ] Faces in the walls: the old ones are in `git show 0f496c6^:tools/BuildTombs.luau`. The Doctor 15 to 20% faster and wider (his look only). The lantern from 23.6 to about 9.5 studs.
+- [ ] Faces in the walls: done; the old ones are in `tools/BuildCatacombsProps.luau`, 485 to 548. The Doctor 15 to 20% faster and wider (his look only). The lantern from 23.6 to about 9.5 studs.
 - [ ] Dark also on low graphics and with many lanterns; frights; wood and stones where one crouches; the Embalmer from behind.
 
 **The wood:** ten times more frightening. **Kitchens:** the ring of stone round the pit goes; the pit becomes the way down to the cistern.
