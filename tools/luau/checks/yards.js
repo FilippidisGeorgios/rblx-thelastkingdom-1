@@ -43,7 +43,7 @@ if (album) {
 	for (const v of views) {
 		const [l, a, b, c, d, e, f, name] = v.split(',').map((n, i) => (i < 7 ? Number(n) : n));
 		// the floats go to where they lie at this height
-		place.run(`for _, f in workspace.Gameplay.Battleground.Decorations.Area2.Yards.Floats:GetChildren() do
+		place.luau(`for _, f in workspace.Gameplay.Battleground.Decorations.Area2.Yards.Floats:GetChildren() do
 			local deck = f.Deck
 			local up = math.max(${l} + ${num('Float', 'Over')}, f:GetAttribute("Rest")) - (deck.Position.Y + deck.Size.Y / 2)
 			for _, p in f:GetChildren() do if p:IsA("BasePart") then p.CFrame += Vector3.new(0, up, 0) end end

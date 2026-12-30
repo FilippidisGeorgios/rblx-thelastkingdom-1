@@ -24,6 +24,7 @@ local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
+local AudioController = require(script.Parent.AudioController)
 local ViewController = require(script.Parent.ViewController)
 local ZombieAnimController = require(script.Parent.ZombieAnimController)
 
@@ -137,35 +138,11 @@ end
 --==========================================================================
 -- What is heard
 --==========================================================================
-local function voice(spec: any, at: Instance?, loud: number?, pace: number?)
-	local from = at or mouth
-	if not from then
-		return
+local function voice(spec: any, loud: number?, pace: number?)
+	local from = mouth
+	if from then
+		AudioController.cue(spec, from, loud, pace)
 	end
-	local s = Instance.new("Sound")
-	s.SoundId = spec.Id
-	s.Volume = spec.Volume * (loud or 1)
-	s.PlaybackSpeed = (spec.Speed or 1) * (pace or 1)
-	s.RollOffMode = Enum.RollOffMode.InverseTapered
-	s.RollOffMinDistance = 8
-	s.RollOffMaxDistance = spec.Reach or 90
-	local group = SoundService:FindFirstChild("Effects")
-	if group and group:IsA("SoundGroup") then
-		s.SoundGroup = group
-	end
-	if spec.To then
-		s.PlaybackRegionsEnabled = true
-		s.PlaybackRegion = NumberRange.new(spec.From or 0, spec.To)
-	end
-	s.PlayOnRemove = false
-	s.Parent = from
-	s:Play()
-	s.Ended:Once(function()
-		s:Destroy()
-	end)
-	task.delay(9, function()
-		s:Destroy()
-	end)
 end
 
 local function setUp(m: Model)
@@ -187,6 +164,10 @@ local function setUp(m: Model)
 	loop.RollOffMode = Enum.RollOffMode.InverseTapered
 	loop.RollOffMinDistance = 9
 	loop.RollOffMaxDistance = spec.Reach
+	local group = SoundService:FindFirstChild("TLK_Effects")
+	if group and group:IsA("SoundGroup") then
+		loop.SoundGroup = group
+	end
 	loop.Parent = part
 	rush = loop
 	wake = LakeFx.wake()
@@ -208,17 +189,12 @@ end
 --==========================================================================
 -- At every picture
 --==========================================================================
--- What it does has just changed: what is heard and seen of that once.
+-- What it does has just changed: what is heard and seen of that once. (Its blow against a float, its wave and its taking are the
+-- server's to tell: Server/World/Trial/Yards.)
 local function began(does: string, at: Vector3, level: number?, wet: boolean)
-	local S = cfg.Sounds
 	if does == "Rear" and wet and level then
 		LakeFx.splash(Vector3.new(at.X, level, at.Z), 1.5)
-		voice(S.Splash, nil, 0.8, 0.7)
-	elseif does == "Take" then
-		if wet and level then
-			LakeFx.splash(Vector3.new(at.X, level, at.Z), 2.4)
-			voice(S.Burst)
-		end
+		voice(cfg.Sounds.Splash, 0.8, 0.7)
 	end
 end
 
@@ -311,14 +287,14 @@ local function step(dt: number)
 			slaps = s1.slaps
 			local eye = Workspace.CurrentCamera
 			if p and s1.slapAt and eye and (eye.CFrame.Position - s1.slapAt).Magnitude < cfg.Sounds.Slap.Reach then
-				voice(cfg.Sounds.Slap, nil, 0.75 + 0.5 * math.random(), 0.86 + 0.28 * math.random())
+				voice(cfg.Sounds.Slap, 0.75 + 0.5 * math.random(), 0.86 + 0.28 * math.random())
 			end
 		end
 	elseif does == "Bars" then
 		local beat = math.floor(since / DrownedMotion.BEAT)
 		if since < DrownedMotion.STRIKES and heard.beat ~= beat then
 			heard.beat = beat
-			voice(cfg.Sounds.Bars, nil, 0.7 + 0.3 * math.random(), 0.92 + 0.16 * math.random())
+			voice(cfg.Sounds.Bars, 0.7 + 0.3 * math.random(), 0.92 + 0.16 * math.random())
 			if eyes and (eyes - at.Position).Magnitude < 26 then
 				ViewController.jolt(0.35, 0.3 * (if beat % 2 == 0 then 1 else -1))
 			end

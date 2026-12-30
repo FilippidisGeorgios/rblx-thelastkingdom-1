@@ -88,6 +88,8 @@ local throbBy, throbAt = 0, -math.huge -- a beat of the heart (ViewController.th
 local landGoal = 0
 local dashAt = -math.huge
 local dashFor = 0.5
+local afloatAt = -math.huge -- in the water (Controllers/SwimController): said again at every picture
+local afloatBy, afloatLean = Vector3.zero, 0
 local dashSide = 0
 local kickOffset = Vector3.zero
 -- a cut of your own (2026-11-15): the picture goes with the blade and the eyes a little into the blow, so a cut is FELT in
@@ -729,6 +731,13 @@ local function stepBefore(dt: number)
 		lean += -dashSide * cfg.Dash.Lean * arc
 	end
 
+	-- in the water
+	local afloat = Vector3.zero
+	if now - afloatAt < 0.15 then
+		afloat = afloatBy
+		lean += afloatLean
+	end
+
 	-- a cut: the picture goes with it (or one smooth lean that way and back, the eyes into it at the strike)
 	local swingPush = Vector3.zero
 	local sa = (now - swingAt) / swingFor
@@ -754,7 +763,7 @@ local function stepBefore(dt: number)
 
 	local kick = (if now < kickUntil then kickOffset else Vector3.zero) + swingPush
 	local ease = math.min(1, dt * bob.Ease)
-	eyeOffset += (want + Vector3.new(0, -landGoal - dashDip, 0) + kick - eyeOffset) * ease
+	eyeOffset += (want + afloat + Vector3.new(0, -landGoal - dashDip, 0) + kick - eyeOffset) * ease
 	leanNow += (lean - leanNow) * ease
 
 	-- (a cut's own shift is not eased: its curve is smooth already, and it must be there when the blade is)
@@ -809,7 +818,7 @@ local function stepAfter()
 		joltShown = camera.CFrame
 	end
 	local a = (os.clock() - dashAt) / dashFor
-	showBody(a >= 0 and a < 1.08)
+	showBody((a >= 0 and a < 1.08) or os.clock() - afloatAt < 0.15)
 end
 
 --[[
@@ -844,6 +853,12 @@ end
 function ViewController.throb(degrees: number)
 	throbBy = degrees
 	throbAt = os.clock()
+end
+
+-- In the water, or on the way out of it (Client/Controllers/SwimController): the eyes are moved by `offset`, the picture leans by
+-- `lean` degrees, and what you hold is put away. Said again at every picture for as long as it lasts; not said, it is over.
+function ViewController.afloat(offset: Vector3, lean: number)
+	afloatBy, afloatLean, afloatAt = offset, lean, os.clock()
 end
 
 -- A knock to the eyes for a moment (a pick striking stone): `offset` in studs, for `seconds`.

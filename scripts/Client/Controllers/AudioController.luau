@@ -36,6 +36,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local BodyAnimController = require(script.Parent.BodyAnimController)
@@ -124,6 +125,29 @@ function AudioController.at(name: string, part: BasePart | Attachment, share: nu
 		return
 	end
 	oneShot(def.Ids[math.random(1, #def.Ids)], part, def.Volume * (share or 1), def.PitchMin + math.random() * (def.PitchMax - def.PitchMin), def.RollOffMax or 45, nil, def.Start, def.Cut)
+end
+
+--[[
+	A sound that another config names ({ Id, Speed, Volume, Reach, From?, To? }: configs/Yards.Sounds and its like, as
+	Server/World/Trial/Cue plays them for everyone), heard on this screen only. `at`: a part, a point on one, or a place in the
+	world. `share`: how loud of its own loudness; `pace`: how quick of its own speed.
+]]
+function AudioController.cue(spec: any, at: Vector3 | BasePart | Attachment, share: number?, pace: number?)
+	local place: BasePart | Attachment
+	if typeof(at) == "Vector3" then
+		local made = Instance.new("Attachment")
+		made.Name = "TLK_Cue"
+		made.Parent = Workspace.Terrain
+		made.WorldPosition = at
+		task.delay(9.5, function()
+			made:Destroy()
+		end)
+		place = made
+	else
+		place = at
+	end
+	local speed = (spec.Speed or 1) * (pace or 1)
+	oneShot(spec.Id, place, spec.Volume * (share or 1), speed, spec.Reach or 90, 8, spec.From, if spec.To then (spec.To - (spec.From or 0)) / speed else nil)
 end
 
 -- A hush: how much of the ambience is left just now, and whether one is on.

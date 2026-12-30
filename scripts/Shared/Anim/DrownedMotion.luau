@@ -573,4 +573,32 @@ function DrownedMotion.step(s: Drowned, dt: number, root: CFrame, given: Given):
 	return pose, open
 end
 
+--[[
+	Somebody who cannot swim (one of the dead who has stepped into the lake: Client/Controllers/YardsController). The server has laid
+	him on his face; his arms go over each other as if there were a ladder in the water, his head comes up out of it, and the whole
+	of him rolls. `share` 1: with all he has; toward 0 he grows still.
+]]
+local CLAW = { V(0.45, 1.75, 0.95), V(0.75, 1.95, -0.35), V(0.8, 0.9, -1.3), V(0.6, -0.1, -0.95), V(0.95, 0.15, 0.35), V(0.9, 1.1, 1.15) }
+function DrownedMotion.thrash(s: Drowned, dt: number, share: number): (Pose, { [string]: number })
+	dt = math.clamp(dt, 0, 0.1)
+	local pose: Pose = {}
+	s.stroke += dt * (0.7 + 1.5 * share)
+	s.wave += dt * (0.8 + 1.5 * share)
+	local a = math.sin(s.stroke * 2 * math.pi)
+	bend(s, pose, "LowerTorso", CFrame.Angles(rad(-4), rad(20 * share * a), rad(7 * share * math.sin(s.wave * 4.1))))
+	bend(s, pose, "UpperTorso", CFrame.Angles(rad(8 + 16 * share), rad(16 * share * a), rad(9 * share * math.sin(s.wave * 5.3))))
+	for side, x in SIDES do
+		local t = s.stroke + (if x > 0 then 0 else 0.46)
+		local p = round(CLAW, t)
+		local still = V(1.1, 1.1, -0.5)
+		p = still:Lerp(p, share)
+		reach(s, pose, side, V(p.X * x, p.Y, p.Z) * s.k, V(0.1 * x, 1, -0.3 - 0.5 * share), V(-0.1 * x, -0.4, -1), V(1 * x, 0, 0.5))
+	end
+	kick(s, pose, 10 + 24 * share, 26)
+	if s.rig.a0.Head and s.rig.a1.Head then
+		bend(s, pose, "Head", CFrame.Angles(rad(12 + 38 * share + 14 * share * math.sin(s.wave * 6.7)), rad(22 * share * math.sin(s.wave * 3.1)), rad(10 * share * a)))
+	end
+	return pose, { Right = -0.7 * share, Left = -0.7 * share }
+end
+
 return DrownedMotion

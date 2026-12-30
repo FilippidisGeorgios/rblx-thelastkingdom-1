@@ -995,6 +995,9 @@ function Yards.create(ctx: any, _def: any)
 					if character and spot and wet[player] then
 						character:SetAttribute("LieAt", spot)
 					end
+					if character and wet[player] then
+						splash(character:GetPivot().Position, 2.4)
+					end
 				end,
 				takeDead = function(id: string)
 					local one = fallen[id]

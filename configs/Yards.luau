@@ -63,9 +63,10 @@ local Yards = {
 		Push = 0.12,
 		Ahead = { 1.5, 2.3, 3.1 }, -- how far ahead of the body it looks for something to stand on
 		Under = 0.6, -- the edge may lie so far under the surface,
-		High = 5.5, -- or so far over it
+		High = 6.3, -- or so far over it (what one stood on at the first height one gets back onto at the second)
 		Room = 5.2, -- and a body must fit on it
-		Seconds = 0.55, -- up and over
+		Seconds = 0.55, -- up and over (for a raft; a little longer for a wall)
+		Eyes = -0.55, -- so much lower than on the land are the eyes: a hand's breadth over the water
 	},
 
 	--======================================================================
