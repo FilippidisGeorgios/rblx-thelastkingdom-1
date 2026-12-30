@@ -580,6 +580,36 @@ local PestHouse = {
 	},
 
 	--======================================================================
+	-- LINEN. What hangs and what lies over somebody; every screen draws it for itself (Client/Controllers/LinenController)
+	--======================================================================
+	Linen = {
+		Far = 75, -- studs from the eyes: beyond it nothing of it moves
+		Swing = { Rate = 0.55, Calm = 0.22 }, -- swings in a second, and how much of itself each one loses
+		Touch = { Reach = 3.6, Degrees = 24, Full = 14 }, -- who goes by within `Reach` pushes a sheet out, all the way at `Full` studs a second
+		Wind = { Degrees = 46, Seconds = 7, Left = 4 }, -- the gust: how far out, how long, and what is left of it afterwards
+		Way = V(-1, 0, -0.45), -- where the wind goes: from the window in the still room through the doors
+		Draw = 1.3, -- seconds in which a blanket is drawn over a head
+		--[[
+			THE SHADOW ON THE CLOTH THAT IS NOT THEIRS. Once, among the sheets, while their torch burns: a shadow goes beside them on the
+			cloth, a little ahead, as fast as they. They stop, and it stops. Then it goes on without them.
+		]]
+		Shadow = {
+			After = 3, -- seconds among the sheets before it can be
+			Side = { 3, 9.5 }, -- studs between them and the cloth
+			Ahead = 7.5, -- it goes so far before them along the line
+			Cloth = 17, -- so much cloth must be left before them at least
+			Walk = 5, -- they go along it at least so fast (studs a second), for half a second
+			With = { 1.5, 3.2 }, -- seconds it goes with them, at least and at most
+			Stands = { 0.9, 1.5 }, -- then it stands so long; the second: when they had stopped before it did
+			Speed = 21, -- and goes, to the end of the line
+			Her = 24, -- never while she herself is so near
+			Foot = 1.65, -- studs over the floor: where the cloth ends that it lies on
+			Head = 7.25,
+			Before = 0.1, -- studs before the outermost fold
+		},
+	},
+
+	--======================================================================
 	-- THE CHILD'S CORNER
 	--======================================================================
 	Lamb = { At = V(142.4, FLOOR + 2.7, -211.6), Reach = 7, Hold = 0.4 },

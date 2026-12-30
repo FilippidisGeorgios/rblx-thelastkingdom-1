@@ -75,6 +75,9 @@ function eyes({ bad = (text) => { throw new Error(text); }, print, quiet = false
 			if lit ~= false then TorchService.light(player, left) end
 			return player.Character:FindFirstChild("HeldTorch")
 		end
+		function api.flame(player, lit, left)
+			if lit then TorchService.light(player, left) else TorchService.snuff(player) end
+		end
 		local her
 		function api.nurse(x, z, lx, lz, hunts, takes)
 			if not her then
@@ -82,6 +85,7 @@ function eyes({ bad = (text) => { throw new Error(text); }, print, quiet = false
 				her:SetAttribute("Type", cfg.Nurse.Id) her:SetAttribute("Unit", cfg.Nurse.Id)
 				her:SetAttribute("State", "Idle") her:SetAttribute("Seq", 0) her:SetAttribute("Move", 0)
 				her.PrimaryPart.Anchored = true
+				require(game:GetService("ServerScriptService").Server.Domain.HunterGlow).put(her, cfg.Nurse.Glow)
 				her:PivotTo(CFrame.new(0, -80, 0))
 				her.Parent = workspace
 				game:GetService("CollectionService"):AddTag(her, "TLK_Undead")
@@ -111,6 +115,7 @@ function eyes({ bad = (text) => { throw new Error(text); }, print, quiet = false
 	E.run = (seconds, each) => { for (let t = 0; t < seconds - 1e-9; t += 1 / 60) { if (each && each(t) === false) return t; E.step(); } return seconds; };
 	E.torch = (o) => { E.held = o ? call('torch', E.me, o.left === undefined ? E.num('Torch', 'Full') : o.left, o.lit) : (call('torch', E.me), null); return E.held; };
 	E.burns = (on) => call('burns', on);
+	E.flame = (lit, left) => call('flame', E.me, lit, left);
 	E.nurse = (at, looksAt, { hunts = E.num('Nurse', 'Hunts'), takes } = {}) => { const to = looksAt || E.you.at; E.her = at ? call('nurse', at[0], at[1], to[0], to[2] === undefined ? to[1] : to[2], hunts, takes) : call('nurse', 0, 400, 0, 0, 0); return E.her; };
 	E.run(13); // (the first seconds of a player are seen through the waking of ViewController: a narrower picture)
 	return E;
