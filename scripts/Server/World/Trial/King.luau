@@ -48,7 +48,6 @@ local CombatService = require(script.Parent.Parent.CombatService)
 local EnemyAIService = require(script.Parent.Parent.EnemyAIService)
 local EnemyService = require(script.Parent.Parent.EnemyService)
 local LootService = require(script.Parent.Parent.LootService)
-local ProjectileService = require(script.Parent.Parent.ProjectileService)
 local Constants = require(ReplicatedStorage.Shared.Constants)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Markers = require(ReplicatedStorage.Shared.World.Markers)
@@ -467,57 +466,35 @@ function King.create(ctx: any, def: any)
 		shaft:Destroy()
 	end
 
-	local function onArcherWindup(_: string, target: any)
+	local function onArcherWindup()
 		volleyCount += 1
 		plannedVolley = {}
-		if true then -- every fall is marked (the aimed arrow went with the bow)
-			-- the marked rain: every living player within 100, predicted a second ahead
-			for _, info in livingPlayers() do
-				if (info.root.Position - (model :: Model):GetPivot().Position).Magnitude <= 110 then
-					local velocity = info.root.AssemblyLinearVelocity
-					local at = info.root.Position + Vector3.new(velocity.X, 0, velocity.Z) * 0.9
-					local y = floorAt(at.X, at.Z, at.Y + 6, ignoreList()) or info.root.Position.Y - 3
-					local floor = Vector3.new(at.X, y, at.Z)
-					table.insert(plannedVolley, { at = floor, ring = makeRing(floor, 6.5) })
-				end
+		-- the marked rain (every fall is marked; the aimed arrow went with the bow, 2026-11-14): every living player within 110,
+		-- predicted a second ahead
+		for _, info in livingPlayers() do
+			if (info.root.Position - (model :: Model):GetPivot().Position).Magnitude <= 110 then
+				local velocity = info.root.AssemblyLinearVelocity
+				local at = info.root.Position + Vector3.new(velocity.X, 0, velocity.Z) * 0.9
+				local y = floorAt(at.X, at.Z, at.Y + 6, ignoreList()) or info.root.Position.Y - 3
+				local floor = Vector3.new(at.X, y, at.Z)
+				table.insert(plannedVolley, { at = floor, ring = makeRing(floor, 6.5) })
 			end
 		end
 	end
 
-	local function onArcherStrike(_: string, target: any, selfPos: Vector3)
+	local function onArcherStrike()
 		local volley = plannedVolley
 		plannedVolley = {}
-		if #volley > 0 or true then
-			for _, v in volley do
-				task.spawn(function()
-					arrowFalls(v.at)
-					puff(ctx.folder, v.at + Vector3.new(0, 0.6, 0), 18, 8)
-					damageIn(v.at, 6.5, 34)
-					TweenService:Create(v.ring, TweenInfo.new(0.7), { Transparency = 1 }):Play()
-					task.delay(0.8, function()
-						v.ring:Destroy()
-					end)
+		for _, v in volley do
+			task.spawn(function()
+				arrowFalls(v.at)
+				puff(ctx.folder, v.at + Vector3.new(0, 0.6, 0), 18, 8)
+				damageIn(v.at, 6.5, 34)
+				TweenService:Create(v.ring, TweenInfo.new(0.7), { Transparency = 1 }):Play()
+				task.delay(0.8, function()
+					v.ring:Destroy()
 				end)
-			end
-			return
-		end
-		-- (the aimed arrow went with the bow, 2026-11-14)
-		local r = nil and Config.get("Enemies")[def.enemy].Ranged
-		if target and target.model and r then
-			local targetPos = (target.model :: Model):GetPivot().Position
-			ProjectileService.fire({
-				sourceId = kingId,
-				origin = selfPos + Vector3.new(0, 3.2, 0),
-				targetPosition = targetPos + Vector3.new(0, 1.5, 0),
-				targetVelocity = Vector3.zero,
-				kind = r.Projectile,
-				speed = r.Speed,
-				damage = r.Damage,
-				damageType = r.DamageType,
-				spread = r.Spread,
-				leadFactor = r.LeadFactor,
-				maxRange = r.MaxRange,
-			})
+			end)
 		end
 	end
 
@@ -1000,10 +977,10 @@ function King.create(ctx: any, def: any)
 				if face == "archer" and not transitioning and now >= nextRainAt then
 					nextRainAt = now + RAIN_EVERY
 					task.spawn(function()
-						onArcherWindup("", nil)
+						onArcherWindup()
 						task.wait(1.15)
 						if face == "archer" and not finished then
-							onArcherStrike("", nil, m:GetPivot().Position)
+							onArcherStrike()
 						end
 					end)
 				end

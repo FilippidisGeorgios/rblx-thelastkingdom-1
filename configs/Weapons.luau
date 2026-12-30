@@ -26,7 +26,7 @@
 
 --[[
 	THE HUNTING BOW IS HERE (2026-11-10): `World/RangedCombatService` looses a real, travelling arrow through the same
-	`ProjectileService` the dead's archers use. A ranged entry carries, on top of the schema above:
+	`ProjectileService` as every arrow of the game. A ranged entry carries, on top of the schema above:
 		DrawSeconds  = number,   -- how long a full draw takes
 		MinDraw      = number,   -- let go sooner than this and the arrow is not loosed
 		Speed        = number,   -- studs a second at a full draw

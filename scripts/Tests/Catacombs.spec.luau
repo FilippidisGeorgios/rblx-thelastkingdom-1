@@ -15,6 +15,7 @@ local Hearing = require(ServerScriptService.Server.Domain.Hearing)
 local DoctorBrain = require(ServerScriptService.Server.Domain.DoctorBrain)
 local Plan: any = require(ReplicatedStorage.Config.CatacombsMaze)
 local Cfg: any = require(ReplicatedStorage.Config.Catacombs)
+local Danger: any = require(ReplicatedStorage.Config.Difficulty).Danger
 
 local D = Cfg.Doctor
 local N = Cfg.Noise
@@ -211,6 +212,8 @@ return function(t: any)
 		-- (2026-12-28, the developer: 15 to 20% faster. Until then somebody who walked could stroll away from him)
 		assert(D.Speeds.Hunt > 16 and D.Speeds.Hunt < 24 * 0.8, "faster than somebody who walks, a good way slower than one who runs")
 		assert(D.Speeds.Chase < 16, "but outside the hunt a walk still keeps you before him")
+		local hard = 1 + Danger.AtFull.Hunter * Danger.Mode.Hard / Danger.Max
+		assert(D.Speeds.Chase * hard < 16, "on Hard too, for a party of new players")
 		assert(b:hunting(Cfg.Errand.HuntSeconds - 1) and not b:hunting(Cfg.Errand.HuntSeconds + 1))
 	end)
 

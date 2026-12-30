@@ -30,7 +30,7 @@ the second something comes. Climbing the fallen tower keeps you out of reach for
 
 ## 5. How it is made
 
-- `configs/Works.luau`: every number and place. Groups are counted for one player; `Trial/Horde` multiplies by the party and the depth (`flat` ones only by the party).
+- `configs/Works.luau`: every number and place. A group says how many come for one player (`count`) and for eight (`full`); `Trial/Horde` takes what lies between.
 - `Shared/Anim/WorksMotion` says how a thing moves, `Client/Controllers/WorksController` draws it on each player's own machine. The server only says what was done and when.
 - The dead climb out of the ground (`Trial/Rising`) so that nobody sees them appear.
 - `tools/BuildWorks.luau` sets it all down from the same numbers; the models are `tools/blender/make_works.py` (`ServerStorage.Assets.WorksKit`).

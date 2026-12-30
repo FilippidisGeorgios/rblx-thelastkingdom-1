@@ -58,7 +58,7 @@ One player can do all of it; more are only faster.
   heart beats faster as he comes near, and the lantern gutters at his feet. Far down a passage his two glass eyes are seen first: time to stand still.
 - **To be caught he has to touch you** (2.4 studs, middle to middle): standing against the wall of a passage he goes past. It should be hard to be caught, because it
   is the end at once.
-- **17% quicker** since 2026-12-30 (the developer: "15 to 20%"): 8.2 on his round, 12.3 toward a noise, 15.8 after somebody, 17 in the hunt after the last lever. You walk
+- **17% quicker** since 2026-12-30 (the developer: "15 to 20%"): 8.2 on his round, 12.3 toward a noise, 15.6 after somebody, 17 in the hunt after the last lever. You walk
   at 16, run at 24, creep at 8.
 - **Broader, not longer-armed:** trunk 18%, limbs 17%, hands 15%, head 8% wider and deeper (`configs/Enemies.plague_doctor.Broad`, `Domain/Broad`; his length and his
   reach are what they were). It is done to his master body when the server starts, so nothing in the saved place is changed and nothing is uploaded.

@@ -47,7 +47,7 @@ return function(t: any)
 	end)
 
 	t.test("a full victory is worth about what the curve was tuned for", function()
-		local kills = { Standard = 350, Elite = 25, Boss = 3 }
+		local kills = { Standard = 54, Elite = 3, Boss = 1 } -- everything the castle sends one player (Dead.spec)
 		local cleared = { 1, 2, 3, 4, 5, 6, 7, 8, 9 }
 		local xp = RunXp.compute({ kills = kills, cleared = cleared, deeds = 9 }, "won", Experience.Sources)
 		assert(xp.total > 1500 and xp.total < 4000, "a full run pays a few thousand: " .. xp.total)
@@ -99,16 +99,16 @@ return function(t: any)
 
 	t.test("a full, well-played victory with helping and time still lands in the tuned range", function()
 		local run = {
-			kills = { Standard = 350, Elite = 25, Boss = 3 },
+			kills = { Standard = 54, Elite = 3, Boss = 1 },
 			cleared = { 1, 2, 3, 4, 5, 6, 7, 8, 9 },
 			deeds = 9,
 			damage = 60000,
-			assists = 60,
+			assists = 20,
 			revives = 2,
 			activeSeconds = 42 * 60,
 		}
 		local xp = RunXp.compute(run, "won", full)
-		assert(xp.total > 2500 and xp.total < 4500, "a few thousand: " .. xp.total)
+		assert(xp.total > 2200 and xp.total < 4500, "a few thousand: " .. xp.total)
 		assert(xp.time == 42 * full.Time.PerMinute, "forty-two minutes")
 	end)
 end

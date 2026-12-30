@@ -69,7 +69,7 @@
 		}
 
 	--------------------------------------------------------------------------
-	WHY RANGED ENEMIES MISS
+	WHY RANGED ENEMIES MISS (no one of the dead has a bow since 2026-12-30; the cured archer of the hub still does)
 
 	`Spread` and `LeadFactor` exist so an archer is beatable by MOVING, not by a
 	dice roll the player cannot see. A shot can fail three honest ways:
@@ -94,8 +94,8 @@ local Enemies = {
 	--
 	-- The roster is deliberately built around one axis: HOW FAR AWAY can this
 	-- thing hurt me. Shambler and runner have to touch you, the brute has to
-	-- touch you but ends you when it does, the man at arms takes one long step
-	-- more than you thought, and the archer does not have to approach at all. That is a
+	-- touch you but ends you when it does, and the man at arms takes one long step
+	-- more than you thought. None of the dead shoots (2026-12-30). That is a
 	-- clearer escalation than "more health each area", and the player can read
 	-- it at a glance from the silhouette.
 	--======================================================================
@@ -347,8 +347,7 @@ local Enemies = {
 		Body = { "the_king" },
 		AI = {
 			DetectionRadius = 200,
-			AttackRange = 80, -- the bow reaches this far
-			MeleeRange = 9, -- inside this the sword comes out
+			AttackRange = 9, -- the sword's (each of his faces sets its own: Trial/King)
 			LeashRadius = 320,
 			ArrivalRadius = 4,
 			MoveSpeed = 11,
@@ -358,15 +357,6 @@ local Enemies = {
 			Recover = 0.8, -- open to a counter
 			AttackDamage = 45, -- the sword
 			AttackDamageType = "Physical",
-		},
-		Ranged = {
-			Projectile = "arrow",
-			Speed = 145,
-			Damage = 26,
-			DamageType = "Physical",
-			Spread = 0.035, -- steadier than the common archers
-			LeadFactor = 0.8, -- and he leads you properly
-			MaxRange = 200,
 		},
 	},
 

@@ -55,12 +55,14 @@ local Experience = {
 		pays `Chamber.Base + Chamber.PerChamber * n` the first time the party clears it in the run.
 	]]
 	Sources = {
-		Kill = { Standard = 2, Elite = 8, Boss = 60 }, -- by the Tier of the enemy slain (configs/Enemies)
+		-- by the Tier of the enemy slain (configs/Enemies). Since 2026-12-30 seven to ten of the dead come in an area, about a
+		-- third of what came before: each is worth three times as much, so that a run pays what it paid
+		Kill = { Standard = 6, Elite = 16, Boss = 60 },
 		Chamber = { Base = 30, PerChamber = 10 },
 		Deed = 60, -- each deed done in the run (the party shares it)
 		Won = 300, -- the castle is taken
 		-- the rest of a good run: standing beside the party, and helping it
-		Assist = 3, -- each dead enemy someone else finished, that this player had struck in the last seconds
+		Assist = 4, -- each dead enemy someone else finished, that this player had struck in the last seconds
 		Revive = 40, -- each fallen friend this player raised
 		Time = { PerMinute = 6, CapMinutes = 60 }, -- minutes spent on their feet in the run, up to the cap
 		--[[

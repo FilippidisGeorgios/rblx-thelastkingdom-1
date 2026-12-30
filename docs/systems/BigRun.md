@@ -106,7 +106,7 @@ My advice: real ceilings in the six places above, the entering scene in all five
 *Where:* the 750 studs of land between the hill and the bridge. The party has just stood on the hill and said "we go
 in together"; the forest is the way there.
 
-- It is night and almost black. **Your lantern is the light** (about 25 studs round you; the same for everyone, never
+- It is night and almost black. **Your lantern is the light** (about 9.5 studs round you since 0.67.0, it was 25; the same for everyone, never
   changed by a picture setting). Black fog beyond.
 - **You carry no weapon** until the hunters' lodge (the old armoury). Fear works when you cannot just fight.
 - **The goal:** find 3 fuses and 2 tools (a crank, a key), spread along two or three paths, and use them to open

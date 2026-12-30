@@ -63,7 +63,7 @@ local Forest = {
 	},
 	-- Each fire that burns wakes some of the dead in the leaves, at the Rise marks nearest it: the first fire, the second, the
 	-- third. `count` for one player, `full` for eight (Shared/Scaling.many): seven to ten in all.
-	Rise = { { count = 2, full = 3 }, { count = 2, full = 3 }, { count = 3, full = 4 } },
+	Rise = { { count = 2 }, { count = 2, full = 3 }, { count = 3, full = 5 } },
 
 	-- Where the two photographs lie (marks): the shed in the orchard, the charcoal burners' hut
 	PictureMarks = { "Pitch4", "Pitch1" },

@@ -107,6 +107,7 @@ local RetiredTrials = {
 				id = "hold",
 				hint = "Board the doors, then hold the hall",
 				tasks = {
+					-- (the encounter `area_6` went on 2026-12-30: write its waves again before this trial comes back)
 					{ id = "siege", kind = "siege", encounter = "area_6", grace = 75 },
 				},
 			},

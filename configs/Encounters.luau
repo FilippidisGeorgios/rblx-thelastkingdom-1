@@ -34,13 +34,17 @@
 --      them any more: depth and danger make a body harder, never more of them.
 --      Tests/Dead.spec adds every area up.
 --
+-- `rest`: seconds between a wave that is down and the next. So few come that the
+-- ropes and the winch would outlast them: the quiet between is part of the room.
+--
 -- Reference for tuning: a shambler is 60hp and dies to three hits of the
 -- starter sword; a runner is 40hp and dies to two.
 --==========================================================================
-local function chamber(index: number, waves: { any })
+local function chamber(index: number, rest: number, waves: { any })
 	return {
 		id = ("area_%d"):format(index),
 		mode = "Sequential",
+		restBetweenWaves = rest,
 		spawnPoints = {
 			north = ("Battleground.Chamber%d.Spawns.North"):format(index),
 			east = ("Battleground.Chamber%d.Spawns.East"):format(index),
@@ -55,8 +59,8 @@ local Encounters = {
 	-- 1 — Outer Ward. Shamblers only: seven of them for one player, ten for
 	-- eight, in three waves, while three ropes are still uncut.
 	--======================================================================
-	area_1 = chamber(1, {
-		{ id = "w1", groups = { { enemyId = "undead_shambler", count = 2, full = 3, spawnPoint = "north", spread = 8 } } },
+	area_1 = chamber(1, 8, {
+		{ id = "w1", groups = { { enemyId = "undead_shambler", count = 2, full = 4, spawnPoint = "north", spread = 8 } } },
 		{
 			id = "w2",
 			groups = {
@@ -68,7 +72,7 @@ local Encounters = {
 			id = "w3",
 			groups = {
 				{ enemyId = "undead_shambler", count = 2, spawnPoint = "north", spread = 10 },
-				{ enemyId = "undead_shambler", count = 1, full = 2, spawnPoint = "west", spread = 6 },
+				{ enemyId = "undead_shambler", count = 1, spawnPoint = "west", spread = 6 },
 			},
 		},
 	}),
@@ -78,8 +82,8 @@ local Encounters = {
 	-- the winch takes longer than the ropes did and somebody should still be
 	-- coming while it is wound. Seven for one player, ten for eight.
 	--======================================================================
-	area_2 = chamber(2, {
-		{ id = "w1", groups = { { enemyId = "undead_shambler", count = 2, full = 3, spawnPoint = "west", spread = 8 } } },
+	area_2 = chamber(2, 15, {
+		{ id = "w1", groups = { { enemyId = "undead_shambler", count = 2, full = 4, spawnPoint = "west", spread = 8 } } },
 		{
 			id = "w2",
 			groups = {
@@ -87,7 +91,7 @@ local Encounters = {
 				{ enemyId = "undead_runner", count = 1, full = 2, spawnPoint = "east", spread = 8 },
 			},
 		},
-		{ id = "w3", groups = { { enemyId = "undead_runner", count = 1, full = 2, spawnPoint = "west", spread = 10 } } },
+		{ id = "w3", groups = { { enemyId = "undead_runner", count = 1, spawnPoint = "west", spread = 10 } } },
 		{
 			id = "w4",
 			groups = {

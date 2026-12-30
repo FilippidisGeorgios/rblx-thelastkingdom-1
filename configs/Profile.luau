@@ -56,7 +56,7 @@ local Profile = {
 			{ id = "deeds", Label = "Deeds", Unit = "deeds", Offset = 0, Per = 40, Cap = 1000 },
 			{ id = "lore", Label = "Lore", Unit = "pages", Offset = 0, Per = 100, Cap = 1000 },
 			{ id = "star", Label = "The Star", Unit = "shards", Offset = 0, Per = 50, Cap = 750, Flag = "starRaised", FlagPoints = 300 },
-			{ id = "slaying", Label = "Slaying", Unit = "kills", Offset = 0, Per = 0.05, Cap = 500 },
+			{ id = "slaying", Label = "Slaying", Unit = "kills", Offset = 0, Per = 0.15, Cap = 500 },
 		},
 		-- ascending by points: the first band the total fits under
 		Tiers = {

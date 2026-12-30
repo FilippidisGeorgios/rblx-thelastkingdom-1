@@ -22,7 +22,7 @@
 	     through three mounds, BEHIND you as much as in front. When the last is down, the hoard's prize is dropped for
 	     everyone and the deed is done.
 
-	Co-op: the crawlers scale with the party and the depth like every wave (Scaling). More hands search faster.
+	Co-op: how many crawlers dig up is written for one player and for eight (Shared/Scaling.many). More hands search faster.
 
 	Params (configs/Trials):
 	  root          dotted path of the built cellar
@@ -30,7 +30,7 @@
 	  searches      how many spots exist this run (one holds the key)
 	  radius        how far from its building a spot may be
 	  searchHold    seconds to hold
-	  crawlers      the dead that dig up (before the party and depth curves)
+	  crawlers      the dead that dig up: { count, full }
 	  larderPrize   a configs/Loot table for the larder chest
 	  prize         a configs/Loot table for the hoard
 

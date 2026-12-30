@@ -29,7 +29,7 @@ together, and exploring together.
 Scaling is **balanced, not linear**. **Explicitly NOT:** 8 players → 8× zombies.
 
 More players scales:
-- Enemy **count** (sub-linear growth).
+- Enemy **count**: seven to ten in an area, seven for one player and ten for eight (`Encounters.md` 4, since 2026-12-30).
 - **Elite** enemy frequency and variety (`EnemyAI.md`).
 - Overall **difficulty** (enemy stats, aggression, event intensity).
 - **Reward** quality/quantity to match the challenge (`Economy.md`).

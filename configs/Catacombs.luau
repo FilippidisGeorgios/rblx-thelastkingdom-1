@@ -120,7 +120,8 @@ local Catacombs = {
 		-- studs a second (a crouched player does 8, a walking one 16). 17% faster since 2026-12-30, the developer's word (they
 		-- were 7, 10.5, 13.5, 14.5): while he follows your steps you cannot stroll away any more, and in the hunt after the last
 		-- lever only running keeps you before him
-		Speeds = { Prowl = 8.2, Investigate = 12.3, Chase = 15.8, Hunt = 17 },
+		-- (the chase stays under a walk even with Hard's share of `Difficulty.Danger.AtFull.Hunter`)
+		Speeds = { Prowl = 8.2, Investigate = 12.3, Chase = 15.6, Hunt = 17 },
 		RunFrom = 14, -- from this many studs a second his body runs, below it he strides
 		KillReach = 2.4, -- from the middle of him to the middle of you: he has to touch you. By the wall of a passage he goes past
 		HoldSeconds = 2.6, -- he stands over the one he has caught

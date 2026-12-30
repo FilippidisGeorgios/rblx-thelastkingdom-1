@@ -52,7 +52,8 @@ area calls (the waves of 1 and 2, the works of 3, 5, 7 and 8, the crawlers of 4,
 Per player count: `EnemyHealthMult`, `EliteWeight`, `RewardMult`. Extra units beyond a group's `count` may become the
 encounter's `eliteEnemyId` with probability `EliteWeight`.
 
-**No archers of the dead** (the same day). `undead_archer` is out of `configs/Enemies` and of every list. The King keeps his bow.
+**No archers of the dead** (the same day). `undead_archer` is out of `configs/Enemies` and of every list, and the King has had
+a sword and no bow since 2026-11-14 (his marked rain falls by itself). Between two waves area 1 rests 8 seconds, area 2 fifteen.
 
 ## 5. Elite / boss
 

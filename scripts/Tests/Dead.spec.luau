@@ -89,6 +89,7 @@ return function(t: any)
 		t.test(("area %d sends seven to ten, whatever the party"):format(n), function()
 			assert(total(n, 1) >= LEAST, "alone only " .. total(n, 1))
 			assert(total(n, 1) < total(n, 8), "eight meet no more than one")
+			assert(total(n, 1) < total(n, 4) and total(n, 4) < total(n, 8), "four must feel that they are four")
 			for players = 1, 8 do
 				local sum = total(n, players)
 				assert(sum <= MOST, ("%d for a party of %d"):format(sum, players))
@@ -118,8 +119,7 @@ return function(t: any)
 			end
 		end
 		for id, unit in Enemies do
-			-- (the King has his bow: he is no zombie archer)
-			assert(type(unit) ~= "table" or unit.Faction ~= "Enemies" or unit.Ranged == nil or id == "the_king", id .. " shoots")
+			assert(type(unit) ~= "table" or unit.Faction ~= "Enemies" or unit.Ranged == nil, id .. " shoots")
 		end
 	end)
 

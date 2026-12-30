@@ -47,7 +47,7 @@ local Works = {
 			{
 				say = "They heard it. Pull a chain: the fat burns whoever stands before it.",
 				groups = {
-					{ id = "undead_shambler", count = 1, full = 2, from = "North" },
+					{ id = "undead_shambler", count = 1, full = 3, from = "North" },
 					{ id = "undead_shambler", count = 1, from = "West" },
 				},
 			},
@@ -55,7 +55,7 @@ local Works = {
 				say = "The bell rings by itself. More of them.",
 				groups = {
 					{ id = "undead_shambler", count = 1, from = "East" },
-					{ id = "undead_runner", count = 1, full = 2, from = "West" },
+					{ id = "undead_runner", count = 1, from = "West" },
 				},
 			},
 			{
@@ -91,11 +91,11 @@ local Works = {
 			},
 			{
 				at = 0.45, say = "More of them, from the wall.",
-				groups = { { id = "undead_spearman", count = 1, full = 2, from = "East" }, { id = "undead_shambler", count = 1, from = "West" } },
+				groups = { { id = "undead_spearman", count = 1, from = "East" }, { id = "undead_shambler", count = 1, from = "West" } },
 			},
 			{
 				at = 0.74, say = "Keep it rolling. Do not let them hold it.",
-				groups = { { id = "undead_runner", count = 2, full = 3, from = "West" } },
+				groups = { { id = "undead_runner", count = 2, full = 4, from = "West" } },
 			},
 			{
 				blow = 1, say = "Something heavy heard that.",
@@ -118,9 +118,9 @@ local Works = {
 		Rise = 32, -- seconds the gate takes to go up
 		Between = V(104, 2, -1694), -- half way from the house to the gate: the dead come up round this
 		Surges = {
-			{ at = 0.5, groups = { { id = "undead_shambler", count = 3, full = 4, from = "North" } } },
+			{ at = 0.5, groups = { { id = "undead_shambler", count = 3, full = 5, from = "North" } } },
 			{ at = 11, groups = { { id = "undead_runner", count = 1, full = 2, from = "West" }, { id = "undead_spearman", count = 1, from = "East" } } },
-			{ at = 21, groups = { { id = "undead_runner", count = 1, from = "North" }, { id = "undead_shambler", count = 1, full = 2, from = "West" } } },
+			{ at = 21, groups = { { id = "undead_runner", count = 1, from = "North" }, { id = "undead_shambler", count = 1, from = "West" } } },
 		},
 		Bell = { Id = "rbxassetid://98776183972329", Speed = 0.8, Volume = 0.7, Reach = 700 },
 		Gate = { Id = "rbxassetid://9119077404", Speed = 0.9, Volume = 0.8, Reach = 260 }, -- a ratchet, tooth by tooth
@@ -144,7 +144,7 @@ local Works = {
 			},
 			{
 				blow = 2, say = "Plate on stone. Something heavy is walking.",
-				groups = { { id = "undead_knight", count = 1, from = "East" }, { id = "undead_spearman", count = 1, full = 2, from = "West" }, { id = "undead_shambler", count = 2, full = 3, from = "North" } },
+				groups = { { id = "undead_knight", count = 1, from = "East" }, { id = "undead_spearman", count = 1, from = "West" }, { id = "undead_shambler", count = 2, full = 4, from = "North" } },
 			},
 		},
 	},

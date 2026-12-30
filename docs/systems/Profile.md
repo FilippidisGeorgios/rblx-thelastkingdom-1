@@ -81,7 +81,7 @@ put in.) Runs to a level: a full victory of about 2,300 XP each.
 Out of **9,475**, in eight parts, each with a ceiling so that no one thing can make a name: Rank (25 per level above 1, up to 2,475),
 Might (150 per rating above 1, up to 1,350), Victories (75 per run won, up to 1,500), Depth (100 per chamber of the deepest reached,
 up to 900), Deeds (40 each, up to 1,000), Lore (100 per page, up to 1,000), The Star (50 per shard laid, +300 once raised, up to 750)
-and Slaying (0.05 per kill, up to 500). Bands: Unknown, Known (over 250), Respected (1,000), Renowned (2,500), Famed (4,500),
+and Slaying (0.15 per kill, up to 500). Bands: Unknown, Known (over 250), Respected (1,000), Renowned (2,500), Famed (4,500),
 Legendary (7,000). The page shows each part as a bar.
 
 **Renown sets nothing about difficulty.** Difficulty is Might alone, so a long history can never make a run harder or easier.
