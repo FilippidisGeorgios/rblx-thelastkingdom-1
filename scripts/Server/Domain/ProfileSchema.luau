@@ -27,6 +27,9 @@
 	v9 adds `album`: the old pictures of the player's own story that were found, and which scenes they have watched
 	(Domain/Album).
 
+	v10 adds `frights`: how often each fright of the dark places has come, and how often those places were entered
+	(Domain/FrightMemory), so that a second visit is not like the first.
+
 	Location: ServerScriptService.Server.Domain.ProfileSchema
 ]]
 
@@ -65,11 +68,12 @@ export type Profile = {
 	skins: { owned: { [string]: any }, worn: { [string]: string } },
 	pass: { season: string, xp: number, claimed: { [string]: any } },
 	album: Album.Record,
+	frights: { [string]: number },
 }
 
 local ProfileSchema = {}
 
-ProfileSchema.VERSION = 9
+ProfileSchema.VERSION = 10
 
 -- Returns a fresh default profile for a brand-new player.
 function ProfileSchema.default(): Profile
@@ -93,6 +97,7 @@ function ProfileSchema.default(): Profile
 		skins = { owned = {}, worn = {} },
 		pass = { season = "", xp = 0, claimed = {} },
 		album = Album.new(),
+		frights = {},
 	}
 end
 
@@ -129,6 +134,7 @@ function ProfileSchema.migrate(profile: Profile): Profile
 	profile.album = profile.album or Album.new()
 	profile.album.found = profile.album.found or {}
 	profile.album.seen = profile.album.seen or {}
+	profile.frights = profile.frights or {}
 	profile.version = ProfileSchema.VERSION
 	return profile
 end

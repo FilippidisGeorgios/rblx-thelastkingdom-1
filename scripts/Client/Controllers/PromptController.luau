@@ -83,6 +83,12 @@ local function homeOf(k: Known): Vector3?
 	return nil
 end
 
+-- Where a prompt belongs. (Its mark may be carried before the player's eyes just now: its own Position is not the answer.)
+function PromptController.home(prompt: ProximityPrompt): Vector3?
+	local k = known[prompt]
+	return homeOf(k or { prompt = prompt, own = 0, home = nil, links = {} })
+end
+
 local function shut(k: Known)
 	if k.home then
 		local m = mark(k.prompt)

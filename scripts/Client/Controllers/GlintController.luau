@@ -145,7 +145,13 @@ local function look(eye: Vector3)
 				end
 			elseif g.kind == "lantern" then
 				local light = part:FindFirstChildOfClass("PointLight")
-				if not light or light.Brightness < 0.05 then
+				if not light or light.Brightness < 0.05 or not light.Enabled then
+					want = 0
+				end
+			elseif g.kind == "candle" then
+				-- (one that somebody has put out: LodWant. One that is only too far to light anything still shines)
+				local light = part:FindFirstChildOfClass("PointLight")
+				if light and light:GetAttribute("LodWant") == false then
 					want = 0
 				end
 			end

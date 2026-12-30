@@ -21,6 +21,7 @@ local DocumentController = {}
 DocumentController.Name = "DocumentController"
 
 local ui: DocumentUi.Handle? = nil
+local readTitle: string? = nil -- what the page that is open, or was last, is called (a picture without words: "")
 
 local function handle(): DocumentUi.Handle
 	local have = ui
@@ -39,7 +40,14 @@ function DocumentController.Init() end
 
 -- Opens a page from this client's own code (the album's pictures).
 function DocumentController.open(page: DocumentUi.Page)
+	readTitle = page.title
 	handle().open(page)
+end
+
+-- What is being read just now, by its title; nil: nothing is open.
+function DocumentController.reading(): string?
+	local have = ui
+	return if have and have.isOpen() then readTitle or "" else nil
 end
 
 function DocumentController.Start()
@@ -54,6 +62,7 @@ function DocumentController.Start()
 			return
 		end
 		if payload.kind == "open" then
+			readTitle = str(payload.title)
 			handle().open({
 				title = str(payload.title),
 				sign = str(payload.sign),
@@ -62,6 +71,7 @@ function DocumentController.Start()
 				pictureAspect = if typeof(payload.pictureAspect) == "number" then payload.pictureAspect else nil,
 			})
 		elseif payload.kind == "picture" and typeof(payload.image) == "string" then
+			readTitle = ""
 			handle().show(payload.image, if typeof(payload.aspect) == "number" then payload.aspect else 4 / 3)
 		end
 	end)

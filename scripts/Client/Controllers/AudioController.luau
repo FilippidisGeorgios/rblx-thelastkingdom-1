@@ -22,6 +22,9 @@
 	  VOLUME   how loud the player wants the game (SettingsUI: the attribute "SoundVolume", 0 to 100). Every sound of the
 	           game is in one of the groups below; the ones that stand in the place with no group of their own (a fire,
 	           a mill, a well) are put in "TLK_Place" as they are met, so the one figure turns everything.
+	  A HUSH   `AudioController.hush(true)`: what is always there (the drone, the wind) sinks away within a second, and nothing
+	           of the dead is heard for a while; `hush(false)` lets it come back slowly. Steps, fires and above all the one who
+	           hunts are never made quieter: whoever listens for him must be able to (Client/Controllers/FrightController).
 
 	(Named AudioController, not "AudioService": server singletons are Services, client singletons are Controllers.)
 
@@ -42,6 +45,8 @@ local AudioController = {}
 AudioController.Name = "AudioController"
 
 local UNDEAD_TAG = "TLK_Undead"
+
+local HUSH = { Left = 0.08, Down = 0.9, Up = 3.4 } -- what is left of the ambience in a hush, seconds to go and to come back
 
 local effects: SoundGroup? = nil
 local ambience: SoundGroup? = nil
@@ -121,6 +126,9 @@ function AudioController.at(name: string, part: BasePart | Attachment, share: nu
 	oneShot(def.Ids[math.random(1, #def.Ids)], part, def.Volume * (share or 1), def.PitchMin + math.random() * (def.PitchMax - def.PitchMin), def.RollOffMax or 45, nil, def.Start, def.Cut)
 end
 
+-- A hush: how much of the ambience is left just now, and whether one is on.
+local quiet, quietRun, hushed = 1, 0, false
+
 -- The dead that have a voice, and how high each one's is (its own for good).
 local voices: { [Model]: number } = {}
 local lastSeen = 0
@@ -178,6 +186,9 @@ local function murmur(cfg: any)
 	local def = cfg.DeadMoan
 	while true do
 		task.wait(def.EveryMin + math.random() * (def.EveryMax - def.EveryMin))
+		while hushed do
+			task.wait(0.5)
+		end
 		local camera = workspace.CurrentCamera
 		local ears = camera and camera.CFrame.Position
 		local near: { Model } = {}
@@ -295,8 +306,28 @@ local function loudness()
 	-- (the ear hears halves, not steps: half way down the bar sounds half as loud)
 	local volume = share ^ 1.6
 	for _, name in { "TLK_Effects", "TLK_Ambience", "TLK_Ui", "TLK_Place" } do
-		group(name, 1).Volume = volume
+		group(name, 1).Volume = if name == "TLK_Ambience" then volume * quiet else volume
 	end
+end
+
+-- What is always heard here goes away (true), or comes back (false).
+function AudioController.hush(on: boolean)
+	if on == hushed then
+		return
+	end
+	hushed = on
+	quietRun += 1
+	local mine, from, to = quietRun, quiet, if on then HUSH.Left else 1
+	local long = if on then HUSH.Down else HUSH.Up
+	task.spawn(function()
+		local t = 0
+		while mine == quietRun and t < long do
+			t += task.wait()
+			local k = math.min(1, t / long)
+			quiet = from + (to - from) * k * k * (3 - 2 * k)
+			loudness()
+		end
+	end)
 end
 
 local function adopt(thing: Instance)

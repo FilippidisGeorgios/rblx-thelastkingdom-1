@@ -84,7 +84,7 @@ One player can do all of it; more are only faster.
 |---|---|
 | Numbers, words, the names on the map | `configs/Catacombs.luau` |
 | The plan | `tools/catacombs_plan.js` writes `configs/CatacombsMaze.luau` |
-| His mind, his ears, the plan as a graph | `Domain/DoctorBrain`, `Domain/Hearing`, `Domain/CatacombMaze` (`Tests/Catacombs.spec`) |
+| His mind, his ears, the plan as a graph | `Domain/DoctorBrain`, `Domain/Hearing`, `Shared/World/CatacombMaze` (`Tests/Catacombs.spec`) |
 | His body in the world, the errand | `Server/World/Trial/Doctor`, `Trial/Catacombs` |
 | The map on the screen | `Client/UI/MapUi` |
 | Heart, rumble, the lantern's fear | `Client/Controllers/DreadController` |

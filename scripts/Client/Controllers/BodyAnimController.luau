@@ -407,10 +407,12 @@ function viewOffset(body: any, pose: { [string]: CFrame }, dt: number): { [strin
 	return shown
 end
 
--- Told of every foot coming down, any body's (AudioController plays a step): how much it runs and how ducked it is.
-local stepHeard: ((character: Model, run: number, duck: number) -> ())? = nil
-function BodyAnimController.onStep(fn: (character: Model, run: number, duck: number) -> ())
-	stepHeard = fn
+-- Told of every foot coming down, any body's (AudioController plays a step, FrightController may let it be followed by another):
+-- how much it runs and how ducked it is.
+type StepHeard = (character: Model, run: number, duck: number) -> ()
+local stepHeard: { StepHeard } = {}
+function BodyAnimController.onStep(fn: StepHeard)
+	table.insert(stepHeard, fn)
 end
 
 -- Told of a body leaving the ground in a jump (air = 0) and coming down again (air = the seconds it was off it).
@@ -632,9 +634,11 @@ local function stepFeet(body: Body, dt: number, now: number, clips: { [string]: 
 	local before = body.phase
 	body.phase = (body.phase + dt * rate / math.max(stride, 0.1)) % 1
 	-- a foot comes down at the start of the stride and halfway through it
-	if stepHeard and want == "move" and body.moving > 0.5 and onGround(body) then
+	if #stepHeard > 0 and want == "move" and body.moving > 0.5 and onGround(body) then
 		if (before < 0.5 and body.phase >= 0.5) or body.phase < before then
-			task.spawn(stepHeard, body.character, body.run, body.duck)
+			for _, fn in stepHeard do
+				task.spawn(fn, body.character, body.run, body.duck)
+			end
 		end
 	end
 

@@ -12,6 +12,15 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ProfileSchema = require(ServerScriptService.Server.Domain.ProfileSchema)
 
 return function(t: any)
+	t.test("a profile from before the frights were counted gets an empty count, and keeps one it has", function()
+		local old: any = ProfileSchema.default()
+		old.version, old.frights = 9, nil
+		assert(next(ProfileSchema.migrate(old).frights) == nil and old.version == ProfileSchema.VERSION)
+		local new: any = ProfileSchema.default()
+		new.frights.dark = 2
+		assert(ProfileSchema.migrate(new).frights.dark == 2)
+	end)
+
 	t.test("a default profile has the current version, zeroed currency/xp/level, empty containers", function()
 		local p = ProfileSchema.default()
 		assert(p.version == ProfileSchema.VERSION, "default should stamp the current schema version")

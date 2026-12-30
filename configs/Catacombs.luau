@@ -189,7 +189,7 @@ local Catacombs = {
 		HeartTo = 8, -- and at which it is at its strongest
 		Edges = { Depth = 0.44, Steady = 0.14, Beat = 0.56 }, -- the dark at the edges at its feet: all the time, and with each beat
 		Throb = 1.4, -- degrees the picture draws together with each beat
-		Dip = 0.34, -- how much of its light the lantern loses with each beat
+		Dip = 0.18, -- how much of its light the lantern loses with each beat (the first blow of it only: it must never flicker)
 		Waver = 0.1, -- how much the lantern wavers all the time
 		Shrink = 0.15, -- how much of its reach it loses when he is at its feet (0.4 of so short a light hid him until he touched you)
 	},

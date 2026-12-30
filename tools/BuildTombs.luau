@@ -30,7 +30,7 @@ local function fresh(module: Instance): any
 end
 local cfg = fresh(ReplicatedStorage.Config.Catacombs)
 local plan = fresh(ReplicatedStorage.Config.CatacombsMaze)
-local Maze = fresh(ServerScriptService.Server.Domain.CatacombMaze)
+local Maze = fresh(game:GetService("ReplicatedStorage").Shared.World.CatacombMaze)
 local maze = Maze.new(plan, cfg.Layout)
 
 local L = cfg.Layout

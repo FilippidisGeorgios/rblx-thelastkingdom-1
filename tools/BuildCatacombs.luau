@@ -2,7 +2,7 @@
 	BuildCatacombs — run in the Studio of the FORGOTTEN LANDS place, in EDIT MODE.
 	Builds area 4, the Catacombs (docs/systems/Catacombs.md), into
 	    workspace.Gameplay.Battleground.Decorations.Area4.Catacombs
-	from `configs/Catacombs` (sizes, spots), `configs/CatacombsMaze` (the plan) and `Server/Domain/CatacombMaze`.
+	from `configs/Catacombs` (sizes, spots), `configs/CatacombsMaze` (the plan) and `Shared/World/CatacombMaze`.
 
 	It is run in PARTS (set ONLY to one of them, each takes under a minute):
 	  "mountain"   the rock across the yard (terrain), the cave, the barrier, the painted STAY QUIET, the table and the lantern
@@ -30,7 +30,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local cfg = require(ReplicatedStorage.Config.Catacombs)
 local plan = require(ReplicatedStorage.Config.CatacombsMaze)
-local Maze = require(ServerScriptService.Server.Domain.CatacombMaze)
+local Maze = require(game:GetService("ReplicatedStorage").Shared.World.CatacombMaze)
 local maze = Maze.new(plan, cfg.Layout)
 
 local L = cfg.Layout

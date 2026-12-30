@@ -468,6 +468,14 @@ local function ground(p: Vector3): number?
 	return if hit then hit.Position.Y else nil
 end
 
+-- The clips of the dead and the ground under a foot, for the bodies that only one player sees (Shared/Fear/Shades).
+function ZombieAnimController.clips(): ZombieAnims.Set?
+	return set
+end
+function ZombieAnimController.ground(p: Vector3): number?
+	return ground(p)
+end
+
 local LOOK: { [string]: number } = { Idle = 0.7, Walk = 0.9, Run = 0.9, Aggro = 0.4, Windup = 0.5, Strike = 0.25, Recover = 0.5 }
 
 local function compose(agent: Agent, dt: number)

@@ -79,6 +79,7 @@ local EVENT_NAMES: { string } = {
 	"RequestAlbum", -- client -> server: { action = "take", place = number } (castle) / { action = "ready" } or { action = "watch", id } / { action = "over", id } / { action = "close" } (lobby)
 	"CaughtEvent", -- server -> client: { kind = "doctor"|"huntsman", by = Model, seconds } one of the two that cannot be killed has you
 	"RequestLanternBelt", -- client -> server: a boolean, hang the lantern on the belt (true) or take it in the hand (false)
+	"FrightEvent", -- client -> server: the name of a fright that has just come (World/FrightService counts them, so that a second visit is another) / server -> client: { name, at, friend, role } one that two friends have together
 }
 
 -- Things sent many times a second where only the newest matters (a lost one is not sent again).

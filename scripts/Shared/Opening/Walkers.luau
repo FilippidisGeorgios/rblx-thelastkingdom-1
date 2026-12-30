@@ -61,7 +61,6 @@ function Walkers.new(model: Model, kind: string, carry: string, seed: number): W
 	end
 	root.Anchored = true
 	local a0, a1 = rig.a0, rig.a1
-	local arm = (a0.RightLowerArm.Position - a1.RightUpperArm.Position).Magnitude + (a0.RightHand.Position - a1.RightLowerArm.Position).Magnitude
 	-- how high the root stands: the length of the legs, the joint of the hips and the foot under the ankle
 	local foot = model:FindFirstChild("RightFoot") :: BasePart
 	local hips = ClipPlayer.link(rig, {}, "LowerTorso") * a0.RightUpperLeg.Position
@@ -82,7 +81,7 @@ function Walkers.new(model: Model, kind: string, carry: string, seed: number): W
 		sole = sole,
 		axis = vector(model, "Axis", Vector3.new(-1, 0, 0)),
 		fist = vector(model, "Fist", Vector3.new(0, -0.25, 0.15)),
-		k = arm / 2.15,
+		k = Walkers.reach(rig),
 		seed = seed,
 		hands = {},
 		open = nil,
@@ -106,6 +105,34 @@ end
 local function hand(w: Walker, chest: CFrame, side: string, cf: CFrame, elbow: Vector3)
 	local inverse = chest:Inverse()
 	ArmIK.solve(w.rig, w.pose, side, inverse * cf, (inverse:VectorToWorldSpace(elbow)))
+end
+
+--[[
+	Leads the hands of `rig` where `hands` says (all in the world), on top of the pose it has. `root`: where the body's root is;
+	`k`: the length of its arms against a common one. (Also for the bodies that frighten: Shared/Fear/Shades.)
+]]
+function Walkers.lead(rig: ClipPlayer.Rig, pose: Pose, root: CFrame, k: number, hands: { [string]: Reach })
+	local chest: CFrame? = nil
+	for side, r in hands do
+		if r.weight > 0.001 then
+			local c = chest or ClipPlayer.chest(rig, pose)
+			chest = c
+			local shoulder = c * rig.a0[side .. "UpperArm"].Position
+			local way = root:PointToObjectSpace(r.at) - shoulder
+			local at = shoulder + way.Unit * math.min(way.Magnitude, 2.02 * k) -- (never a quite straight arm)
+			local now = c * ClipPlayer.hand(rig, pose, side)
+			local want = Springs.hand(at, root:VectorToObjectSpace(r.fingers), root:VectorToObjectSpace(r.palm)) * ClipPlayer.palm(rig, side)
+			local out = if side == "Right" then 1 else -1
+			local inverse = c:Inverse()
+			ArmIK.solve(rig, pose, side, inverse * now:Lerp(want, r.weight), (inverse:VectorToWorldSpace(r.elbow or Vector3.new(0.8 * out, -0.7, 0.2))))
+		end
+	end
+end
+
+-- The length of its arms, against a common one.
+function Walkers.reach(rig: ClipPlayer.Rig): number
+	local a0, a1 = rig.a0, rig.a1
+	return ((a0.RightLowerArm.Position - a1.RightUpperArm.Position).Magnitude + (a0.RightHand.Position - a1.RightLowerArm.Position).Magnitude) / 2.15
 end
 
 local function arms(w: Walker)
@@ -133,18 +160,7 @@ local function arms(w: Walker)
 	elseif w.carry == "bow" then
 		hand(w, chest, "Left", grip(w, by("Left", 0.16, -1.62, -0.34), Vector3.new(0.02, 0.36, -0.93), Vector3.new(-0.05, 0.95, 0.3)), Vector3.new(-0.6, -0.4, 0.7))
 	end
-	for side, r in w.hands do
-		if r.weight > 0.001 then
-			local root = w.root.CFrame
-			local shoulder = chest * rig.a0[side .. "UpperArm"].Position
-			local way = root:PointToObjectSpace(r.at) - shoulder
-			local at = shoulder + way.Unit * math.min(way.Magnitude, 2.02 * k) -- (never a quite straight arm)
-			local now = chest * ClipPlayer.hand(rig, pose, side)
-			local want = Springs.hand(at, root:VectorToObjectSpace(r.fingers), root:VectorToObjectSpace(r.palm)) * ClipPlayer.palm(rig, side)
-			local out = if side == "Right" then 1 else -1
-			hand(w, chest, side, now:Lerp(want, r.weight), r.elbow or Vector3.new(0.8 * out, -0.7, 0.2))
-		end
-	end
+	Walkers.lead(rig, pose, w.root.CFrame, k, w.hands)
 end
 
 function Walkers.step(w: Walker, dt: number, at: CFrame, ground: Ground?)

@@ -9,10 +9,12 @@
 	    hair, the flame in the hand dips and the phone or the gamepad knocks (2026-12-30, the developer: "stronger beats, and
 	    let one feel it on his screen"). In this game a heart that is HEARD means only this: something hunts you and is near.
 	  * THE LANTERN BREATHES. Under the ground (below `configs/Catacombs.DarkBelow`) and in the King's Wood the light of the
-	    held lantern wavers a little all the time, and near the one who hunts it flickers hard, shrinks and gutters. Nobody can
+	    held lantern wavers a little all the time, and near the one who hunts it wavers more, shrinks and sinks (slowly: a light
+	    that flickers hard can hurt people). What a fright does to it (Shared/Fear/Dark) is laid on top of that. Nobody can
 	    stare at the Huntsman for ever: when his attribute `Gutter` counts up, the lantern is out for
 	    `Forest.Huntsman.Gutter.Seconds`, and he comes nearer in that breath.
-	  * A DRONE. A low, constant, unsettling sound while the player is below the ground, so the silence is never empty.
+	  * A DRONE. A low, constant, unsettling sound while the player is below the ground, so the silence is never empty. It
+	    belongs to the sounds of the place: when they go away for a moment (AudioController.hush), it does too.
 
 	WHO HUNTS: a model that stands straight in the Workspace with the attribute `Doctor` (below the ground), `Hunter` (in the
 	wood) or `Hunts` (anywhere: the studs from which he is felt).
@@ -34,6 +36,7 @@ local UI = script.Parent.Parent.UI
 local Rumble = require(UI.Rumble)
 local ScreenEdges = require(UI.ScreenEdges)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Dark = require(ReplicatedStorage.Shared.Fear.Dark)
 local Senses = require(ReplicatedStorage.Shared.Senses)
 local ViewController = require(script.Parent.ViewController)
 
@@ -43,12 +46,16 @@ DreadController.Name = "DreadController"
 
 local LOOK_EVERY = 0.25 -- seconds between two looks for who hunts here
 
-local function makeSound(spec: any, name: string): Sound
+local function makeSound(spec: any, name: string, group: string?): Sound
 	local s = Instance.new("Sound")
 	s.Name = name
 	s.SoundId = spec.Id
 	s.Looped = true
 	s.Volume = 0
+	local of = if group then SoundService:FindFirstChild(group) else nil
+	if of and of:IsA("SoundGroup") then
+		s.SoundGroup = of
+	end
 	s.Parent = SoundService
 	return s
 end
@@ -56,7 +63,8 @@ end
 --==========================================================================
 -- The heart: 0..1, how much of a beat there is at this moment
 --==========================================================================
-type Heart = { step: (dt: number, now: number, near: number, caught: boolean) -> number }
+-- (the second number is its first blow alone: Senses.first)
+type Heart = { step: (dt: number, now: number, near: number, caught: boolean) -> (number, number) }
 type Hunter = { model: Model, from: number, where: string } -- `from`: studs from which he is felt; `where`: "" anywhere
 
 -- With a clip of ONE beat: each is played by itself, and the picture is the same beat.
@@ -74,7 +82,7 @@ local function heartOfBeats(def: any): Heart
 	end
 	local phase, count, last, before = 0, 0, -math.huge, -math.huge
 	return {
-		step = function(dt: number, now: number, near: number, caught: boolean): number
+		step = function(dt: number, now: number, near: number, caught: boolean): (number, number)
 			if near <= 0.02 or caught then
 				phase = 0.85 -- (the first beat comes soon after he is near)
 			else
@@ -89,7 +97,7 @@ local function heartOfBeats(def: any): Heart
 					Rumble.play("heart", 0.3 + 0.7 * near)
 				end
 			end
-			return math.max(Senses.beat(now - last), Senses.beat(now - before))
+			return math.max(Senses.beat(now - last), Senses.beat(now - before)), math.max(Senses.first(now - last), Senses.first(now - before))
 		end,
 	}
 end
@@ -97,9 +105,9 @@ end
 -- With the library's long clip: it runs, quicker the nearer he is, and the picture follows how loud it is just now.
 local function heartOfLoop(def: any): Heart
 	local loop = makeSound(def, "CatacombHeart")
-	local top, now01, rose = 20, 0, -math.huge
+	local top, now01, rose, before = 20, 0, -math.huge, -math.huge
 	return {
-		step = function(dt: number, now: number, near: number, caught: boolean): number
+		step = function(dt: number, now: number, near: number, caught: boolean): (number, number)
 			local want = if caught then 0 else near * def.Volume
 			loop.Volume += (want - loop.Volume) * math.min(1, dt * (if caught then 14 else 3))
 			loop.PlaybackSpeed = def.Speed + near * def.Quicken
@@ -110,7 +118,7 @@ local function heartOfLoop(def: any): Heart
 			end
 			if not loop.IsPlaying then
 				now01 = 0
-				return 0
+				return 0, 0
 			end
 			-- (how loud a beat is depends on the clip and on the volume just now: it is weighed against the loudest lately)
 			local loud = loop.PlaybackLoudness
@@ -118,10 +126,10 @@ local function heartOfLoop(def: any): Heart
 			local x = (loud / top) ^ 1.5
 			now01 += (x - now01) * (1 - math.exp(-dt * (if x > now01 then 45 else 10)))
 			if now01 > 0.6 and now - rose > 0.42 then
-				rose = now
+				before, rose = rose, now
 				Rumble.play("heart", 0.3 + 0.7 * near)
 			end
-			return now01
+			return now01, math.max(Senses.first(now - rose), Senses.first(now - before))
 		end,
 	}
 end
@@ -140,7 +148,7 @@ function DreadController.Start()
 		forest = nil
 	end
 	local player = Players.LocalPlayer
-	local drone = makeSound(dread.Drone, "CatacombDrone")
+	local drone = makeSound(dread.Drone, "CatacombDrone", "TLK_Ambience")
 	local heart = if dread.Heart.Beat then heartOfBeats(dread.Heart) else heartOfLoop(dread.Heart)
 	local dark = ScreenEdges.layer("Dread", Color3.new(0, 0, 0), dread.Edges.Depth)
 	local closed = false -- is anything of the dark at the edges drawn
@@ -214,12 +222,12 @@ function DreadController.Start()
 		end
 
 		-- the heart, and what it does to the picture
-		local beat = heart.step(dt, now, near, caught)
+		local beat, first = heart.step(dt, now, near, caught)
 		local felt = if caught then 0 else near
 		if felt > 0.01 then
 			local still = ScreenEdges.still()
 			local e = dread.Edges
-			dark.all(felt * (if still then e.Steady + e.Beat * 0.35 else e.Steady + e.Beat * beat))
+			dark.all(felt * (if still then e.Steady + e.Beat * 0.35 else e.Steady + e.Beat * first))
 			if not still then
 				ViewController.throb(dread.Throb * felt * beat)
 			end
@@ -236,11 +244,11 @@ function DreadController.Start()
 			local baseRange, baseBright = cfg.Lantern.Range, cfg.Lantern.Brightness
 			if cfg.isDark(root.Position) or inWood then
 				local waver = math.noise(t * 2.3, 7) * 0.5 + math.noise(t * 9, 3) * 0.25
-				-- a hard flicker when he is near: bursts, not a smooth change
-				local gutter = near * (math.noise(t * 21, 5) * 0.5 + 0.5) ^ 2
-				local dip = 1 - dread.Dip * near * beat
+				-- when he is near it sinks and comes back, each time otherwise, about once in a second
+				local gutter = near * (math.noise(t * 3.2, 5) * 0.5 + 0.5) ^ 2
+				local dip = 1 - dread.Dip * near * (if ScreenEdges.still() then 0 else first)
 				light.Range = math.max(cfg.Lantern.Least, baseRange * (1 + waver * dread.Waver) * (1 - near * dread.Shrink) * (1 - gutter * 0.25))
-				light.Brightness = if now < outUntil then 0 else baseBright * (1 + waver * dread.Waver * 1.5) * (1 - gutter * 0.7) * dip
+				light.Brightness = if now < outUntil then 0 else baseBright * (1 + waver * dread.Waver * 1.5) * (1 - gutter * 0.7) * dip * Dark.share()
 			else
 				-- among other lights (the yards, a house) it gives a third of itself: see LanternShadeController
 				light.Range = baseRange

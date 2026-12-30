@@ -143,6 +143,12 @@ function Senses.beat(t: number): number
 	return math.max(thump(t, 0.05, 0.24), Senses.SECOND_STRENGTH * thump(t - Senses.SECOND_AFTER, 0.05, 0.26))
 end
 
+-- Its FIRST blow alone, and a softer end: for what must not change more often than the heart itself does, the light and the
+-- dark at the edges (two blows of a heart that races would be five changes in a second).
+function Senses.first(t: number): number
+	return thump(t, 0.05, 0.36)
+end
+
 -- Beats a minute of a heart whose hunter is `near` (0 far .. 1 at your feet): `rest` to `most`, and quicker the nearer he is.
 function Senses.rate(near: number, rest: number, most: number): number
 	local n = math.clamp(near, 0, 1)
