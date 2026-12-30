@@ -499,8 +499,13 @@ local PestHouse = {
 		After = 1.5, -- seconds it has burnt
 		Wind = 6, -- the wind is heard and the sheets fly
 		Rooms = { "still", "cold", "linen" }, -- whose candles it takes
+		-- the door it throws open, so many times quicker than a hand opens one; the rooms behind it are nobody's until then, and what is
+		-- seen through it then is one candle
+		Door = "cold",
+		Rate = 4,
+		Shut = { cold = true, nook = true },
 		Star = "star", -- but this one burns on
-		Reach = 60, -- the torches within so many studs of the window go out
+		Reach = 75, -- the torches within so many studs of the window go out
 		-- she comes: so far behind the last of them at first, and so far when he is there; `Grace`: she does not move yet
 		Grace = 1.6,
 		Behind = { From = 40, To = 9 },
@@ -584,6 +589,7 @@ local PestHouse = {
 	Lines = {
 		Torch = "Take the torch",
 		Fires = "Light the fever fires (%d of %d)",
+		Dark = "Run to the last candle", -- (after the gust, until a torch burns again)
 		Done = "Go on. The gate is open.",
 	},
 	Page = {
@@ -597,7 +603,7 @@ local PestHouse = {
 	},
 	Notes = {
 		Fears = "She fears fire.",
-		Wind = "The wind has taken every flame.",
+		Wind = "One candle still burns.",
 		Hand = "The torch needs that hand.", -- (a bow or a spear wants both)
 		Cold = "Your torch is out. Take fire from a candle.", -- (at a cold basket, without a flame)
 		Lamb = "\"Papa...\"",

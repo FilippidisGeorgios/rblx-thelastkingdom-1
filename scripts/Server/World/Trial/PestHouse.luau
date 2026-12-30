@@ -11,7 +11,8 @@
 	the dark she stands. A step of theirs forward is a step of hers back: from then on the torch burns down, and she may take somebody.
 
 	THE FEVER FIRES. Four iron baskets; each lights one of the four lamps over the last door. The third brings the wind through its window:
-	every flame near is out, that one with them, and one candle burns far off. The last one ends her.
+	every flame near is out, that one with them, the shut door beside it flies open, and through it one candle burns far off. The last one
+	ends her.
 
 	THE SLEEPERS lie where they lie and get up beside somebody who stands in the dark. In a ring of light they stop.
 
@@ -80,6 +81,7 @@ function PestHouse.create(ctx: any, _def: any)
 	local awake = false -- the loop goes on (longer than the errand: torches are still in people's hands)
 	local over = false -- the last fire burns
 	local taken = false -- the first torch was taken
+	local dark = false -- the wind has had every flame, and nobody has lit his torch again
 	local count = 0
 	local links: { RBXScriptConnection } = {}
 	local place: Instance? = nil
@@ -102,7 +104,7 @@ function PestHouse.create(ctx: any, _def: any)
 			return
 		end
 		ctx.progress(count, #house.Fires)
-		ctx.hint(if taken then L.Fires:format(count, #house.Fires) else L.Torch)
+		ctx.hint(if dark then L.Dark elseif taken then L.Fires:format(count, #house.Fires) else L.Torch)
 	end
 
 	-- A short word to one player alone.
@@ -361,6 +363,15 @@ function PestHouse.create(ctx: any, _def: any)
 	--======================================================================
 	-- The gust: the window comes in, and the wind has every flame but one
 	--======================================================================
+	local function open(id: string, rate: number?)
+		local doors = place and place:FindFirstChild("Doors")
+		local d = doors and doors:FindFirstChild(id)
+		if d then
+			Fixture.open(d:FindFirstChild("LeafW"), rate)
+			Fixture.open(d:FindFirstChild("LeafE"), rate)
+		end
+	end
+
 	local function windowComesIn()
 		local window = place and place:FindFirstChild("Window")
 		if not window then
@@ -405,6 +416,7 @@ function PestHouse.create(ctx: any, _def: any)
 		local W = house.Window
 		local at = Vector3.new(W.x, house.Floor + W.Sill, W.z)
 		windowComesIn()
+		open(G.Door, G.Rate)
 		if place then
 			place:SetAttribute("Wind", Workspace:GetServerTimeNow())
 		end
@@ -438,6 +450,8 @@ function PestHouse.create(ctx: any, _def: any)
 		if star then
 			setCandle(star, true)
 		end
+		dark = true
+		line()
 		ctx.note(house.Notes.Wind, 3.5)
 		local now = os.clock()
 		look(now)
@@ -447,15 +461,6 @@ function PestHouse.create(ctx: any, _def: any)
 	--======================================================================
 	-- The last fire
 	--======================================================================
-	local function open(id: string)
-		local doors = place and place:FindFirstChild("Doors")
-		local d = doors and doors:FindFirstChild(id)
-		if d then
-			Fixture.open(d:FindFirstChild("LeafW"))
-			Fixture.open(d:FindFirstChild("LeafE"))
-		end
-	end
-
 	-- The lamb in the cot, when it is quiet. It stays there to be touched for as long as anybody likes.
 	local function childsCorner()
 		local lamb = house.Lamb
@@ -797,6 +802,14 @@ function PestHouse.create(ctx: any, _def: any)
 		if running and not over then
 			stepCorridor(now, dt)
 		end
+		if dark then
+			for _, p in sight.people do
+				if p.lit and dark then
+					dark = false
+					line()
+				end
+			end
+		end
 		local events = nurse.step(now, dt, sight)
 		for _, e in events do
 			if e.kind == "gesture" then
@@ -873,9 +886,9 @@ function PestHouse.create(ctx: any, _def: any)
 				shared[i] = light
 			end
 		end
-		-- the leaves of the two doors: they go away from whoever comes
+		-- the leaves of the three doors: they go away from whoever comes
 		local doors = at:FindFirstChild("Doors")
-		for _, id in { "front", "last" } do
+		for _, id in { "front", house.Gust.Door, "last" } do
 			local d = doors and doors:FindFirstChild(id)
 			for _, side in { "LeafW", "LeafE" } do
 				local leaf = d and d:FindFirstChild(side)
@@ -956,6 +969,7 @@ function PestHouse.create(ctx: any, _def: any)
 				end
 			end
 			open("front")
+			open(house.Gust.Door)
 			open("last")
 			if not nurse.brain().over then
 				nurse.finish(os.clock(), house.Fires[#house.Fires].at)

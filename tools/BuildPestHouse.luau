@@ -897,18 +897,20 @@ end
 --==========================================================================
 -- THE DOORS
 --==========================================================================
--- one leaf of a door in a wall along x: hung at `hinge` (its lower corner), closed it runs `dir` (+1 or -1) along x
-local function leaf(parent: Instance, name: string, hinge: Vector3, dir: number, wide: number, high: number, key: string)
+-- one leaf of a door: hung at `hinge` (its lower corner), closed it runs `dir` (+1 or -1) along x, its ring on the side of +z; in a wall that
+-- runs another way all of it is turned about the hinge by `turn` degrees
+local function leaf(parent: Instance, name: string, hinge: Vector3, dir: number, wide: number, high: number, key: string, turn: number?)
 	local g = group(parent, name)
+	local base = CFrame.new(hinge) * CFrame.Angles(0, rad(turn or 0), 0)
 	for i = 0, 2 do
-		local b = part(g, "Board", V3(wide / 3 - 0.05, high, 0.34), CFrame.new(hinge + V3(dir * wide / 3 * (i + 0.5), high / 2, 0)), key, true)
+		local b = part(g, "Board", V3(wide / 3 - 0.05, high, 0.34), base * CFrame.new(dir * wide / 3 * (i + 0.5), high / 2, 0), key, true)
 		b.CastShadow = true
 	end
 	for _, y in { 1.2, high - 1.4 } do
-		part(g, "Ledge", V3(wide - 0.3, 0.55, 0.22), CFrame.new(hinge + V3(dir * wide / 2, y, -0.27)), "oak")
-		part(g, "Strap", V3(wide * 0.8, 0.24, 0.1), CFrame.new(hinge + V3(dir * wide * 0.42, y, 0.21)), "iron")
+		part(g, "Ledge", V3(wide - 0.3, 0.55, 0.22), base * CFrame.new(dir * wide / 2, y, -0.27), "oak")
+		part(g, "Strap", V3(wide * 0.8, 0.24, 0.1), base * CFrame.new(dir * wide * 0.42, y, 0.21), "iron")
 	end
-	local ring = part(g, "Ring", V3(0.14, 0.8, 0.8), CFrame.new(hinge + V3(dir * (wide - 0.6), 3.7, 0.26)) * CFrame.Angles(0, rad(90), 0), "iron")
+	local ring = part(g, "Ring", V3(0.14, 0.8, 0.8), base * CFrame.new(dir * (wide - 0.6), 3.7, 0.26) * CFrame.Angles(0, rad(90), 0), "iron")
 	ring.Shape = Enum.PartType.Cylinder
 	g:SetAttribute("HingeAt", hinge) -- (Trial/PestHouse turns it about here)
 	return g
@@ -922,6 +924,13 @@ local function hangDoors()
 		local z = d.z + (if id == "front" then 0.5 else 0)
 		leaf(g, "LeafW", V3(d.x - DOOR_W / 2, F + 0.06, z), 1, DOOR_W / 2, DOOR_H - 0.1, "planks")
 		leaf(g, "LeafE", V3(d.x + DOOR_W / 2, F + 0.06, z), -1, DOOR_W / 2, DOOR_H - 0.1, "planks")
+	end
+	-- the one the wind throws open (in a wall along z): its ring on the side they come from, it flies away from them
+	do
+		local d = doors[cfg.Gust.Door]
+		local g = group(D, d.id, "Folder")
+		leaf(g, "LeafW", V3(d.x, F + 0.06, d.z - DOOR_W / 2), 1, DOOR_W / 2, DOOR_H - 0.1, "planks", -90)
+		leaf(g, "LeafE", V3(d.x, F + 0.06, d.z + DOOR_W / 2), -1, DOOR_W / 2, DOOR_H - 0.1, "planks", -90)
 	end
 	-- the shut doors on the south side of the corridor: nobody opens them
 	local c = rooms.corridor

@@ -47,7 +47,8 @@ export type Brain = typeof(setmetatable(
 	{} :: {
 		house: any,
 		cfg: any,
-		plan: any,
+		plan: any, -- where she can go now
+		all: any, -- and from the gust on
 		random: () -> number,
 		pace: number,
 		state: string,
@@ -145,10 +146,16 @@ end
 ]]
 function NurseBrain.new(house: any, random: () -> number, pace: number?): Brain
 	local cfg = house.Nurse
+	local before: { [string]: boolean } = { wash = true }
+	for id in house.Gust.Shut do
+		before[id] = true
+	end
 	return setmetatable({
 		house = house,
 		cfg = cfg,
-		plan = PestPlan.new(house, cfg.Radius, { shut = { wash = true } }),
+		-- (the rooms behind the shut door are not there for her either, until the wind has opened it)
+		plan = PestPlan.new(house, cfg.Radius, { shut = before }),
+		all = PestPlan.new(house, cfg.Radius, { shut = { wash = true } }),
 		random = random,
 		pace = pace or 1,
 		state = "Wait",
@@ -354,7 +361,7 @@ end
 local function haunt(self: Brain, sight: Sight, least: number): Vector3?
 	local best: Vector3?, bestScore = nil, -math.huge
 	for _, h in self.cfg.Haunts do
-		if PestPlan.inRing(h.X, h.Z, sight.rings, 3) then
+		if PestPlan.inRing(h.X, h.Z, sight.rings, 3) or not self.plan:isFree(h.X, h.Z) then
 			continue
 		end
 		local far = math.huge
@@ -737,8 +744,8 @@ local function run(self: Brain, now: number, dt: number, sight: Sight, events: {
 	if distance > want then
 		local most = (if distance > want + 7 then G.Haste else G.Speed) * self.pace
 		local goal = self.plan:near(last.at.X, last.at.Z, 4)
-		if goal then
-			go(self, goal, math.min(most, (distance - math.max(want, cfg.Reach * 0.6)) / dt), now, dt, sight.rings)
+		if goal and go(self, goal, math.min(most, (distance - math.max(want, cfg.Reach * 0.6)) / dt), now, dt, sight.rings) == nil then
+			away(self, now, false) -- (a fire is between them: she comes as she always does)
 		end
 	end
 end
@@ -758,6 +765,8 @@ function NurseBrain.gust(self: Brain, now: number, star: Vector3, sight: Sight)
 	if self.over then
 		return
 	end
+	local behind = self.plan -- (what is on this side of the door)
+	self.plan = self.all
 	self.state = "Run"
 	self.gesture = true
 	self.star = star
@@ -768,12 +777,14 @@ function NurseBrain.gust(self: Brain, now: number, star: Vector3, sight: Sight)
 	local near = self:nearest(sight.people)
 	local from = if near then near.at else star
 	self.whole = math.max(apart(from, star), 1)
-	-- one of her places on the side away from the star
+	-- one of her places on this side of the door that has flown open: by the way round the shelves so far from them as it says
+	local want = self.house.Gust.Behind.From
 	local best: Vector3?, bestOff = nil, math.huge
 	for _, h in self.cfg.Haunts do
 		local d = apart(h, from)
-		if apart(h, star) > self.whole and d > 24 and not PestPlan.inRing(h.X, h.Z, sight.rings, 2) then
-			local off = math.abs(d - self.house.Gust.Behind.From)
+		if d > 24 and d < want * 1.8 and behind:isFree(h.X, h.Z) and not PestPlan.inRing(h.X, h.Z, sight.rings, 2) then
+			local way = behind:way(h.X, h.Z, from.X, from.Z, sight.rings)
+			local off = if way then math.abs(PestPlan.long(h, way) - want) else math.huge
 			if off < bestOff then
 				best, bestOff = h, off
 			end

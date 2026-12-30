@@ -63,6 +63,8 @@ class Game {
 		place.boot();
 		this.cfg = plain(place.toJS(place.luau('local c = {} for k, v in require(game.ReplicatedStorage.Config.PestHouse) do if type(v) ~= "function" then c[k] = v end end return c')[0]));
 		this.map = new Map_(this);
+		this.blown = this.cfg.Doors.find((d) => d.id === this.cfg.Gust.Door);
+		this.map.shut(this.blown, this.cfg.Door.Wide);
 		this.fn = {};
 		for (const name of ['look', 'put', 'prompts', 'press', 'choose', 'trial']) this.fn[name] = place.get(this.api, name);
 		this.people = people.map((kind, i) => new Person(this, kind, ['Edda', 'Bram', 'Wulf', 'Osric'][i], i));
@@ -84,6 +86,7 @@ class Game {
 	read() {
 		const t = place_(this, 'look');
 		this.nurse = t.nurse; this.fires = t.fires; this.lit = new Set(t.candles); this.done = t.done; this.count = t.count; this.risen = t.risen;
+		if (t.wind && this.windAt === undefined) { this.windAt = this.time; this.map.fly(); }
 		t.people.forEach((q, i) => this.people[i].told(q));
 		if (this.done && this.doneAt === undefined) this.doneAt = this.time;
 	}
@@ -128,6 +131,9 @@ class Map_ {
 		this.n = this.w * this.h;
 		this.queue = new Int32Array(this.n);
 	}
+	/* The door the wind opens: a wall until then. */
+	shut(d, wide) { this.door = []; for (let z = d.z - wide / 2 - 0.5; z <= d.z + wide / 2 + 0.5; z++) for (const x of [d.x - 1.5, d.x - 0.5, d.x + 0.5, d.x + 1.5]) { const c = this.cell(x, z); if (c >= 0) { this.door.push([c, this.free[c], this.open[c]]); if (Math.abs(x - d.x) < 1) this.open[c] = 0; this.free[c] = 0; } } }
+	fly() { for (const [c, free, open] of this.door || []) { this.free[c] = free; this.open[c] = open; } this.door = null; }
 	cell(x, z) { const i = Math.floor(x - this.x0), j = Math.floor(z - this.z0); return i < 0 || j < 0 || i >= this.w || j >= this.h ? -1 : j * this.w + i; }
 	at(c) { return [this.x0 + (c % this.w) + 0.5, this.z0 + Math.floor(c / this.w) + 0.5]; }
 	/* Is there nothing higher than the eyes between the two? */
@@ -173,7 +179,7 @@ class Person {
 		if (was && this.torch && was.lit && !this.torch.lit && this.alive) {
 			this.log.out++; this.outAt = t;
 			// (the wind: it is dark all round, and it is said. What he still knows of is what he sees now)
-			if (was.left > 1.5) { for (const c of Object.values(this.known.candles)) c.on = false; for (const f of Object.values(this.known.fires)) if (f.id === 'still') f.on = false; this.log.wind = +t.toFixed(1); }
+			if (was.left > 1.5) { for (const c of Object.values(this.known.candles)) c.on = false; for (const f of Object.values(this.known.fires)) if (f.id === 'still') f.on = false; this.log.wind = +t.toFixed(1); this.goal = null; this.toward = null; this.wait = { till: t + 1.4, face: [this.G.blown.x, this.G.blown.z], stays: true }; }
 		}
 		if (this.alive && !this.caught && (!this.torch || !this.torch.lit) && this.dark()) this.log.dark += DT;
 		const n = this.G.nurse; if (this.alive && n.here && this.dark()) this.log.nearest = Math.min(this.log.nearest, hyp(n.x - this.at[0], n.z - this.at[1]));
@@ -363,9 +369,10 @@ class Person {
 		// she stands there: how long he looks at her
 		if (this.sees && k.heed && t - (this.heeded ?? -99) > 14 && !this.rush && this.torch && this.torch.lit && this.share() > 0.3) { this.heeded = t; this.wait = { till: t + k.heed * (0.6 + 0.8 * this.rnd()), her: true }; }
 		if (this.wait) {
-			if (t < this.wait.till && !(this.torch && !this.torch.lit && this.dark() && t - this.outAt > 0.8)) {
+			if (t < this.wait.till && (this.wait.stays || !(this.torch && !this.torch.lit && this.dark() && t - this.outAt > 0.8))) {
 				this.log.stood += dt;
 				if (this.wait.her && G.nurse.here) this.face([G.nurse.x, G.nurse.z], dt, 3);
+				else if (this.wait.face) this.face(this.wait.face, dt, 5);
 				else if (this.wait.sweep) this.yaw += Math.cos((this.wait.till - t) * 2.4) * 2.2 * dt;
 				return;
 			}
@@ -421,7 +428,17 @@ class Person {
 		if (!torch.lit && this.dark()) {
 			// no fire: to the nearest flame he knows, and quickly
 			this.rush = true;
-			const f = this.flame();
+			// (one that he sees from where he stands, before one that he remembers; it may be that he does not know the floor on the way to it)
+			const seen = Object.entries(this.known.candles).filter(([, c]) => c.on).map(([id, c]) => [`Candle_${id}`, c.at, 4]).concat(Object.values(this.known.fires).filter((f) => f.on).map((f) => [`Fire_${f.id}`, f.at, 5]))
+				.map((q) => [...q, hyp(q[1][0] - this.at[0], q[1][1] - this.at[1])]).filter((q) => q[3] < 130 && map.sees(...this.at, ...q[1])).sort((a, b) => a[3] - b[3])[0];
+			if (seen) this.toward = seen;
+			// (who reads what is said, "One candle still burns.", goes where the door has flown open; who does not, goes back to what he knows)
+			else if (k.reads && this.log.wind && t - this.log.wind < 8 && !this.toward && hyp(G.blown.x - this.at[0], G.blown.z - this.at[1]) > 5) this.toward = ['door', [G.blown.x + 5, G.blown.z], 3];
+			const f = this.flame(), to = this.toward;
+			if (to && (to[0] === 'door' ? hyp(to[1][0] - this.at[0], to[1][1] - this.at[1]) > 3 : G.lit.has(to[0].slice(7))) && (!f || f.name !== to[0])) {
+				const b = this.beside(to[1], to[2]) || this.edge(to[1]);
+				if (b) return this.aim('dark', b);
+			}
 			if (f) return this.aim('flame', f);
 			// (he sees one far off, and does not know the way)
 			const far = Object.values(this.known.candles).concat(Object.values(this.known.fires)).filter((c) => c.on).sort((a, b) => hyp(a.at[0] - this.at[0], a.at[1] - this.at[1]) - hyp(b.at[0] - this.at[0], b.at[1] - this.at[1]))[0];
@@ -497,7 +514,7 @@ const LUA = `
 	local function list() local t = Players:GetPlayers() table.sort(t, function(a, b) return a.UserId < b.UserId end) return t end
 	function api.trial() return Trials.devHandle(1, "house") end
 	function api.look()
-		local out = { people = {}, fires = {}, candles = {}, done = done, count = 0, risen = 0, nurse = { here = false, state = "none" } }
+		local out = { people = {}, fires = {}, candles = {}, done = done, count = 0, risen = 0, wind = false, nurse = { here = false, state = "none" } }
 		for i, p in list() do
 			local c = p.Character
 			local root = c and c:FindFirstChild("HumanoidRootPart")
@@ -517,6 +534,8 @@ const LUA = `
 			end
 			for _, c in t.dev.candles() do if c.lit then table.insert(out.candles, c.id) end end
 			out.risen = t.dev.risen()
+			local house = workspace:FindFirstChild("PestHouse", true)
+			out.wind = house ~= nil and house:GetAttribute("Wind") ~= nil
 		else
 			for i, f in H.Fires do out.fires[i] = { id = f.id, x = f.at.X, z = f.at.Z, burning = false, counted = false } end
 			for _, c in H.Candles do table.insert(out.candles, c.id) end

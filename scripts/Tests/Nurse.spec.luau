@@ -631,7 +631,10 @@ return function(t: any)
 			brain.gesture, brain.state = true, "Far"
 			brain:gust(0, STAR, S.sight())
 			assert(brain.here and apart(brain.at, a.at) > 24, "she stands far behind him")
-			assert(apart(brain.at, STAR) > apart(a.at, STAR), "and not before him")
+			local function toStar(at: Vector3): number
+				return PestPlan.long(at, people:way(at.X, at.Z, BY_STAR.X, BY_STAR.Z) :: { Vector3 })
+			end
+			assert(toStar(brain.at) > toStar(a.at) + 12, "and not before him")
 			local step = walker(a, people, { BY_STAR }, speed)
 			local arrived: number? = nil
 			local least = math.huge

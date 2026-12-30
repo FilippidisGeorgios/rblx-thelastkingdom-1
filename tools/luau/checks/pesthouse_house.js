@@ -27,7 +27,7 @@ if (lights !== 11) bad(`${lights} lights, not 11 (the torch by the door, the hea
 
 // 2. what can be met, in a net of 8 studs
 const solid = [...parts, ...X.partsOf(place.find(AREA)).filter((p) => !parts.includes(p)), ...X.partsOf(place.find(`${WARD}.Structure`))].filter((p) => X.prop(p, 'CanCollide')).map((p) => { const c = X.cframeOf(p), h = V(X.prop(p, 'Size')).map((v) => v / 2); return { p, c, h, r: Math.hypot(...h) }; });
-const net = new Map(), doors = new Set(parts.filter((p) => /^Doors\.(front|last)\./.test(name(p))));
+const net = new Map(), doors = new Set(parts.filter((p) => /^Doors\.(front|cold|last)\./.test(name(p))));
 for (const s of solid) for (let i = Math.floor((s.c.X - s.r) / 8); i <= Math.floor((s.c.X + s.r) / 8); i++) for (let j = Math.floor((s.c.Z - s.r) / 8); j <= Math.floor((s.c.Z + s.r) / 8); j++) { const k = `${i},${j}`; if (!net.has(k)) net.set(k, []); net.get(k).push(s); }
 const within = (s, x, y, z) => { const q = X.pointToObject(s.c, new X.Vector3(x, y, z)); return Math.abs(q.X) <= s.h[0] && Math.abs(q.Y) <= s.h[1] && Math.abs(q.Z) <= s.h[2]; };
 /* What an upright body meets at x, z (half as wide as w), its feet on the floor; the leaves of the doors do not count unless they are asked for. */

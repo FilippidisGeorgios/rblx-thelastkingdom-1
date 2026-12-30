@@ -23,11 +23,11 @@ local Fixture = {}
 
 local TAG = "TLK_Fixture"
 
--- Opens a lid or throws a lever, for good (until `rest`).
-function Fixture.turn(thing: Instance?)
+-- Opens a lid or throws a lever, for good (until `rest`). `rate`: so many times quicker than it goes by itself.
+function Fixture.turn(thing: Instance?, rate: number?)
 	if thing and not thing:GetAttribute("Turned") then
 		thing:SetAttribute("Shut", nil)
-		thing:SetAttribute("Rate", nil)
+		thing:SetAttribute("Rate", rate)
 		thing:SetAttribute("At", Workspace:GetServerTimeNow())
 		thing:SetAttribute("Turned", true)
 	end
@@ -79,13 +79,13 @@ local function solid(thing: Instance, on: boolean)
 	end
 end
 
-function Fixture.open(thing: Instance?)
+function Fixture.open(thing: Instance?, rate: number?)
 	if not thing or thing:GetAttribute("Turned") then
 		return
 	end
-	Fixture.turn(thing)
+	Fixture.turn(thing, rate)
 	local began = thing:GetAttribute("At")
-	task.delay(if thing:GetAttribute("Fixture") == "gate" then FixtureMotion.GATE else FixtureMotion.DOOR, function()
+	task.delay((if thing:GetAttribute("Fixture") == "gate" then FixtureMotion.GATE else FixtureMotion.DOOR) / (rate or 1), function()
 		if thing:GetAttribute("At") == began then
 			solid(thing, false)
 		end
