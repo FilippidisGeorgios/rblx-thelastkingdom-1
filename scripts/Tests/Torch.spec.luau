@@ -11,6 +11,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TorchFlame = require(ReplicatedStorage.Shared.World.TorchFlame)
 local FlameBend = require(ReplicatedStorage.Shared.Anim.FlameBend)
+local ClipPlayer = require(ReplicatedStorage.Shared.Anim.ClipPlayer)
+local ViewArms = require(ReplicatedStorage.Shared.Anim.ViewArms)
+local WeaponPose = require(ReplicatedStorage.Shared.Anim.WeaponPose)
 local House: any = require(ReplicatedStorage.Config.PestHouse)
 
 local T, L = House.Torch, House.Lean
@@ -25,7 +28,68 @@ local function lasts(speed: number, danger: number): number
 	return t
 end
 
+-- a body of an ordinary size, standing
+local function rig(): any
+	local a0: { [string]: CFrame }, a1: { [string]: CFrame }, joints: { [string]: any } = {}, {}, {}
+	local function joint(name: string, x0: number, y0: number, x1: number, y1: number)
+		a0[name], a1[name], joints[name] = CFrame.new(x0, y0, 0), CFrame.new(x1, y1, 0), true
+	end
+	joint("LowerTorso", 0, -1, 0, -0.2)
+	joint("UpperTorso", 0, 0.2, 0, -0.85)
+	joint("Head", 0, 0.85, 0, -0.58)
+	for side, x in { Right = 1, Left = -1 } do
+		joint(side .. "UpperArm", 0.97 * x, 0.6, -0.5 * x, 0.42)
+		joint(side .. "LowerArm", 0, -0.33, 0, 0.26)
+		joint(side .. "Hand", 0, -0.5, 0, 0.13)
+		joint(side .. "UpperLeg", 0.5 * x, -0.2, 0, 0.42)
+		joint(side .. "LowerLeg", 0, -0.4, 0, 0.38)
+		joint(side .. "Foot", 0, -0.55, 0, 0.1)
+	end
+	return { joints = joints, a0 = a0, a1 = a1, character = nil, count = 15, complete = true }
+end
+
 return function(t: any)
+	t.test("in one's own picture it stands low at the left, its flame inside the picture, the same on every screen", function()
+		-- where the foot of the flame is seen: shares of half the picture's width and height
+		local Eye = T.Eye
+		local up = Eye.Way.Unit * (T.Stick.Above + 0.12)
+		for _, screen in { { 80, 16 / 9 }, { 80, 4 / 3 }, { 70, 16 / 9 }, { 95, 16 / 10 }, { 80, 19.5 / 9 } } do
+			local fov, aspect = screen[1], screen[2]
+			local half = math.tan(math.rad(fov) / 2)
+			local fist = ViewArms.cornered(Eye.At, fov, aspect)
+			local foot, tip = fist + up, fist + up + Vector3.new(0, T.Flame.High, 0)
+			local x, y = foot.X / -foot.Z / (half * aspect), foot.Y / -foot.Z / half
+			local top = tip.Y / -tip.Z / half
+			assert(x < -0.5 and x > -0.8, ("%d degrees, %.2f: %.2f aside"):format(fov, aspect, x))
+			assert(y < 0 and y > -0.45, ("%d degrees, %.2f: %.2f high"):format(fov, aspect, y))
+			assert(top < 0.6, ("%d degrees: its tip is %.2f high, in the way"):format(fov, top))
+			assert(fist.Y / -fist.Z / half < -1, "the fist is under the edge of the picture")
+		end
+	end)
+
+	t.test("on the body the fist is where it is told, before the shoulder and away from the face, whatever the look", function()
+		local r = rig()
+		for _, pitch in { 0, -1.2, 1.1 } do
+			local pose: { [string]: CFrame } = {}
+			WeaponPose.torch(r, pose, T.InHand, T.Carry.At, T.Carry.Way, pitch, Vector3.zero, 1)
+			local stick = ClipPlayer.chest(r, pose) * ClipPlayer.hand(r, pose, "Left") * T.InHand
+			if pitch == 0 then
+				assert((stick.Position - T.Carry.At).Magnitude < 0.12, tostring(stick.Position))
+			end
+			local flame = stick * Vector3.new(0, T.Stick.Above + T.Flame.High / 2, 0)
+			local head = (ClipPlayer.chest(r, pose) * ClipPlayer.link(r, pose, "Head")).Position
+			assert((flame - head).Magnitude > 1.3, ("looking %.1f the fire is %.2f from the face"):format(pitch, (flame - head).Magnitude))
+			assert(stick.UpVector.Y > 0.7, "it stands up")
+		end
+	end)
+
+	t.test("a torch that is not in the hand moves no arm", function()
+		local r = rig()
+		local pose: { [string]: CFrame } = {}
+		WeaponPose.torch(r, pose, T.InHand, T.Carry.At, T.Carry.Way, 0, Vector3.zero, 0)
+		assert(next(pose) == nil)
+	end)
+
 	t.test("a torch burns 25 seconds for one who walks, 20 in the hardest run, and a third of that for one who runs", function()
 		assert(math.abs(lasts(16, 0) - 25) < 0.2 and math.abs(lasts(0, 0) - 25) < 0.2)
 		assert(math.abs(lasts(16, 1) - 20) < 0.2)

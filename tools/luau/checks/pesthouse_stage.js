@@ -19,7 +19,7 @@ const SHELF = ['TombKit', 'WorksKit', 'BodyKit', 'AlbumKit', 'Props', 'PropsRaw.
 const FILES = ['tombs/tombs2', 'tombs/tombs', 'vault/vault', 'works/works', 'garth/garth', 'hall/hall', 'props/props', 'album/frame', 'body/body'].map((n) => `assets/Models/${n}.glb`);
 const NAMES = {
 	Sheet: 'Body_cloak', Curtain: 'Body_cloak', Apron: 'Body_cloak', Covered: 'Shroud_Linen', Bier: 'Bier_Wood', Basket: 'Brazier_Iron', Coal: 'Brazier_Coal', Stand: 'Lectern_Wood',
-	Kettle: 'Cauldron_Iron', Bucket: 'Bucket_Wood', BucketIron: 'Bucket_Iron', Logs: 'PitLogs_Wood', ChildBed: 'ChildBed_Wood', ChildBedLinen: 'ChildBed_Linen', Wax: 'Candle_2_Wax', Brand: 'Torch_Brand',
+	Kettle: 'Cauldron_Iron', Bucket: 'Bucket_Wood', BucketIron: 'Bucket_Iron', Logs: 'PitLogs_Wood', ChildBed: 'ChildBed_Wood', ChildBedLinen: 'ChildBed_Linen', Wax: 'Candle_2_Wax', Brand: 'Torch_Brand', Flame1: 'Flame', Flame2: 'Flame', Flame3: 'Flame', Flame4: 'Flame',
 };
 
 function stage({ bring = [], options, build = true, bad = (text) => { throw new Error(text); } } = {}) {

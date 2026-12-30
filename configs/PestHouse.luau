@@ -362,7 +362,7 @@ local PestHouse = {
 		-- of the eyes: +X right, +Y up, -Z ahead): where the fist is, which way the stick goes, which way the elbow lies; only the edge of
 		-- the fist shows (configs/View.Body). `Carry`: the same on the body, as friends see it (the body's own space)
 		InHand = CFrame.new(0, -0.16, 0) * CFrame.Angles(math.rad(-90), 0, 0),
-		Eye = { At = V(-1.5, -1.76, -1.9), Way = V(0.05, 0.97, -0.24), Elbow = V(-0.5, -0.6, 0.62) },
+		Eye = { At = V(-2.2, -1.92, -1.9), Way = V(0.05, 0.97, -0.24), Elbow = V(-0.5, -0.6, 0.62) },
 		Carry = { At = V(-1.2, 0.75, -1.35), Way = V(-0.1, 0.97, -0.22) },
 		Stick = { Below = 0.5, Above = 1.35, Wide = 0.2 },
 		-- its flame when it is new: so high, so wide, in pieces one on the other (Shared/Anim/FlameBend), each with its share of the height
@@ -475,6 +475,24 @@ local PestHouse = {
 		Hold = 1.6, -- she stands over the one she has taken
 		-- a breath of pale light before the veil (Domain/HunterGlow): her face is the first thing the eye finds, and there is none
 		Glow = { Range = 7, Brightness = 0.32, Color = Color3.fromRGB(196, 200, 206) },
+		--[[
+			HOW SHE MOVES on a screen (Shared/Anim/NurseMotion, Controllers/NurseController). She has no steps: the whole of her goes, a little
+			forward of her own hem, and the cloth comes after and hangs still again when she stands. Degrees at `Full` studs a second.
+		]]
+		Drawn = {
+			Lean = 5, -- all of her, about her neck: the hem stays behind
+			Skirt = 5, -- the four falls of the gown besides, about her waist
+			Veil = 15, -- the long veil behind her head and the thin one before her face
+			Full = 17,
+			-- her face follows whoever is nearest: so far to a side, down and up (degrees), slowly
+			Look = { Side = 62, Down = 50, Up = 14, Quick = 2.2, Most = 70, From = 60 },
+			-- when she has stood for so long and nobody has moved her, her head goes to one side
+			Tilt = { After = 3, Over = 5, Degrees = 13 },
+			-- quicker than this straight at somebody, she stretches out her hands
+			Hands = { From = 13, Quick = 1.9 },
+			-- and the one she has: she bends over him from the floor up, and her hands come to both sides of his face
+			Take = { Tip = 12, Chest = 9, Seconds = 0.5, Beside = 0.62 },
+		},
 		-- her song
 		Hum = { Id = "rbxassetid://138785903528862", Speed = 0.72, Volume = 0.5, Near = 7, Far = 64 },
 		-- the dark places she goes between

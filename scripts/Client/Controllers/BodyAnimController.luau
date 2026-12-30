@@ -63,6 +63,7 @@ local viewCfg: any = nil
 local gearCfg: any = nil
 local weaponsCfg: any = nil
 local shieldCfg: any = nil
+local torchCfg: any = nil -- configs/PestHouse.Torch: how a burning stick is held
 
 local IDENTITY = CFrame.new()
 local viewOffset: (any, { [string]: CFrame }, number) -> { [string]: CFrame }
@@ -192,6 +193,7 @@ type Body = {
 	hold: WeaponPose.Hold?,
 	holdOn: number,
 	lantern: number,
+	torch: number, -- how far a burning torch is in the left hand (World/TorchService)
 	shield: number, -- how far the shield is on the arm (0 on the back .. 1)
 	guard: number, -- how far it is raised (0 .. 1)
 	knock: number, -- a blow on it: 1 at the blow, dies away
@@ -200,6 +202,7 @@ type Body = {
 	attack: number,
 	blade: Blade?,
 	shieldSway: ViewArms.Sway,
+	torchSway: ViewArms.Sway,
 	bump: number, -- a landing the hands have not felt yet
 	bowSeq: number?,
 	ownAt: number, -- when this client last drew its own move on this body (the server's echo is ignored for a moment)
@@ -355,6 +358,7 @@ function viewOffset(body: any, pose: { [string]: CFrame }, dt: number): { [strin
 			ViewArms.knock(blade.sway, 0, -46 * hard, 10 * hard, 2.6 * hard, 0.5 * hard)
 		end
 		ViewArms.knock(body.shieldSway, 0, -40 * hard, -8 * hard, 2.4 * hard, 0.6 * hard)
+		ViewArms.knock(body.torchSway, 0, -40 * hard, -8 * hard, 2.2 * hard, 0.5 * hard)
 		body.bump = 0
 	end
 	if blade and body.hold and body.holdOn > 0 and insideWeight > 0 then
@@ -389,6 +393,24 @@ function viewOffset(body: any, pose: { [string]: CFrame }, dt: number): { [strin
 		local seat = ViewArms.placeLower(rig, shown, "Left", shieldCfg.Arm.At, toChest * want)
 		if seat then
 			laid.Left = { seat = seat, weight = insideWeight * smooth(body.shield) }
+		end
+	end
+	if body.torch > 0 and insideWeight > 0 then
+		-- a burning torch: low at the left, the fist under the edge of the picture, the flame just inside it
+		going.stiff = 0.8
+		ViewArms.step(body.torchSway, going, dt)
+		local size = cam.ViewportSize
+		local at = ViewArms.cornered(torchCfg.Eye.At, cam.FieldOfView, size.X / math.max(1, size.Y))
+		local up: Vector3 = torchCfg.Eye.Way.Unit
+		local back = (Vector3.zAxis - up * up.Z).Unit
+		-- (its place is given from the camera, as the shield's is)
+		local before = (cam.Focus.Position - cam.CFrame.Position).Magnitude
+		local want = CFrame.fromMatrix(at + Vector3.new(0, 0, if before < 1 then before else 0), up:Cross(back), up, back)
+		want = ViewArms.carried(body.torchSway, want, body.phase + 0.5, step, 0.3)
+		local shoulder = Vector3.new(-SHOULDER.X, SHOULDER.Y, SHOULDER.Z)
+		local seat = ViewArms.place(rig, shown, "Left", torchCfg.InHand, toChest * want, toChest * shoulder, toChest:VectorToWorldSpace(torchCfg.Eye.Elbow))
+		if seat then
+			laid.Left = { seat = seat, weight = insideWeight * smooth(body.torch) }
 		end
 	end
 	for _, side in { "Right", "Left" } do
@@ -1017,6 +1039,8 @@ local function stepHands(body: Body, dt: number, now: number, pose: { [string]: 
 	local twoHands = def ~= nil and def.TwoHanded == true and body.drawn
 	local wet = body.state == "swim" or body.state == "tread" -- (the hands have the water to see to)
 	body.lantern = moveToward(body.lantern, if inHand and not twoHands and not wet then 1 else 0, dt / 0.25)
+	-- and a burning torch (the lantern is on the belt then, the shield on the back: World/TorchService)
+	body.torch = moveToward(body.torch, if body.character:FindFirstChild("HeldTorch") and not wet then 1 else 0, dt / 0.25)
 
 	-- the shield (World/ShieldService says where it is, and whether it is up)
 	local character = body.character
@@ -1117,6 +1141,11 @@ local function stepTwoHands(body: Body, now: number, pose: { [string]: CFrame })
 	end
 	if body.lantern > 0 then
 		ClipPlayer.level(body.rig, pose, "Left", nil, smooth(body.lantern))
+	end
+	if body.torch > 0 then
+		local carried = if blade then blade.carried else ClipPlayer.chest(body.rig, pose).Position - ClipPlayer.chest(body.rig, {}).Position
+		local breath = Vector3.new(0, 0.025 * math.sin(now * 1.1), 0)
+		WeaponPose.torch(body.rig, pose, torchCfg.InHand, torchCfg.Carry.At + breath, torchCfg.Carry.Way, body.pitch, carried, smooth(body.torch))
 	end
 end
 
@@ -1452,6 +1481,7 @@ local function adopt(target: Player, character: Model)
 			hold = nil,
 			holdOn = 0,
 			lantern = 0,
+			torch = 0,
 			shield = 0,
 			guard = 0,
 			knock = 0,
@@ -1460,6 +1490,7 @@ local function adopt(target: Player, character: Model)
 			attack = 0,
 			blade = nil,
 			shieldSway = ViewArms.sway(),
+			torchSway = ViewArms.sway(),
 			bump = 0,
 			taken = os.clock(),
 			bowSeq = nil,
@@ -1660,6 +1691,7 @@ function BodyAnimController.Start()
 	gearCfg = Config.get("Gear")
 	weaponsCfg = Config.get("Weapons")
 	shieldCfg = Config.get("Shield")
+	torchCfg = Config.get("PestHouse").Torch
 
 	for _, p in Players:GetPlayers() do
 		watch(p)
