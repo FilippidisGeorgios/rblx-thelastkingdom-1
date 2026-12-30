@@ -102,11 +102,15 @@ function bodies(folder, { cell = 0.05 } = {}) {
 		return { ...m, pos, nrm, idx, J, names: m.names.map(otherSide) };
 	}
 
+	/* Whose skin it wears: its own name, or what it says itself (the attribute `BodyOf`: a body made anew from another, larger or smaller). */
+	const called = (thing, or) => { const of = X.classInfo('Instance').members.GetAttribute.fn(thing, 'BodyOf'); return typeof of === 'string' ? of : or; };
+	const list = (name) => told[`Undead/${name}`] || told[`ZombieCandidates/${name}`];
+
 	/* Everything of one body that does not change: its pieces in its own space, and where its joints rest. */
 	function body(model) {
-		const name = String(model.$name);
+		const name = called(model, String(model.$name));
 		if (whole.has(name)) return whole.get(name);
-		const parts = (told[`Undead/${name}`] || told[`ZombieCandidates/${name}`]).parts, pieces = [], J = {};
+		const parts = list(name).parts, pieces = [], J = {};
 		const long = (p, q) => (p && q ? Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) : 0);
 		for (const p of Object.values(parts)) { const m = mesh(p.mesh); if (m) for (const [b, j] of Object.entries(m.J)) J[b] = J[b] || j; }
 		for (const part of Object.keys(parts)) {
@@ -165,11 +169,12 @@ function bodies(folder, { cell = 0.05 } = {}) {
 
 	/* The pieces of a body as it stands now, each { pos, nrm, idx, tone } in the world. */
 	function stand(model) {
-		const b = body(model), now = frames(model), out = [];
+		const b = body(model), now = frames(model), out = [], own = called(model) && list(called(model)).parts;
 		const unseen = new Set(model.$children.filter((c) => X.isA(c, 'BasePart') && X.prop(c, 'Transparency') > 0.9).map((c) => String(c.$name))); // (what a fright has hidden of a body: Fear/Arms.bare)
 		for (const p of b.pieces) {
 			if (unseen.has(p.part)) continue;
-			const n = p.pos.length / 3, pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), s1 = p.full;
+			const limb = own && model.$children.find((c) => String(c.$name) === p.part), n = p.pos.length / 3, pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3);
+			const s1 = p.full * (limb ? X.prop(limb, 'Size').Y / own[p.part].size[1] : 1);
 			// (a bone the model has not: the end of a finger goes with the one before it)
 			const M = p.names.map((name, i) => {
 				const known = [name, name.replace(/3$/, '2'), p.part].find((q) => now.has(q)), c = flat(now.get(known)), j = p.J[p.names.indexOf(known)] || p.J[i];
@@ -187,7 +192,7 @@ function bodies(folder, { cell = 0.05 } = {}) {
 		}
 		return out;
 	}
-	return { stand, body, frames, knows: (model) => Boolean(told[`Undead/${model.$name}`] || told[`ZombieCandidates/${model.$name}`]) };
+	return { stand, body, frames, knows: (model) => Boolean(list(called(model, String(model.$name)))) };
 }
 
 module.exports = { bodies, npz };

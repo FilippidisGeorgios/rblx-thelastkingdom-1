@@ -141,7 +141,8 @@ local function seat(player: Player)
 	if not (character and joint and character.Parent) then
 		return
 	end
-	local onArm = state.wanted and handFree(player) and character:GetAttribute("ScenePose") == nil
+	-- (a torch wants that hand: World/TorchService)
+	local onArm = state.wanted and handFree(player) and character:GetAttribute("ScenePose") == nil and not character:FindFirstChild("HeldTorch")
 	local at = if onArm then cfg().Arm else cfg().Back
 	local limb = character:FindFirstChild(at.Part)
 	if not (limb and limb:IsA("BasePart")) then
@@ -296,9 +297,16 @@ local function onCharacter(player: Player, character: Model)
 			end)
 		end
 	end)
-	-- the lantern has just come into the hand the shield is on
+	-- the lantern has just come into the hand the shield is on, or a torch into it or out of it
 	character.ChildAdded:Connect(function(child)
 		if child.Name == "HeldLantern" and child:GetAttribute("OnBelt") ~= true and state.onArm and state.character == character then
+			task.defer(seat, player)
+		elseif child.Name == "HeldTorch" and state.character == character then
+			task.defer(seat, player)
+		end
+	end)
+	character.ChildRemoved:Connect(function(child)
+		if child.Name == "HeldTorch" and state.character == character then
 			task.defer(seat, player)
 		end
 	end)

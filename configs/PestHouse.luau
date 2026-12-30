@@ -355,6 +355,17 @@ local PestHouse = {
 		Hold = 0.6,
 		Reach = 7,
 		Low = 0.7,
+		-- HOW IT IS HELD, in the left hand. `InHand`: the stick in the fist (its +Y runs along it). `Eye`: in the bearer's own picture (the space
+		-- of the eyes: +X right, +Y up, -Z ahead): where the fist is, which way the stick goes, which way the elbow lies; only the edge of
+		-- the fist shows (configs/View.Body). `Carry`: the same on the body, as friends see it (the body's own space)
+		InHand = CFrame.new(0, -0.16, 0) * CFrame.Angles(math.rad(-90), 0, 0),
+		Eye = { At = V(-1.5, -1.76, -1.9), Way = V(0.05, 0.97, -0.24), Elbow = V(-0.5, -0.6, 0.62) },
+		Carry = { At = V(-1.2, 0.75, -1.35), Way = V(-0.1, 0.97, -0.22) },
+		Stick = { Below = 0.5, Above = 1.35, Wide = 0.2 },
+		-- its flame when it is new: so high, so wide, in pieces one on the other (Shared/Anim/FlameBend), each with its share of the height
+		Flame = { High = 1.05, Wide = 0.42, Shares = { 0.34, 0.28, 0.22, 0.16 } },
+		-- so far from the house's walls it may be carried; beyond that it is left behind (the gate has its own light)
+		Leave = 34,
 		-- the torch in its iron ring beside the front door: it burns for ever, and whoever takes it takes another like it
 		Wall = { At = V(5.2, 8.1, -86.2), Range = 20, Brightness = 1.6, Hold = 0.4 },
 	},
@@ -578,6 +589,7 @@ local PestHouse = {
 	Notes = {
 		Fears = "She fears fire.",
 		Wind = "The wind has taken every flame.",
+		Hand = "The torch needs that hand.", -- (a bow or a spear wants both)
 		Lamb = "\"Papa...\"",
 	},
 	-- what stands beside the key: the act, the thing
