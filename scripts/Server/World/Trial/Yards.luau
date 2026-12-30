@@ -110,6 +110,7 @@ function Yards.create(ctx: any, _def: any)
 	local showing: { id: string, model: Model, seen: number?, began: number? }? = nil
 	-- the boat
 	local boatAt, boatTold = 0, -math.huge
+	local idle: { ProximityPrompt } = {} -- the barrels' and the planks': of use only while there is a lake
 
 	local ground = RaycastParams.new()
 	ground.FilterType = Enum.RaycastFilterType.Include
@@ -621,6 +622,10 @@ function Yards.create(ctx: any, _def: any)
 			return
 		end
 		phase = "run"
+		-- (nothing of the lake is of use any more: no "Push" in the way of whoever runs)
+		for _, prompt in idle do
+			prompt.Enabled = false
+		end
 		local things = find("Things")
 		if things then
 			things:SetAttribute("LitAt", Workspace:GetServerTimeNow() + cfg.Fleet.First) -- the little fleet: each screen lights them
@@ -660,6 +665,7 @@ function Yards.create(ctx: any, _def: any)
 			local lie = plank:GetAttribute("Lie")
 			local at = plank:GetPivot().Position
 			local prompt = Util.prompt(ctx.folder, at + Vector3.new(0, 1.2, 0), name, cfg.Prompts.Lay, cfg.Prompts.Plank, cfg.Plank.Hold, 8)
+			table.insert(idle, prompt)
 			table.insert(connections, prompt.Triggered:Connect(function()
 				if plank:GetAttribute("Laid") or typeof(lie) ~= "CFrame" then
 					return
@@ -684,6 +690,7 @@ function Yards.create(ctx: any, _def: any)
 			local way = barrel:GetAttribute("Out")
 			local from = barrel:GetPivot()
 			local prompt = Util.prompt(ctx.folder, from.Position + Vector3.new(0, 1, 0), name, cfg.Prompts.Push, cfg.Prompts.Barrel, cfg.Barrel.Hold, 7)
+			table.insert(idle, prompt)
 			table.insert(connections, prompt.Triggered:Connect(function()
 				if not prompt.Enabled or typeof(way) ~= "Vector3" then
 					return

@@ -93,3 +93,7 @@ chapter, with a rule that can be learnt, and the next chapter breaks the rule of
 - [ ] 39. Hard for the nerves, not through numbers of dead
 - [ ] 40. Photographs of every moment, looked at
 - [ ] 41. The second check with Fable 5.2
+
+### What the new map needed besides
+- [~] 42. The train remembers the farthest camp; a party begins there, a lost run is ridden again from its last camp ([Multiplayer.md](../systems/Multiplayer.md) §2). The window seen in Studio; the ride itself only offline
+- [ ] 43. Whoever is alone and caught wakes free at the last camp, without the wait

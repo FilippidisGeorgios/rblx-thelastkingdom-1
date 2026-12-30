@@ -15,6 +15,7 @@ signals, services, vectors and frames, and a clock that moves only when it is to
     node tools/luau/checks/yards_play.js run slow   its trial played with the real hunter, scene by scene (all of them: 30 seconds)
     node tools/luau/checks/yards_climb.js 12        does everybody get out of the water, wherever they fall in (50 seconds; also: 7)
     node tools/luau/checks/yards_screen.js          the whole of a player's screen in the yards, told what the server would say (5 seconds)
+    node tools/luau/checks/journey.js               the train that remembers: a run that begins at a camp, one that is ridden again (10 seconds)
     node tools/luau/checks/drowned_look.js          the Drowned One's movements as strips, from its side, from above, from your eyes
 
 From a script of your own:
