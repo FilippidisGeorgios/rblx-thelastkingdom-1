@@ -173,6 +173,29 @@ const scenes = {
 		place.luau(`workspace:SetAttribute("LakeFrom", ${LEVEL}) workspace:SetAttribute("LakeTo", ${LEVEL}) workspace:SetAttribute("LakeFor", 0) workspace:SetAttribute("LakeAt", 0)`); run(1);
 		return `the water goes down: ${jump.toFixed(2)} studs in one picture at most`;
 	},
+	/* The little fleet: dark while it drifts; the water puts it down on the way to the gate, and its candles catch one after another. */
+	fleet() {
+		you.at = [-60, 14, -650]; run(0.5);
+		const many = place.luau('return #require(game:GetService("ReplicatedStorage").Config.Yards).Fleet.At')[0], boats = Array.from({ length: many }, (_, i) => things(`Fleet${i + 1}`));
+		if (boats.some((b) => !b)) return bad('a boat of the little fleet is missing') || '';
+		const flame = (b) => b.$children.find((c) => c.$name === 'Flame'), burns = (b) => X.prop(flame(b), 'Transparency') < 0.5 && X.prop(flame(b).$children.find((c) => X.isA(c, 'Light')), 'Enabled');
+		if (boats.some(burns)) bad('a candle burns before its time');
+		const hull = (b) => at(X.prop(b, 'PrimaryPart')), afloat = hull(boats[0]);
+		if (Math.abs(afloat[1] - LEVEL) > 0.3) bad(`it lies at ${afloat[1].toFixed(2)} on a lake of ${LEVEL}`);
+		place.luau(`workspace:SetAttribute("LakeFrom", 7) workspace:SetAttribute("LakeTo", 0) workspace:SetAttribute("LakeFor", 5) workspace:SetAttribute("LakeAt", workspace:GetServerTimeNow())`);
+		say(place.find(`${built.AREA}.Things`), 'LitAt', now() + 1); run(0.05); // (the water of this check has just been set five studs lower)
+		let last = boats.map(hull), jump = 0; const caught = [];
+		run(6.5, () => { const p = boats.map(hull); p.forEach((q, i) => { if (caught.length || q[1] < 7.2) jump = Math.max(jump, Math.hypot(q[0] - last[i][0], q[1] - last[i][1], q[2] - last[i][2])); }); last = p; const n = boats.filter(burns).length; if (n > caught.length) caught.push(n); });
+		if (caught.length !== many) bad(`the candles catch in ${caught.length} steps, not ${many}`);
+		const order = boats.map((b, i) => { const home = place.luau(`return require(game:GetService("ReplicatedStorage").Config.Yards).Fleet.At[${i + 1}]`)[0]; return Math.hypot(hull(b)[0] - home.X, hull(b)[2] - home.Z); });
+		if (Math.max(...order) > 0.05) bad(`one lies ${Math.max(...order).toFixed(2)} studs beside its place`);
+		if (last.some((p) => p[1] > 5)) bad(`one hangs at ${Math.max(...last.map((p) => p[1])).toFixed(1)}`);
+		if (jump > 0.25) bad(`one goes ${jump.toFixed(2)} studs in one picture`);
+		say(place.find(`${built.AREA}.Things`), 'LitAt', undefined); run(0.2);
+		if (boats.some(burns)) bad('a new run finds them burning');
+		place.luau(`workspace:SetAttribute("LakeFrom", ${LEVEL}) workspace:SetAttribute("LakeTo", ${LEVEL}) workspace:SetAttribute("LakeFor", 0) workspace:SetAttribute("LakeAt", 0)`); run(1);
+		return `${many} boats, ${caught.length} candles one after another, ${jump.toFixed(2)} studs in one picture at most, they lie at ${last.map((p) => p[1].toFixed(1)).join(' ')}`;
+	},
 	/* One of the dead who has fallen in. */
 	dead() {
 		you.at = DRY.slice(); run(0.5);

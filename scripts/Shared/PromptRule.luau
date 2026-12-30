@@ -2,7 +2,7 @@
 --[[
 	PromptRule
 	The rule for "may this be used from where I stand", and nothing else: no Instances of the game, no state. What stands in the
-	way is asked of the caller (a ray), so that the rule itself can be tested. Numbers: configs/Prompts.
+	way is Shared/PromptSight's question (a ray), so that the rule itself can be tested. Numbers: configs/Prompts.
 
 	Place: both. Used by the client (PromptController); the server may ask the same.
 
@@ -67,21 +67,23 @@ function PromptRule.weigh(rule: Rule, body: Vector3, eye: Vector3, look: Vector3
 	return off / 12 + d
 end
 
---[[
-	Is this solid the thing itself (or something as small, at the very mark), and not a wall in the way? `near` = studs from the
-	solid to the mark, `size` = the solid's size.
-]]
-function PromptRule.isThing(rule: Rule, near: number, size: Vector3): boolean
-	if near > rule.Touching then
-		return false
-	end
+-- A solid this large in two ways is a wall, a floor, a house: never the thing one uses.
+function PromptRule.isWall(rule: Rule, size: Vector3): boolean
 	local large = 0
 	for _, s in { size.X, size.Y, size.Z } do
 		if s >= rule.Wall then
 			large += 1
 		end
 	end
-	return large < 2
+	return large >= 2
+end
+
+--[[
+	Is this solid the thing itself (or something as small, at the very mark), and not a wall in the way? `near` = studs from the
+	solid to the mark, `size` = the solid's size.
+]]
+function PromptRule.isThing(rule: Rule, near: number, size: Vector3): boolean
+	return near <= rule.Touching and not PromptRule.isWall(rule, size)
 end
 
 return PromptRule

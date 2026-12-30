@@ -17,7 +17,7 @@
 	Read via: Config.get("Yards")
 ]]
 
-export type Float = { x: number, z: number, kind: string, yaw: number? }
+export type Float = { x: number, z: number, kind: string, yaw: number?, lamp: boolean? }
 
 local Yards = {
 	Areas = { 2, 3 },
@@ -66,7 +66,13 @@ local Yards = {
 		High = 6.3, -- or so far over it (what one stood on at the first height one gets back onto at the second)
 		Room = 5.2, -- and a body must fit on it
 		Seconds = 0.55, -- up and over (for a raft; a little longer for a wall)
-		Eyes = -0.55, -- so much lower than on the land are the eyes: a hand's breadth over the water
+		-- the middle of a swimmer lies so far under the surface. Whoever is deeper is lifted, this quickly (share of his speed for
+		-- each stud): who falls off a roof is under for half a second. (Roblox leaves whoever swims ahead at the depth he fell to.)
+		Lies = 0.25,
+		Lifts = 1.1,
+		-- the eyes: so high over the water, and never higher than this over the middle of the body (so they go under with it)
+		Eyes = 0.9,
+		Neck = 1.35,
 	},
 
 	--======================================================================
@@ -87,6 +93,7 @@ local Yards = {
 		-- struck from below: thrown up so high, for so long, and then it goes under
 		Up = 1.7,
 		UpFor = 0.4,
+		Down = 3.4, -- lost for good: studs a second at which it sinks to the bed of the lake
 	},
 	-- kind = the size of its deck (x, z before the yaw)
 	FloatKinds = {
@@ -145,7 +152,7 @@ local Yards = {
 		{ x = -160.5, z = -629, kind = "door", yaw = 8 },
 		{ x = -165, z = -638.5, kind = "barrels", yaw = 10 },
 		-- the first showing: one of the dead stands on this one (`Showing`)
-		{ x = 119, z = -317, kind = "raft", yaw = 14 },
+		{ x = 126, z = -284.5, kind = "raft", yaw = 14, lamp = true },
 	} :: { Float },
 
 	--======================================================================
@@ -182,8 +189,8 @@ local Yards = {
 		Rest = 2.6,
 		Away = 20, -- after it has had somebody
 		First = 14, -- after the first showing
-		-- an arrow or a barrel in the water draws it for so long, once in so long
-		Lure = { Seconds = 8, Every = 15, Within = 160 },
+		-- an arrow or a barrel in the water draws it: it goes there (no longer than `Way` seconds), and stays `Seconds`; once in `Every`
+		Lure = { Way = 11, Seconds = 5.5, Every = 15, Within = 160 },
 		-- at the wheel: it goes round so near, and then a wave goes over the ledge. `Rear`: the warning.
 		Wheel = { Ring = 13, Before = 2.2, Rear = 1.3, Wave = 0.5, Between = 4.4, Reach = 11, Push = 32, PushSeconds = 0.42 },
 		-- how deep its body swims under the surface: when nobody is near, and when it comes (a pale shape under the black)
@@ -230,9 +237,11 @@ local Yards = {
 		{ X0 = -178, X1 = -163, Z0 = -670, Z1 = -645, Top = 8.2, Wheel = Vector3.new(-175.4, 8.2, -657) },
 	},
 
-	-- The first showing: one of the dead stands on a raft; he sees you, and comes, and steps into the water
-	-- (`From`: where the wake begins, far off in the open water; `Kicks`: seconds he beats the water before it is there)
-	Showing = { Float = 43, From = Vector3.new(48, 0, -333), After = 1.2, Latest = 7, Kicks = 0.9, Speed = 48, Unit = "undead_shambler" },
+	-- The first showing: one of the dead stands on a raft beside a lantern, a few leaps from the dam; he sees you, and comes, and steps
+	-- into the water. Then the raft goes down with its light, for good.
+	-- (`Near`: from so far off they see it; `Look`: he is so near the middle of their eyes; `Loses`: seconds from the taking to the raft.
+	-- `From`: where the wake begins, far off in the open water; `Kicks`: seconds he beats the water before it is there)
+	Showing = { Float = 43, Near = 44, Look = 0.8, From = Vector3.new(123, 0, -356), After = 1.2, Latest = 14, Kicks = 1.4, Speed = 40, Loses = 0.8, Unit = "undead_shambler" },
 
 	-- The dead: where each stands (marks Dead1.. of the builder). `count` for one player, `full` for eight, at each step.
 	-- `Marks`: the numbers of the marks of each step.
@@ -248,13 +257,29 @@ local Yards = {
 	-- The planks that lie ready: a hold, and they lie there for everybody, for good
 	Plank = { Hold = 1.2, Seconds = 0.7 },
 	-- The barrels that stand ready: a push, and one goes in, once (`Out`: so far from where it stood)
-	Barrel = { Hold = 0.5, Flight = 0.8, Out = 15 },
+	-- (`Lies`: seconds it floats before it fills and goes down; `Taken`: so near the Drowned One finds it, and has it under)
+	Barrel = { Hold = 0.5, Flight = 0.8, Out = 15, Lies = 13, Taken = 7 },
 
 	-- The child's boat with its candle: a few leaps ahead of whoever is farthest on
 	Boat = { Ahead = 30, Speed = 7, Over = 0.05, Ways = {
 		{ Vector3.new(133, 0, -286), Vector3.new(121, 0, -308), Vector3.new(84, 0, -300), Vector3.new(44, 0, -316), Vector3.new(-6, 0, -300), Vector3.new(-50, 0, -292), Vector3.new(-90, 0, -312), Vector3.new(-128, 0, -334), Vector3.new(-139, 0, -352) },
 		{ Vector3.new(-139, 0, -376), Vector3.new(-138, 0, -432), Vector3.new(-142, 0, -478), Vector3.new(-143, 0, -504), Vector3.new(-134, 0, -532), Vector3.new(-139, 0, -560), Vector3.new(-139, 0, -596), Vector3.new(-148, 0, -634), Vector3.new(-157, 0, -655) },
 	} },
+	-- The little fleet: boats like the child's, without a light, that drift about the lake. When the last of the water goes they
+	-- come down with it and lie on the mud along the way to the gate, and their candles catch, one after another, before whoever runs.
+	-- (`At`: where each comes to lie, in the order of the way; `Drift`: studs they go about there while they float; `First`: seconds
+	-- from the word RUN to the first, `Each`: between two)
+	Fleet = {
+		At = {
+			Vector3.new(-132, 0, -663), Vector3.new(-108, 0, -670), Vector3.new(-83, 0, -668), Vector3.new(-58, 0, -671),
+			Vector3.new(-38, 0, -660), Vector3.new(-18, 0, -648), Vector3.new(3, 0, -634), Vector3.new(25, 0, -639),
+			Vector3.new(45, 0, -650), Vector3.new(63, 0, -659), Vector3.new(82, 0, -663.5), Vector3.new(102, 0, -677),
+			Vector3.new(121, 0, -687), Vector3.new(138, 0, -704), Vector3.new(150, 0, -720),
+		},
+		Drift = 5,
+		First = 1.2,
+		Each = 0.32,
+	},
 
 	--======================================================================
 	-- THE END: when nobody is left in the yards the gate comes down behind them, fast; and it is there.
@@ -277,6 +302,7 @@ local Yards = {
 		Voice = { Id = "rbxassetid://139712233475107", Speed = 0.5, Volume = 1.5, Reach = 200 }, -- it stands up out of its pool
 		Slap = { Id = "rbxassetid://9119479420", Speed = 0.8, Volume = 0.8, Reach = 80 }, -- its hand on the mud
 		Bars = { Id = "rbxassetid://9116799404", Speed = 0.8, Volume = 1.8, Reach = 160, To = 2.5 }, -- it strikes the bars
+		Lit = { Id = "rbxassetid://9114463219", Speed = 1.7, Volume = 0.45, Reach = 110 }, -- one of the little candles catches
 		Lap = { Id = "rbxassetid://9116203162", Speed = 0.9, Volume = 0.35, Reach = 400 }, -- the lake itself (goes round and round)
 	},
 
@@ -288,7 +314,7 @@ local Yards = {
 	Met = "It feels the water.",
 	Half = "The water sinks. Go south, under the arch.",
 	Run = "RUN",
-	RunLine = "Run to the gate in the east!",
+	RunLine = "Follow the candles to the gate!",
 	Shut = "The gate is down. It cannot follow.",
 	Duck = "Let go. Get down!",
 	Page = {

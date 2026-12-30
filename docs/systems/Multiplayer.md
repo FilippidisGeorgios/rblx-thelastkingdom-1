@@ -24,6 +24,20 @@ together, and exploring together.
   (`../Architecture.md` §2).
 - **Re-formation** after death (`DeathSystem.md` §5) creates new party groupings mid-experience.
 
+### The train remembers (2026-12-30)
+
+A whole run is about an hour, and nobody who dies in the fifth place should have to play the first four again.
+
+- **What is kept:** one number in the profile, `journey.far`: the farthest camp you have ever reached (schema v11). It is written the moment the camp is lit, not at the end of the run.
+- **Where one begins:** as soon as you have reached a camp, the window in the wagon has a line *Begin at*, with an arrow on either side of the name. The farthest is offered first; the road is always the first choice of all. The one who calls the party
+  decides, and nobody may ask for more than they themselves have reached. Friends who have never been there come along.
+- **What happens there:** the gates behind that camp are up and its fire burns, they wake at it, and nothing behind them ever begins. Areas that were passed over are paid to nobody. Whoever begins behind the Catacombs has the lantern.
+- **A lost run** ridden again (*Play again*) begins at its own last camp.
+- **For a tester:** `/go 4` in the chat stands you at the camp before the fourth place (only while `configs/Testing.On`).
+
+`configs/Places` (the eight places in their order, and the camp before each) · `Server/Domain/Journey` (the rules, pure) · `Server/World/JourneyService` · `Server/Hub/TrainService` · `Client/UI/DepartureUI` (on a low screen, a phone held sideways, the
+window is wider and lower, and *Begin at* stands between the players and the mode). Played offline by `node tools/luau/checks/journey.js`; the window has been seen in a running Studio at 1920×1080, on a small phone and in a small window.
+
 ## 3. Difficulty & player-count scaling
 
 Scaling is **balanced, not linear**. **Explicitly NOT:** 8 players → 8× zombies.

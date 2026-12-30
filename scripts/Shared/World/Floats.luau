@@ -3,7 +3,8 @@
 	Floats
 	How high the things lie that float on the lake of the Drowned Yards, for both sides (docs/systems/DrownedYards.md). The
 	server says of each float only what changes seldom: whether somebody stands on it, how worn it was then and when that was,
-	when it went under, when it was struck (attributes of its Model: `On`, `Worn`, `WornAt`, `Under`, `Struck`; server time).
+	when it went under, when it was struck, since when it is lost (attributes of its Model: `On`, `Worn`, `WornAt`, `Under`, `Struck`,
+	`Lost`; server time).
 	Where its top lies at this moment follows from that by the same line everywhere, so what a player jumps on is where the
 	server believes it to be.
 
@@ -11,6 +12,7 @@
 	    Floats.worn(F, state, now, bears)        how worn it is (seconds)
 	    Floats.top(F, level, rest, state, now, bears)   how high its top lies
 	    Floats.on(home, size, at, margin)        is this point (its x and z) over its deck
+	    Floats.lost(state, now)                  it has gone down for good (it lies on the bed of the lake, or is on its way there)
 
 	Pure, but for `read`.
 
@@ -19,7 +21,7 @@
 
 local Floats = {}
 
-export type State = { on: boolean, worn: number, wornAt: number, under: number?, struck: number? }
+export type State = { on: boolean, worn: number, wornAt: number, under: number?, struck: number?, lost: number? }
 
 local function number(value: any): number?
 	return if typeof(value) == "number" then value else nil
@@ -32,6 +34,7 @@ function Floats.read(model: Instance): State
 		wornAt = number(model:GetAttribute("WornAt")) or 0,
 		under = number(model:GetAttribute("Under")),
 		struck = number(model:GetAttribute("Struck")),
+		lost = number(model:GetAttribute("Lost")),
 	}
 end
 
@@ -75,9 +78,18 @@ function Floats.afloat(F: any, level: number, rest: number): boolean
 	return level + F.Over > rest + 0.06
 end
 
+function Floats.lost(s: State, now: number): boolean
+	return s.lost ~= nil and now >= (s.lost :: number)
+end
+
 function Floats.top(F: any, level: number, rest: number, s: State, now: number, bears: number): number
 	if not Floats.afloat(F, level, rest) then
 		return rest
+	end
+	if Floats.lost(s, now) then
+		-- slowly at first, and then as heavy as wet oak
+		local t = now - (s.lost :: number)
+		return math.max(rest, level + F.Over - F.Down * t * t / (t + 0.7))
 	end
 	local worn = Floats.worn(F, s, now, bears)
 	local gives = if worn > 0 then (if s.on then F.Sink else 0) + F.Slow * worn / bears else 0

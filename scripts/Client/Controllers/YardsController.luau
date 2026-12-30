@@ -9,9 +9,10 @@
 	                thrown up by a blow from below. Their decks are moved HERE: what a player stands on is on their own screen
 	  the wheels    turn while somebody turns them, and the rack of the sluice goes up beside them
 	  the planks    fall over from where they stood ready
-	  the boat      the child's, with its candle, always a few leaps ahead
+	  the boat      the child's, with its candle, always a few leaps ahead; and the little fleet, whose candles catch at the end
 	  the water     splashes, rings round whoever swims, the wall of water that goes over a ledge and takes you with it
 	  the dead      who have stepped into it beat it with their arms
+	  under it      with your eyes under the water nothing is seen but what is near, and heard as through a wall (UI/UnderWater)
 
 	Place: client, both places (the lobby has nothing that carries the tag). Folder: Client/Controllers, booted by the Loader.
 	Numbers, sounds and words: configs/Yards.
@@ -25,12 +26,14 @@ local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local AudioController = require(script.Parent.AudioController)
+local LightZoneController = require(script.Parent.LightZoneController)
 local ViewController = require(script.Parent.ViewController)
 local ZombieAnimController = require(script.Parent.ZombieAnimController)
 
 local BigWord = require(script.Parent.Parent.UI.BigWord)
 local Rumble = require(script.Parent.Parent.UI.Rumble)
 local ScreenEdges = require(script.Parent.Parent.UI.ScreenEdges)
+local UnderWater = require(script.Parent.Parent.UI.UnderWater)
 
 local ClipPlayer = require(ReplicatedStorage.Shared.Anim.ClipPlayer)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -64,6 +67,9 @@ type Float = {
 	at: number, -- when it was last moved here
 	was: boolean, -- somebody stood on it
 	creak: number,
+	lamp: Light?, -- the lantern that hangs over it (one has one)
+	glow: BasePart?,
+	bright: number,
 }
 type Body = { inside: boolean, next: number, at: number, last: Vector3? }
 
@@ -78,6 +84,8 @@ local edges: any = nil
 local loops: { [string]: Sound } = {}
 local boatAt: Vector3? = nil
 local boatDir = Vector3.zAxis
+type Little = { model: Model, hull: BasePart, flame: BasePart?, light: Light?, ground: number?, lit: boolean, y: number? }
+local fleet: { [number]: Little } = {}
 local beating: { [Model]: { stand: ZombieAnimController.Stand?, motion: DrownedMotion.Drowned?, since: number, next: number, sound: number, last: number } } = {}
 
 local function flat(v: Vector3): Vector3
@@ -124,12 +132,20 @@ local function learn(model: Instance)
 		at = 0,
 		was = false,
 		creak = 0,
+		lamp = nil,
+		glow = nil,
+		bright = 0,
 	}
+	local glow = model:FindFirstChild("LampGlow")
+	local lamp = glow and glow:FindFirstChildWhichIsA("Light")
+	if glow and glow:IsA("BasePart") and lamp then
+		f.lamp, f.glow, f.bright = lamp, glow, (lamp :: any).Brightness
+	end
 	floats[model] = f
 	local function read()
 		f.state = Floats.read(model)
 	end
-	for _, name in { "On", "Worn", "WornAt", "Under", "Struck" } do
+	for _, name in { "On", "Worn", "WornAt", "Under", "Struck", "Lost" } do
 		model:GetAttributeChangedSignal(name):Connect(read)
 	end
 	local function bears()
@@ -158,11 +174,26 @@ end
 local function moveFloat(f: Float, dt: number, now: number, level: number, roots: { Vector3 })
 	local F = cfg.Float
 	local top = Floats.top(F, level, f.rest, f.state, now, f.bears)
-	local afloat = Floats.afloat(F, level, f.rest)
+	local lost = Floats.lost(f.state, now)
+	local afloat = Floats.afloat(F, level, f.rest) and not lost
 	local fresh = now - f.at > 0.6
 	f.at = now
 	-- (a blow from below and the going under are quick; a foot on it, slow)
 	local quick = if Floats.thrown(F, f.state, now) > 0 or Floats.dip(F, f.state, now) > 0 then 26 else 7
+	-- (its light goes down with it: one sees it under the water a while, and then no more)
+	local lamp, glow = f.lamp, f.glow
+	if lamp and glow then
+		local share = if lost then math.clamp(1 - (now - (f.state.lost :: number) - 2.2) / 1.6, 0, 1) else 1
+		;(lamp :: any).Brightness = f.bright * share
+		glow.Transparency = 0.35 + 0.65 * (1 - share)
+		if (share > 0.5) ~= CollectionService:HasTag(glow, "TLK_Glint") then
+			if share > 0.5 then
+				CollectionService:AddTag(glow, "TLK_Glint")
+			else
+				CollectionService:RemoveTag(glow, "TLK_Glint")
+			end
+		end
+	end
 	f.top = if fresh then top else f.top + (top - f.top) * (1 - math.exp(-quick * dt))
 	local x, z, n = borne(f, roots)
 	local tilt = if afloat then F.Tilt else 0
@@ -215,13 +246,13 @@ local function stepBody(p: Player, root: BasePart, now: number, level: number?)
 			local surface = Vector3.new(at.X, level, at.Z)
 			if inside then
 				local size = math.clamp(0.55 + math.max(0, -v.Y) / 42, 0.55, 1.35)
-				LakeFx.splash(surface, size)
+				LakeFx.splash(surface, size, p == player)
 				AudioController.cue(if size > 0.75 then cfg.Sounds.Splash else cfg.Sounds.Plop, root, math.clamp(size, 0.6, 1), 0.94 + 0.12 * math.random())
 				if p == player then
 					ViewController.jolt(-0.9 * size, 0.5 * size * (if math.random() < 0.5 then 1 else -1))
 				end
 			elseif Lake.stands(level) then
-				LakeFx.splash(surface, 0.4)
+				LakeFx.splash(surface, 0.4, p == player)
 				AudioController.cue(cfg.Sounds.Plop, root, 0.7, 0.8 + 0.1 * math.random())
 			end
 		end
@@ -388,6 +419,17 @@ local function stepPlank(i: number, now: number)
 	m:PivotTo(from:Lerp(lie, share) + Vector3.new(0, 1.6 * math.sin(share * math.pi), 0))
 end
 
+-- How high the bed of the lake lies there. (Not ZombieAnimController's ground, which looks a step up and a step down only; and the
+-- water itself would be struck by a ray that is not told to go through it.)
+local bed = RaycastParams.new()
+bed.FilterType = Enum.RaycastFilterType.Include
+bed.FilterDescendantsInstances = { Workspace.Terrain }
+bed.IgnoreWater = true
+local function bottom(at: Vector3): number
+	local hit = Workspace:Raycast(Vector3.new(at.X, 14, at.Z), Vector3.new(0, -18, 0), bed)
+	return if hit then hit.Position.Y else 2
+end
+
 local function stepBoat(now: number, dt: number, level: number?)
 	local m = thing("Boat")
 	local hull = m and m.PrimaryPart
@@ -405,13 +447,90 @@ local function stepBoat(now: number, dt: number, level: number?)
 			at += way.Unit * math.min(way.Magnitude, cfg.Boat.Speed * dt)
 		end
 	end
-	local ground = ZombieAnimController.ground(Vector3.new(at.X, 9, at.Z)) or 2
+	local ground = bottom(at)
 	local y = math.max(if Lake.stands(level) then (level :: number) + cfg.Boat.Over else -100, ground + 0.12)
 	local afloat = y > ground + 0.4
 	boatAt = Vector3.new(at.X, y, at.Z)
 	local rock = if afloat then 1 else 0
 	local dir = if boatDir.Magnitude > 0.05 then boatDir.Unit else Vector3.zAxis
 	hull.CFrame = CFrame.lookAlong(Vector3.new(at.X, y + rock * 0.05 * math.sin(now * 2.1), at.Z), dir) * CFrame.Angles(math.rad(rock * 3 * math.sin(now * 1.7)), 0, math.rad(if afloat then 5 * math.sin(now * 1.27) else 14))
+end
+
+-- The little fleet: dark boats that drift about the lake. The water puts them down along the way to the gate, and from `LitAt` on
+-- (the trial sets it) their candles catch one after another.
+local function little(i: number): Little?
+	local one = fleet[i]
+	if one and one.model.Parent then
+		return one
+	end
+	local m = thing("Fleet" .. i)
+	local hull = m and m.PrimaryPart
+	if not (m and hull) then
+		return nil
+	end
+	local flame = m:FindFirstChild("Flame")
+	local new: Little = {
+		model = m,
+		hull = hull,
+		flame = if flame and flame:IsA("BasePart") then flame else nil,
+		light = if flame then flame:FindFirstChildWhichIsA("Light", true) else nil,
+		ground = nil,
+		lit = false,
+		y = nil,
+	}
+	fleet[i] = new
+	return new
+end
+
+local function stepFleet(now: number, dt: number, level: number?, camera: Vector3)
+	local spec = cfg.Fleet
+	local things = place
+	local litAt = things and things:GetAttribute("LitAt")
+	for i, home in spec.At do
+		local one = little(i)
+		if not one then
+			continue
+		end
+		local on = type(litAt) == "number" and now >= litAt + (i - 1) * spec.Each
+		if on ~= one.lit then
+			one.lit = on
+			local flame, light = one.flame, one.light
+			if light then
+				light.Enabled = on
+			end
+			if flame then
+				flame.Transparency = if on then 0 else 1
+				if on then
+					CollectionService:AddTag(flame, "TLK_Glint")
+					if now - (litAt :: number) < 30 then -- (whoever comes later finds them burning)
+						AudioController.cue(cfg.Sounds.Lit, flame, 1, 0.94 + 0.12 * math.random())
+					end
+				else
+					CollectionService:RemoveTag(flame, "TLK_Glint")
+				end
+			end
+		end
+		if (home - camera).Magnitude > 420 then
+			continue
+		end
+		local ground = one.ground
+		if not ground then
+			ground = bottom(home) + 0.12
+			one.ground = ground
+		end
+		local low = ground :: number
+		local y = math.max(if Lake.stands(level) then (level :: number) + cfg.Boat.Over else -100, low)
+		local was = one.y
+		if was and was - y < 1 then
+			y = math.max(y, was - 5 * dt) -- (the last hand's breadth of water goes all at once)
+		end
+		one.y = y
+		-- (the last bit of water sets each down where it belongs)
+		local free = math.clamp((y - low - 0.3) / 2, 0, 1)
+		local a, b = now * 0.11 + i * 1.7, now * 0.083 + i * 2.3
+		local at = Vector3.new(home.X + spec.Drift * free * math.sin(a), y + free * 0.05 * math.sin(now * 2.1 + i), home.Z + spec.Drift * free * math.cos(b))
+		one.hull.CFrame = CFrame.new(at) * CFrame.Angles(0, i * 1.1 + 0.5 * free * math.sin(now * 0.07 + i), 0) * CFrame.Angles(math.rad(free * 3 * math.sin(now * 1.7 + i)), 0, math.rad(if free > 0 then free * 5 * math.sin(now * 1.27 + i) + (1 - free) * 14 else 14))
+	end
 end
 
 --==========================================================================
@@ -459,6 +578,18 @@ local function stepSounds(now: number, dt: number, level: number?)
 	local from, seconds = Workspace:GetAttribute("LakeAt"), Workspace:GetAttribute("LakeFor")
 	local going = typeof(from) == "number" and typeof(seconds) == "number" and seconds > 1 and now - from < seconds
 	ease(lakeLoop("Drain", cfg.Sounds.Drain), if going then cfg.Sounds.Drain.Volume * 0.3 * near else 0, dt, 0.9)
+end
+
+--==========================================================================
+-- Eyes under the water
+--==========================================================================
+local function stepUnder(dt: number)
+	local at = eyes()
+	local level = Lake.level()
+	local under = level ~= nil and Lake.stands(level) and at.Y < level - 0.05 and cfg.wet(at.X, at.Z) and at.Y > -30
+	-- (it closes over you at once; when you come up the light of the night is back before the last of the blur)
+	UnderWater.set(if under then 1 else 0, dt)
+	LightZoneController.over(if under then "Under" else nil)
 end
 
 --==========================================================================
@@ -517,7 +648,11 @@ end
 local HEARD: { [string]: (any) -> () } = {
 	splash = function(told)
 		if typeof(told.at) == "Vector3" and typeof(told.size) == "number" and (told.at - eyes()).Magnitude < 260 then
-			LakeFx.splash(told.at, told.size)
+			-- (whoever it is about sees it before them, not round their eyes)
+			local own = (told.at - eyes()).Magnitude < 7
+			local camera = Workspace.CurrentCamera
+			local ahead = if own and camera then flat(camera.CFrame.LookVector) else Vector3.zero
+			LakeFx.splash(if ahead.Magnitude > 0.1 then told.at + ahead.Unit * 2.6 else told.at, told.size, own)
 		end
 	end,
 	strike = function(told)
@@ -607,6 +742,7 @@ local function step(dt: number)
 		stepPlank(i, now)
 	end
 	stepBoat(now, dt, level)
+	stepFleet(now, dt, level, camera)
 	stepSounds(now, dt, level)
 end
 
@@ -656,6 +792,8 @@ function YardsController.Start()
 		end
 	end)
 	RunService.PreSimulation:Connect(step)
+	-- (after the camera of this picture has been set)
+	RunService:BindToRenderStep("TLK_UnderWater", Enum.RenderPriority.Camera.Value + 3, stepUnder)
 end
 
 return YardsController

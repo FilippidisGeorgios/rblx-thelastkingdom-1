@@ -94,6 +94,8 @@ local MAX_PARTY = 8
 -- The whole panel is drawn a little smaller than its natural size: it was too big on the screen.
 local PANEL_SCALE = 0.9
 local PANEL_WIDTH = 700
+local PANEL_WIDE = 1040 -- on a low screen (a phone held sideways): three columns side by side instead of one more row
+local TOP_BAR = 62 -- Roblox's own buttons, and ours: on a low screen the panel stands under them
 local STACK_SCALE = 0.92
 
 -- Leave is a smaller commitment than boarding, and its button should read that
@@ -110,6 +112,7 @@ local departButton: TextButton? = nil
 local chip: TextLabel? = nil
 local bottomStack: GuiObject? = nil
 local STACK_LOW, STACK_CLEAR = UDim2.new(0.5, 0, 1, -46), UDim2.new(0.5, 0, 0.74, 0) -- (alone, its one line stands clear of the backpack)
+local STACK_EDGE = UDim2.new(0.5, 0, 1, -14) -- on a low screen every line counts
 local rosterCard: Frame? = nil
 local rosterText: TextLabel? = nil
 local notice: TextLabel? = nil
@@ -148,28 +151,91 @@ local screenGui: ScreenGui? = nil
 local fitScale = PANEL_SCALE
 local enterUntil = 0 -- while the panel is rising into place its own tween owns the scale
 
+-- A low, wide screen: a phone held sideways, a small window.
+local function low(): boolean
+	local gui = screenGui
+	return gui ~= nil and gui.AbsoluteSize.Y < 520 and gui.AbsoluteSize.X > gui.AbsoluteSize.Y * 1.3
+end
+
+--[[
+	What stands where (2026-12-31). On a phone held sideways the panel used to be drawn at half its size and still lost its
+	head over the edge of the screen. There it now leaves out the name of the game, is wider, and has "begin at" between
+	the players and the mode instead of in a row of its own: two thirds of its full size, and whole.
+]]
+local function arrange()
+	local root = panel
+	local columns = root and root:FindFirstChild("Columns")
+	if not root or not columns then
+		return
+	end
+	local short = low()
+	for _, name in { "Logo", "Developer" } do
+		local line = root:FindFirstChild(name)
+		if line and line:IsA("GuiObject") then
+			line.Visible = not short
+		end
+	end
+	local row = beginRow
+	local three = short and row ~= nil and row.Visible
+	root.Size = UDim2.fromOffset(if three then PANEL_WIDE else PANEL_WIDTH, 0)
+	if row then
+		row.Parent = if short then columns else root
+		row.LayoutOrder = if short then 2 else 6
+		row.Size = if short then UDim2.new(0.36, -18, 0, 96) else UDim2.new(1, 0, 0, 84)
+		-- beside the players' figure its name and arrows stand on the same line as that
+		local heights: { [string]: number } = { BeginName = 24, BeginRule = 61, Back = 22, On = 22 }
+		for name, y in heights do
+			local thing = row:FindFirstChild(name)
+			if thing and thing:IsA("GuiObject") then
+				local at = thing.Position
+				thing.Position = UDim2.new(at.X.Scale, at.X.Offset, 0, if short then y + 12 else y)
+			end
+		end
+	end
+	if stepperGroup then
+		stepperGroup.Size = if three then UDim2.new(0.31, -18, 0, 112) else UDim2.new(0.5, -13, 0, 112)
+	end
+	if modeGroup then
+		modeGroup.Size = if face ~= "create" then UDim2.new(1, 0, 0, 0) elseif three then UDim2.new(0.33, -18, 0, 0) else UDim2.new(0.5, -13, 0, 0)
+	end
+	if bottomStack and face ~= "wait" then
+		bottomStack.Position = if short then STACK_EDGE else STACK_LOW
+	end
+end
+
 --[[
 	Keeps the panel whole on a short screen. It is drawn at PANEL_SCALE, and smaller still if it would not fit
-	between the top of the screen and the action button under it (a phone held sideways, a small Studio window):
-	its natural height is measured, not guessed, so adding a row later never needs this touched.
+	between the top of the screen and what stands at the bottom of it: both natural heights are measured, not guessed, so
+	adding a row later never needs this touched.
 ]]
 local function fit()
-	local root, gui = panel, screenGui
-	if not root or not gui then
+	local root, gui, stack = panel, screenGui, bottomStack
+	if not root or not gui or not stack or gui.AbsoluteSize.Y <= 0 then
 		return
 	end
+	local short, high = low(), gui.AbsoluteSize.Y
+	local edge = if short then -STACK_EDGE.Y.Offset else -STACK_LOW.Y.Offset
+	local top = if short then TOP_BAR else 12
+
+	-- the names, the button: as big as the screen allows
+	local small = stack:FindFirstChildOfClass("UIScale")
+	if small then
+		local natural = stack.AbsoluteSize.Y / math.max(small.Scale, 0.01)
+		if natural > 0 then
+			small.Scale = math.clamp((high - top - edge) / natural, 0.5, STACK_SCALE)
+		end
+	end
+
 	local scale = root:FindFirstChildOfClass("UIScale")
-	if not scale or gui.AbsoluteSize.Y <= 0 then
+	local natural = if scale then root.AbsoluteSize.Y / math.max(scale.Scale, 0.01) else 0
+	if not scale or natural <= 0 then
 		return
 	end
-	local natural = root.AbsoluteSize.Y / math.max(scale.Scale, 0.01)
-	if natural <= 0 then
-		return
-	end
-	local room = gui.AbsoluteSize.Y - 170 -- the button below, and a margin
-	local wide = (gui.AbsoluteSize.X - 24) / PANEL_WIDTH -- (a phone held upright is narrower than the panel)
-	fitScale = math.clamp(math.min(room / natural, wide), 0.5, PANEL_SCALE)
-	root.Position = UDim2.new(0.5, 0, 0, math.floor(room / 2 + 12))
+	local below = stack.AbsoluteSize.Y + edge + 10
+	local room = math.max(high - top - (if short then below else math.max(below, 158)), 60)
+	local wide = (gui.AbsoluteSize.X - 24) / math.max(root.Size.X.Offset, 1) -- (a phone held upright is narrower than the panel)
+	fitScale = math.clamp(math.min(room / natural, wide), 0.45, PANEL_SCALE)
+	root.Position = UDim2.new(0.5, 0, 0, math.floor(top + room / 2))
 	if os.clock() >= enterUntil then
 		scale.Scale = fitScale
 	end
@@ -423,6 +489,7 @@ function DepartureUI.setFar(far: number)
 	end
 	chosen = #choices
 	drawBegin()
+	arrange()
 end
 
 --============================================================================
@@ -544,7 +611,7 @@ local function buildPanel(parent: ScreenGui)
 	modeGroup = Components.group({
 		Name = "Mode",
 		Size = UDim2.new(0.5, -13, 0, 0),
-		LayoutOrder = 2,
+		LayoutOrder = 3,
 		Parent = columns,
 	})
 	;(modeGroup :: Frame).AutomaticSize = Enum.AutomaticSize.Y
@@ -865,7 +932,7 @@ local function setBottom(showRoster: boolean, showChip: boolean)
 		chip.Visible = showChip
 	end
 	if bottomStack then
-		bottomStack.Position = if face == "wait" then STACK_CLEAR else STACK_LOW
+		bottomStack.Position = if face == "wait" then STACK_CLEAR elseif low() then STACK_EDGE else STACK_LOW
 	end
 	if departButton then
 		-- Only the person who called the party may cut the wait short.
@@ -916,6 +983,7 @@ end
 function DepartureUI.setFace(mode: string)
 	face = mode
 	drawBegin()
+	arrange()
 
 	if mode == "hidden" then
 		setPanelVisible(false)
@@ -930,9 +998,6 @@ function DepartureUI.setFace(mode: string)
 		if stepperGroup then
 			stepperGroup.Visible = true
 		end
-		if modeGroup then
-			modeGroup.Size = UDim2.new(0.5, -13, 0, 0)
-		end
 		DepartureUI.setSubtitle("Board the train to the Forgotten Lands")
 		setModeEditable(true)
 		DepartureUI.refreshPreview()
@@ -944,13 +1009,10 @@ function DepartureUI.setFace(mode: string)
 			-- The leader already chose the size; a joiner only accepts it.
 			stepperGroup.Visible = false
 		end
-		if modeGroup then
-			modeGroup.Size = UDim2.new(1, 0, 0, 0)
-		end
 		DepartureUI.setSubtitle("A party is forming in this wagon")
 		setModeEditable(false)
 		setAction("JOIN PARTY", "green", true)
-		setBottom(true, false)
+		setBottom(not low(), false) -- (on a low screen the names stand in the panel: see setStatus)
 	elseif mode == "wait" then
 		setPanelVisible(false)
 		setAction("", "green", false)
@@ -986,7 +1048,7 @@ function DepartureUI.setStatus(status: Status)
 	local seconds = status.seconds or 0
 
 	-- Boarding order is party order, so the first name is the leader.
-	local members = if typeof(status.members) == "table" then status.members else {}
+	local members: { string } = if type(status.members) == "table" then status.members :: { string } else {}
 	isLeader = status.leader ~= nil and status.leader == localName
 
 	if rosterText then
@@ -998,7 +1060,7 @@ function DepartureUI.setStatus(status: Status)
 		for index, name in members do
 			local who = crew[index]
 			local line = escape(name) .. (if index == 1 then "  (leader)" else "")
-			if who and who.level then
+			if who and who.level and not (low() and #members > 2) then
 				-- the name, and under it in a smaller, quieter hand:  Lv 12 · Sergeant · Might 5
 				local might = if who.might == math.floor(who.might) then tostring(math.floor(who.might)) else ("%.1f"):format(who.might)
 				line ..= ('\n<font size="17" color="#%s">Lv %d  ·  %s  ·  Might %s</font>'):format(
@@ -1017,6 +1079,11 @@ function DepartureUI.setStatus(status: Status)
 	end
 	if departButton then
 		departButton.Visible = face == "aboard" and isLeader
+	end
+	-- on a low screen there is no room for the card of names under the panel: one line in it says who is aboard
+	if modeHint and face == "join" then
+		modeHint.Visible = low() and #members > 0
+		modeHint.Text = table.concat(members, ", ")
 	end
 
 	wagonName = if status.wagon then ("WAGON %d"):format(status.wagon) else ""
@@ -1086,7 +1153,13 @@ function DepartureUI.mount(handlers: Callbacks, brandConfig: { Title: string?, D
 	if panel then
 		panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	if bottomStack then
+		bottomStack:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		arrange()
+		fit()
+	end)
 	DepartureUI.setFace("hidden")
 end
 

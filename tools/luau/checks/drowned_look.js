@@ -61,7 +61,7 @@ const [api] = place.luau(`
 	}
 `, o.size);
 const model = place.get(api, 'model'), over = place.get(api, 'over');
-const strands = model.$children.filter((c) => c.$name === 'Strand'), kit = shapes(place, [], []);
+const strands = model.$children.filter((c) => c.$name === 'Strand' || c.$name === 'Rag'), kit = shapes(place, [], []);
 const skins = bodies(process.env.TLK_BODIES || path.join(process.env.TEMP || '/tmp', 'film'));
 console.log(`its middle is ${over.toFixed(2)} over its soles; arms ${place.get(api, 's', 'k').toFixed(2)}, legs ${place.get(api, 's', 'u').toFixed(2)}`);
 

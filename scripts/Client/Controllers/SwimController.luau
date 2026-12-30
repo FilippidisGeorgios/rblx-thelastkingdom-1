@@ -4,12 +4,14 @@
 	Your own body in the lake of the Drowned Yards (docs/systems/DrownedYards.md). Roblox swims by itself; what it does not do is done
 	here:
 
-	  AT THE SURFACE   whoever looks down and pushes ahead would dive. In this lake nobody dives: the push is laid flat.
+	  AT THE SURFACE   whoever looks down and pushes ahead would dive. In this lake nobody dives: the push is laid flat, and whoever
+	                   fell in deep is lifted to where a swimmer lies (Roblox would leave him down there while he swims on).
 	  OUT OF IT        push against an edge, or press jump before one, and you are up on it: at once, half a second, as somebody
 	                   hauls himself out who knows what is in the water. Every raft, wall, roof and stair that can be stood on can be
 	                   climbed (Shared/World/Ledge says where), up to `Swim.High` studs over the water. The same for keys, a gamepad
 	                   and a thumb.
 	  THE EYES         a hand's breadth over the black water, up and down with it and with every stroke; what you hold is put away.
+	                   Roblox lays a swimmer down, and "over his head" with him: so they are said in the world's own directions.
 
 	The client owns its body's physics, so no message is needed for any of it: the server sees who is in the water by itself.
 
@@ -118,9 +120,10 @@ local function leaveOut()
 			table.insert(list, p.Character)
 		end
 	end
-	local units = Workspace:FindFirstChild("SpawnedUnit")
-	if units then
-		table.insert(list, units)
+	for _, m in Workspace:GetChildren() do
+		if m.Name == "SpawnedUnit" then -- (every one of the dead is a model of that name)
+			table.insert(list, m)
+		end
 	end
 	solid.FilterDescendantsInstances = list
 end
@@ -161,7 +164,7 @@ local function begin(humanoid: Humanoid, root: BasePart, top: Vector3, dir: Vect
 	climbing = {
 		from = root.Position,
 		to = top + Vector3.new(0, FEET + 0.1, 0),
-		facing = root.CFrame.Rotation,
+		facing = CFrame.lookAlong(Vector3.zero, dir), -- (upright: a swimmer lies on his belly)
 		began = os.clock(),
 		seconds = cfg.Swim.Seconds * (0.78 + 0.11 * over),
 		dir = dir,
@@ -246,7 +249,7 @@ local function stepPush(dt: number)
 		if humanoid then
 			humanoid:Move(Vector3.zero, false)
 		end
-		ViewController.afloat(Vector3.zero, 0)
+		ViewController.afloat(nil, 0)
 		return
 	end
 	local level = if root then Lake.level() else nil
@@ -260,13 +263,20 @@ local function stepPush(dt: number)
 		strokes = 0
 	end
 	-- the keys go where the eyes look: laid flat, as strong as they were pushed
+	local S = cfg.Swim
 	local v = humanoid.MoveDirection
 	local way = flat(v)
+	local deep = level - S.Lies - root.Position.Y
+	local lift = Vector3.new(0, math.clamp(deep * S.Lifts, -0.6, 1), 0)
 	if v.Magnitude > 0.05 and way.Magnitude > 0.01 then
 		pushing = way.Unit
-		humanoid:Move(way.Unit * math.min(1, v.Magnitude), false)
+		local go = way.Unit * math.min(1, v.Magnitude) + lift
+		humanoid:Move(if go.Magnitude > 1 then go.Unit else go, false)
 	else
 		pushing = nil
+		if deep > 0.4 then
+			humanoid:Move(lift, false)
+		end
 	end
 	-- the eyes: low over the water, up and down with it; each stroke lifts them and leans them
 	local speed = flat(root.AssemblyLinearVelocity).Magnitude
@@ -274,7 +284,12 @@ local function stepPush(dt: number)
 	local much = if speed > 3 then 1 else 0.45
 	local swell = 0.07 * math.sin(os.clock() * 1.35)
 	local s = strokes * 2 * math.pi
-	ViewController.afloat(Vector3.new(0.05 * much * math.sin(s), cfg.Swim.Eyes + swell + 0.1 * much * math.sin(2 * s), 0), 1.6 * much * math.sin(s))
+	local high = math.min(level + S.Eyes + swell + 0.1 * much * math.sin(2 * s) - root.Position.Y, S.Neck)
+	local camera = Workspace.CurrentCamera
+	local look = if camera then flat(camera.CFrame.LookVector) else Vector3.zero
+	local ahead = if look.Magnitude > 0.05 then look.Unit else Vector3.zero
+	local side = Vector3.new(-ahead.Z, 0, ahead.X)
+	ViewController.afloat(Vector3.new(0, high, 0) + ahead * 0.34 + side * (0.05 * much * math.sin(s)), 1.6 * much * math.sin(s))
 end
 
 -- What is so just now, for a check (nothing in the game asks).

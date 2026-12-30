@@ -59,6 +59,19 @@ return function(t: any)
 		assert(highest > 12 + F.Over + 0.8, ("only %.2f"):format(highest - 12))
 	end)
 
+	t.test("lost, it goes down for good, evenly, and lies on the bed of the lake", function()
+		local s: Floats.State = { on = false, worn = 0, wornAt = 0, under = nil, struck = nil, lost = 100 }
+		assert(not Floats.lost(s, 99.9) and Floats.lost(s, 100), "it is lost from that moment on")
+		assert(Floats.top(F, 12, 3, s, 99, 6) == 12 + F.Over, "before that it lies where it lay")
+		local last = Floats.top(F, 12, 3, s, 100, 6)
+		for i = 1, 200 do
+			local top = Floats.top(F, 12, 3, s, 100 + i / 20, 6)
+			assert(top <= last + 1e-6 and last - top < F.Down / 20 + 0.01, ("it jumps from %.2f to %.2f"):format(last, top))
+			last = top
+		end
+		assert(last == 3, "it lies at " .. last)
+	end)
+
 	t.test("who stands on it: in its own frame, turned as it lies", function()
 		local home = CFrame.new(10, 0, 20) * CFrame.Angles(0, math.rad(90), 0)
 		local size = Vector3.new(8, 1, 2) -- (long along what is now the Z axis)

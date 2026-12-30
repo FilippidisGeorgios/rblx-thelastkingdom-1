@@ -33,7 +33,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
 
-local cfg = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("Yards")) :: any
+-- (a copy of the config is asked: what Studio has required once it keeps, and after a sync that would be the old one)
+local fresh = ReplicatedStorage:WaitForChild("Config"):WaitForChild("Yards"):Clone()
+fresh.Parent = ReplicatedStorage:WaitForChild("Config")
+local cfg = require(fresh) :: any
+fresh:Destroy()
 local Terrain = workspace.Terrain
 
 local V = Vector3.new
@@ -226,7 +230,7 @@ local function basket(parent: Instance, at: Vector3, scale: number, range: numbe
 	local ring = part(m, "Ring", V(0.2, 2.1, 2.1) * scale, CFrame.new(at + V(0, 0.45, 0) * scale) * CFrame.Angles(0, 0, rad(90)), "ironDark")
 	;(ring :: Part).Shape = Enum.PartType.Cylinder
 	local coals = ball(m, "Coals", V(1.5, 0.8, 1.5) * scale, CFrame.new(at + V(0, -0.3, 0) * scale), "ember")
-	coals.Color = Color3.fromRGB(150, 44, 14)
+	coals.Color = Color3.fromRGB(150, 76, 28) -- (a glow, not a red lamp)
 	local core = K.fireAt(m, at + V(0, 0.7, 0) * scale, scale, range)
 	if far then
 		core:SetAttribute("Glint", "candle")
@@ -245,6 +249,12 @@ local function lantern(parent: Instance, foot: Vector3, far: number?): Model
 		beam(m, "Foot", foot + V(0, 0.1, s * 1.1), foot + V(0, 1.8, 0), 0.3, 0.3, "oakDark")
 	end
 	basket(m, foot + V(0, 6.2, 0), 0.72, 34, far)
+	-- (softer than a fire elsewhere: one stands within arm's length of it, and water beside a strong light turns to mud)
+	for _, d in m:GetDescendants() do
+		if d:IsA("PointLight") then
+			d.Brightness, d.Range = 1.25, 30
+		end
+	end
 	return m
 end
 
@@ -1086,6 +1096,20 @@ local function floats()
 		-- the unseen solid: what one stands on, and what keeps a swimmer from coming up beneath it
 		local deck = unseen(m, "Deck", V(size.X, hull, size.Z), CFrame.new(0, -hull / 2, 0))
 		FLOAT_LOOK[spec.kind](m, size)
+		if spec.lamp then
+			-- a lantern on a crook: a small light far out on the black water, and somebody stands beside it
+			local foot = CFrame.new(-size.X * 0.37, 0, size.Z * 0.36)
+			pole(m, "Crook", (foot * CFrame.new(0, -0.3, 0)).Position, (foot * CFrame.new(0.1, 5.7, -0.05)).Position, 0.14, "oakDark")
+			pole(m, "Crook", (foot * CFrame.new(0.05, 5.62, -0.05)).Position, (foot * CFrame.new(1.25, 6.05, -0.1)).Position, 0.1, "oakDark")
+			beam(m, "Chain", (foot * CFrame.new(1.15, 6, -0.1)).Position, (foot * CFrame.new(1.15, 5.2, -0.1)).Position, 0.06, 0.06, "ironDark")
+			K.prop(m, "Lantern", foot * CFrame.new(1.15, 3.7, -0.1), 0.85)
+			local glow = part(m, "LampGlow", V(0.34, 0.46, 0.34), foot * CFrame.new(1.15, 4.3, -0.1), "ember")
+			glow.Transparency = 0.35
+			K.pointLight(glow, LIGHT, 1.5, 22)
+			glow:SetAttribute("Glint", "candle")
+			glow:SetAttribute("GlintFar", 220)
+			CollectionService:AddTag(glow, "TLK_Glint")
+		end
 		-- where it lies when there is no water left under it: on whatever is highest below
 		local turn = CFrame.Angles(0, rad(spec.yaw or 0), 0)
 		local rest = GROUND
@@ -1103,13 +1127,13 @@ local function floats()
 		high = math.max(high, rest)
 		-- it was made round the middle of its top; now to its place, and all of it hangs on the deck: the screens move only that
 		local home = CFrame.new(spec.x, L1 + over, spec.z) * turn
-		for _, p in m:GetChildren() do
+		for _, p in m:GetDescendants() do
 			if p:IsA("BasePart") then
 				p.CFrame = home * p.CFrame
 			end
 		end
 		m.PrimaryPart = deck
-		for _, p in m:GetChildren() do
+		for _, p in m:GetDescendants() do
 			if p:IsA("BasePart") and p ~= deck then
 				p.CanCollide = false
 				p.CanTouch = false
@@ -1146,7 +1170,7 @@ local function sluiceWheel(f: Instance, i: number)
 	beam(m, "Head", (foot * CFrame.new(-1.6, 4.4, -1)).Position, (foot * CFrame.new(-1.6, 4.4, 1)).Position, 0.8, 0.6, "oakDark")
 	-- the rack of the sluice board goes up beside the axle as it turns
 	local rack = model(m, "Rack")
-	part(rack, "Bar", V(0.34, 6.4, 0.8), foot * CFrame.new(-2.5, 2.2, 0), "iron")
+	part(rack, "Bar", V(0.34, 6.4, 0.8), foot * CFrame.new(-2.5, 2.2, 0), "ironDark") -- (rust is red in the light of a fire)
 	for k = 0, 9 do
 		part(rack, "Tooth", V(0.5, 0.2, 0.8), foot * CFrame.new(-2.32, -0.6 + k * 0.62, 0), "ironDark").CastShadow = false
 	end
@@ -1178,21 +1202,44 @@ local function barrel(f: Instance, name: string, at: Vector3, out: Vector3): Mod
 	return b
 end
 
-local function boat(f: Instance)
-	-- a child's boat: a whittled hull, a leaf of a sail, the stump of a candle
-	local m = model(f, "Boat")
-	local hull = part(m, "Hull", V(0.62, 0.34, 1.5), CFrame.new(0, 0.05, 0), "oak", Color3.fromRGB(150, 112, 78))
-	wedge(m, "Bow", V(0.62, 0.34, 0.6), CFrame.new(0, 0.05, -1.05) * CFrame.Angles(0, math.pi, rad(180)), "oak", Color3.fromRGB(150, 112, 78))
-	pole(m, "Mast", V(0, 0.2, -0.35), V(0, 1.5, -0.35), 0.05, "oakDark")
-	part(m, "Sail", V(0.9, 0.85, 0.03), CFrame.new(0, 0.98, -0.32), "linen")
-	local wax = part(m, "Wax", V(0.34, 0.22, 0.22), CFrame.new(0, 0.38, 0.3) * CFrame.Angles(0, 0, rad(90)), "linen", Color3.fromRGB(226, 212, 178))
+-- a child's boat: a whittled hull, a leaf of a sail, the stump of a candle. `burning`: with its light (the one that goes ahead);
+-- the others have theirs put out until Client/Controllers/YardsController lights them.
+local SAIL = Color3.fromRGB(74, 104, 70)
+local function toyBoat(f: Instance, name: string, at: Vector3, burning: boolean): Model
+	local m = model(f, name)
+	local k = 1.5 -- (one sees it from sixty studs off)
+	local WOOD, RIM = Color3.fromRGB(150, 112, 78), Color3.fromRGB(104, 74, 50)
+	local hull = part(m, "Hull", V(0.62, 0.3, 1.3) * k, CFrame.new(0, 0.05 * k, 0), "oak", WOOD)
+	for _, s in { -1, 1 } do
+		-- the two cheeks of the bow, and the rim along each side
+		wedge(m, "Bow", V(0.3, 0.31, 0.72) * k, CFrame.new(V(s * 0.155, 0.05, -1.01) * k) * CFrame.Angles(0, 0, rad(-90 * s)), "oak", WOOD)
+		beam(m, "Rim", V(s * 0.31, 0.24, 0.68) * k, V(s * 0.31, 0.24, -0.66) * k, 0.07 * k, 0.12 * k, "oakDark").Color = RIM
+		beam(m, "Rim", V(s * 0.31, 0.24, -0.62) * k, V(0, 0.27, -1.38) * k, 0.07 * k, 0.12 * k, "oakDark").Color = RIM
+	end
+	beam(m, "Rim", V(-0.34, 0.24, 0.66) * k, V(0.34, 0.24, 0.66) * k, 0.07 * k, 0.12 * k, "oakDark").Color = RIM
+	-- a twig for a mast, a yard, and a rag of green for a sail (green is the way on, everywhere in this castle)
+	pole(m, "Mast", V(0, 0.18, -0.3) * k, V(0.03, 1.62, -0.36) * k, 0.055 * k, "oakDark")
+	pole(m, "Yard", V(-0.5, 1.42, -0.36) * k, V(0.5, 1.46, -0.34) * k, 0.04 * k, "oakDark")
+	part(m, "Sail", V(0.84, 0.52, 0.025) * k, CFrame.new(V(0, 1.17, -0.31) * k) * CFrame.Angles(rad(9), 0, rad(2)), "linen", SAIL)
+	part(m, "Sail", V(0.78, 0.44, 0.025) * k, CFrame.new(V(0, 0.71, -0.33) * k) * CFrame.Angles(rad(-13), 0, rad(2)), "linen", SAIL)
+	local wax = part(m, "Wax", V(0.36, 0.2, 0.2) * k, CFrame.new(V(0, 0.37, 0.26) * k) * CFrame.Angles(0, 0, rad(90)), "linen", Color3.fromRGB(226, 212, 178))
 	;(wax :: Part).Shape = Enum.PartType.Cylinder
-	local flame = part(m, "Flame", V(0.12, 0.26, 0.12), CFrame.new(0, 0.68, 0.3), "ember")
-	;(flame :: Part).Shape = Enum.PartType.Ball
-	K.pointLight(flame, LIGHT, 1.3, 14)
+	local dish = part(m, "Dish", V(0.05, 0.34, 0.34) * k, CFrame.new(V(0, 0.22, 0.26) * k) * CFrame.Angles(0, 0, rad(90)), "ironDark")
+	;(dish :: Part).Shape = Enum.PartType.Cylinder
+	local flame = part(m, "Flame", V(0.1, 0.24, 0.1) * k, CFrame.new(V(0, 0.67, 0.26) * k), "ember")
+	K.pointLight(flame, LIGHT, if burning then 1.3 else 1.9, if burning then 15 else 22)
 	flame:SetAttribute("Glint", "candle")
 	flame:SetAttribute("GlintFar", 170)
-	CollectionService:AddTag(flame, "TLK_Glint")
+	if burning then
+		CollectionService:AddTag(flame, "TLK_Glint")
+	else
+		flame.Transparency = 1
+		for _, d in flame:GetDescendants() do
+			if d:IsA("Light") then
+				d.Enabled = false
+			end
+		end
+	end
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.CanCollide = false
@@ -1209,8 +1256,16 @@ local function boat(f: Instance)
 	end
 	m.PrimaryPart = hull
 	m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-	local first = cfg.Boat.Ways[1][1]
-	hull.CFrame = CFrame.new(first.X, L1 + 0.05, first.Z)
+	hull.CFrame = CFrame.new(at.X, L1 + 0.05, at.Z)
+	return m
+end
+
+local function boat(f: Instance)
+	toyBoat(f, "Boat", cfg.Boat.Ways[1][1], true)
+	-- the little fleet, that has no light yet
+	for i, at in cfg.Fleet.At do
+		toyBoat(f, "Fleet" .. i, at, false)
+	end
 end
 
 local function gate(f: Instance)
@@ -1357,10 +1412,9 @@ local function body()
 	local chest = m:FindFirstChild("UpperTorso")
 	if head and head:IsA("BasePart") and chest and chest:IsA("BasePart") then
 		local HAIR, WEED = Color3.fromRGB(26, 25, 23), Color3.fromRGB(44, 44, 32)
-		local function strand(on: BasePart, a: Vector3, b: Vector3, thick: number, color: Color3)
-			local p = pole(m, "Strand", a, b, thick, "dark")
+		local function hang(on: BasePart, p: BasePart, color: Color3, material: Enum.Material)
 			p.Color = color
-			p.Material = Enum.Material.SmoothPlastic
+			p.Material = material
 			p.MaterialVariant = ""
 			p.Reflectance = 0.06 -- (wet)
 			p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
@@ -1368,6 +1422,9 @@ local function body()
 			w.Part0, w.Part1 = on, p
 			w.Parent = p
 			p.Anchored = false
+		end
+		local function strand(on: BasePart, a: Vector3, b: Vector3, thick: number, color: Color3)
+			hang(on, pole(m, "Strand", a, b, thick, "dark"), color, Enum.Material.SmoothPlastic)
 		end
 		-- (in the head's own frame: its up is up when it looks at you, whatever stoop the body is kept in)
 		local H, C = head.CFrame, chest.CFrame
@@ -1398,6 +1455,56 @@ local function body()
 			local front = i % 3 == 0
 			local from = nape + V(x, -0.1 - math.abs(x) * 0.28, if front then -rand(0.24, 0.34) else rand(0.16, 0.3))
 			strand(chest, C * from, C * (from + V(rand(-0.1, 0.1) + x * 0.12, -rand(0.7, 1.6), if front then -0.06 else rand(0.02, 0.16))), rand(0.018, 0.04), if i % 4 == 0 then HAIR else WEED)
+		end
+		--[[
+			What is left of its clothes: dark wet cloth in strips, round the hips and down the thighs. (Under water the body is one
+			pale shape: without it nobody sees that it wears anything.) A ring of strips round the line from `a` down to `b`, in the
+			frame of what they hang on; `wide`, `deep`: the ring; each strip as long as `least`..`most` of the way to `b`.
+		]]
+		local CLOTH = { Color3.fromRGB(35, 39, 37), Color3.fromRGB(47, 47, 39), Color3.fromRGB(28, 30, 31), Color3.fromRGB(40, 36, 31) }
+		local function rags(on: BasePart, a: Vector3, b: Vector3, count: number, wide: number, deep: number, flare: number, least: number, most: number)
+			local down = (b - a).Unit
+			local right = (Vector3.xAxis - down * Vector3.xAxis:Dot(down)).Unit
+			local back = right:Cross(-down)
+			for i = 1, count do
+				local turn = (i + rand(-0.2, 0.2)) / count * math.pi * 2
+				local out = right * (math.sin(turn) * wide) + back * (math.cos(turn) * deep)
+				local over = if i % 2 == 0 then 1.07 else 1
+				local top = a + out * over
+				local foot = a + down * ((b - a).Magnitude * rand(least, most)) + out * over * flare
+				local up = (top - foot).Unit
+				local side = up:Cross(out.Unit).Unit
+				local strip = part(m, "Rag", V(2 * math.pi * math.max(wide, deep) / count * rand(1, 1.7), (top - foot).Magnitude, 0.022), on.CFrame * CFrame.fromMatrix((top + foot) / 2, side, up, side:Cross(up)) * CFrame.Angles(0, rand(-0.25, 0.25), rand(-0.07, 0.07)), "dark")
+				hang(on, strip, CLOTH[1 + i % #CLOTH], Enum.Material.Fabric)
+			end
+		end
+		local hips = m:FindFirstChild("LowerTorso")
+		local function joint(on: string, name: string): Motor6D?
+			local limb = m:FindFirstChild(on)
+			local found = limb and limb:FindFirstChild(name)
+			return if found and found:IsA("Motor6D") then found else nil
+		end
+		local waist = joint("UpperTorso", "Waist")
+		if hips and hips:IsA("BasePart") then
+			local middle = if waist then waist.C0.Position else V(0, hips.Size.Y / 2, 0)
+			for _, s in { "Left", "Right" } do
+				local hip, knee = joint(s .. "UpperLeg", s .. "Hip"), joint(s .. "LowerLeg", s .. "Knee")
+				local thigh = m:FindFirstChild(s .. "UpperLeg")
+				if hip and knee and thigh and thigh:IsA("BasePart") then
+					rags(thigh, hip.C1.Position + V(0, -0.12, 0), knee.C0.Position, 14, 0.32, 0.36, 0.84, 0.5, 1.06)
+				end
+			end
+			rags(hips, middle + V(0, -0.06, 0), middle + V(0, -1.05, 0), 27, 0.5, 0.42, 1.1, 0.5, 1.05)
+			rags(hips, middle + V(0, 0.1, 0), middle + V(0, -0.14, 0), 16, 0.49, 0.41, 1.03, 0.9, 1) -- (its belt)
+			-- and what trails behind it in the water
+			for i = 1, 7 do
+				local x = -0.42 + 0.14 * (i - 1) + rand(-0.04, 0.04)
+				local top = middle + V(x, -0.2, 0.4 - math.abs(x) * 0.3)
+				local foot = top + V(rand(-0.1, 0.1), -rand(1.2, 2.1), rand(0.1, 0.24))
+				local up = (top - foot).Unit
+				local side = up:Cross(Vector3.zAxis).Unit
+				hang(hips, part(m, "Rag", V(rand(0.1, 0.2), (top - foot).Magnitude, 0.022), hips.CFrame * CFrame.fromMatrix((top + foot) / 2, side, up, side:Cross(up)), "dark"), CLOTH[1 + i % #CLOTH], Enum.Material.Fabric)
+			end
 		end
 	end
 	m:ScaleTo(DROWNED_TALL)
@@ -1442,9 +1549,10 @@ local function water(level: number)
 	workspace:SetAttribute("LakeTo", level)
 	workspace:SetAttribute("LakeAt", 0)
 	workspace:SetAttribute("LakeFor", 0)
-	-- black water, that gives back the moon and the fires
-	Terrain.WaterColor = Color3.fromRGB(14, 22, 28)
-	Terrain.WaterTransparency = 0.18
+	-- black water, that gives back the moon and the fires; and clear for a few studs, so that the posts go down into it, and
+	-- something pale goes by beneath a raft (less clear, and it is mud wherever a torch stands near it)
+	Terrain.WaterColor = Color3.fromRGB(3, 7, 9)
+	Terrain.WaterTransparency = 0.7
 	Terrain.WaterReflectance = 1
 	Terrain.WaterWaveSize = 0.12
 	Terrain.WaterWaveSpeed = 7
