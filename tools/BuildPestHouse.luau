@@ -92,6 +92,7 @@ local MAT: { [string]: any } = {
 	ember = { Mat.Neon, nil, RGB(196, 74, 26), 0.05 },
 	flame = { Mat.Neon, nil, RGB(255, 178, 92), 0 },
 	moon = { Mat.Neon, nil, RGB(126, 146, 178), 0 },
+	night = { Mat.Neon, nil, RGB(47, 59, 88), 0 }, -- the sky in a window: night, not day
 }
 
 local known: { [string]: boolean } = {}
@@ -990,7 +991,7 @@ local function hangDoors()
 	box(g, "SillBeam", W.x - W.Wide / 2 - 0.5, W.x + W.Wide / 2 + 0.5, F + W.Sill - 0.5, F + W.Sill, inner - 0.35, inner, "beam")
 	box(g, "Head", W.x - W.Wide / 2 - 0.5, W.x + W.Wide / 2 + 0.5, F + W.Head, F + W.Head + 0.5, inner - 0.35, inner, "beam")
 	-- the night behind them: seen when they are gone
-	local pane = box(g, "Night", W.x - W.Wide / 2, W.x + W.Wide / 2, F + W.Sill, F + W.Head, W.z + 0.3, W.z + 0.36, "moon")
+	local pane = box(g, "Night", W.x - W.Wide / 2, W.x + W.Wide / 2, F + W.Sill, F + W.Head, W.z + 0.3, W.z + 0.36, "night")
 	pane.Transparency = 1
 	pane.CastShadow = false
 end
@@ -1382,8 +1383,9 @@ local function ward(): Instance
 				head.Parent = g
 				made += 1
 			end
-			local over = egg(g, "Over", V3(1.9, 1.05, 2), sheet * CFrame.new(0, 0.36, -0.9), "wool")
-			over:SetAttribute("To", sheet * CFrame.new(0, 0.72, -2.65))
+			-- (large enough that nothing of the head looks out of it, however it breathes)
+			local over = egg(g, "Over", V3(2.1, 1.34, 2.2), sheet * CFrame.new(0, 0.44, -0.9), "wool")
+			over:SetAttribute("To", sheet * CFrame.new(0, 0.74, -2.65))
 		else
 			-- a sleeper: he is in it, and later he is not
 			local g = group(lying, "ward" .. b.who)

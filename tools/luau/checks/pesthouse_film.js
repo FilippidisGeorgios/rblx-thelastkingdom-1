@@ -55,7 +55,7 @@ function camera(E) {
 				if (all && all.knows(m)) { meshes.push(...all.stand(m)); X.partsOf(m).filter((p) => p.$children.some((w) => w.$name === 'Sewn')).forEach((p) => { if (shown(p)) parts.push(p); }); } else X.partsOf(m).forEach((p) => { if (p !== r && shown(p)) parts.push(p); });
 			} else if (m.$name === 'TLK_Shades' || m.$name === 'TLK_Linen') X.partsOf(m).forEach(add);
 		}
-		const picture = look({ ground, kit, parts, meshes, sheer: true, from, to, lamp: bright ? { at: from, range: 60, power: bright, color: [1, 0.97, 0.92] } : { at: from, range: 1, power: 0 }, lamps, even: bright ? 0.2 : 0.012 + (dim.R + dim.G + dim.B) / 3, fog: air, haze, far, fov: fov || X.prop(E.camera, 'FieldOfView'), width: wide, height: high });
+		const picture = look({ ground, kit, parts, meshes, sheer: true, soft: true, from, to, lamp: bright ? { at: from, range: 60, power: bright, color: [1, 0.97, 0.92] } : { at: from, range: 1, power: 0 }, lamps, even: bright ? 0.2 : 0.012 + (dim.R + dim.G + dim.B) / 3, fog: air, haze, far, fov: fov || X.prop(E.camera, 'FieldOfView'), width: wide, height: high });
 		if (!bright) points(picture, X.prop(E.camera, 'CFrame'));
 		const pane = place.find(`Players.${E.me.$name}.PlayerGui`);
 		for (const g of pane ? pane.$children.filter((q) => X.isA(q, 'ScreenGui') && FLAT.has(q.$name)) : []) flat(picture, g);
@@ -102,6 +102,10 @@ const scenes = {
 	ward: { from: 'fire', to: 'end', every: 0.7, look: (t, f, m) => turning(toward(f, -121, -206, 6), toward(f, -146.5, -181, 4.6), t, m.fire + 1.2, 0.8), *play(G, me, { begins, later }) {
 		yield* begins(me); later(G); me.at = [-123.4, -202]; yield* me.turn([-121, -206]); yield* me.use('Fire_ward'); G.mark('fire'); yield* me.stay(7); G.mark('end');
 	} },
+	/* beside one who lies with his eyes open, when the fire catches: he draws his blanket over his head */
+	blankets: { from: 'before', to: 'end', every: 0.45, look: (t, f) => toward(f, -121.6, -187.8, 4.9), *play(G, me, { begins, later }) {
+		yield* begins(me); later(G); me.at = [-126, -184.2]; yield* me.turn([-121.4, -187.8]); yield* me.stay(1); G.mark('before'); yield* me.stay(0.4); G.place.call(G.fn.light, 'ward'); G.mark('fire'); yield* me.stay(4.4); G.mark('end');
+	} },
 	/* the third fire: the window comes in, every flame dies, and far away one candle burns */
 	gust: { from: 'fire', to: 'star', every: 0.75, look: (t, f, m) => (t < m.wind + 1.5 ? toward(f, 55, -108, 7.5) : t < m.go ? turning(toward(f, 55, -108, 7.5), toward(f, 63, -131, 6), t, m.wind + 1.5, 0.7) : null), *play(G, me, { begins, later }) {
 		yield* begins(me); later(G); G.place.call(G.fn.light, 'ward'); G.place.call(G.fn.light, 'linen'); me.at = [47, -120]; yield* me.stay(0.3); yield* me.use('Fire_still'); G.mark('fire');
@@ -120,7 +124,7 @@ const scenes = {
 	} },
 	/* the last fire, and the last door */
 	last: { from: 'fire', to: 'end', every: 0.6, look: (t, f, m) => (t < m.fire + 1 ? toward(f, 151, -203.5, 6) : t < m.fire + 2.4 ? turning(toward(f, 151, -203.5, 6), toward(f, 142.4, -211.6, 5), t, m.fire + 1, 0.6) : turning(toward(f, 142.4, -211.6, 5), toward(f, 153, -221, 7), t, m.fire + 2.4, 0.5)), *play(G, me, { begins, later }) {
-		yield* begins(me); later(G); for (const id of ['ward', 'linen', 'still']) G.place.call(G.fn.light, id); yield* me.until(() => G.windAt !== undefined, 5); me.at = [147, -201]; yield* me.stay(0.2); yield* me.use('Candle_star'); yield* me.walk([150, -199], 9, 1); yield* me.use('Fire_last'); G.mark('fire'); yield* me.stay(1); yield* me.walk([147.4, -205.4], 7, 0.6); yield* me.stay(3.6); G.mark('end');
+		yield* begins(me); later(G); for (const id of ['ward', 'linen', 'still']) G.place.call(G.fn.light, id); yield* me.until(() => G.windAt !== undefined, 5); me.at = [147, -201]; yield* me.stay(0.2); yield* me.use('Candle_star'); yield* me.walk([150, -199], 9, 1); yield* me.use('Fire_last'); G.mark('fire'); yield* me.stay(1); yield* me.walk([147.4, -205.4], 7, 0.6); yield* me.stay(5); G.mark('end');
 	} },
 };
 

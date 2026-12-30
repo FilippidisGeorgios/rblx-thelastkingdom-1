@@ -514,6 +514,12 @@ function PestHouse.create(ctx: any, _def: any)
 				return
 			end
 			open("last")
+			-- the dark lets go of this room: through the open door they see the gate, and what lies behind it
+			local zones = place and place:FindFirstChild("Zones")
+			local zone = zones and zones:FindFirstChild(house.roomAt(b.at) or "")
+			if zone then
+				zone:SetAttribute("Profile", house.CorridorProfile)
+			end
 			ctx.note(L.Done, 6)
 			ctx.done()
 		end)

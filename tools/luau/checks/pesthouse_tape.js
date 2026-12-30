@@ -14,7 +14,7 @@
 const fs = require('node:fs');
 const { Game, DT } = require('./pesthouse_people.js');
 
-const WHAT = ['Candles', 'Fires', 'Hearth', 'Torch', 'Doors', 'Window', 'Shared', 'Lamps', 'Lying', 'Hiding', 'Lamb'];
+const WHAT = ['Candles', 'Fires', 'Hearth', 'Torch', 'Doors', 'Window', 'Shared', 'Lamps', 'Lying', 'Hiding', 'Lamb', 'Zones'];
 const HOUSE = 'Workspace.Gameplay.Battleground.Decorations.Area1.PestHouse';
 const TIMES = new Set(['Wind', 'Drawn', 'At', 'Shut']); // attributes that are moments of the clock
 
