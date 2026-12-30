@@ -485,7 +485,7 @@ local PestHouse = {
 			Veil = 15, -- the long veil behind her head and the thin one before her face
 			Full = 17,
 			-- her face follows whoever is nearest: so far to a side, down and up (degrees), slowly
-			Look = { Side = 62, Down = 50, Up = 14, Quick = 2.2, Most = 70, From = 60 },
+			Look = { Side = 62, Down = 40, Up = 14, Quick = 2.2, Most = 70, From = 60 },
 			-- when she has stood for so long and nobody has moved her, her head goes to one side
 			Tilt = { After = 3, Over = 5, Degrees = 13 },
 			-- quicker than this straight at somebody, she stretches out her hands

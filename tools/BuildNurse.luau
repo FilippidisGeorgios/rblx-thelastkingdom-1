@@ -66,7 +66,7 @@ local PIECES: { Piece } = {
 	{ name = "VeilTop", kit = "hood", host = "Head", size = V3(2.0, 2.15, 1.6), at = V3(0, 7.32, 0.17), turn = V3(0, 180, 0), tone = "veil" },
 	{ name = "VeilNape", kit = "cloak", host = "Head", size = V3(0.92, 6.4, 0.7), at = V3(0, 4.42, 0.78), turn = V3(1.2, 180, 0), tone = "veil" }, -- (over the tail of the hood)
 	{ name = "Veil", kit = "cloak", host = "UpperTorso", size = V3(1.72, 5.7, 1.25), at = V3(0, 3.95, 0.52), turn = V3(3, 180, 0), tone = "veil" },
-	{ name = "FaceVeil", kit = "cloak", host = "Head", size = V3(1.0, 3.2, 0.6), at = V3(0, 6.42, -0.4), tone = "veil", see = 0.4 },
+	{ name = "FaceVeil", kit = "cloak", host = "Head", size = V3(1.06, 3.36, 0.62), at = V3(0, 6.5, -0.42), tone = "veil", see = 0.4 },
 }
 -- the sleeves go along her arms, from joint to joint: how wide at the shoulder and at the hand
 local SLEEVES = { UpperArm = { wide = 0.62, before = -0.14, after = 0.2 }, LowerArm = { wide = 0.66, before = 0.2, after = 0.12 } }
