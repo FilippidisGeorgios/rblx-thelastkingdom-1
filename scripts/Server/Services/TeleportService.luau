@@ -38,6 +38,7 @@ export type OutboundData = {
 	memberUserIds: { number },
 	chapterId: string?,
 	difficulty: string?,
+	startAt: number?, -- the camp the run begins at (Domain/Journey; nil or 0: the road). The castle checks it
 }
 
 -- Builds the outbound teleport payload. `extra` carries the optional run context.
@@ -45,7 +46,7 @@ function TeleportService.buildOutboundData(
 	matchId: string,
 	missionId: string,
 	memberUserIds: { number },
-	extra: { chapterId: string?, difficulty: string? }?
+	extra: { chapterId: string?, difficulty: string?, startAt: number? }?
 ): OutboundData
 	return {
 		matchId = matchId,
@@ -53,6 +54,7 @@ function TeleportService.buildOutboundData(
 		memberUserIds = memberUserIds,
 		chapterId = if extra then extra.chapterId else nil,
 		difficulty = if extra then extra.difficulty else nil,
+		startAt = if extra then extra.startAt else nil,
 	}
 end
 

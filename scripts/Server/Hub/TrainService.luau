@@ -49,7 +49,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Server = script.Parent.Parent
 local BoardingRoster = require(Server.Domain.BoardingRoster)
+local Journey = require(Server.Domain.Journey)
 local TeamPower = require(Server.Domain.TeamPower)
+local DataService = require(Server.Services.DataService)
 local ProfileService = require(Server.Services.ProfileService)
 local PartyService = require(Server.Services.PartyService)
 local MatchService = require(Server.Services.MatchService)
@@ -88,6 +90,7 @@ type Berth = {
 	barrier: Folder?,
 	lastSeconds: number,
 	attempts: number, -- teleports tried for this party, successful or not
+	startAt: number, -- the camp the run begins at (Domain/Journey); 0: the road
 	wantsHard: boolean, -- the caller chose Hard (or called a party too big for Normal); the party departs on it
 }
 
@@ -306,6 +309,7 @@ local function resolveStation(): boolean
 			lastSeconds = -1,
 			attempts = 0,
 			wantsHard = false,
+			startAt = 0,
 		})
 	end
 
@@ -459,6 +463,7 @@ local function statusPayload(berth: Berth): { [string]: any }
 		-- the party is the average of its people (Domain/TeamPower): shown, not yet used to set the difficulty
 		partyMight = if #mights > 0 then TeamPower.partyRating(mights) else nil,
 		leader = members[1],
+		startAt = berth.startAt,
 	}
 end
 
@@ -481,6 +486,12 @@ local function returnToSpawn(player: Player)
 		return
 	end
 	character:PivotTo(point.CFrame + Vector3.new(0, spawnCfg.DropHeight, 0))
+end
+
+-- The farthest camp this player has ever reached (Domain/Journey).
+local function farOf(player: Player): number
+	local profile: any = DataService.get(player)
+	return if profile and profile.journey then profile.journey.far else 0
 end
 
 local function sendPrompt(player: Player, berth: Berth)
@@ -526,6 +537,7 @@ local function sendPrompt(player: Player, berth: Berth)
 		wagon = berth.index,
 		windowSeconds = cfg.PromptWindowSeconds,
 		yourLevel = if brief then brief.level else 1,
+		far = farOf(player), -- the farthest camp they have ever reached: they may begin at any up to it
 	})
 end
 
@@ -588,6 +600,7 @@ local function resetBerth(berth: Berth)
 	berth.lastSeconds = -1
 	berth.attempts = 0
 	berth.wantsHard = false
+	berth.startAt = 0
 	berth.chooser = nil
 	berth.chooserUntil = 0
 	clearBarrier(berth)
@@ -741,6 +754,7 @@ local function depart(berth: Berth)
 	local _, sent = MatchService.startMatch(leader, run.MissionId, {
 		chapterId = run.ChapterId,
 		difficulty = tier,
+		startAt = berth.startAt,
 	})
 
 	if not sent then
@@ -806,7 +820,7 @@ end
 -- Requests
 --============================================================================
 
-local function onBoardRequest(player: Player, requestedSize: any, requestedHard: any)
+local function onBoardRequest(player: Player, requestedSize: any, requestedHard: any, requestedStart: any)
 	if boardedAt[player] then
 		return
 	end
@@ -833,6 +847,8 @@ local function onBoardRequest(player: Player, requestedSize: any, requestedHard:
 		-- Hard, and no party may be made easier than its size allows
 		local _, tooBig = Danger.modeFor(size, requestedHard == true, tiers)
 		berth.wantsHard = requestedHard == true or tooBig
+		-- where the run begins: a camp the one who calls the party has reached themself
+		berth.startAt = Journey.begin(Config.get("Places").List, requestedStart, farOf(player))
 		berth.roster:add(player)
 		berth.departAt = os.clock() + cfg.DepartureSeconds
 		berth.locked = false

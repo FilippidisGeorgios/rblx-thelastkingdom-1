@@ -16,6 +16,9 @@
 	  - ChapterService waits for `IntroService.whenFinished` before it starts the
 	    first mission, so nothing spawns while the party is still on the hill.
 
+	A party that called for a later camp in the wagon does not see it: they wake at that camp's fire
+	(World/JourneyService), and the run begins at once.
+
 	Once per server. A player who arrives after the scene has started skips it
 	and spawns in as normal; so does anyone who respawns later.
 
@@ -112,6 +115,7 @@ end
 	the front ones stand or kneel, so their faces can be filmed; the ones behind may sit or crouch.
 ]]
 local WeaponVisualService = require(script.Parent.WeaponVisualService)
+local JourneyService = require(script.Parent.JourneyService)
 
 local SPOTS = {
 	{ x = 0.0, z = -1.6, yaw = 4 },
@@ -564,7 +568,17 @@ function IntroService.Start()
 			task.wait(0.2)
 		end
 		ReplicatedStorage:SetAttribute("TLK_GateState", "starting")
-		playScene()
+		local camp = JourneyService.beginning()
+		if camp > 0 then
+			state = "ending" -- (nobody is taken up the hill any more)
+			for _, player in Players:GetPlayers() do
+				waitForCharacter(player, 3)
+			end
+			JourneyService.wake(camp, Players:GetPlayers(), giveBack)
+			finish()
+		else
+			playScene()
+		end
 	end)
 
 	log:info("ready")

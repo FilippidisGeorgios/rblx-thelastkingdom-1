@@ -585,6 +585,23 @@ function AreaService.clear(index: number)
 	end
 end
 
+--[[
+	A run that begins at a later camp (World/JourneyService): the gates of areas 1 to `index` stand open, and nothing in those
+	areas ever begins. Nobody is told: they were not cleared, so no camp is lit in them and nobody is paid for them.
+]]
+function AreaService.passOver(index: number)
+	for i = 1, math.min(index, CHAMBERS) do
+		cleared[i] = true
+		entered[i] = true
+		local gate = gates[i]
+		if gate then
+			gate.open = true
+			gate.token += 1
+			applyOffset(gate, TRAVEL)
+		end
+	end
+end
+
 -- Called with the chamber's index each time one is cleared (the camp lights itself on this).
 function AreaService.onCleared(handler: (number) -> ())
 	table.insert(clearedHandlers, handler)

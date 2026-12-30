@@ -135,9 +135,9 @@ function TrainController.Start()
 	departRequest = Net.getEvent("RequestTrainDepart")
 
 	DepartureUI.mount({
-		onCreate = function(size, hard)
+		onCreate = function(size, hard, startAt)
 			closeWindow()
-			boardRequest:FireServer(size, hard)
+			boardRequest:FireServer(size, hard, startAt)
 		end,
 		onJoin = function()
 			closeWindow()
@@ -160,6 +160,7 @@ function TrainController.Start()
 		if kind == "prompt" then
 			local mode = payload.mode
 			DepartureUI.setYourLevel(payload.yourLevel)
+			DepartureUI.setFar(tonumber(payload.far) or 0)
 			if mode == "create" then
 				DepartureUI.setFace("create")
 				startWindow(tonumber(payload.windowSeconds) or 20)

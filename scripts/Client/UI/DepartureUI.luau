@@ -22,6 +22,9 @@
 	(Shared/Danger) and sends it; before anyone has boarded, the create face previews it
 	from the caller's own level with the very same module.
 
+	WHERE IT BEGINS (2026-12-30). The train remembers the farthest camp you have reached: once there is one, a line of the
+	create face says at which place the run begins, with an arrow on either side of it. Before that there is no such line.
+
 	The primary action always lives at the BOTTOM CENTRE of the screen, whatever
 	the face — the player's eye never has to go looking for it.
 
@@ -68,10 +71,11 @@ export type Status = {
 	crew: { { [string]: any } }?,
 	partyMight: number?,
 	leader: string?,
+	startAt: number?,
 }
 
 export type Callbacks = {
-	onCreate: (size: number, hard: boolean) -> (),
+	onCreate: (size: number, hard: boolean, startAt: number) -> (),
 	onJoin: () -> (),
 	onLeave: () -> (),
 	onDepartNow: () -> (),
@@ -130,6 +134,13 @@ local rosterMeter: Meter? = nil
 local face = "hidden"
 local lastStatus: Status = {}
 local wantsHard = false
+local beginRow: Frame? = nil
+local beginName: TextLabel? = nil
+local beginRule: TextLabel? = nil
+local beginBack: TextButton? = nil
+local beginOn: TextButton? = nil
+local choices: { any } = {} -- the places one may begin at, the road first
+local chosen = 1
 local yourLevel = 1
 local partySize = 4
 
@@ -305,6 +316,113 @@ local function drawMeter(meter: Meter?, d: DangerInfo, note: string?)
 	meter.note.Text = note or dangerNote(d)
 	meter.fill.BackgroundColor3 = dangerColor(total)
 	TweenService:Create(meter.fill, Theme.Motion.Normal, { Size = UDim2.fromScale(math.max(total / 100, 0.02), 1) }):Play()
+end
+
+--============================================================================
+-- Where it begins
+--============================================================================
+
+-- The name of the place one stands before at a camp (configs/Places).
+local function placeName(startAt: number?): string?
+	if not startAt or startAt <= 0 then
+		return nil
+	end
+	for _, place in Config.get("Places").List do
+		if place.after == startAt then
+			return place.name
+		end
+	end
+	return nil
+end
+
+local function drawBegin()
+	local row = beginRow
+	if not row then
+		return
+	end
+	row.Visible = face == "create" and #choices > 1
+	chosen = math.clamp(chosen, 1, math.max(#choices, 1))
+	local place = choices[chosen]
+	if beginName then
+		beginName.Text = if place and place.after > 0 then place.name else Config.get("Places").Road
+	end
+	if beginRule then
+		beginRule.Text = if place and place.after > 0 then place.rule or "" else "From the first gate, as every tale begins."
+	end
+	-- an arrow that leads nowhere is dimmed
+	for button, open in { [beginBack :: any] = chosen > 1, [beginOn :: any] = chosen < #choices } do
+		button.BackgroundTransparency = if open then 0 else 0.6
+		local label = button:FindFirstChild("Label")
+		if label and label:IsA("TextLabel") then
+			label.TextTransparency = if open then 0 else 0.7
+		end
+	end
+end
+
+local function buildBegin(parent: Instance)
+	local row = Components.group({ Name = "Begin", Size = UDim2.new(1, 0, 0, 84), LayoutOrder = 6, Parent = parent })
+	beginRow = row
+	Components.label({
+		Name = "BeginCaption",
+		Text = Components.spaced("BEGIN AT"),
+		Role = Theme.Role.Heading,
+		TextSize = Theme.TextSize.Micro,
+		TextColor = Theme.Color.Gold,
+		Size = UDim2.new(1, 0, 0, 22),
+		Parent = row,
+	})
+	beginName = Components.label({
+		Name = "BeginName",
+		Text = "",
+		Role = Theme.Role.Heading,
+		TextSize = Theme.TextSize.Heading,
+		TextColor = Theme.Color.Cream,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 24),
+		Size = UDim2.new(1, -140, 0, 36),
+		Parent = row,
+	})
+	beginRule = Components.label({
+		Name = "BeginRule",
+		Text = "",
+		TextSize = Theme.TextSize.Micro - 1,
+		TextColor = Theme.Color.Muted,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 61),
+		Size = UDim2.new(1, -140, 0, 20),
+		Parent = row,
+	})
+	local function arrow(name: string, sign: string, x: number, step: number): TextButton
+		local button = Components.button({
+			Name = name,
+			Text = sign,
+			Variant = "light",
+			TextSize = Theme.TextSize.Heading,
+			AnchorPoint = Vector2.new(x, 0),
+			Position = UDim2.new(x, if x == 0 then 6 else -6, 0, 22),
+			Size = UDim2.fromOffset(48, 42),
+			Parent = row,
+		})
+		button.Activated:Connect(function()
+			chosen = math.clamp(chosen + step, 1, math.max(#choices, 1))
+			drawBegin()
+		end)
+		return button
+	end
+	beginBack = arrow("Back", "‹", 0, -1)
+	beginOn = arrow("On", "›", 1, 1)
+end
+
+-- How far the player has ever come: the places at which they may begin. The farthest is offered first.
+function DepartureUI.setFar(far: number)
+	choices = {}
+	for _, place in Config.get("Places").List do
+		if place.after == 0 or place.after <= far then
+			table.insert(choices, place)
+		end
+	end
+	chosen = #choices
+	drawBegin()
 end
 
 --============================================================================
@@ -505,7 +623,8 @@ local function buildPanel(parent: ScreenGui)
 	})
 	;(modeHint :: TextLabel).TextYAlignment = Enum.TextYAlignment.Top
 
-	panelMeter = buildMeter(root, 6, false)
+	buildBegin(root)
+	panelMeter = buildMeter(root, 7, false)
 
 	timerLabel = Components.label({
 		Name = "Timer",
@@ -643,7 +762,8 @@ local function buildBottomStack(parent: ScreenGui)
 		if face == "create" then
 			-- a party too big for Normal is Hard whatever the buttons say; the server decides again anyway
 			local _, closed = Danger.modeFor(partySize, wantsHard, tiers())
-			handlers.onCreate(if stepper then stepper.get() else partySize, wantsHard or closed)
+			local place = choices[chosen]
+			handlers.onCreate(if stepper then stepper.get() else partySize, wantsHard or closed, if place then place.after else 0)
 		elseif face == "join" then
 			handlers.onJoin()
 		elseif face == "aboard" then
@@ -795,6 +915,7 @@ end
 -- `mode` is one of "hidden" | "create" | "wait" | "join" | "aboard".
 function DepartureUI.setFace(mode: string)
 	face = mode
+	drawBegin()
 
 	if mode == "hidden" then
 		setPanelVisible(false)
@@ -912,14 +1033,16 @@ function DepartureUI.setStatus(status: Status)
 
 	if timerLabel then
 		if face == "join" then
-			timerLabel.Text = ("%d / %d aboard  ·  departing in %s"):format(count, capacity, clock(seconds))
+			local at = placeName(status.startAt)
+			timerLabel.Text = ("%d / %d aboard  ·  %sdeparting in %s"):format(count, capacity, if at then "begins at " .. at .. "  ·  " else "", clock(seconds))
 		elseif face == "create" then
 			timerLabel.Text = "Choose your party size"
 		end
 	end
 
 	if chip and face ~= "wait" then
-		chip.Text = ("%d / %d  ·  %s  ·  %s"):format(count, capacity, tier:upper(), clock(seconds))
+		local at = placeName(status.startAt)
+		chip.Text = ("%d / %d  ·  %s  ·  %s%s"):format(count, capacity, tier:upper(), if at then at .. "  ·  " else "", clock(seconds))
 	end
 end
 
