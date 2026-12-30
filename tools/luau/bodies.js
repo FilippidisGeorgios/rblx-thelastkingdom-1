@@ -102,15 +102,22 @@ function bodies(folder, { cell = 0.05 } = {}) {
 		return { ...m, pos, nrm, idx, J, names: m.names.map(otherSide) };
 	}
 
-	/* Whose skin it wears: its own name, or what it says itself (the attribute `BodyOf`: a body made anew from another, larger or smaller). */
+	/* Whose skin it wears: its own name, or what it says itself (the attribute `BodyOf`: a body made anew from another, larger or
+	   smaller; and on one of its limbs: this one is of yet another body). */
 	const called = (thing, or) => { const of = X.classInfo('Instance').members.GetAttribute.fn(thing, 'BodyOf'); return typeof of === 'string' ? of : or; };
 	const list = (name) => told[`Undead/${name}`] || told[`ZombieCandidates/${name}`];
+	function made(model) {
+		const name = called(model, String(model.$name)), parts = { ...list(name).parts };
+		let key = name;
+		for (const c of model.$children) { const of = X.isA(c, 'MeshPart') && called(c); if (of && parts[c.$name]) { parts[c.$name] = list(of).parts[c.$name]; key += `,${c.$name}=${of}`; } }
+		return { name, parts, key };
+	}
 
 	/* Everything of one body that does not change: its pieces in its own space, and where its joints rest. */
 	function body(model) {
-		const name = called(model, String(model.$name));
-		if (whole.has(name)) return whole.get(name);
-		const parts = list(name).parts, pieces = [], J = {};
+		const { name, parts, key } = made(model);
+		if (whole.has(key)) return whole.get(key);
+		const pieces = [], J = {};
 		const long = (p, q) => (p && q ? Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) : 0);
 		for (const p of Object.values(parts)) { const m = mesh(p.mesh); if (m) for (const [b, j] of Object.entries(m.J)) J[b] = J[b] || j; }
 		for (const part of Object.keys(parts)) {
@@ -134,7 +141,7 @@ function bodies(folder, { cell = 0.05 } = {}) {
 			pieces.push({ part, pos: m.pos, nrm: m.nrm, idx: m.idx, ids: m.ids, w: m.w, J: m.names.map((b) => m.J[b]), names: m.names, full, tone: TONE[kind] });
 		}
 		const b = { pieces, J };
-		whole.set(name, b);
+		whole.set(key, b);
 		return b;
 	}
 
@@ -169,12 +176,14 @@ function bodies(folder, { cell = 0.05 } = {}) {
 
 	/* The pieces of a body as it stands now, each { pos, nrm, idx, tone } in the world. */
 	function stand(model) {
-		const b = body(model), now = frames(model), out = [], own = called(model) && list(called(model)).parts;
+		const b = body(model), now = frames(model), out = [], own = called(model) && made(model).parts;
 		const unseen = new Set(model.$children.filter((c) => X.isA(c, 'BasePart') && X.prop(c, 'Transparency') > 0.9).map((c) => String(c.$name))); // (what a fright has hidden of a body: Fear/Arms.bare)
 		for (const p of b.pieces) {
 			if (unseen.has(p.part)) continue;
 			const limb = own && model.$children.find((c) => String(c.$name) === p.part), n = p.pos.length / 3, pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3);
 			const s1 = p.full * (limb ? X.prop(limb, 'Size').Y / own[p.part].size[1] : 1);
+			// (a limb whose painted skin was taken off has the plain colour of its part)
+			const c0 = limb && !limb.$children.some((c) => X.isA(c, 'SurfaceAppearance')) ? X.prop(limb, 'Color') : null, tone = c0 ? [c0.R * 255, c0.G * 255, c0.B * 255] : p.tone;
 			// (a bone the model has not: the end of a finger goes with the one before it)
 			const M = p.names.map((name, i) => {
 				const known = [name, name.replace(/3$/, '2'), p.part].find((q) => now.has(q)), c = flat(now.get(known)), j = p.J[p.names.indexOf(known)] || p.J[i];
@@ -188,7 +197,7 @@ function bodies(folder, { cell = 0.05 } = {}) {
 					for (let r = 0; r < 3; r++) { pos[i * 3 + r] += w * (m[r * 4] * x + m[r * 4 + 1] * y + m[r * 4 + 2] * z + m[r * 4 + 3]); nrm[i * 3 + r] += w * (m[r * 4] * u + m[r * 4 + 1] * v + m[r * 4 + 2] * s); }
 				}
 			}
-			out.push({ part: p.part, pos, nrm, idx: p.idx, tone: p.tone });
+			out.push({ part: p.part, pos, nrm, idx: p.idx, tone });
 		}
 		return out;
 	}
