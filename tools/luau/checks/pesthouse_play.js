@@ -169,6 +169,57 @@ const scenes = {
 		act(G, 240);
 	},
 
+	/* EVERY "E" OF THE HOUSE: somebody can stand where it is offered, looking at it (Shared/PromptRule, PromptSight), and nobody has it through a wall. */
+	marks() {
+		const G = start(['puppet']), [me] = G.people; me.does(function* () { yield* begins(me); later(G); yield* me.stay(0.5); }); act(G, 40);
+		Object.assign(G.place.world.hooks, require('../boxes.js')(G.place.world)); // (a server offline has nothing for a ray to meet, unless it is given it: here every part by its box)
+		const rows = G.place.toJS(G.place.luau(`
+			local RS = game:GetService("ReplicatedStorage")
+			local rule, Rule, Sight = require(RS.Config.Prompts), require(RS.Shared.PromptRule), require(RS.Shared.PromptSight)
+			local H = require(RS.Config.PestHouse)
+			local plan = require(RS.Shared.World.PestPlan).new(H, 0.9, { more = nil })
+			local stands = OverlapParams.new()
+			stands.RespectCanCollide = true
+			local free = {}
+			local function isFree(x, z)
+				local key = x * 1000 + z
+				if free[key] == nil then
+					local floor = if H.roomAt(Vector3.new(x, H.Floor, z)) then H.Floor else H.Ground
+					free[key] = #workspace:GetPartBoundsInBox(CFrame.new(x, floor + 3.1, z), Vector3.new(1.7, 4.2, 1.7), stands) == 0 and floor
+				end
+				return free[key]
+			end
+			local out = {}
+			for _, prompt in workspace:GetDescendants() do
+				local at = prompt.Parent
+				local spot = if prompt:IsA("ProximityPrompt") and at then (if at:IsA("Attachment") then at.WorldPosition elseif at:IsA("BasePart") then at.Position else nil) else nil
+				if spot and spot.X > H.Box.X0 and spot.X < H.Box.X1 and spot.Z > H.Box.Z0 - 4 and spot.Z < -80 then
+					local home = if at:IsA("Attachment") then at.WorldPosition else at.Position
+					local reach = Rule.reach(rule, prompt.MaxActivationDistance, prompt:GetAttribute("Reach") or at:GetAttribute("Reach"))
+					local places, hidden, through, room = 0, 0, 0, H.roomAt(home)
+					for x = math.floor(home.X - reach), math.ceil(home.X + reach) do
+						for z = math.floor(home.Z - reach), math.ceil(home.Z + reach) do
+							local floor = isFree(x, z)
+							if floor then
+								local body, eye = Vector3.new(x, floor + 3, z), Vector3.new(x, floor + 4.6, z)
+								if Rule.weigh(rule, body, eye, (home - eye).Unit, home, reach) then
+									if Sight.reaches(rule, home, eye, body, nil, nil) then
+										places += 1
+										if H.roomAt(body) ~= room and room and H.roomAt(body) and not plan:sees(x, z, home.X, home.Z) then through += 1 end
+									else hidden += 1 end
+								end
+							end
+						end
+					end
+					table.insert(out, { prompt.Name, at.Name, places, hidden, through, home.X, home.Y, home.Z })
+				end
+			end
+			return out`)[0]);
+		const name = (r) => `${r[0] === 'Prompt' ? r[1] : r[0]} (${r[5].toFixed(0)}, ${r[6].toFixed(1)}, ${r[7].toFixed(0)})`, few = rows.filter((r) => r[2] < 5), through = rows.filter((r) => r[4] > 0);
+		say(rows.length > 55 && !few.length, `${rows.length} marks; each is offered from ${Math.min(...rows.map((r) => r[2]))} places at least${few.length ? `; too few: ${few.map((r) => `${name(r)} ${r[2]} (hidden ${r[3]})`).join('; ')}` : ''}`);
+		say(!through.length, `none of them through a wall${through.length ? `: ${through.map((r) => `${name(r)} ${r[4]}`).join('; ')}` : ''}`);
+	},
+
 	/* WHOEVER IS ALONE WAKES FREE (World/DeathService), at once and always; and so does one whose friend goes home while he lies there. */
 	wakes() {
 		const kill = (G, p) => { G.place.luau(`
