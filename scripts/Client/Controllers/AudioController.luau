@@ -302,7 +302,7 @@ local function watchCharacter(character: Model, cfg: any)
 		if not root then
 			return
 		end
-		for _, name in { "Running", "Jumping", "Landing" } do
+		for _, name in { "Running", "Jumping", "Landing", "Splash", "Swimming" } do -- (the last two: Controllers/YardsController)
 			local own = root:WaitForChild(name, 10)
 			if own and own:IsA("Sound") then
 				own.SoundGroup = silent

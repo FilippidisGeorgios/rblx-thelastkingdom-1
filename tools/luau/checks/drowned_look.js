@@ -6,6 +6,7 @@
 		node tools/luau/checks/drowned_look.js <out.png> <script> [view=side|front|top|eyes|face] [every=0.1] [cols=6] [wide=300] [high=220] [hair=1]
 
 	<script>: what it does, one after the other: "Swim 2 @9; Hunt 1.5 @44 near; Rear 1.3; Wave 0.5"   (what, seconds, @speed, near: close to you)
+	Thrash (with size=1): one of the dead who cannot swim, laid on his face as the server lays him.
 	hair=1: the body that tools/BuildYards.luau makes, with its hair and its weed. view: `eyes` is what somebody sees whom it comes for. The line of the water is drawn as a net of thin lines.
 */
 const path = require('node:path');
@@ -47,7 +48,12 @@ const [api] = place.luau(`
 	return {
 		model = m, s = s, over = m:GetPivot().Position.Y - (box.Position.Y - whole.Y / 2),
 		step = function(dt, at, given)
-			local pose, open = Motion.step(s, dt, at, given)
+			local pose, open
+			if given.does == "Thrash" then
+				pose, open = Motion.thrash(s, dt, 1)
+			else
+				pose, open = Motion.step(s, dt, at, given)
+			end
 			Clip.write(rig, pose)
 			m.HumanoidRootPart.CFrame = at
 			return open
@@ -60,7 +66,7 @@ const skins = bodies(process.env.TLK_BODIES || path.join(process.env.TEMP || '/t
 console.log(`its middle is ${over.toFixed(2)} over its soles; arms ${place.get(api, 's', 'k').toFixed(2)}, legs ${place.get(api, 's', 'u').toFixed(2)}`);
 
 const acts = script.split(';').map((a) => { const w = a.trim().split(/\s+/); return { does: w[0], seconds: Number(w[1] || 1), speed: Number((w.find((q) => q[0] === '@') || '@0').slice(1)), near: w.includes('near') }; });
-const WET = new Set(['Swim', 'Hunt', 'Rear', 'Wave', 'Knock', 'TakeWet']), DEEP = { Swim: 2.6, Hunt: 1.1, Rear: -1.4, Wave: -1.4, Knock: 3.4, TakeWet: 0.8 };
+const WET = new Set(['Swim', 'Hunt', 'Rear', 'Wave', 'Knock', 'TakeWet', 'Thrash']), DEEP = { Thrash: 0.7, Swim: 2.6, Hunt: 1.1, Rear: -1.4, Wave: -1.4, Knock: 3.4, TakeWet: 0.8 };
 const V = (v) => [v.X, v.Y, v.Z];
 const LEVEL = 12, GROUND = 2, pictures = [], dt = 1 / 60;
 let z = 0, y = null, t = 0, next = o.from, speed = 0;
@@ -79,7 +85,7 @@ for (const act of acts) {
 		z -= speed * dt; y += (wanted - y) * (1 - Math.exp(-(act.does === 'Rise' ? 2 : 4) * dt)); t += dt;
 		const far = act.near ? 6 : does === 'Rear' || does === 'Wave' ? 14 : does === 'Bars' ? 9 : 24, eye = does === 'Take' ? [0, (wet ? LEVEL + 1.26 : GROUND + 4.5), z - 2.7] : [act.near ? 0.4 : 2, wet ? LEVEL + 5 : GROUND + 5, z - far];
 		const given = place.luau('local d, s, v, l, n, e, g = ... return { does = d, since = s, speed = v, level = l, near = n, look = Vector3.new(e[1], e[2], e[3]), ground = function() return g end }', does, since, speed, wet ? LEVEL : undefined, act.near ? 6 : undefined, place.luau(`return {${eye.join(',')}}`)[0], wet ? -10 : GROUND)[0];
-		const openHands = place.call(place.get(api, 'step'), dt, new X.CFrame(0, y, z, 1, 0, 0, 0, 1, 0, 0, 0, 1), given);
+		const openHands = place.call(place.get(api, 'step'), dt, does === 'Thrash' ? new X.CFrame(0, y, z, 1, 0, 0, 0, Math.cos(1.31), Math.sin(1.31), 0, -Math.sin(1.31), Math.cos(1.31)) : new X.CFrame(0, y, z, 1, 0, 0, 0, 1, 0, 0, 0, 1), given);
 		void openHands;
 		if (t >= next) {
 			next += o.every;

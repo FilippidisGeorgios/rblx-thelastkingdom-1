@@ -57,11 +57,13 @@ export type Drowned = {
 	rig: ClipPlayer.Rig,
 	k: number, -- how long its arms are (1 = a common body's, 2.15 studs)
 	u: number, -- how large it is
+	middle: Vector3, -- where the middle of its breast is in the breast's own space (a body of one skin has its origin anywhere)
 	stroke: number, -- where in its stroke or its gait it is
 	wave: number, -- where in the wave of its body
 	was: string,
 	last: Pose,
 	from: Pose?,
+	arms: { [string]: { hand: CFrame, elbow: Vector3 } }, -- where its hands and elbows were when the state changed (the chest's space)
 	blend: number,
 	long: number,
 	hands: { [string]: Hand },
@@ -75,7 +77,7 @@ export type Drowned = {
 }
 
 -- so long one state goes over into the next
-local INTO: { [string]: number } = { Hunt = 0.4, Rear = 0.55, Wave = 0.09, Knock = 0.12, Take = 0.16, Rise = 0.5, Crawl = 0.3, Bars = 0.25, Lie = 1.1 }
+local INTO: { [string]: number } = { Hunt = 0.4, Rear = 0.55, Wave = 0.09, Knock = 0.22, Take = 0.22, Rise = 0.5, Crawl = 0.3, Bars = 0.25, Lie = 1.1 }
 
 local function flat(v: Vector3): Vector3
 	return V(v.X, 0, v.Z)
@@ -94,11 +96,13 @@ function DrownedMotion.new(rig: ClipPlayer.Rig): Drowned
 		rig = rig,
 		k = arm / 2.15,
 		u = leg / 2,
+		middle = V((a0.RightUpperArm.Position.X + a0.LeftUpperArm.Position.X) / 2, 0, 0),
 		stroke = 0,
 		wave = 0,
 		was = "",
 		last = {},
 		from = nil,
+		arms = {},
 		blend = 1,
 		long = 0.3,
 		hands = { Right = hand(), Left = hand() },
@@ -136,8 +140,15 @@ local function bend(s: Drowned, pose: Pose, part: string, turn: CFrame, shift: V
 	end
 end
 
+-- Where a hand is in the chest's space, and which way from the shoulder its elbow lies.
+local function armOf(s: Drowned, pose: Pose, side: string): { hand: CFrame, elbow: Vector3 }
+	local rig = s.rig
+	local elbow = ClipPlayer.link(rig, pose, side .. "UpperArm") * rig.a0[side .. "LowerArm"].Position
+	return { hand = ClipPlayer.hand(rig, pose, side), elbow = elbow - rig.a0[side .. "UpperArm"].Position }
+end
+
 -- A hand to `at` in the CHEST's space, its fingers and its palm so (chest space too).
-local function reach(s: Drowned, pose: Pose, side: string, at: Vector3, fingers: Vector3, palm: Vector3, elbow: Vector3)
+local function put(s: Drowned, pose: Pose, side: string, at: Vector3, fingers: Vector3, palm: Vector3, elbow: Vector3)
 	local rig = s.rig
 	local shoulder = rig.a0[side .. "UpperArm"].Position
 	local way = at - shoulder
@@ -148,10 +159,15 @@ local function reach(s: Drowned, pose: Pose, side: string, at: Vector3, fingers:
 	ArmIK.solve(rig, pose, side, Springs.hand(at, fingers, palm) * ClipPlayer.palm(rig, side), elbow, 0.4)
 end
 
+-- The same, but `at` is said from the MIDDLE of its breast: x is how far to the side.
+local function reach(s: Drowned, pose: Pose, side: string, at: Vector3, fingers: Vector3, palm: Vector3, elbow: Vector3)
+	put(s, pose, side, at + s.middle, fingers, palm, elbow)
+end
+
 -- The same, but everything is said in the WORLD.
 local function reachWorld(s: Drowned, pose: Pose, root: CFrame, side: string, at: Vector3, fingers: Vector3, palm: Vector3, elbow: Vector3)
 	local chest = root * ClipPlayer.chest(s.rig, pose)
-	reach(s, pose, side, chest:PointToObjectSpace(at), chest:VectorToObjectSpace(fingers), chest:VectorToObjectSpace(palm), chest:VectorToObjectSpace(elbow))
+	put(s, pose, side, chest:PointToObjectSpace(at), chest:VectorToObjectSpace(fingers), chest:VectorToObjectSpace(palm), chest:VectorToObjectSpace(elbow))
 end
 
 -- Its face seeks `look` (world), as far as a neck goes: `most` degrees away from straight on.
@@ -514,10 +530,11 @@ local function bars(s: Drowned, pose: Pose, root: CFrame, dt: number, given: Giv
 	bend(s, pose, "UpperTorso", CFrame.Angles(rad(-4 + 3 * calm), rad(12 * hit * (1 - calm)), 0))
 	for side, x in SIDES do
 		-- one hand strikes while the other is drawn back
-		local phase = (beat + (if x > 0 then 0 else 1)) % 2 / 2
+		local own = beat + (if x > 0 then 0 else 1)
+		local phase, blow = own % 2 / 2, math.floor(own / 2) -- (no two of them on the same place)
 		local out = if phase < 0.22 then smooth(phase / 0.22) elseif phase < 0.4 then 1 else 1 - smooth((phase - 0.4) / 0.6)
 		local drawn = root * V(1.1 * x * u, -0.2 * u + 1.7 * u, -0.3 * u)
-		local struck = root * V((0.75 + 0.12 * math.sin(math.floor(beat / 2) * 5)) * x * u, (0.75 + 0.5 * math.sin(math.floor(beat / 2) * 3 + x)) * u, -2.02 * u)
+		local struck = root * V((0.75 + 0.12 * math.sin(blow * 5)) * x * u, (0.75 + 0.5 * math.sin(blow * 3 + x)) * u, -2.02 * u)
 		local grip = root * V(0.62 * x * u, 0.55 * u, -1.95 * u)
 		local at = drawn:Lerp(struck, out):Lerp(grip, calm)
 		reachWorld(s, pose, root, side, at, V(0, 1, 0) + root.LookVector * 0.5 - root.RightVector * (0.2 * x), root.LookVector - root.RightVector * (0.15 * x), root.RightVector * (1 * x) + V(0, -0.5, 0))
@@ -545,6 +562,9 @@ function DrownedMotion.step(s: Drowned, dt: number, root: CFrame, given: Given):
 	if does ~= s.was then
 		if s.was ~= "" then
 			s.from, s.blend, s.long = s.last, 0, INTO[does] or 0.4
+			for side in SIDES do
+				s.arms[side] = armOf(s, s.last, side)
+			end
 		end
 		if does == "Crawl" then
 			-- (from its rising its hands are on the ground already)
@@ -562,11 +582,18 @@ function DrownedMotion.step(s: Drowned, dt: number, root: CFrame, given: Given):
 	if from then
 		s.blend = math.min(1, s.blend + dt / s.long)
 		local k = smooth(s.blend)
+		local to: { [string]: { hand: CFrame, elbow: Vector3 } } = { Right = armOf(s, pose, "Right"), Left = armOf(s, pose, "Left") }
 		for part in s.rig.joints do
 			pose[part] = (from[part] or CFrame.identity):Lerp(pose[part] or CFrame.identity, k)
 		end
 		if s.blend >= 1 then
 			s.from = nil
+		else
+			-- the hands go straight from one to the other (each joint turned by itself would whip them round through the air)
+			for side, one in to do
+				local was = s.arms[side]
+				ArmIK.solve(s.rig, pose, side, was.hand:Lerp(one.hand, k), was.elbow:Lerp(one.elbow, k))
+			end
 		end
 	end
 	s.last = pose

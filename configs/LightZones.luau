@@ -108,6 +108,14 @@ local LightZones = {
 			FadeOut = 2.4,
 		},
 
+		-- the Drowned Yards (docs/systems/DrownedYards.md): the place's own night, which on black water is the best of all lights; with
+		-- the breath of the water in it, so that the far wall is grey and what comes over the lake comes out of something
+		Yards = {
+			AtmosphereDensity = 0.4,
+			FadeIn = 3,
+			FadeOut = 3,
+		},
+
 		-- under the ground: black but for what burns
 		Cellar = {
 			Ambient = Color3.fromRGB(6, 6, 8),

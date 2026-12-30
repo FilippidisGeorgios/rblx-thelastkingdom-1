@@ -18,7 +18,8 @@
 	                    body; the run pounds; the jump throws both arms up.
 
 	Each set: Idle (breathing, the weight shifting), Walk (authored for 16 studs a second), Run (24, Shift), Jump, Fall.
-	Shared by all three: the ROLL (Q), a tumble, head under, that comes up in a crouch, and Sit and Climb.
+	Shared by all three: the ROLL (Q), a tumble, head under, that comes up in a crouch, and Sit, Climb, Swim and Tread (the lake of
+	the Drowned Yards: what the others see of you in it).
 
 	EVERY WAY, NOT ONLY FORWARD (2026-11-10). The game is first person: the body faces where the eyes look while the feet
 	go back or sideways, and a forward walk slid backward is a moonwalk. So a walk and a run each have four clips with the
@@ -991,12 +992,85 @@ local function climbFrames(): { Frame }
 end
 
 --==========================================================================
+-- IN THE WATER (shared, 2026-12-30: the lake of the Drowned Yards). The middle of a body that floats is a hand's breadth under the
+-- surface and carried upright; how it lies is in the hips.
+--==========================================================================
+--[[
+	Hand over hand with the head up, as somebody swims who wants to see what is coming. One round is both arms: an arm pulls down
+	under the body for a little more than half of it, and comes over the water in the rest.
+]]
+local SWIM_ROUND = 1.16
+local BOTH: { [string]: number } = { Right = 1, Left = -1 }
+
+local function swimFrames(): { Frame }
+	local frames: { Frame } = {}
+	local N = 16
+	for k = 0, N do
+		local t = k / N
+		local pose: Pose = {}
+		for side, x in BOTH do
+			local p = (t + (if x > 0 then 0 else 0.5)) % 1
+			local swing, out, bend
+			if p < 0.56 then
+				local s = p / 0.56
+				swing, out, bend = 168 - 188 * s, 7 + 9 * math.sin(math.pi * s), 14 + 52 * math.sin(math.pi * s)
+			else
+				-- (behind it and over the water: on round the same way)
+				local s = (p - 0.56) / 0.44
+				swing, out, bend = -20 - 172 * s, 7 + 32 * math.sin(math.pi * s), 14 + 74 * math.sin(math.pi * s)
+			end
+			pose[side .. "UpperArm"] = deg(swing, 0, out * x)
+			pose[side .. "LowerArm"] = deg(bend, 0, 0)
+			pose[side .. "Hand"] = deg(0, 0, 0)
+			-- three beats of the feet to one round
+			local a = math.sin(3 * TAU * t + (if x > 0 then 0 else math.pi))
+			local late = math.sin(3 * TAU * t + (if x > 0 then 0 else math.pi) - 1)
+			pose[side .. "UpperLeg"] = deg(5 + 15 * a, 0, 3 * x)
+			pose[side .. "LowerLeg"] = deg(-13 - 13 * math.max(0, -late), 0, 0)
+			pose[side .. "Foot"] = deg(-36, 0, 0)
+		end
+		local roll = math.sin(TAU * t)
+		pose.LowerTorso = move(0, 0.04 * math.sin(2 * TAU * t), 0.35, -60, 0, 0) * deg(0, 11 * roll, 0)
+		pose.UpperTorso = deg(12, 7 * roll, 0)
+		pose.Head = deg(34, -14 * roll, 0)
+		frames[k + 1] = { time = t * SWIM_ROUND, ease = "flat", pose = pose }
+	end
+	return frames
+end
+
+-- On one spot: upright, up to the chin, the hands going to and fro before the breast and the legs round and round.
+local function treadFrames(): { Frame }
+	local frames: { Frame } = {}
+	local N = 12
+	for k = 0, N do
+		local t = k / N
+		local s, c = math.sin(TAU * t), math.cos(TAU * t)
+		frames[k + 1] = {
+			time = t * 1.7,
+			ease = "flat",
+			pose = {
+				LowerTorso = move(0, -0.72 + 0.05 * math.sin(2 * TAU * t), 0.1, -14, 0, 2 * s),
+				UpperTorso = deg(6, 0, -2 * s),
+				Head = deg(12, 0, 0),
+				RightUpperArm = deg(48 + 6 * c, 14 * s, 44 + 12 * s), LeftUpperArm = deg(48 + 6 * c, -14 * s, -44 - 12 * s),
+				RightLowerArm = deg(48 - 10 * s, 0, 0), LeftLowerArm = deg(48 - 10 * s, 0, 0),
+				RightHand = deg(0, 26 * c, 0), LeftHand = deg(0, -26 * c, 0),
+				RightUpperLeg = deg(36 + 15 * s, 0, 15), LeftUpperLeg = deg(36 - 15 * s, 0, -15),
+				RightLowerLeg = deg(-62 - 22 * c, 0, 0), LeftLowerLeg = deg(-62 + 22 * c, 0, 0),
+				RightFoot = deg(-18, 0, 0), LeftFoot = deg(-18, 0, 0),
+			},
+		}
+	end
+	return frames
+end
+
+--==========================================================================
 -- The clips, by name
 --==========================================================================
 export type ClipDef = { frames: { Frame }, looped: boolean }
 
 --[[
-	Every clip of one set (1..COUNT): idle, walk, run, jump, fall; and the shared roll, sit, climb. The movement loops
+	Every clip of one set (1..COUNT): idle, walk, run, jump, fall; and the shared roll, sit, climb, swim, tread. The movement loops
 	stand UNDER anything a weapon does (MovementController leaves the sword arm to the sword while it is drawn).
 ]]
 function PlayerMoveAnims.clips(set: number): { [string]: ClipDef }
@@ -1030,6 +1104,8 @@ function PlayerMoveAnims.clips(set: number): { [string]: ClipDef }
 		roll = { frames = (rollFrames()), looped = false },
 		sit = { frames = sitFrames(), looped = true },
 		climb = { frames = climbFrames(), looped = true },
+		swim = { frames = swimFrames(), looped = true },
+		tread = { frames = treadFrames(), looped = true },
 	}
 end
 
