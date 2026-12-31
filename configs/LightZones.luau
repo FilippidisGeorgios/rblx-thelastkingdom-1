@@ -162,6 +162,21 @@ local LightZones = {
 			FadeOut = 3,
 		},
 
+		-- the Weeping Rows: moon on the roofs, on the square and down the middle of the lanes, and a low mist. A pale shawl is seen at
+		-- twenty-five, the far end of a lane is only guessed
+		Rows = {
+			Ambient = Color3.fromRGB(14, 17, 22),
+			OutdoorAmbient = Color3.fromRGB(24, 29, 38),
+			Brightness = 0.62,
+			ExposureCompensation = 0.5,
+			EnvironmentDiffuseScale = 0.08,
+			EnvironmentSpecularScale = 0.08,
+			AtmosphereDensity = 0,
+			Fog = { Start = 14, End = 190, Color = Color3.fromRGB(17, 21, 28) },
+			FadeIn = 2.4,
+			FadeOut = 2.4,
+		},
+
 		-- the Great Pit (docs/systems/GreatPit.md): a hole in the night. The moon does not come down into it; the light that is there goes
 		-- round. And dust in the air, so that his light is seen in it as he sweeps, and the far wall is only guessed
 		Pit = {

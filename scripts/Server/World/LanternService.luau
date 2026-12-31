@@ -140,6 +140,11 @@ local function build(hand: BasePart): Model
 	local flame = part(model, "Flame", Vector3.new(0.16, 0.16, 0.16), Color3.fromRGB(255, 190, 110), Enum.Material.Neon, Enum.PartType.Ball)
 	weld(hand, flame, CFrame.new(0, -1.13, 0))
 
+	-- the cover: a sleeve of dark wool that is pulled down over the glass (LanternService.setCovered; only the rims are seen under it)
+	local cover = part(model, "Cover", Vector3.new(0.64, 0.66, 0.64), Color3.fromRGB(40, 36, 32), Enum.Material.Fabric)
+	cover.Transparency = 1
+	weld(hand, cover, CFrame.new(0, -1.17, 0))
+
 	local light = Instance.new("PointLight")
 	light.Name = "LanternLight"
 	light.Color = cfg.Color
@@ -198,7 +203,7 @@ end
 -- a blade or a charm is put out while they are there, and lit again as they come out. (Their own light is never touched.)
 local function quietOtherLights(character: Model)
 	local at = character:GetPivot().Position
-	local quiet = Config.get("Catacombs").isDark(at) or Config.get("Forest").contains(at) or Config.get("PestHouse").isDark(at)
+	local quiet = Config.get("Catacombs").isDark(at) or Config.get("Forest").contains(at) or Config.get("PestHouse").isDark(at) or Config.get("Rows").contains(at)
 	local held = character:FindFirstChild(MODEL)
 	local torch = character:FindFirstChild("HeldTorch")
 	for _, d in character:GetDescendants() do
@@ -210,6 +215,18 @@ local function quietOtherLights(character: Model)
 				d:SetAttribute("TLK_QuietWas", nil)
 				d.Enabled = true
 			end
+		end
+	end
+end
+
+-- What a covered lantern looks like. How far it still shines is each screen's to say (DreadController, LanternShadeController).
+local function showCover(player: Player, held: Instance)
+	local on = player:GetAttribute("LanternCovered") == true
+	if (held:GetAttribute("Covered") == true) ~= on then
+		held:SetAttribute("Covered", if on then true else nil)
+		local cover = held:FindFirstChild("Cover")
+		if cover and cover:IsA("BasePart") then
+			cover.Transparency = if on then 0 else 1
 		end
 	end
 end
@@ -248,6 +265,7 @@ local function refresh(player: Player)
 		if anchor then
 			local made = build(anchor)
 			made:SetAttribute("OnBelt", if onBelt then true else nil)
+			showCover(player, made)
 			made.Parent = character
 		end
 	elseif held and not wants then
@@ -266,6 +284,26 @@ function LanternService.setBelt(player: Player, on: boolean)
 	end
 	player:SetAttribute("LanternBelt", if on then true else nil)
 	refresh(player)
+end
+
+-- Pulls the cover over `player`'s lantern (`on` true) or off it.
+function LanternService.setCovered(player: Player, on: boolean)
+	player:SetAttribute("LanternCovered", if on then true else nil)
+	local held = player.Character and player.Character:FindFirstChild(MODEL)
+	if held then
+		showCover(player, held)
+	end
+end
+
+-- Whether `player` carries a light that others see: a lantern without its cover, or a burning torch.
+function LanternService.isOpen(player: Player): boolean
+	local character = player.Character
+	local held = character and character:FindFirstChild(MODEL)
+	if held and held:GetAttribute("Covered") ~= true then
+		return true
+	end
+	local torch = character and character:FindFirstChild("HeldTorch")
+	return torch ~= nil and torch:GetAttribute("Lit") ~= false
 end
 
 -- Where `player`'s lantern burns (its flame), or nil without one.
@@ -309,6 +347,11 @@ function LanternService.Start()
 			return
 		end
 		LanternService.setBelt(player, on)
+	end)
+	Net.getEvent("RequestLanternCover").OnServerEvent:Connect(function(player: Player, on: any)
+		if type(on) == "boolean" and hasLantern(player) then
+			LanternService.setCovered(player, on)
+		end
 	end)
 	WeaponVisualService.onChanged(function(player: Player, weaponId: string?)
 		local def = weaponId and Config.get("Gear").Weapons[weaponId]

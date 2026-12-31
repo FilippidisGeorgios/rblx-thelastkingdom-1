@@ -114,11 +114,13 @@ local function lanterns()
 	local shares = LanternLight.shares(at, cfg.Others, whole)
 	for i, light in lights do
 		local deep = isDark(at[i])
-		local want = cfg.Brightness * (if deep then shares[i] else cfg.Outside)
+		local lamp = light:FindFirstAncestor("HeldLantern")
+		local covered = lamp ~= nil and lamp:GetAttribute("Covered") == true
+		local want = cfg.Brightness * (if deep then shares[i] else cfg.Outside) * (if covered then cfg.Cover.Share else 1)
 		if math.abs(light.Brightness - want) > 0.01 then
 			light.Brightness += (want - light.Brightness) * EASE
 		end
-		light.Range = cfg.Range * (if deep and i ~= whole then cfg.Others.Reach else 1)
+		light.Range = (if covered then cfg.Cover.Range else cfg.Range) * (if deep and i ~= whole then cfg.Others.Reach else 1)
 		light.Shadows = cfg.Shadows and (not deep or i == whole)
 	end
 end

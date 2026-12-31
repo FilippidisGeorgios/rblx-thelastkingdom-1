@@ -54,7 +54,7 @@ end
 -- (`hip` nil: as high as she stands)
 local SEATS: { [string]: Sitting } = {
 	-- in the road, sitting back on her heels, her hands in her lap
-	heels = { hip = 1.2, body = body(V(-6, 0, 0), V(-20, 0, 0), V(-32, 0, 0), {
+	heels = { hip = 1, body = body(V(-6, 0, 0), V(-20, 0, 0), V(-32, 0, 0), {
 		UpperArm = V(30, 0, -10), LowerArm = V(48, 0, -26), UpperLeg = V(92, 0, 6), LowerLeg = V(-152, 0, 0), Foot = V(-40, 0, 0),
 	}) },
 	-- on her knees, bowed to the ground
@@ -65,29 +65,29 @@ local SEATS: { [string]: Sitting } = {
 	wall = { hip = 0.62, body = body(V(8, 0, 0), V(-16, 0, 0), V(-36, 0, 0), {
 		UpperArm = V(58, 0, -4), LowerArm = V(42, 0, -34), UpperLeg = V(122, 0, 4), LowerLeg = V(-118, 0, 0), Foot = V(-4, 0, 0),
 	}) },
-	rock = { hip = 0.62, body = body(V(0, 0, 0), V(-26, 0, 0), V(-30, 0, 0), {
-		UpperArm = V(70, 0, -8), LowerArm = V(40, 0, -46), UpperLeg = V(126, 0, 2), LowerLeg = V(-126, 0, 0), Foot = V(-4, 0, 0),
+	rock = { hip = 0.74, body = body(V(0, 0, 0), V(-26, 0, 0), V(-30, 0, 0), {
+		UpperArm = V(70, 0, -8), LowerArm = V(40, 0, -46), UpperLeg = V(126, 0, 2), LowerLeg = V(-130, 0, 0), Foot = V(-2, 0, 0),
 	}) },
 	-- on a low stone, her face in her hands
 	step = { hip = 1.2, body = body(V(-14, 0, 0), V(-30, 0, 0), V(-26, 0, 0), {
-		UpperArm = V(62, 0, -8), LowerArm = V(112, 0, -18), Hand = V(16, 0, 0), UpperLeg = V(104, 0, 8), LowerLeg = V(-92, 0, 0), Foot = V(2, 0, 0),
+		UpperArm = V(62, 0, -8), LowerArm = V(112, 0, -18), Hand = V(16, 0, 0), UpperLeg = V(120, 0, 8), LowerLeg = V(-118, 0, 0), Foot = V(10, 0, 0),
 	}) },
 	-- on a bench, her hands open in her lap
 	bench = { hip = 2.1, body = body(V(-4, 0, 0), V(-14, 0, 0), V(-28, 0, 0), {
-		UpperArm = V(22, 0, -4), LowerArm = V(58, 0, -20), Hand = V(-10, 0, 0), UpperLeg = V(88, 0, 5), LowerLeg = V(-84, 0, 0), Foot = V(0, 0, 0),
+		UpperArm = V(22, 0, -4), LowerArm = V(58, 0, -20), Hand = V(-10, 0, 0), UpperLeg = V(74, 0, 5), LowerLeg = V(-70, 0, 0), Foot = V(0, 0, 0),
 	}) },
 	-- on her feet, her forehead against the wall, one hand on it
 	stand = { body = body(V(-7, 0, 0), V(-9, 0, 0), V(-20, 0, 0), {
 		UpperArm = V(96, 0, 8), LowerArm = V(48, 0, 0), Hand = V(30, 0, 0), UpperLeg = V(7, 0, 0), LowerLeg = V(-2, 0, 0),
 	}, { UpperArm = V(8, 0, -4), LowerArm = V(16, 0, 8) }) },
 	-- on the ground, her cheek on the stone rim
-	well = { hip = 0.66, body = body(V(-10, 0, 0), V(-24, 0, 8), V(-14, 0, 34), {
-		UpperArm = V(104, 0, -4), LowerArm = V(30, 0, -34), UpperLeg = V(98, 0, 10), LowerLeg = V(-140, 0, 0), Foot = V(-34, 0, 0),
+	well = { hip = 0.74, body = body(V(-10, 0, 0), V(-24, 0, 8), V(-14, 0, 34), {
+		UpperArm = V(104, 0, -4), LowerArm = V(30, 0, -34), UpperLeg = V(98, 0, 10), LowerLeg = V(-160, 0, 0), Foot = V(-34, 0, 0),
 	}) },
 }
 -- at the table of her own house, her hands beside the candle
 local HOME: Sitting = { hip = 2.06, body = body(V(-3, 0, 0), V(-9, 0, 0), V(-8, 0, 0), {
-	UpperArm = V(44, 0, 2), LowerArm = V(52, 0, -30), Hand = V(-12, 0, 0), UpperLeg = V(88, 0, 4), LowerLeg = V(-86, 0, 0),
+	UpperArm = V(44, 0, 2), LowerArm = V(52, 0, -30), Hand = V(-12, 0, 0), UpperLeg = V(74, 0, 4), LowerLeg = V(-71, 0, 0),
 }) }
 local UP: Sitting = { body = body(V(-2, 0, 0), V(-6, 0, 0), V(-6, 0, 0), { UpperArm = V(4, 0, 3), LowerArm = V(12, 0, 0), UpperLeg = V(0, 0, 0), LowerLeg = V(-3, 0, 0) }) }
 local KNOCK: Sitting = { body = body(V(-6, 0, 0), V(-8, 0, 0), V(2, 0, 0), { UpperArm = V(112, 0, 4), LowerArm = V(66, 0, 0), UpperLeg = V(6, 0, 0), LowerLeg = V(-4, 0, 0) }) }
@@ -95,6 +95,18 @@ local KNOCK: Sitting = { body = body(V(-6, 0, 0), V(-8, 0, 0), V(2, 0, 0), { Upp
 local HOLD: Sitting = { body = body(V(-4, 0, 0), V(-10, 0, 0), V(-10, 0, 14), { UpperArm = V(74, 0, 12), LowerArm = V(34, 0, -62), Hand = V(0, 0, -20), UpperLeg = V(4, 0, 0), LowerLeg = V(-4, 0, 0) }) }
 -- at the open gate, which none of them goes through
 local LONG: Sitting = { body = body(V(-5, 0, 0), V(-10, 0, 0), V(8, 0, 0), { UpperArm = V(84, 0, 5), LowerArm = V(12, 0, -4), Hand = V(-14, 0, 0), UpperLeg = V(5, 0, 0), LowerLeg = V(-6, 0, 0) }) }
+-- the old woman (Trial/OldWoman): the lantern in her right hand, and what the left one does
+local function maud(trunk: number, head: number, up: number, low: number, left: Angles, hip: number?): Sitting
+	left.UpperLeg, left.LowerLeg = left.UpperLeg or V(2, 0, 0), left.LowerLeg or V(-4, 0, 0)
+	return { hip = hip, body = body(V(trunk * 0.5, 0, 0), V(trunk * 0.5, 0, 0), V(head, 0, 0), { UpperArm = V(up, 0, 6), LowerArm = V(low, 0, 0), UpperLeg = left.UpperLeg, LowerLeg = left.LowerLeg }, left) }
+end
+local MAUD: { [string]: Sitting } = {
+	wander = maud(-14, -4, 26, 66, { UpperArm = V(20, 0, -6), LowerArm = V(64, 0, 30) }), -- (the loaf in the crook of her arm)
+	gaze = maud(-6, 2, 88, 4, { UpperArm = V(18, 0, -6), LowerArm = V(64, 0, 30) }),
+	lay = maud(-74, -8, 84, 66, { UpperArm = V(92, 0, 0), LowerArm = V(12, 0, 0), UpperLeg = V(74, 0, 6), LowerLeg = V(-108, 0, 0) }, 1.9),
+	hand = maud(-26, -14, 36, 66, { UpperArm = V(58, 0, 4), LowerArm = V(16, 0, 0) }),
+	key = maud(-12, -10, 30, 62, { UpperArm = V(52, 0, 2), LowerArm = V(52, 0, 0) }),
+}
 
 MournerMotion.SEATS = SEATS
 
@@ -133,7 +145,9 @@ end
 
 -- The list of angles for what she does.
 local function goalOf(doing: string, seat: string): Sitting
-	if doing == "inside" then
+	if seat == "carry" then
+		return MAUD[doing] or MAUD.wander
+	elseif doing == "inside" then
 		return HOME
 	elseif doing == "knock" then
 		return KNOCK

@@ -16,9 +16,10 @@ local undead, kit = assets.Undead, assets.BodyKit
 
 local V = Vector3.new
 local LINEN = "TLK_OldWool"
+local CARRY = 78 -- how far the hand with the lantern is turned forward (MournerMotion: 26 + 66, less her stoop)
 local made: { string } = {}
 
-local function build(name: string, shawl: Color3, hair: Color3?): Model
+local function build(name: string, shawl: Color3, carries: boolean?): Model
 	local old = undead:FindFirstChild(name)
 	if old then
 		old:Destroy()
@@ -38,15 +39,11 @@ local function build(name: string, shawl: Color3, hair: Color3?): Model
 	end
 	m:SetAttribute("Sole", root.Position.Y - low)
 	local head, chest = m:FindFirstChild("Head") :: BasePart, m:FindFirstChild("UpperTorso") :: BasePart
-	local function sew(piece: string, host: BasePart, size: Vector3, at: Vector3, tint: Color3, tilt: number?)
-		local source = kit:FindFirstChild(piece)
-		assert(source, "BodyKit." .. piece .. " is not there")
-		local p = source:Clone() :: BasePart
-		p.Name = "Shawl_" .. piece
-		p:SetAttribute("Cut", "Body_" .. piece) -- (for the offline camera)
-		p.Size = size
-		p.CFrame = CFrame.new(host.Position) * root.CFrame.Rotation * CFrame.new(at) * CFrame.Angles(math.rad(tilt or 0), 0, 0)
-		p.Material, p.MaterialVariant, p.Color = Enum.Material.Fabric, LINEN, tint
+	-- `at`: over the floor of her own space (her soles at y 0, she looks to -Z); `turn` in degrees
+	local here = root.CFrame * CFrame.new(0, -(m:GetAttribute("Sole") :: number), 0)
+	local function sewn(host: BasePart, p: BasePart, at: CFrame)
+		p.CFrame = here * at
+		p.Material, p.MaterialVariant = Enum.Material.Fabric, LINEN
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, false, true
 		p.CastShadow = true
 		p.Parent = m
@@ -56,18 +53,54 @@ local function build(name: string, shawl: Color3, hair: Color3?): Model
 		w.C0 = host.CFrame:ToObjectSpace(p.CFrame)
 		w.Parent = p
 	end
-	local h, c = head.Size, chest.Size
-	sew("hood", head, V(h.X * 1.34, h.Y * 1.36, h.Z * 1.4), V(0, h.Y * 0.05, h.Z * 0.09), shawl)
-	sew("mantle", chest, V(c.X * 1.34, c.Y * 0.84, c.Z * 1.42), V(0, c.Y * 0.2, 0), shawl)
-	sew("cloak", chest, V(c.X * 1.14, c.Y * 1.5, c.Z * 0.7), V(0, -c.Y * 0.34, c.Z * 0.5), shawl)
-	if hair then
-		m:SetAttribute("Hair", hair)
+	local function sew(piece: string, host: BasePart, size: Vector3, at: CFrame, tint: Color3)
+		local source = kit:FindFirstChild(piece)
+		assert(source, "BodyKit." .. piece .. " is not there")
+		local p = source:Clone() :: BasePart
+		p.Name = "Shawl_" .. piece
+		p:SetAttribute("Cut", "Body_" .. piece) -- (for the offline camera)
+		p.Size, p.Color = size, tint
+		sewn(host, p, at)
+	end
+	local function ball(wide: number, tint: Color3): BasePart
+		local p = Instance.new("Part")
+		p.Name = "Shawl_knee"
+		p.Shape = Enum.PartType.Ball
+		p.Size, p.Color = V(wide, wide, wide), tint
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		return p
+	end
+	-- THE SHAWL: over the head, about the shoulders, and down the back (the hood and the cloak of the kit look the other way)
+	local back = CFrame.Angles(0, math.pi, 0)
+	local headAt = (here:Inverse() * head.CFrame).Position
+	sew("hood", head, V(1.62, 1.86, 1.62), CFrame.new(headAt + V(0, 0.02, 0.12)) * back, shawl)
+	sew("mantle", chest, V(2.3, 1.62, 1.62), CFrame.new(0, 4.12, 0.02), shawl)
+	sew("cloak", chest, V(1.9, 2.5, 1.2), CFrame.new(0, 3.3, 0.34) * back * CFrame.Angles(math.rad(3), 0, 0), shawl)
+	-- A LONG SKIRT OF WOOL: a wide sleeve round each thigh and each shin, so that it goes wherever her legs go
+	local function jointAt(name: string): Vector3
+		local limb = m:FindFirstChild(name) :: BasePart
+		local j = limb:FindFirstChildWhichIsA("Motor6D") :: Motor6D
+		assert(j and j.Part0, name .. " has no joint")
+		return (here:Inverse() * ((j.Part0 :: BasePart).CFrame * j.C0)).Position
+	end
+	local wool = Color3.new(shawl.R * 0.78, shawl.G * 0.76, shawl.B * 0.74)
+	for _, side in { "Right", "Left" } do
+		local hip, knee, ankle = jointAt(side .. "UpperLeg"), jointAt(side .. "LowerLeg"), jointAt(side .. "Foot")
+		for i, one in { { hip + V(0, 0.18, 0), knee - V(0, 0.16, 0), side .. "UpperLeg", 1.14 }, { knee + V(0, 0.2, 0), ankle + V(0, 0.1, 0), side .. "LowerLeg", 1.2 } } do
+			local a, b, wide = one[1] :: Vector3, one[2] :: Vector3, one[4] :: number
+			sew("sleeve", m:FindFirstChild(one[3] :: string) :: BasePart, V((b - a).Magnitude, wide, wide), CFrame.lookAt((a + b) / 2, b) * CFrame.Angles(0, math.rad(90), 0), wool)
+		end
+		-- (the cloth over her knee: without it a bent leg shows the open end of a sleeve)
+		sewn(m:FindFirstChild(side .. "UpperLeg") :: BasePart, ball(1.1, wool), CFrame.new(knee))
+	end
+	if carries then
 		local lamp = Instance.new("Part")
 		lamp.Name = "Lamp"
 		lamp.Size = V(0.5, 0.8, 0.5)
 		lamp.Material, lamp.Color = Enum.Material.Neon, Color3.fromRGB(196, 138, 66)
 		local hand = m:FindFirstChild("RightHand") :: BasePart
-		lamp.CFrame = hand.CFrame * CFrame.new(0, -hand.Size.Y / 2 - 0.7, 0)
+		-- (it hangs straight down when her arm is held out before her, as MournerMotion has her carry it)
+		lamp.CFrame = hand.CFrame * CFrame.Angles(math.rad(-CARRY), 0, 0) * CFrame.new(0, -0.85, 0)
 		lamp.Anchored, lamp.CanCollide, lamp.CanQuery, lamp.CanTouch, lamp.Massless = false, false, false, false, true
 		lamp.Parent = m
 		local w = Instance.new("Weld")
@@ -85,6 +118,6 @@ local function build(name: string, shawl: Color3, hair: Color3?): Model
 end
 
 build("the_mourner", Color3.fromRGB(122, 116, 106))
-build("the_mother", Color3.fromRGB(92, 74, 56), Color3.fromRGB(206, 202, 194))
+build("the_mother", Color3.fromRGB(92, 74, 56), true)
 print("[Mourner] " .. table.concat(made, ", "))
 return table.concat(made, ", ")

@@ -85,6 +85,7 @@ local KEYS = {
 	{ "Left click", "Strike  (hold to draw the bow)" },
 	{ "Right click", "Hold to raise the shield" },
 	{ "F", "Shield on your arm or your back" },
+	{ "G", "Cover your lantern" },
 	{ "Wheel  /  1 2 3", "Choose a weapon" },
 	{ "E", "Use what is in front of you" },
 	{ "B", "The pack" },

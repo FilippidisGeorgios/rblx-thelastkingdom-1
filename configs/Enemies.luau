@@ -393,6 +393,20 @@ local Enemies = {
 		Abilities = {},
 		Body = { "the_mourner" },
 	},
+	-- the woman in the street (Trial/OldWoman): no enemy, only carried and drawn by the same hands
+	old_mother = {
+		DisplayName = "A woman",
+		Faction = "Enemies",
+		Archetype = "Boss",
+		MaxHealth = 100000,
+		Armour = 0.1,
+		Stats = {},
+		DamageType = "Physical",
+		Resistances = {},
+		Tier = "Boss",
+		Abilities = {},
+		Body = { "the_mother" },
+	},
 
 	--[[
 		THE DOCTOR (area 4, the Catacombs: docs/systems/Catacombs.md).

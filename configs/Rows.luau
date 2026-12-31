@@ -394,9 +394,10 @@ local Rows = {
 	Winch = { At = V(154.2, GROUND + 3.4, -1646.5), Hold = 2.5, Reach = 9 },
 	Gate = {
 		Z = -1726, -- they do not go through it: here they stand, their arms held out
-		Scream = 1.5, -- after the pull: it wakes all who still sit outside
+		Scream = 2.2, -- after the pull: it wakes all who still sit outside
+		-- (2026-12-31, played: Rose is at the gate 5.4 s after the pull, whoever runs from the winch after 3.3)
 		-- so high it stands after so many seconds: under the third one goes crouched, under the fourth upright, after the last it is done
-		Lift = { { 0, 0 }, { 1.5, 0.7 }, { 5.5, 4.4 }, { 7, 5.9 }, { 10, 12 } },
+		Lift = { { 0, 0 }, { 2.2, 1.2 }, { 4.6, 4.4 }, { 6, 5.9 }, { 9.5, 12 } },
 		Longing = 9, -- so long they stand there before they sit down again
 	},
 
@@ -502,8 +503,8 @@ local Rows = {
 		Done = "The gate is open.",
 	},
 	Notes = {
-		Cover = "Cover your lantern: F",
-		CoverTouch = "Cover your lantern",
+		Cover = "Cover your lantern: %s",
+		Papa = "\"Papa...\"",
 		Lit = "She is home.",
 		All = "Every window has a light.",
 		NoLight = "You need a lantern to light it.",
@@ -531,6 +532,13 @@ local Rows = {
 		Gasp = { Id = "rbxassetid://9113996278", Speed = 0.94, Volume = 0.6, Reach = 60 }, -- she has seen a light
 		Feet = { Id = "rbxassetid://9113124912", Speed = 1.3, Volume = 0.7, Reach = 90 },
 		Knock = { Id = "rbxassetid://9120487388", Speed = 0.95, Volume = 0.8, Reach = 90 },
+		Bell = { Id = "rbxassetid://98776183972329", Speed = 1.3, Volume = 1.2, Reach = 600 }, -- our own
+		Scream = { Id = "rbxassetid://9116799404", Speed = 0.74, Volume = 2.6, Reach = 700 }, -- the gate, for the first time in forty years
+		Shutter = { Id = "rbxassetid://9120800171", Speed = 1.15, Volume = 0.8, Reach = 120, To = 1.6 },
+		Blown = { Id = "rbxassetid://9114463219", Speed = 0.9, Volume = 0.4, Reach = 60, From = 0.2, To = 0.75 },
+		Light = { Id = "rbxassetid://9114463219", Speed = 1.25, Volume = 0.4, Reach = 40, From = 0.1, To = 0.8 },
+		Rag = { Id = "rbxassetid://9120805879", Speed = 0.8, Volume = 0.5, Reach = 30 },
+		Toy = { Id = "rbxassetid://138785903528862", Speed = 1.4, Volume = 0.3, Reach = 40, From = 19.45, To = 25 }, -- (as the lamb of the Pest House)
 	},
 }
 

@@ -12,11 +12,15 @@
 	Place: client (boots in both places; active only in the Forgotten Lands).
 ]]
 
+local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Constants = require(ReplicatedStorage.Shared.Constants)
+local IconButton = require(script.Parent.Parent.UI.IconButton)
 local ViewController = require(script.Parent.ViewController)
 
 local LanternController = {}
@@ -35,6 +39,50 @@ function LanternController.Start()
 	local function lantern(): Instance?
 		local character = player.Character
 		return character and character:FindFirstChild("HeldLantern")
+	end
+
+	-- THE COVER (2026-12-31): a key, or on a phone a button beside the others that is there while there is a lantern. It is asked for;
+	-- the server covers it, so that everybody sees it, and so do the women of the Weeping Rows
+	local cover = Net.getEvent("RequestLanternCover")
+	local function toggle()
+		local held = lantern()
+		if held then
+			cover:FireServer(held:GetAttribute("Covered") ~= true)
+		end
+	end
+	ContextActionService:BindAction("TLK_LanternCover", function(_, state)
+		if state == Enum.UserInputState.Begin and lantern() then
+			toggle()
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, (Enum.KeyCode :: any)[Config.get("Catacombs").Lantern.Cover.Key], Enum.KeyCode.DPadDown)
+	if UserInputService.TouchEnabled then
+		local screen = Instance.new("ScreenGui")
+		screen.Name = "LanternButton"
+		screen.ResetOnSpawn = false
+		screen.DisplayOrder = 6
+		screen.Enabled = false
+		screen.Parent = player:WaitForChild("PlayerGui")
+		local button = IconButton.create({
+			Name = "Cover",
+			Parent = screen,
+			Icon = "lantern",
+			IconSize = 30,
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -214, 1, -214),
+			Size = UDim2.fromOffset(56, 56),
+			OnClick = toggle,
+		})
+		task.spawn(function()
+			while true do
+				local held = lantern()
+				screen.Enabled = held ~= nil
+				if held then
+					button.setActive(held:GetAttribute("Covered") ~= true)
+				end
+				task.wait(0.25)
+			end
+		end)
 	end
 
 	-- the belt: a line shown while the mouse is free

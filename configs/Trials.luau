@@ -159,47 +159,22 @@ local Trials: { [number]: any } = {
 	-- slowly with the dead before it (Trial/Home, configs/Works). Two papers in two houses are the deed.
 	--======================================================================
 	[7] = {
-		-- the street is empty until the bells
+		-- the few dead in the yards are its own
 		ownsWaves = true,
 
 		phases = {
 			{
-				id = "home",
-				hint = "Somebody is humming. Follow the voice",
-				tasks = { { id = "home", kind = "home", mother = "Decorations.Area7.Home.Mother", horse = "Decorations.Area7.Home.Horse" } },
+				id = "rows",
+				hint = "Do not wake them. No light. Crouch.",
+				tasks = { { id = "rows", kind = "rows" } },
 			},
 		},
 
 		pressure = {},
 
 		deeds = {
-			{
-				id = "letters",
-				kind = "letters",
-				prize = "deed_rows_letters",
-				letters = {
-					{
-						at = "Decorations.Area7.WidowsHouse.Table",
-						title = "To Edric, in the north",
-						sign = "your Maud",
-						lines = {
-							"- Every night the little one asks if the road is open.",
-							"- I say yes, and I leave a candle in the window.",
-							"- Come home before the winter.",
-						},
-					},
-					{
-						at = "Decorations.Area7.ClerksHouse.Table",
-						title = "The Company of the North",
-						sign = "Hobb Tarrow, clerk",
-						lines = {
-							"- Gone north: sixty-one.",
-							"- And one child, hidden in the last wagon.",
-							"- Come home: none.",
-						},
-					},
-				},
-			},
+			-- every one of the seven windows has its light again (Trial/RowsLit). Nobody is told
+			{ id = "letters", kind = "rowslit", prize = "deed_rows_letters" },
 		},
 	},
 

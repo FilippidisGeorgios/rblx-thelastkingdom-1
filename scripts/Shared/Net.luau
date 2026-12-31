@@ -78,6 +78,7 @@ local EVENT_NAMES: { string } = {
 	"AlbumEvent", -- server -> client: { kind = "places", image, places } the pictures of this run (yours only) / { kind = "found", place, picture } / { kind = "open", view } the album in the lobby
 	"RequestAlbum", -- client -> server: { action = "take", place = number } (castle) / { action = "ready" } or { action = "watch", id } / { action = "over", id } / { action = "close" } (lobby)
 	"CaughtEvent", -- server -> client: { kind = "doctor"|"huntsman", by = Model, seconds } one of the two that cannot be killed has you
+	"RequestLanternCover", -- client -> server: a boolean, pull the cover over the lantern (true) or off it (false)
 	"RequestLanternBelt", -- client -> server: a boolean, hang the lantern on the belt (true) or take it in the hand (false)
 	"LakeEvent", -- server -> client: the Drowned Yards: { kind = "wash", push = Vector3, seconds } a wave takes you off your feet / { kind = "wave", at, toward } it goes over a ledge / { kind = "splash", at, size } / { kind = "strike", float } a float is struck from below / { kind = "plank", … }
 	"PitEvent", -- server -> client: the Great Pit: { kind = "shatter", at, size } a stone goes to pieces / { kind = "blast", at } the powder / { kind = "blow", beat } something struck you on the ride

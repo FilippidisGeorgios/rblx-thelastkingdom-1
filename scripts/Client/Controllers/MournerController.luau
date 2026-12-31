@@ -30,7 +30,7 @@ local MournerController = {}
 MournerController.Name = "MournerController"
 
 local TAG = "TLK_Undead"
-local ID = "mourner"
+local IDS: { [string]: boolean } = { mourner = true, old_mother = true } -- the seven, and the one who goes about with a lantern
 local FAR = 150
 local QUIET, AGAIN = 12, 0.8 -- how fast the weeping goes, and comes back
 
@@ -87,6 +87,14 @@ local function step(dt: number)
 			continue
 		end
 		w.stand.again = camera == nil or (root.Position - camera.CFrame.Position).Magnitude < FAR
+		-- HER FEET, bare on the stones: as loud and as quick as she goes
+		local feet = root:FindFirstChild("Feet")
+		local s = w.motion
+		if feet and feet:IsA("Sound") and s then
+			local go = math.clamp((s.speed - 3) / 12, 0, 1)
+			feet.Volume = (tonumber(feet:GetAttribute("Full")) or 0) * go
+			feet.PlaybackSpeed = 0.75 + s.speed * 0.028
+		end
 		-- HER WEEPING
 		local voice = w.voice
 		if not voice then
@@ -107,7 +115,7 @@ local function step(dt: number)
 end
 
 local function isOne(d: Instance): boolean
-	return d:IsA("Model") and d.PrimaryPart ~= nil and (d:GetAttribute("Type") == ID or d:GetAttribute("Unit") == ID) and d:IsDescendantOf(Workspace)
+	return d:IsA("Model") and d.PrimaryPart ~= nil and (IDS[d:GetAttribute("Type") :: any] or IDS[d:GetAttribute("Unit") :: any]) == true and d:IsDescendantOf(Workspace)
 end
 
 -- For a check: what is so just now.

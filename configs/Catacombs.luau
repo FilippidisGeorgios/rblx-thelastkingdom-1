@@ -80,6 +80,8 @@ local Catacombs = {
 		-- lanterns between them
 		Others = { Share = 0.5, Reach = 0.75, Together = 14, Sum = 0.9 },
 		Table = { Range = 9.4, Brightness = 1.0 }, -- the one that stands on the table, to be taken
+		-- the cover (2026-12-31): what still comes out from under it, for one's own feet; and the key that pulls it down
+		Cover = { Range = 6, Share = 0.16, Key = "G" },
 		Outside = 0.3, -- share of it that is left where there is other light (the yards, the houses), each player's own eyes: LanternShadeController
 		Shadows = true, -- the walls stop the light (without it the passages would glow through the earth)
 		-- which of its own iron throws a shadow (names that begin so): the four corner posts, whose stripes walk along the walls.

@@ -107,7 +107,7 @@ local Difficulty = {
 			Unlocks = { "the_huntsman" },
 		},
 		[7] = {
-			Label = "The Rows",
+			Label = "The Weeping Rows",
 			EnemyHealthMult = 1.85,
 			EnemyDamageMult = 1.7,
 			Unlocks = {},

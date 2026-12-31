@@ -242,17 +242,21 @@ function DreadController.Start()
 		local light = held and held:FindFirstChild("LanternLight", true) :: PointLight?
 		if light and not caught then
 			local baseRange, baseBright = cfg.Lantern.Range, cfg.Lantern.Brightness
+			local covered = held:GetAttribute("Covered") == true
+			if covered then
+				baseRange, baseBright = cfg.Lantern.Cover.Range, baseBright * cfg.Lantern.Cover.Share
+			end
 			if cfg.isDark(root.Position) or inWood then
 				local waver = math.noise(t * 2.3, 7) * 0.5 + math.noise(t * 9, 3) * 0.25
 				-- when he is near it sinks and comes back, each time otherwise, about once in a second
 				local gutter = near * (math.noise(t * 3.2, 5) * 0.5 + 0.5) ^ 2
 				local dip = 1 - dread.Dip * near * (if ScreenEdges.still() then 0 else first)
-				light.Range = math.max(cfg.Lantern.Least, baseRange * (1 + waver * dread.Waver) * (1 - near * dread.Shrink) * (1 - gutter * 0.25))
+				light.Range = math.max(if covered then 3 else cfg.Lantern.Least, baseRange * (1 + waver * dread.Waver) * (1 - near * dread.Shrink) * (1 - gutter * 0.25))
 				light.Brightness = if now < outUntil then 0 else baseBright * (1 + waver * dread.Waver * 1.5) * (1 - gutter * 0.7) * dip * Dark.share()
 			else
 				-- among other lights (the yards, a house) it gives a third of itself: see LanternShadeController
 				light.Range = baseRange
-				light.Brightness += (baseBright * cfg.Lantern.Outside - light.Brightness) * math.min(1, dt * 1.5)
+				light.Brightness += (baseBright * cfg.Lantern.Outside - light.Brightness) * math.min(1, dt * (if covered then 9 else 1.5))
 			end
 		end
 	end)
