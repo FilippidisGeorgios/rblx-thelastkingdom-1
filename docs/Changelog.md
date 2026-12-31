@@ -10,8 +10,10 @@
 - The third fire brings the wind: every flame out, 130 studs in the dark to one candle. Whoever falls there wakes by that fire, which has taken again.
 - **Whoever is alone wakes free and at once, in every area** (`Domain/DeathGroup`); with friends as before.
 - Written down: `docs/systems/PestHouse.md` (what it is, how it is tried, what Studio must still show), `docs/plans/designs/pest-house.md` §6 (what playing it changed).
-- Measured offline: who reads and walks needs about five minutes and dies not once, in the hardest run neither; who has lost his way 6 to 11 minutes, with one or two deaths; 1950 parts,
+- Measured offline: who reads and walks needs about five minutes and dies not once, in the hardest run neither; who has lost his way 6 to 11 minutes, with one or two deaths; 1961 parts,
   11 lights; every "E" can be asked for from where one can stand.
+- **A new question for every builder** (`tools/luau/planes.js`): which faces lie in one plane, look different and can be seen. In Roblox they flicker, offline nothing does, so nobody had
+  noticed: the Pest House had 270 of them, now none. The same question put to the Drowned Yards found 289, to the Great Pit 46.
 
 ## Outside the game: the advert film and the pictures of the page (29 December 2026)
 

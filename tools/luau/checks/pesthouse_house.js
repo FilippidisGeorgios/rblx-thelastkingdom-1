@@ -6,11 +6,12 @@
 
 	Asked of it: is what stands there what configs/PestHouse says (the Nurse finds her ways on that plan, so a bed in another place would
 	be a bed she walks through, or a wall nobody sees); is there a floor everywhere; can nobody get out of the rooms or behind the house;
-	does nothing hang in the air; are the parts and the lights as few as they were meant to be; does the old yard come back; is nothing loose
+	does nothing hang in the air; do no two faces that can be seen lie in one plane (they would flicker, and offline nothing flickers);
+	are the parts and the lights as few as they were meant to be; does the old yard come back; is nothing loose
 	(there is no gravity offline: what is not anchored falls only in the real Studio), and does every piece of the Nurse hang on her by a joint.
 */
 const path = require('node:path');
-const { stage, unjoined, AREA, WARD, X } = require('./pesthouse_stage.js');
+const { stage, unjoined, AREA, WARD, X } = require('./pesthouse_stage.js'), { fights } = require('../planes.js');
 
 const say = process.argv.includes('--say'), wrong = [];
 const bad = (text) => { wrong.push(text); console.log(`WRONG  ${text}`); };
@@ -68,21 +69,21 @@ function met(x, z, w, shut = false) {
 }
 
 // 3. who starts in the washing room, all doors open, comes into every room and to nothing else; who starts in the yard, all doors shut, to nothing but the yard
-{
-	const flood = (x0, z0, shut) => { // (what is behind the last door is the castle's gate)
-		const seen = new Set([`${x0},${z0}`]), next = [[x0, z0]];
-		while (next.length) {
-			const [i, j] = next.pop();
-			for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-				const x = i + a, z = j + b, k = `${x},${z}`;
-				if (seen.has(k) || Math.abs(x) > 176 || z < -219 || z > -60) continue;
-				if (met(x + 0.01, z + 0.01, 0.6, shut)) continue;
-				seen.add(k);
-				next.push([x, z]);
-			}
+const flood = (x0, z0, shut, north = -219) => { // (what is behind the last door is the castle's gate)
+	const seen = new Set([`${x0},${z0}`]), next = [[x0, z0]];
+	while (next.length) {
+		const [i, j] = next.pop();
+		for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+			const x = i + a, z = j + b, k = `${x},${z}`;
+			if (seen.has(k) || Math.abs(x) > 176 || z < north || z > -60) continue;
+			if (met(x + 0.01, z + 0.01, 0.6, shut)) continue;
+			seen.add(k);
+			next.push([x, z]);
 		}
-		return [...seen].map((k) => k.split(',').map(Number));
-	};
+	}
+	return [...seen].map((k) => k.split(',').map(Number));
+};
+{
 	const doorway = planOf(1);
 	const yard = (x, z) => z > -89 || (x > 34 && z > -109);
 	const strays = flood(0, -95, false).filter(([x, z]) => !isIn(x, z) && !yard(x, z) && !doorway(x, z));
@@ -133,6 +134,19 @@ function met(x, z, w, shut = false) {
 	const print = (function find(i) { return X.isA(i, 'Decal') && i.$name === 'Print' ? i : i.$children.reduce((f, c) => f || find(c), null); })(house);
 	if (!print || !/^rbxassetid:\/\/\d+$/.test(String(X.prop(print, 'Texture')))) bad('the frame beside the cot has no picture in it');
 	else if (say) console.log(`the lamb's head ${gap.toFixed(2)} over its pillow, her name in ${strokes.length} strokes, the picture ${X.prop(print, 'Texture')}`);
+}
+
+{ // no two faces that look different lie in one plane where somebody can see it: seen from wherever one comes to, in the house, in the yard before it, behind the last door
+	const eyes = [...flood(0, -70, true), ...flood(0, -95, false), ...flood(153, -224, true, -250)].filter(([x, z]) => x % 3 === 0 && z % 3 === 0).map(([x, z]) => [x, (isIn(x, z) ? F : G) + 5, z]);
+	const { pairs, seen } = fights({ kit, mine: parts, others: [...X.partsOf(place.find(AREA)), ...X.partsOf(place.find(`${WARD}.Structure`))], eyes, open: doors, name });
+	for (const [n, l] of seen) bad(`${n} lie in one plane and would flicker: ${l.length} times, at ${l.slice(0, 3).join(' | ')}`);
+	if (say) console.log(`${pairs} pairs of faces lie in one plane, ${[...seen.values()].flat().length} of them where they can be seen (${eyes.length} places to look from)`);
+}
+
+{ // streaming promises 64 studs and the corridor is 122 long: every piece of the house comes whole
+	const pieces = [...['Shell', 'Outside', 'Doors', 'Candles', 'Fires', 'Shared', 'Hiding', 'Lamps', 'Solid', 'Zones', 'Window'].map((n) => house.$children.find((c) => c.$name === n)), ...house.$children.find((c) => c.$name === 'Rooms').$children];
+	const loose = pieces.filter((m) => !m || !X.isA(m, 'Model') || !/Atomic/.test(String(X.prop(m, 'ModelStreamingMode'))));
+	if (loose.length) bad(`${loose.map((m) => m ? m.$name : 'a piece that is not there').join(', ')}: would reach a screen in bits`);
 }
 
 // 5. the whole of it stays under the castle's wall, and where it was meant to stand
