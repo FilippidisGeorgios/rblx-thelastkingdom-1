@@ -149,14 +149,15 @@ As it stands ([Forest.md](../systems/Forest.md)), with its frights and its mist.
 | 2 | a little boat | it feels the water. Stay out of it. |
 | 3 | a clay bird that whistles | he is blind. He hears. |
 | 4 | a wooden knight | his light turns you to stone. Hide. |
-| 5 | a wooden horse | he moves only when nobody looks. |
+| 5 | a wooden owl with round eyes | he moves only when nobody looks. |
 | 6 | a rattle, wrapped in a cloth | do not wake them. |
 | 7 | a puppet with two faces | you can see it only in the mirrors. |
 | 8 | a crown of wood | nothing hurts him. Let him break himself. |
+| 9 | the wooden horse: **the old man at the gate has it** ("Not this one.") | |
 
 ## 13. The story, in the order of the places
 
-To be written out in [Story.md](../Story.md) from the three drafts in `designs/`. Its heart: in every place a child's voice in a toy says "Papa..." and breaks off. At the last table you hear the rest, and it is **word for word the rule that kept you alive**: "Papa... it feels the water. Stay out of it."
+**Locked on 31 December 2026 in [Story.md](../Story.md)**, out of the three drafts in `designs/`; where this section says something else, that page is right. Its heart: in every place a child's voice in a toy says "Papa..." and breaks off. At the last table you hear the rest, and it is **word for word the rule that kept you alive**: "Papa... it feels the water. Stay out of it."
 A boy of eight went after his father to the war and left him the safe way, toy by toy. The father never came. The boy is the old toymaker who sent you in, and who has made toys for forty winters. The sister he never knew of has waited with the table. The mother's candle is still warm: she went out this very night; you hid from
 her in the Rows.
 

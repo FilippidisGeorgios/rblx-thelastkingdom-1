@@ -32,15 +32,16 @@ local Pages = {
 			"- They do not stay to hear it.",
 		},
 	},
+	-- (its name is from the smithy that stood here: whoever has it in the stash already keeps it)
 	page_smithy_tally = {
 		Order = 5,
-		Place = "the Smithy",
-		Title = "The smith's count",
+		Place = "the Great Pit",
+		Title = "The overseer's count",
 		Sign = "Gerrit Hale",
 		Lines = {
-			"- Swords for the Company: 61.",
-			"- After the bells I made three more.",
-			"- I do not know who they were for.",
+			"- Thirty-four went down this morning.",
+			"- I hold the lamp until the last one is up.",
+			"- I am still counting.",
 		},
 	},
 	page_rows_letters = {

@@ -1071,7 +1071,7 @@ function Pit.create(ctx: any, _def: any)
 	-- The chests, the page
 	--======================================================================
 	local function setUpChests()
-		for i = 1, 2 do
+		for i, holds in cfg.Chests do
 			local at = mark("Chest" .. i)
 			local chest = at and PropModels.chest(ctx.folder, at.CFrame, 2.1)
 			if at and chest then
@@ -1082,7 +1082,7 @@ function Pit.create(ctx: any, _def: any)
 					end
 					prompt.Enabled = false
 					Fixture.turn(chest)
-					LootService.grant(player, "pit_chest", at.Position + Vector3.new(0, 2, 0))
+					LootService.grant(player, holds, at.Position + Vector3.new(0, 2, 0))
 				end))
 			end
 		end

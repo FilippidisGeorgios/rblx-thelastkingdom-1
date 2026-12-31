@@ -202,4 +202,34 @@ return function(t: any)
 			assert(granted[id], id .. " is given by a deed")
 		end
 	end)
+
+	-- (2026-12-31: two of the five could not be found by anybody any more, because the work that gave them had been retired)
+	t.test("every page of the Journal can be found in the game as it is played now", function()
+		local tables: { [string]: boolean } = {}
+		local function look(within: any)
+			for key, value in within do
+				if typeof(value) == "table" then
+					look(value)
+				elseif key == "prize" and typeof(value) == "string" then
+					tables[value] = true
+				end
+			end
+		end
+		look(require(ReplicatedStorage.Config.Trials))
+		for _, name in require(ReplicatedStorage.Config.Pit).Chests do
+			tables[name] = true
+		end
+		local found: { [string]: boolean } = {}
+		for name in tables do
+			local tbl = (Loot.Tables :: any)[name]
+			assert(tbl, "a prize that is in no table: " .. name)
+			local always: { any } = tbl.Always or {}
+			for _, drop in always do
+				found[drop.Item] = true
+			end
+		end
+		for id in Pages do
+			assert(found[id], id .. " is handed out nowhere")
+		end
+	end)
 end

@@ -600,7 +600,7 @@ local RetiredTrials: { [any]: any } = {
 				perTree = 3,
 				stackPlanks = 4,
 				target = 12,
-				prize = "deed_smithy_planks",
+				prize = "deed_smithy_planks", -- (what it held is the overseer's chest of the Great Pit now: configs/Loot deed_pit_count)
 			},
 			{
 				id = "mine",

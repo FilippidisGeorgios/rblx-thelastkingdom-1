@@ -21,6 +21,10 @@ signals, services, vectors and frames, and a clock that moves only when it is to
     node tools/luau/checks/pesthouse_play.js gust   its scenes on the real server; `whole careful 3`: from door to door, with the time and the deaths (`danger=100`: in the hardest run)
     node tools/luau/checks/pesthouse_screen.js      a player's whole screen in it; `tapes`: what the server really did, given to that screen
     node tools/luau/checks/pesthouse_film.js corridor out.png   the same as pictures from the player's eyes
+    node tools/luau/checks/pit.js                   the Great Pit as it is built: its road, the ride, where his light never falls, what can be climbed (60 seconds)
+    node tools/luau/checks/pit_play.js alone ride   its trial played by somebody who pushes, hides and breaks out, scene by scene (all of them: 3 minutes)
+    node tools/luau/checks/pit_screen.js            the whole of a player's screen in the pit, told what the server would say (45 seconds)
+    node tools/luau/checks/overseer_look.js         the giant's movements as strips, with the numbers of his hands and feet
 
 From a script of your own:
 

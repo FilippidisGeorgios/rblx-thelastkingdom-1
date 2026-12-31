@@ -27,16 +27,17 @@ Few of the dead (7 to 10 in an area), and the hunter. Nothing hurts a hunter; yo
 
 The Face Thief has no place of his own any more: he is the one too many at two of the camps.
 
-## 2. The story (to be locked in `docs/Story.md`)
+## 2. The story (**locked on 31 December 2026 in [Story.md](../Story.md)**)
 
-Three at one table: father, mother, child. The father is called north. **The child follows him**, all the way. Each evening the father blows his horn, three calls: *as long as you hear it, I am
-here.* On the morning of the battle there is fog. One call. Two. Then nothing, and his horse comes out of the fog alone. **Nobody is seen to die.** The child looks for the road home for forty
-winters. The mother has lost them both, and keeps a candle in the window.
+Three at one table: father, mother, child. The father is called north. **The child follows him**, all the way. Each evening the father blows his horn, three calls: *I am here.* On the morning of the
+battle there is fog. One call. Two. Then nothing, and his horse comes out of the fog alone. **Nobody is seen to die.** The boy comes home through the dead, and in every place he leaves a toy and a
+warning on the wall, for Papa, who is surely coming on foot.
 
-- **At the start** an old toymaker by a fire: "Every toy you find, take it. You will need them."
+- **At the start** an old toymaker by a fire: "Every toy you find, take it. You will need them." And of the old wooden horse beside him: "Not this one."
 - **In every area** one toy, on the way, never to be missed. Touch it: a child's voice, "Papa...", and it fades; beside it lies the picture that belongs to it.
-- **At the end** somebody of the family has been waiting for the toys: a sister the player never knew of, born the winter after they left. She lays them out one by one and tells the whole of it.
-  And the last thing: the candle in the window was still warm. **The mother lives.** She went north to look for them. That is *The Last Kingdom 2*.
+- **At the end** somebody of the family has been waiting for the toys: the sister, born the winter after. The voices go on speaking, and what they say are the rules that kept you alive. Then the old man
+  knocks. He is the boy. And the last thing: the candle in the window is still warm. **The mother lives**; she has gone north, this very night, after three calls. That is *The Last Kingdom 2*.
+- The players are not the child any more (their wish of 27 December, before the big order): there may be eight players, and one child.
 
 The logic is that of ISLA (Roblox), which the developer loves: every quest gives back one small thing of a lost family, and every thing given back shows one of their memories; one danger to a
 chapter, with a rule that can be learnt, and the next chapter breaks the rule of the last.
@@ -74,7 +75,7 @@ chapter, with a rule that can be learnt, and the next chapter breaks the rule of
 ### Stage 3: the new areas
 - [~] 25. The pest house and the Plague Nurse ([PestHouse.md](../systems/PestHouse.md); built and played offline, its §7 says what Studio must still show)
 - [~] 26. The Drowned One: not under the kitchens but in their stead, a lake over two old areas ([DrownedYards.md](../systems/DrownedYards.md))
-- [ ] 27. The great pit and the Overseer
+- [~] 27. The great pit and the Overseer ([GreatPit.md](../systems/GreatPit.md)): built, played from gate to gate and seen on a player's screen offline; not yet in Studio
 - [ ] 28. The Weeping Women in the Rows
 - [ ] 29. The house of mirrors
 - [ ] 30. The throne: the King who cannot be hurt

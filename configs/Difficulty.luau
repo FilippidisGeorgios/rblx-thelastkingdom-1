@@ -51,8 +51,7 @@ local Difficulty = {
 	--
 	--     1-3   a ramp you can feel; the heavy ones arrive in 3
 	--       4   the turn — the Catacombs
-	--       5   THE SPIKE — the biggest jump: the smithy made you stronger for
-	--           the rest of the run, so it has to cost something
+	--       5   THE SPIKE — the biggest jump: the Great Pit, half way
 	--     6-8   relentless, no let-up
 	--       9   the King
 	--
@@ -89,7 +88,7 @@ local Difficulty = {
 		},
 		[4] = {
 			-- The turn: the Catacombs, and the first who cannot be killed.
-			Label = "Graveyard",
+			Label = "The Catacombs",
 			EnemyHealthMult = 1.25,
 			EnemyDamageMult = 1.2,
 			Unlocks = { "plague_doctor" },
@@ -102,7 +101,7 @@ local Difficulty = {
 			Unlocks = { "undead_spearman" },
 		},
 		[6] = {
-			Label = "Great Hall",
+			Label = "The King's Wood",
 			EnemyHealthMult = 1.7,
 			EnemyDamageMult = 1.6,
 			Unlocks = { "the_huntsman" },

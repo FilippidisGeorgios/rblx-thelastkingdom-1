@@ -197,7 +197,7 @@ local Items = {
 	ingredient_turnips = { DisplayName = "Turnips", Category = "QuestItem", Stackable = false, Banked = false, Use = "For the pot in the kitchen hall." },
 	ingredient_ale = { DisplayName = "Ale", Category = "QuestItem", Stackable = false, Banked = false, Use = "For the pot in the kitchen hall." },
 	ingredient_salt = { DisplayName = "Salt", Category = "QuestItem", Stackable = false, Banked = false, Use = "For the pot in the kitchen hall." },
-	-- The Smithy (docs/systems/Trials.md §5, chamber 5). Carried, never banked; planks and the pickaxe go on to later chambers.
+	-- The Smithy that stood where the Great Pit is now (its work is kept in configs/RetiredTrials). Carried, never banked.
 	oil_jar = { DisplayName = "Jar of Lamp Oil", Category = "QuestItem", Stackable = true, MaxStack = 2, Banked = false, Use = "Pour it on the door at the end of the yard." },
 	unlit_torch = { DisplayName = "Unlit Torch", Category = "QuestItem", Stackable = false, Banked = false, Use = "Light it at the forge." },
 	axe = { DisplayName = "Woodsman's Axe", Category = "QuestItem", Stackable = false, Banked = false, Use = "For the dead trees in the yard." },
@@ -321,11 +321,11 @@ local Items = {
 		Look = look("Block", Vector3.new(0.8, 0.06, 0.6), Color3.fromRGB(226, 210, 170), Enum.Material.Fabric),
 	},
 	page_smithy_tally = {
-		DisplayName = "The smith's count",
+		DisplayName = "The overseer's count",
 		Category = "Relic",
 		Stackable = false,
 		Rank = "Relic",
-		Flavour = "Three more, and nobody to carry them.",
+		Flavour = "He holds the lamp until the last one is up.",
 		Use = "Read it in the Journal, at the Chapel.",
 		Tip = "A page is never lost, even when the party falls.",
 		Look = look("Block", Vector3.new(0.8, 0.06, 0.6), Color3.fromRGB(226, 210, 170), Enum.Material.Fabric),

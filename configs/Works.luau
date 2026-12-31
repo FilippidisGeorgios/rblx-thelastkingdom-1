@@ -5,8 +5,8 @@
 
 	  Supper   area 3, the kitchens. Ring the supper bell and every dead one in the yard comes to eat. Four cauldrons of
 	           burning fat hang round the bell: pull a chain and it goes over on whoever stands before it. (Trial/Supper)
-	  Ram      area 5, the smithy. A ram on wheels rolls to the timber gate as long as somebody stays by it and none of the
-	           dead is at it. At the gate, swing it three times. (Trial/Ram)
+	  Ram      area 5, the smithy that stood where the Great Pit is now (retired 2026-12-31, configs/RetiredTrials). A ram on wheels
+	           rolled to the timber gate as long as somebody stayed by it and none of the dead was at it. (Trial/Ram)
 	  Breach   area 8, the inner ward. The way out is buried: the siege engine throws three stones at the heap. (Trial/Breach)
 	  Home     area 7, the Rows. A voice, a house, a wooden horse; then the bells. (Trial/Home)
 
