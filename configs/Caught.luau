@@ -25,6 +25,17 @@ local Caught = {
 		Rush = { Id = "rbxassetid://138785903528862", Volume = 1.1, Speed = 0.72, Start = 2, Cut = 1.0 }, -- her hum, close
 		Blow = { Id = "rbxassetid://9119388384", Volume = 1.7, Speed = 0.5, Start = 0.2, Cut = 2.6 },
 	},
+	-- (she does nothing to him: she puts her arms round him, and it grows dark in her shawl)
+	mourner = {
+		FaceUp = -0.02,
+		From = 3.4,
+		To = 1.2,
+		Fov = 44,
+		Shake = 0.2,
+		Glow = Color3.fromRGB(255, 196, 140),
+		Rush = { Id = "rbxassetid://9113996278", Volume = 0.9, Speed = 0.94, Cut = 1.6 }, -- her breath: she has found him
+		Blow = { Id = "rbxassetid://9119388384", Volume = 1.5, Speed = 0.46, Start = 0.2, Cut = 2.6 },
+	},
 	doctor = {
 		FaceUp = 0,
 		From = 3.6,

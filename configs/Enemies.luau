@@ -379,6 +379,21 @@ local Enemies = {
 		Body = { "dead_nurse" }, -- (a veil, a linen face, a grey gown to the floor)
 	},
 
+	-- THE WOMEN OF THE WEEPING ROWS (area 7): no `AI` on purpose. Server/World/Trial/Mourner carries them, Domain/MournerBrain thinks for them.
+	mourner = {
+		DisplayName = "One of the wives",
+		Faction = "Enemies",
+		Archetype = "Boss",
+		MaxHealth = 100000,
+		Armour = 0.1,
+		Stats = {},
+		DamageType = "Physical",
+		Resistances = {},
+		Tier = "Boss",
+		Abilities = {},
+		Body = { "the_mourner" },
+	},
+
 	--[[
 		THE DOCTOR (area 4, the Catacombs: docs/systems/Catacombs.md).
 
