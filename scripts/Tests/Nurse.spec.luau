@@ -479,6 +479,36 @@ return function(t: any)
 		assert(brain.state == "Gone" and not brain.here)
 	end)
 
+	t.test("a touch is a touch: whoever walks into her without fire is hers, however short a time it is out", function()
+		for _, state in { "Far", "Edge" } do
+			local S = stage(3)
+			local a = S.add("a", V(-130, 2.3, -160), true)
+			a.look = V(0, 0, 1)
+			local brain = S.free(V(-130, 2.3, -140))
+			brain.state = state
+			brain.target, brain.standing, brain.till = "a", state == "Edge", math.huge
+			S.run(1)
+			assert(a.alive and brain.state == state)
+			-- a second without it, and straight at her
+			a.lit = false
+			S.run(3.4, function(_)
+				local to = V(brain.at.X - a.at.X, 0, brain.at.Z - a.at.Z)
+				if a.alive and to.Magnitude > 0.5 then
+					a.at += to.Unit * math.min(24 * TICK, to.Magnitude)
+				end
+			end)
+			assert(not a.alive and S.count("take") == 1, state .. ": he goes through her")
+		end
+		-- with it he does not get so near
+		local S = stage(3)
+		local a = S.add("a", V(-130, 2.3, -160), true)
+		S.free(V(-130, 2.3, -140))
+		S.run(3, function(_)
+			a.at += V(0, 0, 16 * TICK) * (if a.at.Z < -130 then 1 else 0)
+		end)
+		assert(a.alive)
+	end)
+
 	t.test("far from him and out of his sight she is nearer a breath later, and never before his eyes", function()
 		for seed = 1, 6 do
 			local S = stage(seed * 31)

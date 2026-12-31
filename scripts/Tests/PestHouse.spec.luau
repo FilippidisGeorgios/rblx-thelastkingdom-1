@@ -240,6 +240,64 @@ return function(t: any)
 		end
 	end)
 
+	t.test("from wherever she can stand she gets on, in the narrowest gap too", function()
+		-- (a gap between two sheets that no knot of the net lies in: she stood in one for good)
+		local whole = hers:sides({})
+		local places, lost = 0, {}
+		for x = -157.3, 167, 1.7 do
+			for z = -219.3, -89, 1.7 do
+				if hers:isFree(x, z) then
+					places += 1
+					if hers:sideOf(whole, x, z) == 0 then
+						table.insert(lost, ("%.1f %.1f"):format(x, z))
+					end
+				end
+			end
+		end
+		assert(places > 5000, "too few asked: " .. places)
+		assert(#lost == 0, #lost .. " places without a way on: " .. table.concat(lost, " | ", 1, math.min(#lost, 6)))
+	end)
+
+	t.test("the fires that burn cut the house in sides: on one side there is a way, from one to another there is none", function()
+		local shut = { wash = true }
+		for id in H.Gust.Shut do
+			shut[id] = true
+		end
+		local before_ = PestPlan.new(H, H.Nurse.Radius, { shut = shut })
+		local rings: { PestPlan.Ring } = {}
+		local n = 5
+		local function dice(): number
+			n = (n * 16807) % 2147483647
+			return n / 2147483647
+		end
+		for i = 1, 2 do
+			table.insert(rings, { at = H.Fires[i].at, r = H.Fire.Ring })
+			local sides = before_:sides(rings)
+			local same, other = 0, 0
+			while same + other < 60 do
+				local a, b = V(-156 + dice() * 216, 0, -217 + dice() * 116), V(-156 + dice() * 216, 0, -217 + dice() * 116)
+				local sa, sb = before_:sideOf(sides, a.X, a.Z), before_:sideOf(sides, b.X, b.Z)
+				local clear = not PestPlan.inRing(a.X, a.Z, rings, 3) and not PestPlan.inRing(b.X, b.Z, rings, 3)
+				if clear and before_:isFree(a.X, a.Z) and before_:isFree(b.X, b.Z) and sa ~= 0 and sb ~= 0 then
+					local way = before_:way(a.X, a.Z, b.X, b.Z, rings)
+					assert((way ~= nil) == (sa == sb), ("%d fires, %.1f %.1f (side %d) to %.1f %.1f (side %d)"):format(i, a.X, a.Z, sa, b.X, b.Z, sb))
+					-- and how far everything is from a place says the same
+					if same + other < 6 then
+						local far = before_:along(before_:field(b.X, b.Z, rings), a.X, a.Z)
+						assert((far < math.huge) == (sa == sb), "the field knows of no fire")
+						assert(not way or math.abs(far - PestPlan.long(a, way)) < 0.12 * far + 6, "and how far it is")
+					end
+					if sa == sb then
+						same += 1
+					else
+						other += 1
+					end
+				end
+			end
+			assert(same > 5 and other > 5, ("%d fires cut nothing: %d, %d"):format(i, same, other))
+		end
+	end)
+
 	t.test("a sleeper for every one that a full party meets; each has a place to stand up in, and none lies in the ring of a fever fire", function()
 		assert(#H.Sleepers.List == H.Sleepers.Many.full and H.Sleepers.Many.count == 7)
 		for _, s in H.Sleepers.List do

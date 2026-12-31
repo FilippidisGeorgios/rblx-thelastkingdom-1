@@ -305,6 +305,24 @@ local function edgeOf(at: Vector3, rings: { Ring }): (number, Ring?)
 	return least, which
 end
 
+-- Whoever has come to her without fire is hers, whatever she was doing and however short a time it is out: a touch is a touch. Nobody before
+-- the first step back in the corridor, and nobody through a wall.
+local function touched(self: Brain, sight: Sight): Person?
+	if not (self.here and self.gesture) then
+		return nil
+	end
+	for _, p in sight.people do
+		if
+			apart(p.at, self.at) <= self.cfg.Reach
+			and not self:isSafe(p.at, sight.rings)
+			and (self.plan:isClear(self.at.X, self.at.Z, p.at.X, p.at.Z) or self.plan:sees(self.at.X, self.at.Z, p.at.X, p.at.Z))
+		then
+			return p
+		end
+	end
+	return nil
+end
+
 --==========================================================================
 -- How she moves
 --==========================================================================
@@ -680,7 +698,7 @@ local function edge(self: Brain, now: number, dt: number, sight: Sight, events: 
 	end
 end
 
-local function come(self: Brain, now: number, dt: number, sight: Sight, events: { Event })
+local function come(self: Brain, now: number, dt: number, sight: Sight)
 	local cfg = self.cfg
 	local p = person(sight.people, self.target)
 	if not p or self:isSafe(p.at, sight.rings) then
@@ -695,12 +713,7 @@ local function come(self: Brain, now: number, dt: number, sight: Sight, events: 
 	end
 	local distance = apart(p.at, self.at)
 	lookAt(self, p.at, dt)
-	if distance <= cfg.Reach and self.gesture then
-		if self.plan:isClear(self.at.X, self.at.Z, p.at.X, p.at.Z) or self.plan:sees(self.at.X, self.at.Z, p.at.X, p.at.Z) then
-			table.insert(events, { kind = "take", id = p.id, at = self.at })
-			return
-		end
-	elseif not self.gesture and distance <= cfg.Least then
+	if not self.gesture and distance <= cfg.Least then
 		return
 	end
 	local share = math.clamp((now - self.came) / cfg.Grow, 0, 1)
@@ -925,8 +938,9 @@ local function run(self: Brain, now: number, dt: number, sight: Sight, events: {
 	end
 	local want = G.Behind.To + (G.Behind.From - G.Behind.To) * math.clamp(left / self.whole, 0, 1) - self.dawdled
 	local distance = apart(last.at, self.at)
-	if distance <= cfg.Reach and self.plan:sees(self.at.X, self.at.Z, last.at.X, last.at.Z) then
-		table.insert(events, { kind = "take", id = last.id, at = self.at })
+	local met = touched(self, sight)
+	if met then
+		table.insert(events, { kind = "take", id = met.id, at = self.at })
 		return
 	end
 	if distance > want then
@@ -1030,6 +1044,12 @@ function NurseBrain.step(self: Brain, now: number, dt: number, sight: Sight): { 
 		run(self, now, dt, sight, events)
 	else
 		sort(self, sight.people)
+		local met = touched(self, sight)
+		if met then
+			table.insert(events, { kind = "take", id = met.id, at = self.at })
+			self.speed = 0
+			return events
+		end
 		if
 			longest ~= nil
 			and seconds >= self.cfg.Dark
@@ -1067,7 +1087,7 @@ function NurseBrain.step(self: Brain, now: number, dt: number, sight: Sight): { 
 		if self.state == "Skip" then
 			skip(self, now, sight, events)
 		elseif self.state == "Come" then
-			come(self, now, dt, sight, events)
+			come(self, now, dt, sight)
 		elseif self.state == "Edge" then
 			edge(self, now, dt, sight, events)
 		else

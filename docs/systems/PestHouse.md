@@ -71,6 +71,7 @@ A state is an attribute, a moment is an event. Nothing goes over the wire for a 
 | `node tools/luau/checks/pesthouse_house.js --say` | builds the house: parts, lights, does everything stand on something, can one get everywhere, does "undo" give all back | 15 s |
 | `node tools/luau/checks/pesthouse_play.js [scene ...]` | the real server: `corridor fires gust runner bed last two marks wakes` | 90 s |
 | `node tools/luau/checks/pesthouse_play.js whole careful 3` | from door to door by somebody who knows nothing of it, three seeds: time, deaths, flame left at each fire. Also `runner careless lost stander careful,friend` | 30 to 60 s each |
+| the same with `danger=100` at the end | the hardest run there is: she a tenth quicker, a flame 20 s (Hard with new players is 26) | |
 | `node tools/luau/checks/pesthouse_screen.js` | the whole real client: `compass clock prompts nurse linen shadow blankets dark arms` | 20 s |
 | `node tools/luau/checks/pesthouse_screen.js tapes` | what the server really did, given to the real client: `corridor ward gust caught sleeper last` | 15 s |
 | `node tools/luau/checks/pesthouse_film.js corridor out.png` | the same as pictures from the player's eyes (`FRESH=1` after a change of the server or the house, `LIFT=1.6` to see into the dark) | 10 to 60 s |
@@ -84,7 +85,9 @@ What somebody who reads and walks needs: 5:00 to 5:22, no deaths, 10 to 15 s of 
 ## 6. What was decided on the way
 
 - **She must be seen at the edge of the light, never in it.** First she stood 11 to 20 off; now the corridor's dark stops at the torch's ring and she stands 20 off, 3.4 behind the edge, one step nearer if you stand seven seconds, never nearer than 12.5.
-- **She comes nearer unseen.** 34 studs away in black nobody knew she was there. Whoever is farther than 46 from her and has been in the dark finds her 24 to 54 off a breath later, never before their eyes.
+- **She comes nearer unseen.** 34 studs away in black nobody knew she was there. Whoever has been in the dark and is farther than 46 of way from her finds her 24 to 54 off a breath later, never before their eyes.
+- **She thinks in ways, not in straight lines.** Near over a wall may be 200 studs to go. Of her dark places she takes one from which it is no long walk to you (`Walk`, 90); what is farther she does not walk when nobody looks: she is there a breath later, and stands there for a few seconds.
+- **The fires you light cut the house in two.** Each of them stands in a way through it, and she goes through no light. So every burning fire makes another side (`PestPlan.sides`); when nobody is left on hers, she goes unseen and comes up on yours. A friend's torch is no such light: whoever stands behind it is safe as long as it is there.
 - **The third fire counts** though the wind takes its flame: to be told "3 of 4" and then "2 of 4" was a punishment for doing it right.
 - **The door to the cold room is shut** until the wind throws it open: before, one walked past the third fire and found the candle first.
 - **The moon.** Black from wall to wall the cold room was not frightening, only nothing: one did not see that one was running. It has a blue haze of its own (`PestMoon`), before which posts and biers stand black. The corridor has its own air too (`PestCorridor`), or one would not see its end.
@@ -94,6 +97,8 @@ What somebody who reads and walks needs: 5:00 to 5:22, no deaths, 10 to 15 s of 
 
 ### What was learnt
 
+- **"No deaths" was too good to be true.** One player who had lost his way walked eleven minutes in the dark and nobody came. She stood behind the first fire, wanted to come every tenth of a second, found no way, and gave up; in the ordinary runs a quarter of her dark places lay on that wrong side too. A second trap: a gap between two sheets in which no knot of her net lies, and she never got out of it. A check that only counts deaths calls an absent hunter a fair one: count how often she was seen, too.
+- **The first area begins before the run does.** What the run says when it begins (how hard it is, where one wakes) comes later than the first errand of area 1. Whoever asks once at the start gets the old answer: her pace is asked at every step, and where one wakes is said again (`DeathService.onRunBegin`).
 - **Who tests a screen must tell it everything.** At first the pictures of the catch showed only her apron: nobody had passed `CaughtEvent` on to the offline screen, so the camera of the catch had never run. A check that leaves out one message shows something no player will ever see.
 - **A server offline has no walls** for a ray unless they are given to it (`tools/luau/boxes.js`): an E "through the wall" was a wall that was not there.
 - **Cloth and joints in the same moment.** Joints and the welds of cloth must be written together, before the physics of a picture, or a veil hangs one picture behind its head.
