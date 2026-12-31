@@ -61,7 +61,7 @@ local Skins = {
 		"the Drowned Yards",
 		"the Drowned Yards",
 		"the catacombs",
-		"the smithy",
+		"the Great Pit",
 		"the King's Wood",
 		"the market rows",
 		"the last line",

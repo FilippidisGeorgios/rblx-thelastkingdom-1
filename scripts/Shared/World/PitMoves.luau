@@ -10,7 +10,7 @@
 	it came to rest, so that whoever comes late, and whoever stands on it, finds it there.
 
 	    local f = PitMoves.read(folder)
-	    PitMoves.cart(P, road, f, now)            → s, speed
+	    PitMoves.cart(P, f, now)            → s, speed
 	    PitMoves.cartFrame(road, s, lift)         → CFrame of its body
 	    PitMoves.winch(P, f, now)                 → how far it is turned (0..1)
 	    PitMoves.bridge(P, hinge, lies, f, now)   → CFrame of its body

@@ -9,7 +9,7 @@
 	its far side by a bank of earth (2026-12-27: the wood beyond it is only looked at). *Watch-fire* = an iron fire basket on a
 	stone foot.
 
-	Compass: the party walks toward -z ("south"). The way in from the Smithy is in the north wall at the east end; the way out to
+	Compass: the party walks toward -z ("south"). The way in from the Great Pit is in the north wall at the east end; the way out to
 	the Rows is in the south wall at the west end; the breach is in the west wall.
 
 	Read via: Config.get("Forest")
@@ -33,7 +33,7 @@ local Forest = {
 	-- the dams that hold the moat's water back at both ends of the Hollow
 	Dams = { -1232, -1478 },
 
-	-- The way in (from the Smithy) and the way out (to the Rows), for the paths
+	-- The way in (from the Great Pit) and the way out (to the Rows), for the paths
 	WayIn = Vector3.new(153, 2, -1248),
 	WayOut = Vector3.new(-153, 2, -1460),
 

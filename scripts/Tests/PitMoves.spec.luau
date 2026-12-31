@@ -116,7 +116,7 @@ return function(t: any)
 	end)
 
 	t.test("eight sit in it, nobody in anybody's lap", function()
-		local seats = {}
+		local seats: { Vector3 } = {}
 		for i = 1, P.Ride.Seats do
 			local c = PitMoves.seat(P, i, 1)
 			assert(math.abs(c.X) < P.Ride.Size.X / 2 - 0.9 and math.abs(c.Z) < P.Ride.Size.Z / 2 - 0.9)

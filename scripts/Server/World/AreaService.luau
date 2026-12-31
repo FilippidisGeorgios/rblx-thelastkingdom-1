@@ -143,7 +143,7 @@ local AREAS = {
 	{ label = "THE DROWNED YARDS", subtitle = "It feels the water." }, -- the stables and the kitchens, under one lake (docs/systems/DrownedYards.md)
 	{ label = "THE DROWNED YARDS", subtitle = "It feels the water." }, -- (one place with the second: configs/Castle.Joined)
 	{ label = "CATACOMBS", subtitle = "Do not run. Do not speak." },
-	{ label = "SMITHY", subtitle = "It was still working when it stopped." },
+	{ label = "THE GREAT PIT", subtitle = "Stay out of his light." }, -- it took the smithy's place (docs/systems/GreatPit.md)
 	{ label = "THE KING'S WOOD", subtitle = "Do not turn your back." }, -- it took the Great Hall's place (docs/systems/Forest.md)
 	{ label = "THE ROWS", subtitle = "The only cheerful place in the castle." },
 	{ label = "INNER WARD", subtitle = "The line broke here." },

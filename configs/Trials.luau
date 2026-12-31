@@ -34,6 +34,7 @@
 local Catacombs = require(script.Parent.Catacombs)
 local Forest = require(script.Parent.Forest)
 local PestHouse = require(script.Parent.PestHouse)
+local Pit = require(script.Parent.Pit)
 local Yards = require(script.Parent.Yards)
 
 -- Nine pages in the Catacombs, each on a little table that the builder named Paper1 .. Paper9.
@@ -97,63 +98,25 @@ local Trials: { [number]: any } = {
 	},
 
 	--======================================================================
-	-- 5 — Smithy. The ram (2026-12-27; the three blows of the forge and the door that was burned are kept in `RetiredTrials`).
+	-- 5 — The Great Pit (2026-12-31, docs/systems/GreatPit.md): it took the smithy's place, dug out of its ground, open to the sky.
 	--
-	-- The way out is a barred timber gate and the smiths' ram stands in the yard on its wheels. Stay by it and it rolls; the dead
-	-- come from the walls and hold it; at the gate, three swings (Trial/Ram, configs/Works). Beside it, for whoever wants them:
-	-- one stop at the anvil, that changes how you fight for the rest of the run, the woodyard, and the mine.
+	-- A road winds down into the rock; in the middle a giant turns with his lamp, and what it lights is stone. A cart of powder has to go
+	-- down to the fallen tunnel, past three stations; then the ride out. One task (Trial/Pit); its numbers and words are configs/Pit.
+	-- (The smiths' ram, the anvil, the woodyard and the mine are kept in `RetiredTrials`.)
 	--======================================================================
 	[5] = {
-		-- the ram brings its own dead
+		-- the few dead on the road are its own
 		ownsWaves = true,
 
 		phases = {
 			{
-				id = "ram",
-				hint = "Take the ram to the gate",
-				tasks = { { id = "ram", kind = "ram", model = "Decorations.Area5.Ram", gate = "Decorations.Area5.TimberGate" } },
+				id = "pit",
+				hint = Pit.Words.Push,
+				tasks = { { id = "pit", kind = "pit" } },
 			},
 		},
 
 		pressure = {},
-
-		deeds = {
-			{
-				-- one hold, one choice, no work before it (`rounds = 0`)
-				id = "forge",
-				kind = "forge",
-				hearth = "Decorations.Area5.Smithy.ForgeHearth",
-				bellows = "Decorations.Area5.Smithy.ForgeBellows",
-				anvil = "Decorations.Area5.Smithy.ForgeAnvil",
-				rounds = 0,
-				hold = 1.2,
-				tempers = {
-					edge = { name = "Sharper: +18% damage", damage = 1.18, text = "a sharper edge" },
-					point = { name = "Longer: +3 reach", reach = 3, text = "a longer point" },
-					weight = { name = "Heavier: +40% damage, slower", damage = 1.4, cooldown = 1.35, pierce = 0.6, text = "a heavier blade" },
-				},
-			},
-			{
-				id = "wood",
-				kind = "chop",
-				woodyard = "Decorations.Area5.Woodyard",
-				trees = "Decorations.Area5",
-				stack = "Decorations.Area5.Woodyard.PlankStack",
-				chopHold = 2.8,
-				perTree = 3,
-				stackPlanks = 4,
-				target = 12,
-				prize = "deed_smithy_planks",
-			},
-			{
-				id = "mine",
-				kind = "mine",
-				veins = "Decorations.Area5.Mine",
-				count = 8,
-				table = "mine_vein",
-				hold = 2.2,
-			},
-		},
 	},
 
 	--======================================================================
