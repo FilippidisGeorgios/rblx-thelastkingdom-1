@@ -624,6 +624,8 @@ local PestHouse = {
 	-- THE CHILD'S CORNER (docs/Story.md: Nell, a lamb of rag with one singed ear, tucked into the last bed)
 	--======================================================================
 	Lamb = { At = V(142.44, FLOOR + 2.16, -210.8), Reach = 7, Hold = 0.4 }, -- (its head, on the pillow)
+	-- a small window in the north wall, before the eyes of whoever lies here: under it, outside, his father stood and blew his horn
+	SongWindow = { x = 142.8, Wide = 2.5, Sill = 4.7, Head = 7.1 },
 	-- the picture beside it (configs/Album: a picture that is in the game already)
 	Picture = { id = "song", at = V(142.2, FLOOR + 2, -207), turn = 90 },
 	-- the four small lamps over the last door

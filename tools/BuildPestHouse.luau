@@ -126,6 +126,14 @@ local function group(parent: Instance, name: string, class: string?): any
 	return g
 end
 
+-- A piece of the house that comes to a screen whole or not at all. Streaming promises 64 studs, and the corridor is 122 long, the way to the far candle
+-- 128: whoever steps in must have its end, every one of its candles and the zone that makes it dark, on the smallest phone too.
+local function whole(parent: Instance, name: string): any
+	local g = group(parent, name)
+	g.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	return g
+end
+
 local function touch(p: BasePart, solid: boolean)
 	p.Anchored = true
 	p.CanCollide = solid
@@ -304,6 +312,26 @@ local function cloth(parent: Instance, name: string, at: CFrame, wide: number, h
 	p.CFrame = at * CFrame.new(0, -high / 2, 0) * CFrame.Angles(0, if back then math.pi else 0, 0)
 	p.CastShadow = true
 	dress(p, key)
+	return p
+end
+
+-- Linen laid together, `size` large, its middle on `at`: what lies in the shelf's chest.
+local function folded(parent: Instance, size: Vector3, at: CFrame, key: string): BasePart
+	local k = shelf("TombKit/Chest/Chest_Linen")
+	local p: BasePart
+	if k and k:IsA("MeshPart") then
+		p = k:Clone()
+		p.Size = size
+		p.CFrame = at
+		p.Name = "Folded"
+		touch(p, false)
+		dress(p, key)
+		p.Parent = parent
+		made += 1
+	else
+		p = part(parent, "Folded", size, at, key)
+	end
+	p.CastShadow = false
 	return p
 end
 
@@ -565,15 +593,14 @@ local function wall(parent: Instance, name: string, along: string, a: number, b:
 		end
 	end
 	table.sort(holes)
+	local color: Color3? = nil -- (one wall, one colour: else the piece over the door is a patch)
 	local function run(from: number, to: number, y0: number, y1: number)
 		if to - from < 0.05 then
 			return
 		end
-		if along == "x" then
-			box(parent, name, from, to, y0, y1, c0, c1, key, true)
-		else
-			box(parent, name, c0, c1, y0, y1, from, to, key, true)
-		end
+		local p = if along == "x" then box(parent, name, from, to, y0, y1, c0, c1, key, true) else box(parent, name, c0, c1, y0, y1, from, to, key, true)
+		color = color or p.Color
+		p.Color = color :: Color3
 	end
 	local from = a
 	for _, at in holes do
@@ -594,8 +621,9 @@ local function doorFrame(parent: Instance, d: any)
 		local at = if d.along == "x" then V3(d.x + off, F + DOOR_H / 2 + 0.15, d.z) else V3(d.x, F + DOOR_H / 2 + 0.15, d.z + off)
 		part(g, "Jamb", size, CFrame.new(at), "oak")
 	end
-	local size = if d.along == "x" then V3(DOOR_W + 2.4, 1, deep + 0.1) else V3(deep + 0.1, 1, DOOR_W + 2.4)
-	part(g, "Lintel", size, CFrame.new(d.x, F + DOOR_H + 0.5, d.z), "beam")
+	-- (its under side a hair lower than the wall's over the hole: two faces in one plane flicker)
+	local size = if d.along == "x" then V3(DOOR_W + 2.4, 1.025, deep + 0.1) else V3(deep + 0.1, 1.025, DOOR_W + 2.4)
+	part(g, "Lintel", size, CFrame.new(d.x, F + DOOR_H + 0.4875, d.z), "beam")
 end
 
 -- a roof's side from `foot` (the eave) up to `ridge`, along x or z between a and b: one slab, `thick`; its under side is what a room sees
@@ -632,7 +660,7 @@ local function gable(parent: Instance, along: string, across0: number, across1: 
 end
 
 local function shell()
-	local S = group(house, "Shell", "Folder")
+	local S = whole(house, "Shell")
 	local w, c, m, l, s, d, n = rooms.wash, rooms.corridor, rooms.ward, rooms.linen, rooms.still, rooms.cold, rooms.nook
 
 	-- FLOORS -----------------------------------------------------------------
@@ -650,34 +678,37 @@ local function shell()
 			f.CastShadow = false
 		end
 	end
-	strips("Flags", "z", w.X0 - 1.6, w.X1, w.Z0, w.Z1 + T, 7, "stone")
+	-- (a floor that goes on through a doorway ends a hair before the wall does: through the slits one would see both ends flicker)
+	local N = 0.05
+	strips("Flags", "z", w.X0 - 1.6 + N, w.X1, w.Z0, w.Z1 + T - N, 7, "stone")
 	strips("Boards", "x", c.X0, c.X1, c.Z0, c.Z1, 6, "planks")
 	-- the ward: boards down the middle of each hall, trodden earth under the beds; the ways between the rooms belong to it
 	local posts = { -146.5, -132.5, -107.5, -86.5 }
 	box(floors, "Earth", m.X0, posts[1], G - 0.5, F, m.Z0, m.Z1, "earth", true)
-	strips("Boards", "z", posts[1], posts[2], m.Z0, m.Z1 + T, 4, "planks")
+	strips("Boards", "z", posts[1], posts[2], m.Z0, m.Z1 + T - N, 4, "planks")
 	box(floors, "Earth", posts[2], posts[3], G - 0.5, F, m.Z0, m.Z1, "earth", true)
 	strips("Boards", "z", posts[3], posts[4], m.Z0, m.Z1, 5, "planks")
-	box(floors, "Earth", posts[4], m.X1 + T, G - 0.5, F, m.Z0, m.Z1, "earth", true)
-	strips("Flags", "x", l.X0, l.X1 + T, l.Z0, l.Z1, 7, "stoneDark")
-	strips("Flags", "x", s.X0, s.X1 + T, s.Z0, s.Z1, 8, "stone")
+	box(floors, "Earth", posts[4], m.X1 + T - N, G - 0.5, F, m.Z0, m.Z1, "earth", true)
+	strips("Flags", "x", l.X0, l.X1 + T - N, l.Z0, l.Z1, 7, "stoneDark")
+	strips("Flags", "x", s.X0, s.X1 + T - N, s.Z0, s.Z1, 8, "stone")
 	strips("Flags", "z", d.X0, d.X1, d.Z0, d.Z1, 8, "stoneDark")
-	strips("Boards", "x", n.X0, n.X1, n.Z0 - T, n.Z1, 4, "planks")
+	strips("Boards", "x", n.X0, n.X1, n.Z0 - T + N, n.Z1, 4, "planks")
 	-- the sill of the front door, worn hollow by those who were carried in
 	box(floors, "Sill", -3.6, 3.6, G - 0.5, F - 0.08, w.Z1 + T, w.Z1 + T + 1.5, "stone", true)
 
 	-- WALLS ------------------------------------------------------------------
+	-- (no corner belongs to two walls: where one ends in another it ends at its face, or both show there and flicker)
 	local walls = group(S, "Walls")
 	local front0, front1 = w.Z1, w.Z1 + T -- z of the front wall
 	local back0, back1 = c.Z0 - T, c.Z0 -- z of the wall behind the front range
 	wall(walls, "Front", "x", -167, w.X1 + 1.6, front0, front1, EAVE, "plaster")
-	wall(walls, "West", "z", w.Z0 - T, w.Z1, w.X0 - 1.6, w.X0, CEIL, "plasterIn")
-	wall(walls, "East", "z", back0, front0, w.X1, w.X1 + 1.6, EAVE, "plaster")
+	wall(walls, "West", "z", w.Z0, w.Z1, w.X0 - 1.6, w.X0, CEIL, "plasterIn")
+	wall(walls, "East", "z", back1, front0, w.X1, w.X1 + 1.6, EAVE, "plaster")
 	wall(walls, "Back", "x", m.X0 - T, w.X1 + 1.6, back0, back1, EAVE, "plasterIn")
 	wall(walls, "South", "x", c.X0 - 1.6, w.X0 - 1.6, c.Z1, c.Z1 + 1.6, CEIL, "plasterIn")
 	wall(walls, "End", "z", c.Z0, c.Z1, c.X0 - 1.6, c.X0, CEIL, "planksDark")
 	-- the great ward
-	wall(walls, "West", "z", m.Z0 - T, m.Z1, m.X0 - T, m.X0, CEIL, "plasterIn")
+	wall(walls, "West", "z", m.Z0, m.Z1, m.X0 - T, m.X0, CEIL, "plasterIn")
 	wall(walls, "North", "x", m.X0 - T, m.X1, m.Z0 - T, m.Z0, CEIL, "plasterIn")
 	wall(walls, "East", "z", m.Z0 - T, m.Z1, m.X1, l.X0, F + 12, "plasterIn")
 	-- linen, still
@@ -686,16 +717,16 @@ local function shell()
 	wall(walls, "Between", "z", s.Z0, s.Z1, s.X1, d.X0, F + 12, "plasterIn")
 	-- the south wall of the yard's corner, with the window the wind will have
 	local W = cfg.Window
-	box(walls, "South", w.X1 + 1.6, W.x - W.Wide / 2, G - 0.4, EAVE, back0, back1, "plaster", true)
-	box(walls, "South", W.x + W.Wide / 2, 160, G - 0.4, EAVE, back0, back1, "plaster", true)
-	box(walls, "South", W.x - W.Wide / 2, W.x + W.Wide / 2, G - 0.4, F + W.Sill, back0, back1, "plaster", true)
-	box(walls, "South", W.x - W.Wide / 2, W.x + W.Wide / 2, F + W.Head, EAVE, back0, back1, "plaster", true)
+	local south = box(walls, "South", w.X1 + 1.6, W.x - W.Wide / 2, G - 0.4, EAVE, back0, back1, "plaster", true)
+	box(walls, "South", W.x + W.Wide / 2, 160, G - 0.4, EAVE, back0, back1, "plaster", true).Color = south.Color
+	box(walls, "South", W.x - W.Wide / 2, W.x + W.Wide / 2, G - 0.4, F + W.Sill, back0, back1, "plaster", true).Color = south.Color
+	box(walls, "South", W.x - W.Wide / 2, W.x + W.Wide / 2, F + W.Head, EAVE, back0, back1, "plaster", true).Color = south.Color
 	-- the cold room and the nook
 	wall(walls, "East", "z", d.Z0, d.Z1, d.X1, d.X1 + T, CEIL, "plasterIn")
-	wall(walls, "North", "x", s.X1, n.X0, d.Z0 - T, d.Z0, CEIL, "plasterIn")
-	wall(walls, "Corner", "x", d.X1, n.X1 + T, d.Z0, d.Z0 + T, CEIL, "plasterIn")
-	wall(walls, "West", "z", n.Z0 - T, d.Z0 - T, n.X0 - T, n.X0, CEIL, "plasterIn")
-	wall(walls, "East", "z", n.Z0 - T, d.Z0, n.X1, n.X1 + T, CEIL, "plasterIn")
+	wall(walls, "North", "x", d.X0, n.X0, d.Z0 - T, d.Z0, CEIL, "plasterIn")
+	wall(walls, "Corner", "x", d.X1 + T, n.X1 + T, d.Z0, d.Z0 + T, CEIL, "plasterIn")
+	wall(walls, "West", "z", n.Z0, d.Z0 - T, n.X0 - T, n.X0, CEIL, "plasterIn")
+	wall(walls, "East", "z", n.Z0, d.Z0, n.X1, n.X1 + T, CEIL, "plasterIn")
 	-- (the last wall closes the arch of the passage as high as the arch is open)
 	wall(walls, "North", "x", n.X0 - 12, n.X1 + 8, n.Z0 - T, n.Z0, F + 25, "plaster")
 	-- the wall of boards between the men's side and the women's
@@ -742,7 +773,7 @@ local function shell()
 	for i, h in naves do
 		for j, foot in { h[1], h[2] } do
 			local first = i == 1 and j == 1 -- (it goes on over the still room: from the yard the two are one long roof)
-			local a = if first then 5 else s.X1
+			local a = if first then 5 else s.X1 + 0.3 -- (behind the still room's wall, not in its face)
 			-- a hole where the moon comes in: three biers lie on the way to the far candle, and each is seen
 			local hole = nil
 			for _, b in cfg.Biers do
@@ -778,7 +809,7 @@ end
 -- WHAT IS SEEN FROM THE YARD
 --==========================================================================
 local function outside()
-	local O = group(house, "Outside", "Folder")
+	local O = whole(house, "Outside")
 	local w = rooms.wash
 	local face = w.Z1 + T -- the front of the house looks toward +z
 	local x0, x1 = -167, w.X1 + 1.6
@@ -786,7 +817,7 @@ local function outside()
 	-- the frame: black timber on old plaster. Posts to both sides of the door; the bays grow from there
 	local frame = group(O, "Frame")
 	local z = face + 0.12
-	box(frame, "Plate", x0, x1, EAVE - 1.1, EAVE, face - 0.3, face + 0.42, "beam")
+	box(frame, "Plate", x0 - 0.12, x1, EAVE - 1.1, EAVE, face - 0.3, face + 0.42, "beam")
 	box(frame, "Plinth", x0, -DOOR_W / 2 - 0.6, G - 0.4, G + 1.5, face, face + 0.6, "stone", true)
 	box(frame, "Plinth", DOOR_W / 2 + 0.6, x1 + 0.5, G - 0.4, G + 1.5, face, face + 0.6, "stone", true)
 	box(frame, "Rail", x0, -DOOR_W / 2 - 0.6, G + 5.7, G + 6.5, face - 0.3, face + 0.34, "beam")
@@ -800,6 +831,7 @@ local function outside()
 		table.insert(xs, 4.4 + bay * k)
 	end
 	table.insert(xs, x1 - 0.5)
+	table.insert(xs, x0 + 0.42) -- (the corner post at the west end; the rail ends in it)
 	for _, x in xs do
 		if x > x0 then
 			box(frame, "Post", x - 0.48, x + 0.48, G + 1.5, EAVE - 1.1, face - 0.3, face + 0.4, "oak")
@@ -830,7 +862,7 @@ local function outside()
 		end
 		for i = 0, 2 do
 			local y = y0 + high * (0.2 + 0.3 * i) + rand(-0.12, 0.12)
-			part(into or g, "Nailed", V3(wide + rand(0.7, 1.3), rand(0.62, 0.85), 0.2), CFrame.new(x + rand(-0.15, 0.15), y, zz + 0.5) * CFrame.Angles(0, 0, rad(rand(-7, 7))), "planks")
+			part(into or g, "Nailed", V3(wide + rand(0.7, 1.3), rand(0.62, 0.85), 0.2), CFrame.new(x + rand(-0.15, 0.15), y, zz + 0.5 + 0.045 * i) * CFrame.Angles(0, 0, rad(rand(-7, 7))), "planks")
 		end
 	end
 	for _, k in { 0, 3, 6, 9, 12, 15 } do
@@ -841,7 +873,7 @@ local function outside()
 	-- the bundle of straw on its pole: so a house with the fever was marked. Nobody had to be able to read
 	local mark = group(O, "Bundle")
 	pole(mark, "Pole", V3(0, EAVE - 2, face - 0.4), V3(0, EAVE + 0.5, face + 5.2), 0.17, "oakPale")
-	pole(mark, "Cord", V3(0, EAVE + 0.4, face + 4.9), V3(0, EAVE - 1, face + 4.9), 0.05, "oakPale")
+	pole(mark, "Cord", V3(0, EAVE + 0.4, face + 4.9), V3(0, EAVE - 2, face + 4.9), 0.05, "oakPale")
 	local tie = V3(0, EAVE - 2.1, face + 4.9)
 	for i = 0, 10 do
 		-- stalks bound at the neck: short ears above, long straw below, and wider the farther from the string
@@ -868,7 +900,7 @@ local function outside()
 			local a, b = cuts[j], cuts[j + 1]
 			local sag = if j % 2 == 0 then -0.55 else 0.05
 			local mid = V3((a + b) / 2, eaveY, eaveZ) + dir * (course * (i + 0.5) + 0.4) + out * (0.5 + 0.34 * (2 - i) * 0.4) + V3(0, sag, 0)
-			local p = part(roof, "Thatch", V3(b - a + 0.3, 1.7, course + 1.6), CFrame.lookAt(mid, mid + dir, out) * CFrame.Angles(rad(-3.2), 0, rad(rand(-0.5, 0.5))), "thatch")
+			local p = part(roof, "Thatch", V3(b - a + 0.3 + 0.08 * i, 1.7, course + 1.6), CFrame.lookAt(mid, mid + dir, out) * CFrame.Angles(rad(-3.2), 0, rad(rand(-0.5, 0.5))), "thatch")
 			p.CastShadow = true
 		end
 	end
@@ -876,7 +908,7 @@ local function outside()
 		local a, b = cuts[j], cuts[j + 1]
 		local sag = if j % 2 == 0 then -0.55 else 0.05
 		-- the ridge: a roll of straw, pegged down
-		local p = part(roof, "RidgeRoll", V3(b - a + 0.4, 1.5, 3.8), CFrame.new((a + b) / 2, ridgeY + 0.85 + sag, ridgeZ) * CFrame.Angles(0, 0, rad(rand(-0.6, 0.6))), "thatchDark")
+		local p = part(roof, "RidgeRoll", V3(b - a + 0.4, 1.5, if j % 2 == 0 then 3.9 else 3.8), CFrame.new((a + b) / 2, ridgeY + 0.85 + sag, ridgeZ) * CFrame.Angles(0, 0, rad(rand(-0.6, 0.6))), "thatchDark")
 		p.CastShadow = true
 		for k = 1, 2 do
 			local x = a + (b - a) * (k - 0.5) / 2
@@ -884,7 +916,7 @@ local function outside()
 			beam(roof, "Peg", V3(x + 2.4, ridgeY - 0.6 + sag, ridgeZ + 2.5), V3(x - 2.4, ridgeY + 0.4 + sag, ridgeZ + 2.3), 0.22, 0.22, "oakPale")
 		end
 	end
-	slope(roof, "Thatch", "x", x0, x1 + 1.6, Vector2.new(rooms.corridor.Z0 - 3.4, EAVE - 0.4), Vector2.new(ridgeZ, ridgeY), 1.4, "thatchDark")
+	slope(roof, "Thatch", "x", x0, x1 + 1.5, Vector2.new(rooms.corridor.Z0 - 3.4, EAVE - 0.4), Vector2.new(ridgeZ, ridgeY), 1.4, "thatchDark")
 	-- its east end, over the corner of the yard
 	gable(O, "x", w.Z1 + T, rooms.corridor.Z0 - T, ridgeZ, EAVE - 0.2, ridgeY, w.X1 + 0.8, 1.5, "plaster")
 	local ex = x1 + 0.1
@@ -893,12 +925,13 @@ local function outside()
 		beam(fr, "Barge", V3(x1 + 1.1, EAVE - 1.4, ridgeZ + s * 13.4), V3(x1 + 1.1, ridgeY + 0.6, ridgeZ), 0.4, 1, "beam", Vector3.xAxis)
 	end
 	box(fr, "KingPost", ex - 0.3, ex + 0.35, EAVE, ridgeY - 1, ridgeZ - 0.5, ridgeZ + 0.5, "oak")
-	box(fr, "Tie", ex - 0.3, ex + 0.4, EAVE - 1, EAVE, rooms.corridor.Z0 - T, face, "beam")
-	box(fr, "Collar", ex - 0.3, ex + 0.35, EAVE + 5, EAVE + 5.8, ridgeZ - 5.6, ridgeZ + 5.6, "beam")
+	-- (tie and rail end inside the wall behind them, or the still room has their ends in its plaster)
+	box(fr, "Tie", ex - 0.3, ex + 0.4, EAVE - 1, EAVE, rooms.corridor.Z0 - T + 0.1, face, "beam")
+	box(fr, "Collar", ex - 0.26, ex + 0.39, EAVE + 5, EAVE + 5.8, ridgeZ - 5.6, ridgeZ + 5.6, "beam")
 	for _, zz in { face - 0.4, ridgeZ + 4, ridgeZ - 4, rooms.corridor.Z0 - T + 0.4 } do
 		box(fr, "Post", ex - 0.3, ex + 0.4, G + 1.5, EAVE - 1, zz - 0.46, zz + 0.46, "oak")
 	end
-	box(fr, "Rail", ex - 0.3, ex + 0.34, G + 5.7, G + 6.5, rooms.corridor.Z0 - T, face, "beam")
+	box(fr, "Rail", ex - 0.3, ex + 0.34, G + 5.7, G + 6.5, rooms.corridor.Z0 - T + 0.1, face, "beam")
 	box(fr, "Plinth", x1, x1 + 0.6, G - 0.4, G + 1.5, rooms.corridor.Z0, face, "stone", true)
 
 	-- the chimney over the hearth: somebody keeps a fire in there
@@ -954,7 +987,7 @@ local function leaf(parent: Instance, name: string, hinge: Vector3, dir: number,
 end
 
 local function hangDoors()
-	local D = group(house, "Doors", "Folder")
+	local D = whole(house, "Doors")
 	for _, id in { "front", "last" } do
 		local d = doors[id]
 		local g = group(D, id, "Folder")
@@ -973,7 +1006,7 @@ local function hangDoors()
 	local c = rooms.corridor
 	for _, x in cfg.Closets do
 		local g = group(D, "Closet")
-		box(g, "Panel", x - 1.9, x + 1.9, F, F + 7.2, c.Z1 - 0.12, c.Z1, "planksDark")
+		box(g, "Panel", x - 1.9, x + 1.9, F, F + 7.2, c.Z1 - 0.16, c.Z1, "planksDark") -- (before the boards of the wall)
 		for _, s in { -1, 1 } do
 			box(g, "Jamb", x + s * 2.15 - 0.3, x + s * 2.15 + 0.3, F, F + 7.4, c.Z1 - 0.34, c.Z1, "oak")
 		end
@@ -1002,7 +1035,7 @@ end
 -- THE FLAMES: candles, fever fires, hearth, the torch by the door
 --==========================================================================
 local function flames()
-	local C = group(house, "Candles", "Folder")
+	local C = whole(house, "Candles")
 	for _, c in cfg.Candles do
 		local g = group(C, c.id)
 		g:SetAttribute("Lit", true)
@@ -1027,7 +1060,7 @@ local function flames()
 	end
 
 	-- THE FEVER FIRES: the castle's own iron baskets, cold, with wood laid ready in them
-	local B = group(house, "Fires", "Folder")
+	local B = whole(house, "Fires")
 	for _, f in cfg.Fires do
 		local g = group(B, f.id)
 		g:SetAttribute("Lit", false)
@@ -1084,7 +1117,10 @@ local function flames()
 	end
 	-- a kettle on its crane
 	beam(h, "Crane", V3(wx - 0.4, F + 5.4, H.Z + 3.2), V3(wx - 3.7, F + 5.4, H.Z), 0.22, 0.26, "iron")
-	pole(h, "Chain", V3(H.X, F + 5.4, H.Z), V3(H.X, F + 4.3, H.Z), 0.07, "iron")
+	pole(h, "Chain", V3(H.X, F + 5.4, H.Z), V3(H.X, F + 5.12, H.Z), 0.07, "iron")
+	for _, s in { -1, 1 } do
+		pole(h, "Bail", V3(H.X, F + 5.16, H.Z), V3(H.X + s * 1.17, F + 4.6, H.Z), 0.05, "iron") -- (from the hook to the kettle's ears)
+	end
 	piece(h, "WorksKit/Cauldron_Iron", CFrame.new(H.X, F + 4.6, H.Z), 0.55, "Kettle")
 
 	-- THE TORCH IN ITS RING, by the front door ---------------------------------
@@ -1107,7 +1143,7 @@ local function flames()
 	tongue(t, "Flame", at, 1.5, 0.62, "torch", true)
 
 	-- THE FIVE SOFT LIGHTS OF THE CORRIDOR: each for three pairs of candles ------
-	local L = group(house, "Shared", "Folder")
+	local L = whole(house, "Shared")
 	local per = cfg.Shared.Pairs
 	for i = 1, #cfg.Pairs / per do
 		local x = cfg.Pairs[per * (i - 1) + 2]
@@ -1166,7 +1202,7 @@ local function frameOf(s: any): CFrame
 end
 
 local function wash(): Instance
-	local R = group(house.Rooms, "wash", "Folder")
+	local R = whole(house.Rooms, "wash")
 	local r = rooms.wash
 	-- posts on the long walls, dark boards as high as a hand
 	for x = r.X0 + 4.4, r.X1 - 2, 8.7 do
@@ -1183,7 +1219,7 @@ local function wash(): Instance
 	local st = solidOf("stand", 0, -98.4)
 	if st then
 		piece(R, "WorksKit/Lectern_Wood", CFrame.new(st.x, F, st.z) * CFrame.Angles(0, math.pi, 0), 0.82, "Stand")
-		local page = part(R, "Page", V3(1.3, 0.05, 1.7), CFrame.new(st.x, F + 3.36, st.z + 0.14) * CFrame.Angles(rad(28), 0, 0), "parchment")
+		local page = part(R, "Page", V3(1.3, 0.05, 1.7), CFrame.new(st.x, F + 2.825, st.z + 0.14) * CFrame.Angles(rad(28), 0, 0), "parchment") -- (on the board, which slopes as much)
 		page.CastShadow = false
 	end
 
@@ -1197,7 +1233,7 @@ local function wash(): Instance
 			water.CastShadow = false
 		end
 		for i = 0, 2 do
-			part(R, "Folded", V3(2.1 - 0.1 * i, 0.34, 1.6), CFrame.new(15.6, F + tb.high + 0.17 + 0.34 * i, tb.z) * CFrame.Angles(0, rad(rand(-5, 5)), 0), "linen")
+			folded(R, V3(2.1 - 0.1 * i, 0.34, 1.6), CFrame.new(15.6, F + tb.high + 0.17 + 0.34 * i, tb.z) * CFrame.Angles(0, rad(rand(-5, 5)), 0), "linen")
 		end
 	end
 
@@ -1207,6 +1243,7 @@ local function wash(): Instance
 	for i = 0, 4 do
 		local x = -13.6 + 2.9 * i
 		cloth(R, "Apron", CFrame.new(x, F + 6.6, z + 0.5), 2, 4.6, 0.8, if i % 2 == 0 then "linen" else "linenGrey")
+		box(R, "Peg", x - 0.08, x + 0.08, F + 6.3, F + 6.46, z, z + 0.72, "oakPale")
 	end
 	box(R, "Peg", 0.9, 1.1, F + 9.6, F + 9.8, r.Z0, z + 0.7, "oakPale")
 	box(R, "PegBoard", 0.5, 1.5, F + 9.2, F + 10.2, r.Z0, z - 0.06, "beam")
@@ -1263,7 +1300,7 @@ local function wash(): Instance
 end
 
 local function corridor(): Instance
-	local R = group(house.Rooms, "corridor", "Folder")
+	local R = whole(house.Rooms, "corridor")
 	local r = rooms.corridor
 	-- a frame at every pair of candles: two posts and a beam. They stand closer the farther one looks: that is what makes it long
 	local at = { r.X1 - 0.9, r.X0 + 0.8 }
@@ -1286,23 +1323,32 @@ local function corridor(): Instance
 	return R
 end
 
--- what lies under a blanket: knees, hips, shoulders. `at` = the middle of the bed's upper side, -Z = where the head is
-local function lump(parent: Instance, at: CFrame, key: string, head: boolean?)
-	local over = part(parent, "Blanket", V3(2.72, 0.2, if head == false then 4.9 else 5.9), at * CFrame.new(0, 0.1, if head == false then 0.75 else 0.2), key)
-	over.CastShadow = false
-	local color = over.Color
+-- The blanket of a cot is the cot's own cloth, which hangs over its side in folds: in the colour of a blanket. (It was a board of wool once.)
+local function blanket(cot: Instance?, key: string): Color3
+	local over = cot and cot:FindFirstChild("Sheet_Cloth", true)
+	if over and over:IsA("BasePart") then
+		dress(over, key)
+		return over.Color
+	end
+	return MAT[key][3]
+end
+
+-- what lies under it: knees, hips, shoulders. `at` = the middle of the bed's upper side, -Z = where the head is
+local function lump(parent: Instance, at: CFrame, key: string, color: Color3, head: boolean?)
 	local function one(size: Vector3, x: number, y: number, z: number)
 		egg(parent, "Lump", size, at * CFrame.new(x, y, z), key).Color = color -- (one blanket, one colour)
 	end
-	one(V3(2.1, 1.3, 3.4), 0, 0.3, -0.75)
-	one(V3(1.6, 1, 4.6), rand(-0.12, 0.12), 0.2, 1.35)
+	-- (first the whole of it, low and wide: the cloth does not begin at the skin)
+	one(V3(2.75, 0.8, if head == false then 5.2 else 6), 0, -0.06, if head == false then 0.7 else 0.3)
+	one(V3(2.1, 1.5, 3.4), 0, 0.36, -0.75)
+	one(V3(1.6, 1.15, 4.6), rand(-0.12, 0.12), 0.27, 1.35)
 	if head ~= false then
-		one(V3(1.1, 1.05, 1.3), 0, 0.42, -2.45)
+		one(V3(1.1, 1.05, 1.3), 0, 0.5, -2.45)
 	end
 end
 
 local function ward(): Instance
-	local R = group(house.Rooms, "ward", "Folder")
+	local R = whole(house.Rooms, "ward")
 	local r = rooms.ward
 	local B = cfg.Bay
 	local wallTop, ridge = CEIL, F + r.Ridge
@@ -1340,9 +1386,9 @@ local function ward(): Instance
 
 	-- THE BEDS
 	local beds = group(R, "Beds", "Folder")
-	local heads = group(house, "Hiding", "Folder")
+	local heads = whole(house, "Hiding")
 	local lying = house.Lying
-	local top = 1.95 * cfg.Bed[1] / 5.9 -- how high the sheet of a cot is
+	local top = 1.527 * cfg.Bed[1] / 5.9 -- how high one lies in a cot: its cloth sags between the rails (which are at 1.95)
 	local nth = 0
 	for _, b in cfg.Beds do
 		nth += 1
@@ -1360,17 +1406,19 @@ local function ward(): Instance
 			end
 			continue
 		end
-		stand(beds, "TombKit/Cot", at, cfg.Bed[1] / 5.9, "Bed")
+		local cot = stand(beds, "TombKit/Cot", at, cfg.Bed[1] / 5.9, "Bed")
 		local sheet = at * CFrame.new(0, top, 0)
 		egg(beds, "Pillow", V3(2, 0.62, 1.15), sheet * CFrame.new(0, 0.2, -2.75), "linen")
 		if b.who == "." then
-			part(beds, "Blanket", V3(2.5, 0.42, 1.3), sheet * CFrame.new(0, 0.22, 2.4) * CFrame.Angles(0, rad(rand(-4, 4)), 0), "wool")
+			folded(beds, V3(2.4, 0.46, 1.4), sheet * CFrame.new(0, 0.12, 2.1) * CFrame.Angles(0, rad(rand(-4, 4)), 0), "wool")
 		elseif b.who == "o" or b.who == "x" then
-			lump(beds, sheet, if nth % 3 == 0 then "linenGrey" else "wool")
+			local key = if nth % 3 == 0 then "linenGrey" else "wool"
+			lump(beds, sheet, key, blanket(cot, key))
 		elseif b.who == "h" then
 			-- he lies with his head out, and looks at the ceiling
 			local g = group(heads, ("Head%d"):format(#heads:GetChildren() + 1))
-			lump(g, sheet, "wool", false)
+			local color = blanket(cot, "wool")
+			lump(g, sheet, "wool", color, false)
 			local face = shelf("Undead/dead_starved/Head")
 			if face and face:IsA("BasePart") then
 				local head = face:Clone()
@@ -1387,11 +1435,12 @@ local function ward(): Instance
 			end
 			-- (large enough that nothing of the head looks out of it, however it breathes)
 			local over = egg(g, "Over", V3(2.1, 1.34, 2.2), sheet * CFrame.new(0, 0.44, -0.9), "wool")
+			over.Color = color
 			over:SetAttribute("To", sheet * CFrame.new(0, 0.74, -2.65))
 		else
 			-- a sleeper: he is in it, and later he is not
 			local g = group(lying, "ward" .. b.who)
-			lump(g, sheet, "wool")
+			lump(g, sheet, "wool", blanket(cot, "wool"))
 		end
 	end
 
@@ -1450,7 +1499,7 @@ local function ward(): Instance
 end
 
 local function linen(): Instance
-	local R = group(house.Rooms, "linen", "Folder")
+	local R = whole(house.Rooms, "linen")
 	local K = cfg.Rack
 	local n = 0
 	for _, k in cfg.Racks do
@@ -1465,7 +1514,9 @@ local function linen(): Instance
 		for i = 0, bays do
 			local p = a + dir * math.clamp(long * i / bays, 0.3, long - 0.3)
 			beam(g, "Post", p, p + V3(0, K.High, 0), 0.42, 0.42, "oak", side)
-			beam(g, "Foot", p - side * 1.15 + V3(0, 0.16, 0), p + side * 1.15 + V3(0, 0.16, 0), 0.4, 0.32, "oak")
+			-- (where two racks meet in a corner their feet cross: one kind is a finger higher)
+			local thick = if math.abs(dir.X) > 0.5 then 0.32 else 0.37
+			beam(g, "Foot", p - side * 1.15 + V3(0, thick / 2, 0), p + side * 1.15 + V3(0, thick / 2, 0), 0.52, thick, "oak")
 		end
 		for i = 1, bays do
 			n += 1
@@ -1490,7 +1541,7 @@ local function linen(): Instance
 			elseif s.what == "table" then
 				furnish(R, "table", frameOf(s), s.w, s.d, s.high)
 				for i = 0, 3 do
-					part(R, "Folded", V3(2, 0.36 + 0.3 * (i % 2), 1.7), CFrame.new(s.x - 4 + 2.4 * i, F + s.high + 0.18 + 0.15 * (i % 2), s.z) * CFrame.Angles(0, rad(rand(-6, 6)), 0), "linen")
+					folded(R, V3(2, 0.36 + 0.3 * (i % 2), 1.7), CFrame.new(s.x - 4 + 2.4 * i, F + s.high + 0.18 + 0.15 * (i % 2), s.z) * CFrame.Angles(0, rad(rand(-6, 6)), 0), "linen")
 				end
 			end
 		end
@@ -1500,7 +1551,7 @@ local function linen(): Instance
 end
 
 local function still(): Instance
-	local R = group(house.Rooms, "still", "Folder")
+	local R = whole(house.Rooms, "still")
 	local H = cfg.Shelf
 	for _, s in cfg.Shelves do
 		local g = group(R, "Shelf")
@@ -1512,10 +1563,10 @@ local function still(): Instance
 		end
 		for i = 0, 4 do
 			local y = F + 0.4 + (H.High - 0.7) * i / 4
-			box(g, "Board", s.X0, s.X1, y - 0.12, y + 0.12, s.z - H.Deep / 2 + 0.1, s.z + H.Deep / 2 - 0.1, "oakPale")
+			box(g, "Board", s.X0 + 0.1, s.X1 - 0.1, y - 0.12, y + 0.12, s.z - H.Deep / 2 + 0.1, s.z + H.Deep / 2 - 0.1, "oakPale")
 		end
 		-- behind the jars, boards: one sees through nowhere but at the ends
-		box(g, "Back", s.X0, s.X1, F, F + H.High - 0.2, s.z - 0.07, s.z + 0.07, "planksDark")
+		box(g, "Back", s.X0 + 0.1, s.X1 - 0.1, F, F + H.High - 0.2, s.z - 0.07, s.z + 0.07, "planksDark")
 		-- the jars, in clumps, with gaps where one was taken
 		for i = 1, bays do
 			for side = -1, 1, 2 do
@@ -1566,7 +1617,7 @@ local function still(): Instance
 end
 
 local function cold(): Instance
-	local R = group(house.Rooms, "cold", "Folder")
+	local R = whole(house.Rooms, "cold")
 	local r = rooms.cold
 	local ridge = F + r.Ridge
 	local frame = group(R, "Frame")
@@ -1643,7 +1694,7 @@ local function cold(): Instance
 end
 
 local function nook(): Instance
-	local R = group(house.Rooms, "nook", "Folder")
+	local R = whole(house.Rooms, "nook")
 	-- a child's cot, small, among all the large ones; a lamb of rag in it, the picture beside it
 	local s = solidOf("cot", 142.4, -212.6)
 	local blanket: MeshPart? = nil
@@ -1725,7 +1776,7 @@ local function nook(): Instance
 	egg(lamb, "Fold", V3(1.12, 0.27, 0.36), CFrame.new(lies + V3(-0.04, -0.43, -0.54)) * CFrame.Angles(rad(-14), 0, 0), "linen")
 
 	-- the four small lamps over the last door, dark until the fires burn
-	local L = group(house, "Lamps", "Folder")
+	local L = whole(house, "Lamps")
 	for i, x in cfg.Lamps.X do
 		local p = V3(x, cfg.Lamps.Y, cfg.Lamps.Z)
 		local g = group(L, ("Lamp%d"):format(i))
@@ -1739,6 +1790,30 @@ local function nook(): Instance
 		end
 		tongue(g, "Flame", p - V3(0, 0.46, 0), 0.62, 0.3, "lamp", false)
 	end
+
+	--[[
+		THE WINDOW over the foot of the cot, before the eyes of whoever lies in it. They did not let the boy's father in; so every evening he
+		stood outside under it and blew his horn (docs/Story.md §2, and the picture beside the cot). It has been nailed up since, like all the
+		others: inside a little of the night comes between the boards, from outside it is black.
+	]]
+	local W = cfg.SongWindow
+	local win = group(R, "SongWindow")
+	local x0, x1, y0, y1 = W.x - W.Wide / 2, W.x + W.Wide / 2, F + W.Sill, F + W.Head
+	for _, s in { 1, -1 } do
+		local face = if s == 1 then rooms.nook.Z0 else rooms.nook.Z0 - T
+		local function on(name: string, a0: number, a1: number, b0: number, b1: number, deep: number, key: string): Part
+			return box(win, name, a0, a1, b0, b1, face, face + s * deep, key)
+		end
+		on("Pane", x0, x1, y0, y1, 0.06, if s == 1 then "night" else "dark").CastShadow = false
+		on("SillBeam", x0 - 0.45, x1 + 0.45, y0 - 0.42, y0, 0.46, "beam")
+		on("Head", x0 - 0.4, x1 + 0.4, y1, y1 + 0.42, 0.42, "beam")
+		on("Jamb", x0 - 0.32, x0, y0, y1, 0.38, "oak")
+		on("Jamb", x1, x1 + 0.32, y0, y1, 0.38, "oak")
+		for i = 0, 1 do
+			local mid = V3(W.x + rand(-0.08, 0.08), y0 + (y1 - y0) * (0.27 + 0.45 * i), face + s * 0.49)
+			part(win, "Nailed", V3(W.Wide + rand(0.6, 1), rand(0.6, 0.74), 0.16), CFrame.new(mid) * CFrame.Angles(0, 0, rad(rand(-6, 6))), "planks")
+		end
+	end
 	return R
 end
 
@@ -1749,14 +1824,14 @@ end
 local SEEN = { post = true, partition = true }
 
 local function unseenThings()
-	local S = group(house, "Solid", "Folder")
+	local S = whole(house, "Solid")
 	for _, s in cfg.Solids do
 		if not SEEN[s.what] then
 			local p = part(S, s.what, V3(s.w, s.high, s.d), frameOf(s) * CFrame.new(0, s.high / 2, 0), "dark", true)
 			unseen(p)
 		end
 	end
-	local Z = group(house, "Zones", "Folder")
+	local Z = whole(house, "Zones")
 	local function zone(name: string, x0: number, x1: number, z0: number, z1: number, high: number, profile: string, priority: number)
 		local p = box(Z, name, x0, x1, G - 1, F + high, z0, z1, "dark")
 		unseen(p)
@@ -1799,7 +1874,7 @@ local function build(): string
 	end
 	group(house, "Rooms", "Folder")
 	group(house, "Lying", "Folder")
-	group(house, "Window")
+	whole(house, "Window")
 	shell()
 	done("shell")
 	outside()

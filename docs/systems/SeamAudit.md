@@ -17,6 +17,10 @@ buildings drift by a stud-fraction because their sizes are computed.
   different heights is left alone.
 - `SeamAudit.heights` / `compare`: rays straight down on a grid, before and after: the proof that no floor, stair or ramp moved.
 
+**Offline** (2026-12-31): `tools/luau/planes.js` asks a built place which faces lie in one plane, look different **and can be seen** by a player, round and modelled things too. Our pictures never flicker, so
+nobody notices otherwise. The check of the Pest House does it on every run. On the same day, as they are built offline: the Drowned Yards 289 (most of them the bars of the sluices' racks, the masonry of the
+forge, thatch over rafters), the Great Pit 46 (props and caps of its timber frames). `mend` is not for a house whose slits are meant (Pest House): there one mends the builder.
+
 ## Result (Forgotten Lands, saved as version 229, not published)
 
 | Place | Cracks | Shallow overlaps | Faces fighting | Meeting exactly |

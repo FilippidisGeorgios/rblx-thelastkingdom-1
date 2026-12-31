@@ -13,7 +13,7 @@ Decided in [designs/pest-house.md](../plans/designs/pest-house.md); how a place 
 5. **The linen room.** A maze of hanging sheets. They swing when you brush by. Once, in the light of your own torch, something tall goes beside you on the cloth; it stops when you stop, and then it goes on alone.
 6. **The still room.** Shelves like walls; the third fire stands at the far wall, under a boarded window. You light it. A breath later the window bursts in: wind, every flame out, that one too, and the shut door beside it flies open. *"One candle still burns."* **Run.**
 7. **The cold room.** 130 studs between covered biers, through patches of moon, to one candle as small as a star. She is behind you. The torch lit there throws her back; the last basket goes up beside it, and she is gone for good.
-8. **Quiet.** Candles burn again all over the house, four lamps over the last door. In the corner a child's cot; on its board in chalk NELL, in it, tucked in, a lamb of rag with one singed ear; beside it a framed picture (`song`). Touch the lamb: "Papa..." The last door opens to the gate and the camp.
+8. **Quiet.** Candles burn again all over the house, four lamps over the last door. In the corner a child's cot; on its board in chalk NELL, in it, tucked in, a lamb of rag with one singed ear; beside it a framed picture (`song`), and over its foot, before the eyes of whoever lies there, a small nailed-up window: under it his father stood in the snow. Touch the lamb: "Papa..." The last door opens to the gate and the camp.
 
 **The sleepers** (seven of the common dead) lie in beds, under sheets, behind the shelves, on biers. One gets up beside somebody who stands in the dark. In a ring of light he stops, brings both arms before his face and stands so.
 
@@ -69,7 +69,7 @@ A state is an attribute, a moment is an event. Nothing goes over the wire for a 
 
 | Command | What it asks | How long |
 |---|---|---|
-| `node tools/luau/checks/pesthouse_house.js --say` | builds the house: parts, lights, does everything stand on something, can one get everywhere, does "undo" give all back | 15 s |
+| `node tools/luau/checks/pesthouse_house.js --say` | builds the house: parts, lights, triangles, does everything touch what holds it (by true shapes), do no two faces flicker, can one get everywhere, does "undo" give all back | 15 s |
 | `node tools/luau/checks/pesthouse_play.js [scene ...]` | the real server: `corridor fires gust runner bed last two marks wakes` | 90 s |
 | `node tools/luau/checks/pesthouse_play.js whole careful 3` | from door to door by somebody who knows nothing of it, three seeds: time, deaths, flame left at each fire. Also `runner careless lost stander careful,friend` | 30 to 60 s each |
 | the same with `danger=100` at the end | the hardest run there is: she a tenth quicker, a flame 20 s (Hard with new players is 26) | |
@@ -115,6 +115,13 @@ Whoever reads and walks has 16 to 18 s of flame left at the first fire, 12 to 18
 - **The first area begins before the run does.** What the run says when it begins (how hard it is, where one wakes) comes later than the first errand of area 1, and the friends come in later still. Whoever asks once at the start gets the old answer: her pace and the number of sleepers are asked when they are needed, and where one wakes is said again (`DeathService.onRunBegin`).
 - **Who tests a screen must tell it everything.** At first the pictures of the catch showed only her apron: nobody had passed `CaughtEvent` on to the offline screen, so the camera of the catch had never run. A check that leaves out one message shows something no player will ever see.
 - **A server offline has no walls** for a ray unless they are given to it (`tools/luau/boxes.js`): an E "through the wall" was a wall that was not there.
+- **The corridor is longer than what streaming promises** (64 studs; it is 122): on a small phone its far end, or the zone that makes it dark, might have come in bits. Every piece of the house (shell, doors,
+  candles, fires, each room) is an Atomic model now: there whole, or not there. `OptimiseCastle` does that only for the direct children of an area.
+- **A box is not a shape.** The check said that everything stood on something, and it laid a box round every thing to say so. The cloth of a cot sags half a stud between its rails: thirty pillows, all the
+  blankets and whoever lay under them hung over it, the first page of the game over its stand, a kettle on no hook. `tools/luau/hangs.js` asks the surfaces themselves.
+- **Two faces in one plane flicker**, in Roblox and nowhere offline: a grainy strip in one picture of the outer wall gave it away, and then there were 270, the worst in the corridor, where the
+  shut doors stood in the same plane as the boards of the wall. `tools/luau/planes.js` asks for it now. (Do not let `SeamAudit.mend` loose on this house: it shuts every slit under half a stud,
+  and those between boards, flags and the leaves of the doors are meant.)
 - **Cloth and joints in the same moment.** Joints and the welds of cloth must be written together, before the physics of a picture, or a veil hangs one picture behind its head.
 - **A dip by the flame's own seconds** was three flashes in half a second for whoever ran. What flickers goes by the real clock.
 - **A hidden face looks at nobody**: the look of the dead turns the head after the pose, and pushed it out from behind the arms.
@@ -123,7 +130,7 @@ Whoever reads and walks has 16 to 18 s of flame left at the first fire, 12 to 18
 
 Not one of these has been seen in Roblox yet (31 December 2026). In this order:
 
-1. Edit mode: `BuildPestHouse`, then `BuildNurse` (it needs `dead_starved` and `living_woman` on the shelf). Each says in one line what it built.
+1. Edit mode: `BuildPestHouse`, then `BuildNurse` (it needs `dead_starved` and `living_woman` on the shelf), then `OptimiseCastle` as after every builder. Each says in one line what it did.
 2. The yard, from (0, 5, -70) looking north: does the house shut the yard, is the torch the first thing one sees.
 3. Play, `configs/Testing.GetUp = false` (else a tester gets up where they fell and never sees the waking). The corridor from (-26, 5, -103) looking west: how bright are thirty candles with five lights; is she there before one is told.
 4. The own torch: is it low enough, does the hand hold it, does the flame lean plainly. And `_G.prompts()`, once in the house: the offline tool does not know the inside of a mesh.
@@ -131,6 +138,7 @@ Not one of these has been seen in Roblox yet (31 December 2026). In this order:
 6. The wind, and the cold room behind it: does one see posts and biers, and the candle.
 7. The catch: her face from 3.8 to 1.8 studs.
 8. Two players: a friend's torch as a point of light, fire given with E.
-9. A phone: 1950 parts and 11 lights (the hearth, the torch by the door, four fires, five shared ones in the corridor); in no room more than one of them with shadows, in the corridor none.
+9. A phone: 1958 parts, 573,000 triangles (the ward has most: 214,000; what stood in area 1 before had 619,000) and 11 lights (the hearth, the torch by the door, four fires, five shared ones in the corridor); in no room more than one of them with shadows, in the corridor none. If it is too much: the hanging cloth is one model of 3010 triangles, sixty-nine times (`CLOAK` in the builder);
+   a sheet made for it, of some 400, would take away a third of the whole.
 
 Sounds that are wanting and have a stand-in: her humming, a small bell, wind, a window that breaks, wet linen, a child's "Papa".
