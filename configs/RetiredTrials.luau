@@ -24,6 +24,9 @@
 	[8] The Inner Ward, "the trench": a held pick, five lengths of digging. Now the siege engine opens the way.
 	[5] The Smithy, "the forge and the burned door": three blows at a heat, then oil and fire carried to a door. Confusing and dull by the
 	same word; the ram took its place (docs/systems/Works.md).
+
+	[5b] The Smithy, "the ram" (2026-12-27 to 2026-12-31): stay by it and it rolls; the anvil, the woodyard and the mine beside it. The Great
+	Pit was dug out of its ground; the old yard was moved to `ServerStorage.Assets.Retired.Area5` (tools/BuildPit.luau).
 ]]
 
 local RetiredTrials: { [any]: any } = {
@@ -546,6 +549,66 @@ local RetiredTrials: { [any]: any } = {
 				crawlers = { count = 2 },
 				larderPrize = "deed_kitchen_larder",
 				prize = "deed_kitchen_hoard",
+			},
+		},
+	},
+
+	--======================================================================
+	-- 5 — Smithy. The ram (2026-12-27; the three blows of the forge and the door that was burned are kept in `RetiredTrials`).
+	--
+	-- The way out is a barred timber gate and the smiths' ram stands in the yard on its wheels. Stay by it and it rolls; the dead
+	-- come from the walls and hold it; at the gate, three swings (Trial/Ram, configs/Works). Beside it, for whoever wants them:
+	-- one stop at the anvil, that changes how you fight for the rest of the run, the woodyard, and the mine.
+	--======================================================================
+	Ram = {
+		-- the ram brings its own dead
+		ownsWaves = true,
+
+		phases = {
+			{
+				id = "ram",
+				hint = "Take the ram to the gate",
+				tasks = { { id = "ram", kind = "ram", model = "Decorations.Area5.Ram", gate = "Decorations.Area5.TimberGate" } },
+			},
+		},
+
+		pressure = {},
+
+		deeds = {
+			{
+				-- one hold, one choice, no work before it (`rounds = 0`)
+				id = "forge",
+				kind = "forge",
+				hearth = "Decorations.Area5.Smithy.ForgeHearth",
+				bellows = "Decorations.Area5.Smithy.ForgeBellows",
+				anvil = "Decorations.Area5.Smithy.ForgeAnvil",
+				rounds = 0,
+				hold = 1.2,
+				tempers = {
+					edge = { name = "Sharper: +18% damage", damage = 1.18, text = "a sharper edge" },
+					point = { name = "Longer: +3 reach", reach = 3, text = "a longer point" },
+					weight = { name = "Heavier: +40% damage, slower", damage = 1.4, cooldown = 1.35, pierce = 0.6, text = "a heavier blade" },
+				},
+			},
+			{
+				id = "wood",
+				kind = "chop",
+				woodyard = "Decorations.Area5.Woodyard",
+				trees = "Decorations.Area5",
+				stack = "Decorations.Area5.Woodyard.PlankStack",
+				chopHold = 2.8,
+				perTree = 3,
+				stackPlanks = 4,
+				target = 12,
+				prize = "deed_smithy_planks",
+			},
+			{
+				id = "mine",
+				kind = "mine",
+				veins = "Decorations.Area5.Mine",
+				count = 8,
+				table = "mine_vein",
+				hold = 2.2,
 			},
 		},
 	},

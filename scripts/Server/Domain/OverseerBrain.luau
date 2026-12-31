@@ -8,7 +8,7 @@
 	  * somebody is STONE: he comes and fetches them;
 	  * a NOISE (the winch, the bridge, stones that fall): the light swings there and stays a while;
 	  * whom he came for is GONE: he searches the ledge;
-	  * NOTHING MOVES for a long time: he goes and looks where they are.
+	  * NOTHING MOVES for a long time, or something very loud has come down (`looks`): he goes and looks where they are.
 	And from the second stretch of the road on he cheats: once in a few rounds the light goes past them, stops, and comes back.
 
 	Where it belongs: scripts/Server/Domain (pure). Used by World/Trial/Overseer; proved by scripts/Tests/Overseer.spec.
@@ -41,6 +41,7 @@ type Self = {
 	noiseSince: number,
 	stays: number, -- until when he keeps the light on a noise
 	stirred: number, -- when something last moved
+	curious: boolean, -- he will go and look, as soon as he has nothing else to do
 	red: boolean,
 	kneels: boolean,
 	stretch: number,
@@ -81,6 +82,7 @@ function OverseerBrain.new(P: any, road: any, shape: any, rng: () -> number, qui
 		noiseSince = -math.huge,
 		stays = 0,
 		stirred = 0,
+		curious = false,
 		red = false,
 		kneels = false,
 		stretch = 1,
@@ -155,6 +157,11 @@ function OverseerBrain.noise(self: Brain, at: Vector3, now: number)
 	self.stirred = now
 end
 
+-- Something has made him wonder: he comes and looks, when the light has done with the noise.
+function OverseerBrain.looks(self: Brain)
+	self.curious = true
+end
+
 -- Something moves: the cart, a wheel, a rope.
 function OverseerBrain.stirs(self: Brain, now: number)
 	self.stirred = now
@@ -214,8 +221,10 @@ end
 
 local function fetch(self: Brain, now: number, cartY: number, soul: Soul, say: string?): Act
 	self.leg, self.halts = nil, nil
+	-- (he is there already and looks for them)
+	local there = self.state.mode == "Search" and (Lamp.pose(self.P, self.road, self.state, now, cartY).lamp - soul.at).Magnitude < self.P.Lamp.Close + 6
 	return {
-		state = go(self, now, cartY, "Fetch", { s = soul.s, stand = Lamp.stand(self.P, self.shape, soul.at) }),
+		state = go(self, now, cartY, "Fetch", { s = soul.s, stand = Lamp.stand(self.P, self.shape, soul.at), there = if there then true else nil }),
 		say = say,
 	}
 end
@@ -321,8 +330,9 @@ function OverseerBrain.update(self: Brain, now: number, told: Told): Act
 		return round(self, now, cartY)
 	end
 
-	-- nothing moves
-	if now - self.stirred > l.Bored and #told.souls > 0 and not self.red then
+	-- nothing moves, or he wonders
+	if (self.curious or now - self.stirred > l.Bored) and #told.souls > 0 and not self.red then
+		self.curious = false
 		local place = self.road:at(told.cart).Position
 		local best, found = math.huge, told.souls[1]
 		for _, soul in told.souls do

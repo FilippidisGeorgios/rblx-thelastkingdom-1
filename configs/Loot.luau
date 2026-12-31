@@ -333,6 +333,15 @@ local Loot = {
 				{ Item = "oil_pot", Chance = 0.3, Min = 1, Max = 1 },
 			},
 		},
+		-- The two chests of the Great Pit: up the miners' ladders, and at the bottom.
+		pit_chest = {
+			Gold = { Chance = 0.8, Min = 4, Max = 9 },
+			Drops = {
+				{ Item = "bandage", Chance = 0.8, Min = 1, Max = 2 },
+				{ Item = "tallow", Chance = 0.4, Min = 1, Max = 2 },
+				{ Item = "rusted_iron", Chance = 0.5, Min = 1, Max = 3 },
+			},
+		},
 		-- The chest in one of the five small rooms behind a hole in the wall.
 		catacomb_pocket = {
 			Gold = { Chance = 0.7, Min = 3, Max = 8 },

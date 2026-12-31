@@ -130,7 +130,8 @@ local Pit = {
 		Take = 2.4,
 		Coming = 0.45, -- so long he stands before he comes: he has felt it
 		Lowers = 0.9, -- and so long the hook takes, when he is there
-		Quickest = 4.6, -- never sooner than this has he anybody
+		Quickest = 4.6, -- never sooner than this has he anybody,
+		There = 2.2, -- but whoever turns to stone under his lamp, while he looks for them, has only so long
 		-- nobody moves anything for so long: he goes and looks where they are
 		Bored = 45,
 	},
@@ -153,6 +154,7 @@ local Pit = {
 	},
 	-- the dead turn to stone too, and stay: a box somebody can hide behind
 	Dead = {
+		Wakes = 62, -- so far before them (along the road) somebody has to be: until then nobody stands there
 		After = 0.45,
 		Box = Vector3.new(3, 5.8, 2.6),
 		Groups = {
@@ -171,8 +173,12 @@ local Pit = {
 	-- THE FIRST SHOWING: one of the dead comes up the road, and the light goes over him
 	--======================================================================
 	Showing = {
+		Pace = 5.4, -- studs a second he walks
+		First = 0.8, -- the round after it greys the living so far and no farther
 		Unit = "undead_shambler",
 		At = 112, -- where he stands (studs along the road)
+		Side = -3.6, -- and beside its line: between the rails and the wall
+		Then = 0.9, -- so long he stands there as a stone, and then the light goes on
 		Walks = 82, -- how far up he comes
 		Near = 62, -- somebody is so near him (along the road, or looks at him from the edge)
 		Look = 0.55, -- he is so near the middle of their eyes
@@ -284,6 +290,7 @@ local Pit = {
 		Rows = { -3.3, -1.1, 1.1, 3.3 },
 		Beside = 1.05,
 		SeatAt = 3.2,
+		Sits = 1.25, -- the middle of a body that sits is so high over the plank
 		Under = 4.6, -- what hangs over the rails hangs so high: one who crouches passes under it
 		Start = 0, -- (its middle, studs along the ride)
 		PostSide = 5, -- the post with the rope one cuts: so far to its side
@@ -334,6 +341,37 @@ local Pit = {
 	},
 
 	--======================================================================
+	-- SOUNDS (Trial/Cue on the server; Controllers/PitController, OverseerController, StoneController). Roblox's licensed library.
+	--======================================================================
+	Sounds = {
+		Turn = { Id = "rbxassetid://9114400413", Speed = 0.8, Volume = 1, Reach = 110 }, -- the winch (goes round and round)
+		Roll = { Id = "rbxassetid://9112778661", Speed = 0.62, Volume = 0.75, Reach = 150 }, -- the cart on its rails (round and round)
+		Chock = { Id = "rbxassetid://9120950231", Speed = 0.5, Volume = 1, Reach = 90 }, -- it stands still against something
+		Creak = { Id = "rbxassetid://9120829478", Speed = 0.5, Volume = 1.4, Reach = 200 }, -- the bridge gives; a beam
+		Timber = { Id = "rbxassetid://9126260819", Speed = 0.55, Volume = 1.8, Reach = 340 }, -- timber comes down on timber
+		Boom = { Id = "rbxassetid://9119388384", Speed = 0.7, Volume = 2.2, Reach = 460 }, -- what is felt more than heard
+		Iron = { Id = "rbxassetid://9113561873", Speed = 0.72, Volume = 1.2, Reach = 180 }, -- the points, a chain
+		Rope = { Id = "rbxassetid://9120805879", Speed = 0.7, Volume = 1.2, Reach = 90 },
+		Swing = { Id = "rbxassetid://9120972321", Speed = 0.38, Volume = 2, Reach = 170 }, -- the bucket comes
+		Struck = { Id = "rbxassetid://9118627392", Speed = 0.5, Volume = 2, Reach = 260 }, -- stone on stone
+		Stones = { Id = "rbxassetid://9118627630", Speed = 0.7, Volume = 1.2, Reach = 180 }, -- what comes down after it
+		Fuse = { Id = "rbxassetid://9114463219", Speed = 1.9, Volume = 0.8, Reach = 120 },
+		Blast = { Id = "rbxassetid://9119388384", Speed = 0.5, Volume = 3, Reach = 900 },
+		-- he
+		Step = { Id = "rbxassetid://9114523345", Speed = 0.32, Volume = 3, Reach = 300 },
+		Groan = { Id = "rbxassetid://9116799404", Speed = 0.42, Volume = 2.4, Reach = 380 }, -- he has heard something, he comes: iron groaning
+		Chain = { Id = "rbxassetid://9113561873", Speed = 0.5, Volume = 1.5, Reach = 260 }, -- the chain clanks: he has stopped the lamp
+		Hum = { Id = "rbxassetid://9125742262", Speed = 1.9, Volume = 0.7, Reach = 190 }, -- the lamp itself (round and round)
+		-- stone
+		Turned = { Id = "rbxassetid://9118627392", Speed = 0.36, Volume = 1.5, Reach = 120 }, -- somebody turns to stone
+		Crack = { Id = "rbxassetid://9113445305", Speed = 1.1, Volume = 0.5, Reach = 60 }, -- one press
+		Shatter = { Id = "rbxassetid://9118627630", Speed = 0.85, Volume = 1.6, Reach = 130 },
+		-- the ride
+		Wind = { Id = "rbxassetid://9125742262", Speed = 1.1, Volume = 0.8 },
+		Straw = { Id = "rbxassetid://9113484814", Speed = 0.5, Volume = 1.2, Reach = 120 },
+	},
+
+	--======================================================================
 	-- WORDS
 	--======================================================================
 	Words = {
@@ -373,6 +411,7 @@ local Pit = {
 		Rope = { "Cut", "Rope" },
 		Fuse = { "Light", "Fuse" },
 		Friend = { "Break", "Stone" },
+		Board = { "Get in", "Cart" },
 		Go = { "Cut", "Rope" },
 	},
 }

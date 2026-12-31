@@ -243,7 +243,7 @@ local Enemies = {
 		The man at arms. He was the spearman until 2026-12-26, when the developer took the spears, the sticks and the
 		sceptres from the dead. He still reaches further than the rest: one long step, the arm out behind the shoulder, a
 		hand that shuts on you and pulls. What the spear gave him in distance he has in the mail on his back (more health)
-		and in his step. First seen at the smithy. (The id stays: waves, loot and old records name it.)
+		and in his step. First seen after the Great Pit. (The id stays: waves, loot and old records name it.)
 	]]
 	undead_spearman = {
 		DisplayName = "Man-at-Arms",

@@ -64,7 +64,7 @@ local Album = {
 			{ area = 4, mark = "Decorations.Area4.Catacombs.Marks.picture_b" },
 		},
 		{
-			{ area = 5, at = V(-45.5, 6.5, -1033), turn = 0 },
+			{ area = 5, mark = "Decorations.Area5.Pit.Marks.picture_a" },
 			{ area = 6, at = V(-119.4, 2.4, -1250.6), turn = -45 }, -- in the two sheds of the wood
 			{ area = 6, at = V(82, 2.4, -1444.6), turn = 180 },
 			{ area = 7, at = V(44, 7.83, -1679.4), turn = 40 },

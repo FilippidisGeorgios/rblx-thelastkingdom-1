@@ -238,6 +238,59 @@ return function(t: any)
 		assert(said and count <= 3, ("%d times"):format(count))
 	end)
 
+	t.test("a rock comes down: the light stays on it, and then he comes to see who did it", function()
+		local brain = awake(600)
+		local at = road:at(road:sAt(621)).Position
+		brain:noise(at, 101)
+		brain:looks()
+		local pointed, came, said = nil :: number?, nil :: number?, false
+		run(brain, 101, 14, function()
+			return { cart = 600, stretch = 3, souls = { soul("a", 600, false) } }
+		end, function(now, act)
+			if act.state and act.state.mode == "Point" then
+				pointed = now
+			elseif act.state and act.state.mode == "Fetch" then
+				came = came or now
+				said = said or act.say == "Looks"
+			end
+			assert(act.take == nil, "he takes somebody who is not stone")
+		end)
+		assert(pointed and came and said, "he does not come")
+		assert(came - pointed >= P.Lamp.Point.Stay, ("he comes %.1f s after it"):format(came - pointed))
+	end)
+
+	t.test("whoever turns to stone again under his lamp has less time; and he had to come first", function()
+		local brain = awake(600)
+		local free, again = nil :: number?, nil :: number?
+		local first, second = nil :: number?, nil :: number?
+		run(brain, 101, 30, function(now)
+			-- stone at 103, out of it when his lamp is nearly there; stone again as soon as he looks for them
+			if not free and now > 107.4 then
+				free = now
+			end
+			if free and not again and brain.state.mode == "Search" and now - brain.state.t > 1 then
+				again = now
+			end
+			return { cart = 600, stretch = 3, souls = { soul("a", 560, (now > 103 and not free) or again ~= nil) } }
+		end, function(now, act)
+			if act.state and act.state.mode == "Fetch" and not second then
+				if first then
+					assert(act.state.there, "he does not know that he is there")
+				else
+					first = now
+					assert(not act.state.there, "he is there before he has come")
+				end
+			end
+			if act.take then
+				second = second or now
+			end
+		end)
+		assert(first and again and second, "he never has them")
+		assert(second - again < P.Lamp.There + 0.4, ("it takes him %.1f s"):format(second - again))
+		assert(P.Stone.Presses / 7 > P.Lamp.There, "seven presses a second are enough under his lamp")
+		assert(P.Stone.Presses / 5 < P.Lamp.Quickest, "five presses a second are too few when he has to come")
+	end)
+
 	t.test("after the blast he goes round twice as fast, in red, and kneels at the mouth when they are in", function()
 		local brain = awake(740)
 		local st = brain:turnsRed(105, 740)

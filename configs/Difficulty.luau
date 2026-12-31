@@ -51,7 +51,7 @@ local Difficulty = {
 	--
 	--     1-3   a ramp you can feel; the heavy ones arrive in 3
 	--       4   the turn — the Catacombs
-	--       5   THE SPIKE — the biggest jump: the smithy makes you stronger for
+	--       5   THE SPIKE — the biggest jump: the smithy made you stronger for
 	--           the rest of the run, so it has to cost something
 	--     6-8   relentless, no let-up
 	--       9   the King
@@ -95,7 +95,7 @@ local Difficulty = {
 		},
 		[5] = {
 			-- THE SPIKE.
-			Label = "Smithy",
+			Label = "The Great Pit", -- (he is no unit of configs/Enemies: Server/World/Trial/Overseer)
 			EnemyHealthMult = 1.5,
 			EnemyDamageMult = 1.45,
 			Unlocks = { "undead_spearman" },

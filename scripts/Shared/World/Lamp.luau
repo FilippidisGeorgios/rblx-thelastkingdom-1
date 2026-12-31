@@ -35,6 +35,7 @@ export type State = {
 	to: number?, -- Point: which way he turns
 	s: number?, -- Fetch, Take, Search: where on the road
 	stand: Vector3?, -- where his feet go
+	there: boolean?, -- Fetch: his lamp hung over that place already
 	red: boolean?,
 	seq: number?,
 }
@@ -116,7 +117,8 @@ end
 function Lamp.comes(P: any, state: State): number
 	local stand = state.stand or state.from
 	local walk = level(stand - state.from).Magnitude / P.Overseer.Speed
-	return math.max(P.Lamp.Quickest, P.Lamp.Coming + walk + P.Lamp.Lowers)
+	-- (his lamp hangs over them already: the hook has only to come down)
+	return math.max(if state.there then P.Lamp.There else P.Lamp.Quickest, P.Lamp.Coming + walk + P.Lamp.Lowers)
 end
 
 -- How long he takes back to his heap.
@@ -393,6 +395,7 @@ function Lamp.write(model: Instance, state: State)
 	model:SetAttribute("To", state.to)
 	model:SetAttribute("S", state.s)
 	model:SetAttribute("Stand", state.stand)
+	model:SetAttribute("There", state.there)
 	model:SetAttribute("Red", state.red)
 	model:SetAttribute("Seq", ((model:GetAttribute("Seq") :: any) or 0) + 1)
 end
@@ -413,6 +416,7 @@ function Lamp.read(model: Instance): State?
 		to = model:GetAttribute("To") :: any,
 		s = model:GetAttribute("S") :: any,
 		stand = model:GetAttribute("Stand") :: any,
+		there = model:GetAttribute("There") :: any,
 		red = model:GetAttribute("Red") :: any,
 		seq = model:GetAttribute("Seq") :: any,
 	}

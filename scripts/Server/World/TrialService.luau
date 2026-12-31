@@ -92,6 +92,7 @@ local TASKS: { [string]: any } = {
 	supper = require(script.Parent.Trial.Supper),
 	home = require(script.Parent.Trial.Home),
 	breach = require(script.Parent.Trial.Breach),
+	pit = require(script.Parent.Trial.Pit),
 	ram = require(script.Parent.Trial.Ram),
 }
 

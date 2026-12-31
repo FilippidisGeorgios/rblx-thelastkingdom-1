@@ -20,7 +20,7 @@ local Places = {
 		{ id = "ward", area = 1, after = 0, name = "The Outer Ward" },
 		{ id = "yards", area = 2, after = 1, name = "The Drowned Yards", rule = "It feels the water." },
 		{ id = "catacombs", area = 4, after = 3, name = "The Catacombs", rule = "He is blind. He hears." },
-		{ id = "pit", area = 5, after = 4, name = "The Smithy" },
+		{ id = "pit", area = 5, after = 4, name = "The Great Pit", rule = "His light turns you to stone." },
 		{ id = "wood", area = 6, after = 5, name = "The King's Wood", rule = "He moves only when nobody looks." },
 		{ id = "rows", area = 7, after = 6, name = "The Rows" },
 		{ id = "mirrors", area = 8, after = 7, name = "The Inner Ward" },
