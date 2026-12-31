@@ -8,6 +8,7 @@
 		node tools/luau/checks/pesthouse_play.js whole careful           from door to door, three seeds: the time, the deaths, what was left of the flame
 		node tools/luau/checks/pesthouse_play.js whole runner stander careless lost careful,friend 2
 		node tools/luau/checks/pesthouse_play.js whole careful 3 danger=100      the same in the hardest run there is (Hard with new players: 26)
+		node tools/luau/checks/pesthouse_play.js whole lost seed=5               one of them alone, with this seed
 
 	What a player is here and what he is not: checks/pesthouse_people.js. Exit code: how many things are not as they should be.
 */
@@ -17,7 +18,7 @@ const { unjoined } = require('./pesthouse_stage.js');
 let bad = 0;
 const say = (ok, text) => { if (!ok) bad++; console.log(`  ${ok ? 'ok ' : 'BAD'}  ${text}`); };
 const f1 = (v) => v.toFixed(1), off = (G, p) => Math.hypot(G.nurse.x - p.at[0], G.nurse.z - p.at[1]);
-const danger = Number((process.argv.find((a) => /^danger=\d+$/.test(a)) || '').split('=')[1] || 0);
+const danger = Number((process.argv.find((a) => /^danger=\d+$/.test(a)) || '').split('=')[1] || 0), only = Number((process.argv.find((a) => /^seed=\d+$/.test(a)) || '').split('=')[1] || 0);
 const start = (people, seed = 1) => new Game({ seed, people, danger, bad: (t) => say(false, String(t).slice(0, 900)) });
 const run = (G, seconds, each) => { const end = G.time + seconds; while (G.time < end) { G.tick(); if (each && each(G) === false) return true; } return false; };
 const more = (G) => place_(G, 'more');
@@ -107,8 +108,14 @@ const scenes = {
 		function speed_first(G) { const was = scenes.gust.said; scenes.gust.said = true; return was; }
 		// and one who only stands there
 		const G = start(['puppet']), [me] = G.people; let t0, t1;
-		me.does(function* () { yield* begins(me); later(G); G.place.call(G.fn.light, 'ward'); G.place.call(G.fn.light, 'linen'); me.at = [47, -117.5]; yield* me.stay(0.3); yield* me.use('Fire_still'); yield* me.until(() => G.windAt !== undefined, 5); t0 = G.time; yield* me.until(() => !me.alive, 30); t1 = G.time; });
-		act(G, 90); say(!me.alive && t1 - t0 > 5 && t1 - t0 < 16, `who only stands there is taken after ${f1(t1 - t0)} s`);
+		me.does(function* () { yield* begins(me); later(G); G.place.call(G.fn.light, 'ward'); G.place.call(G.fn.light, 'linen'); me.at = [47, -117.5]; yield* me.stay(0.3); yield* me.use('Fire_still'); yield* me.until(() => G.windAt !== undefined, 5); t0 = G.time; yield* me.until(() => !me.alive, 30); t1 = G.time;
+			say(!me.alive && t1 - t0 > 5 && t1 - t0 < 16, `who only stands there is taken after ${f1(t1 - t0)} s`); say(!G.fires[2].burning, 'and the third fire is out still');
+			yield* me.stay(1); G.choose(me, 'Revive'); yield* me.until(() => me.alive && me.torch, 8); const third = G.cfg.Fires[2];
+			say(me.alive && me.torch.lit && G.fires[2].burning && Math.hypot(me.at[0] - third.at[0], me.at[1] - third.at[2]) < G.cfg.Fire.Ring, `its ember has caught again, and he wakes beside it (${me.at.map((v) => v.toFixed(0))}) with a torch that burns`);
+			yield* me.stay(1); const from = me.log.way; yield* me.walk([G.cfg.Candles.find((c) => c.id === 'star').at[0], G.cfg.Candles.find((c) => c.id === 'star').at[2]], 11.5, 3); say(me.alive && me.torch.lit, `from there he walks to the one candle: ${(me.log.way - from).toFixed(0)} studs, with ${f1(me.torch.left)} s of flame left`);
+			say(G.count === 3, 'and three fires count, as before');
+		});
+		act(G, 120);
 	},
 
 	/* ONE WHO RUNS: his flame dies three times as fast; he stands in the dark; she comes; he wakes in the yard with a new torch. */
@@ -276,11 +283,11 @@ const scenes = {
 };
 
 /* FROM DOOR TO DOOR. */
-const LAW = { careful: [240, 460, 2], 'careful,friend': [200, 480, 2], stander: [300, 800, 3], runner: [120, 700, 5], careless: [150, 700, 5], lost: [240, 900, 5] };
+const LAW = { careful: [240, 460, 2], 'careful,friend': [200, 480, 2], stander: [300, 800, 3], runner: [120, 700, 5], careless: [120, 700, 5], lost: [240, 900, 5] };
 function whole(kinds, seeds) {
 	for (const kind of kinds) {
 		const times = [];
-		for (let seed = 1; seed <= seeds; seed++) {
+		for (let seed = only || 1; seed <= (only || seeds); seed++) {
 			const G = start(kind.split(','), seed).play(900), [least, most, dead] = LAW[kind] || [60, 900, 9]; times.push(G.doneAt);
 			if (danger) { const quick = 1 + 0.1 * danger / 100, full = 25 - 5 * danger / 100, p = G.people[0].log; say(Math.abs(G.nurse.pace - quick) < 1e-6 && Math.abs(p.full - full) < 0.01, `danger ${danger}: she is ${G.nurse.pace.toFixed(3)} as quick, a flame lasts ${f1(p.full)} s`); }
 			const deaths = G.people.map((p) => p.log.deaths.length), left = G.people.flatMap((p) => p.log.fires).sort((a, b) => a.t - b.t);
@@ -294,7 +301,7 @@ function whole(kinds, seeds) {
 }
 
 if (require.main === module) {
-	const args = process.argv.slice(2).filter((a) => !/^danger=/.test(a)), t0 = Date.now();
+	const args = process.argv.slice(2).filter((a) => !/^(danger|seed)=/.test(a)), t0 = Date.now();
 	if (args[0] === 'whole') { const n = Number(args.at(-1)); const kinds = args.slice(1).filter((a) => !/^\d+$/.test(a)); whole(kinds.length ? kinds : Object.keys(LAW), n || 3); }
 	else for (const name of args.length ? args : Object.keys(scenes)) { if (!scenes[name]) { console.log(`no scene ${name}: ${Object.keys(scenes).join(' ')}`); bad++; continue; } console.log(name); scenes[name](); }
 	console.log(`${bad ? `${bad} NOT AS IT SHOULD BE` : 'all as it should be'}  (${((Date.now() - t0) / 1000).toFixed(0)} s)`);

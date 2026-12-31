@@ -550,6 +550,9 @@ local PestHouse = {
 		Dawdle = 5,
 		-- and he who is there and does not light his torch: from so near the star she is so much nearer every second
 		AtStar = { Within = 9, Rate = 1.4 },
+		-- nobody stands any more: so long after that the ember of the fire it took burns up again by itself, and there they wake. (The way
+		-- from the second fire is a whole room more: whoever did not know it died on it again and again)
+		Ember = 0.7,
 		-- a torch burns again: it throws her back to its edge, and so long she stands there before she goes away
 		Wait = 14,
 		-- and after so long she comes as she always does

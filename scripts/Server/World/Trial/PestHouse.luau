@@ -313,12 +313,16 @@ function PestHouse.create(ctx: any, _def: any)
 
 	local gust: () -> ()
 	local finish: (Basket) -> ()
+	local blown: Basket? = nil -- the fire the wind has taken, until it burns again
 
 	local function catchFire(b: Basket, player: Player?)
 		if b.burning then
 			return
 		end
 		b.burning = true
+		if blown == b then
+			blown = nil
+		end
 		b.prompt.ActionText, b.prompt.ObjectText = P.TakeFire[1], P.TakeFire[2]
 		b.prompt.HoldDuration = house.Torch.Hold
 		b.prompt:SetAttribute("Needs", "fire")
@@ -451,6 +455,7 @@ function PestHouse.create(ctx: any, _def: any)
 		for _, b in baskets do
 			if b.number == G.Fire and b.burning then
 				b.burning = false
+				blown = b
 				b.prompt.ActionText, b.prompt.ObjectText = P.Fire[1], P.Fire[2]
 				b.prompt.HoldDuration = F.Hold
 				b.prompt:SetAttribute("Needs", nil)
@@ -751,8 +756,10 @@ function PestHouse.create(ctx: any, _def: any)
 	-- The loop
 	--======================================================================
 	-- What is true now: the living, every ring of light, the next fire.
+	local standing = 0 -- how many are on their feet
 	look = function(_now: number)
 		local people, rings = sight.people, sight.rings
+		standing = 0
 		table.clear(people)
 		table.clear(rings)
 		table.clear(sight.fires)
@@ -764,6 +771,7 @@ function PestHouse.create(ctx: any, _def: any)
 			if not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 then
 				continue
 			end
+			standing += 1
 			local lit = TorchService.isLit(player)
 			if lit then
 				table.insert(rings, { at = root.Position, r = house.Torch.Ring })
@@ -839,12 +847,27 @@ function PestHouse.create(ctx: any, _def: any)
 		end
 	end
 
+	-- Nobody is left on his feet after the wind: the ember in the basket takes fire again, and they wake beside it (`wakeBy`).
+	local fallen = 0
+	local function stepEmber(dt: number)
+		local b = blown
+		if not b or over or standing > 0 then
+			fallen = 0
+			return
+		end
+		fallen += dt
+		if fallen >= house.Gust.Ember then
+			catchFire(b, nil)
+		end
+	end
+
 	local seldom = 0
 	local function step(now: number, dt: number)
 		look(now)
 		if running and not over then
 			stepCorridor(now, dt)
 		end
+		stepEmber(dt)
 		if dark then
 			for _, p in sight.people do
 				if p.lit and dark then

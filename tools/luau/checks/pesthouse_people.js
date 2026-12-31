@@ -182,11 +182,13 @@ class Person {
 			// (the wind: it is dark all round, and it is said. What he still knows of is what he sees now)
 			if (was.left > 1.5) { for (const c of Object.values(this.known.candles)) c.on = false; for (const f of Object.values(this.known.fires)) if (f.id === 'still') f.on = false; this.log.wind = +t.toFixed(1); this.goal = null; this.toward = null; this.wait = { till: t + 1.4, face: [this.G.blown.x, this.G.blown.z], stays: true }; }
 		}
-		if (this.alive && !this.caught && (!this.torch || !this.torch.lit) && this.dark()) { this.log.dark += DT; this.inDark = (this.inDark || 0) + DT; this.log.longest = Math.max(this.log.longest || 0, this.inDark); } else this.inDark = 0;
+		if (this.alive && !this.caught && (!this.torch || !this.torch.lit) && this.dark() && !this.ringed()) { this.log.dark += DT; this.inDark = (this.inDark || 0) + DT; this.log.longest = Math.max(this.log.longest || 0, this.inDark); } else this.inDark = 0;
 		const n = this.G.nurse; if (this.alive && n.here && this.dark()) this.log.nearest = Math.min(this.log.nearest, hyp(n.x - this.at[0], n.z - this.at[1]));
 	}
 	room() { const c = this.G.map.cell(...this.at); return c < 0 ? '' : this.G.map.rooms[c]; }
 	dark() { const r = this.room(); return r !== '' && r !== 'wash' && r !== 'yard' && r !== 'gate'; }
+	/* In the ring of a fire, or of a friend's torch: no hand of hers comes there. */
+	ringed() { const { G } = this, { Fire, Torch } = G.cfg, near = (x, z, r) => hyp(x - this.at[0], z - this.at[1]) < r; return G.fires.some((f) => f.burning && near(f.x, f.z, Fire.Ring)) || G.people.some((p) => p !== this && p.alive && p.torch && p.torch.lit && near(...p.at, Torch.Ring)); }
 	share() { const t = this.torch; return t ? (t.lit ? t.left / t.full : 0) : 1; }
 
 	stand() { if (this.alive && !this.caught) this.G.place.call(this.G.fn.put, this.nth + 1, this.at[0], this.at[1], this.yaw, this.v[0], this.v[1]); }

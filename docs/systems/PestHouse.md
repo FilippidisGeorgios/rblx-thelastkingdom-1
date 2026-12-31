@@ -16,7 +16,7 @@ Decided in [designs/pest-house.md](../plans/designs/pest-house.md); how a place 
 
 **The sleepers** (seven of the common dead) lie in beds, under sheets, behind the shelves, on biers. One gets up beside somebody who stands in the dark. In a ring of light he stops, brings both arms before his face and stands so.
 
-**Who dies** wakes alone for nothing, at once, by the last fire that burns, or in the yard, with a torch in reach ([DeathSystem.md](DeathSystem.md) §7.1). What is lit stays lit.
+**Who dies** wakes alone for nothing, at once, by the last fire that burns, or in the yard, with a burning torch ([DeathSystem.md](DeathSystem.md) §7.1). What is lit stays lit. After the wind, when nobody is left standing, the ember of the third fire takes again by itself, and there they wake: before the open door, and this time with a flame.
 
 ## 2. The files
 
@@ -89,6 +89,8 @@ What somebody who reads and walks needs: 5:00 to 5:22, no deaths, 10 to 15 s of 
 - **She thinks in ways, not in straight lines.** Near over a wall may be 200 studs to go. Of her dark places she takes one from which it is no long walk to you (`Walk`, 90); what is farther she does not walk when nobody looks: she is there a breath later, and stands there for a few seconds.
 - **The fires you light cut the house in two.** Each of them stands in a way through it, and she goes through no light. So every burning fire makes another side (`PestPlan.sides`); when nobody is left on hers, she goes unseen and comes up on yours. A friend's torch is no such light: whoever stands behind it is safe as long as it is there.
 - **The third fire counts** though the wind takes its flame: to be told "3 of 4" and then "2 of 4" was a punishment for doing it right.
+- **After the wind one wakes by the third fire**, not by the second. Before, whoever did not know the way had a whole dark room more to cross after every fall: in a Hard run a simulated player who had lost his way died there seven times. Now one to three times, and nobody walks the same room again and again.
+- **A touch is a touch.** She took only the one she had come for: who ran into her in the second his flame was out went through her. Now whoever comes to her without fire is hers, whatever she was doing.
 - **The door to the cold room is shut** until the wind throws it open: before, one walked past the third fire and found the candle first.
 - **The moon.** Black from wall to wall the cold room was not frightening, only nothing: one did not see that one was running. It has a blue haze of its own (`PestMoon`), before which posts and biers stand black. The corridor has its own air too (`PestCorridor`), or one would not see its end.
 - **The castle's wall torches** have no shadows and shone into the house through its walls. Five are drawn in by the builder (`RangeWas` keeps what they were).
@@ -98,7 +100,7 @@ What somebody who reads and walks needs: 5:00 to 5:22, no deaths, 10 to 15 s of 
 ### What was learnt
 
 - **"No deaths" was too good to be true.** One player who had lost his way walked eleven minutes in the dark and nobody came. She stood behind the first fire, wanted to come every tenth of a second, found no way, and gave up; in the ordinary runs a quarter of her dark places lay on that wrong side too. A second trap: a gap between two sheets in which no knot of her net lies, and she never got out of it. A check that only counts deaths calls an absent hunter a fair one: count how often she was seen, too.
-- **The first area begins before the run does.** What the run says when it begins (how hard it is, where one wakes) comes later than the first errand of area 1. Whoever asks once at the start gets the old answer: her pace is asked at every step, and where one wakes is said again (`DeathService.onRunBegin`).
+- **The first area begins before the run does.** What the run says when it begins (how hard it is, where one wakes) comes later than the first errand of area 1, and the friends come in later still. Whoever asks once at the start gets the old answer: her pace and the number of sleepers are asked when they are needed, and where one wakes is said again (`DeathService.onRunBegin`).
 - **Who tests a screen must tell it everything.** At first the pictures of the catch showed only her apron: nobody had passed `CaughtEvent` on to the offline screen, so the camera of the catch had never run. A check that leaves out one message shows something no player will ever see.
 - **A server offline has no walls** for a ray unless they are given to it (`tools/luau/boxes.js`): an E "through the wall" was a wall that was not there.
 - **Cloth and joints in the same moment.** Joints and the welds of cloth must be written together, before the physics of a picture, or a veil hangs one picture behind its head.

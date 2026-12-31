@@ -18,7 +18,7 @@ signals, services, vectors and frames, and a clock that moves only when it is to
     node tools/luau/checks/journey.js               the train that remembers: a run that begins at a camp, one that is ridden again (10 seconds)
     node tools/luau/checks/drowned_look.js          the Drowned One's movements as strips, from its side, from above, from your eyes
     node tools/luau/checks/pesthouse_house.js --say the Pest House built offline: does all stand on something, can one get everywhere (15 seconds)
-    node tools/luau/checks/pesthouse_play.js gust   its scenes on the real server; `whole careful 3`: from door to door, with the time and the deaths
+    node tools/luau/checks/pesthouse_play.js gust   its scenes on the real server; `whole careful 3`: from door to door, with the time and the deaths (`danger=100`: in the hardest run)
     node tools/luau/checks/pesthouse_screen.js      a player's whole screen in it; `tapes`: what the server really did, given to that screen
     node tools/luau/checks/pesthouse_film.js corridor out.png   the same as pictures from the player's eyes
 

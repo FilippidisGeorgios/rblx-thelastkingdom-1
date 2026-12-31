@@ -173,7 +173,11 @@ Every hunter needs all six: a reason to come, a reason to go, a time to breathe,
 The server sets him down ten times a second (`model:PivotTo`); no Humanoid, no physics; the screens draw him smooth. **In a maze** `maze:path(cell, goal)` from
 centre to centre: he is 3 wide and 7.3 high, a passage 9.4 by 9.6, and nothing may stand in its middle. **In the open** `PathfindingService` (radius 2.2, height 9),
 asked again after 1.6 s or when the goal has moved 6. **In one bare room** straight on (9.2). Start with `Pace.next`, turn by a `Lerp` of 0.3 a tick, `Run` from 14
-studs a second, else `Walk`. Every speed goes through `Scaling.paced` once, at birth. No way there: give up, never go through a wall.
+studs a second, else `Walk`. Every speed goes through `Scaling.paced` once, at birth (in area 1 at every step: §7). No way there: give up, never go through a wall.
+
+**A light that stays shuts a door for him too.** Whoever may not go through a ring of light is parted from the players by every fire they light in a way through: the
+Nurse stood behind the first one for ten minutes, wanted to come ten times a second, and nobody met her any more. So she knows on which side of the burning fires
+people are (`PestPlan.sides`), and goes over to them when nobody sees it. And near over a wall may be far to go: choose his places by the way, not by the distance.
 
 ### 3.4 The touch
 `Catch.take(model, id, player, kind)` writes `Caught = kind` on the character, sets the HUNTER down 2.7 before them, face to face, holds them for `Catch.SECONDS` =
@@ -355,6 +359,12 @@ for 1 / 4 / 8 players: 7 / 8 / 10 in every area, 8 / 9 / 10 in the third, none i
 - **Testing.** `configs/Testing`: while `On`, a tester (Studio, or the owner after `/test`) who falls gets up where they fell after 2 s (`GetUp`), safe for 4; their
   arrow ends anything (`BowEndsAnything`; therefore `entity.onSlay`). All of it goes off before publishing.
 
+- **Area 1 begins before the run does.** `DeathService.beginRun` comes a moment after its trial's `start`: it forgets where anybody wakes, and only then the Danger is
+  known. So a trial of area 1 asks `Scaling.hunterPace()` at every step, says its waking place again in `DeathService.onRunBegin`, and counts the players when it
+  needs the number (at the start only the first of a party has come in).
+- **Whoever falls again and again in one place** must not have a longer way back each time. Where the last camp is a whole room behind, give them a nearer one (in the
+  Pest House the fire the wind has blown out takes again when nobody is left standing: one simulated player had died seven times on the way back to it).
+
 ## 8. Trying it without Studio
 `tools/luau/` runs the game's own files outside Studio ([its README](../../tools/luau/README.md)). From the root of the repository:
 
@@ -380,7 +390,8 @@ vault: { root: 'Workspace.Gameplay.Battleground.Decorations.Area3.Vault', more: 
 **A check of your own** (copy `checks/huntsman.js`): `open('world', { side: 'server', seed })`, `part('ForgottenLands', [paths]).into(place, path)`,
 `earth(…).under(place)`, then the trial with a `ctx` of your own that writes down `note`, `hint`, `done`; `place.addPlayer({ name: 'Edda' })`, their root's `CFrame`
 and `AssemblyLinearVelocity` set by hand every 0.05 s, `place.run(0.05)`. Ask: is the rule told before the first catch? Can one who walks, who runs, who stands
-still, who never reads get out? Does he come through a wall? What if everybody is dead?
+still, who never reads get out? Does he come through a wall? What if everybody is dead? And ask how often he was SEEN, not only who died: a hunter who is stuck
+somewhere kills nobody and looks like a fair one (`checks/pesthouse_play.js whole lost 3` found it: play somebody who does stupid things).
 
 For Studio stay: how it looks at Medium quality (the theatre knows no textures of earth and bodies, no shadows, no mist), sound, physics, the pace, streaming, two
 real players. There the area is started by walking into it, or by `TrialService.devHandle(3, "vault").dev`. Tools go in as a bundle (`node tools/mksync.js world`);

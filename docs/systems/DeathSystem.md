@@ -97,7 +97,8 @@ his run. So: **alone, one wakes at the last camp for nothing, at once, however o
 - Whoever lies there or waits for a friend when the last friend goes home is asked anew, for nothing, and does not lose the run by it.
 - Who does not choose within `Settings.Death.SpectateSeconds` wakes too when he is alone (until now he was sent home).
 - With friends all is as it was: 100 gold, not twice in 15 s, or lifted by a friend for nothing where one lies.
-- Where he wakes the areas say (`DeathService.setRespawnPoint`): the last camp, and in the Pest House the last fire that burns.
+- Where he wakes the areas say (`DeathService.setRespawnPoint`): the last camp, and in the Pest House the last fire that burns (the third, which the wind blows out,
+  takes again by itself when nobody is left standing). `beginRun` forgets the place: an area that has begun before says it again (`DeathService.onRunBegin`).
 
 Checked by `scripts/Tests/DeathGroup.spec` and, on the whole server, `node tools/luau/checks/pesthouse_play.js wakes`.
 
