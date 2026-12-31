@@ -17,6 +17,10 @@ signals, services, vectors and frames, and a clock that moves only when it is to
     node tools/luau/checks/yards_screen.js          the whole of a player's screen in the yards, told what the server would say (5 seconds)
     node tools/luau/checks/journey.js               the train that remembers: a run that begins at a camp, one that is ridden again (10 seconds)
     node tools/luau/checks/drowned_look.js          the Drowned One's movements as strips, from its side, from above, from your eyes
+    node tools/luau/checks/pit.js                   the Great Pit as it is built: its road, the ride, where his light never falls, what can be climbed (60 seconds)
+    node tools/luau/checks/pit_play.js alone ride   its trial played by somebody who pushes, hides and breaks out, scene by scene (all of them: 3 minutes)
+    node tools/luau/checks/pit_screen.js            the whole of a player's screen in the pit, told what the server would say (45 seconds)
+    node tools/luau/checks/overseer_look.js         the giant's movements as strips, with the numbers of his hands and feet
 
 From a script of your own:
 

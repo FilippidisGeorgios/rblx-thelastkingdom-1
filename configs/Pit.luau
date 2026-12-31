@@ -412,6 +412,8 @@ local Pit = {
 		Sign = "the last miner",
 	},
 	Board = "HE SEES WHAT HIS LIGHT SEES",
+	-- what is in the chests at the marks Chest1 and Chest2 (configs/Loot)
+	Chests = { "pit_chest", "deed_pit_count" },
 	Prompts = {
 		Winch = { "Turn", "Winch" },
 		Lever = { "Pull", "Lever" },

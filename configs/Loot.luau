@@ -304,7 +304,8 @@ local Loot = {
 		deed_keep_papers = {
 			Always = { { Item = "star_shard", Min = 1, Max = 1 }, { Item = "brass_stirrup", Min = 1, Max = 1 }, { Item = "page_keep_papers", Min = 1, Max = 1 } },
 		},
-		deed_smithy_planks = {
+		-- The overseer's own chest, at the end of the second dark tunnel of the Great Pit: his count of those who went down.
+		deed_pit_count = {
 			Always = { { Item = "tallow", Min = 2, Max = 3 }, { Item = "rusted_iron", Min = 2, Max = 4 }, { Item = "page_smithy_tally", Min = 1, Max = 1 } },
 			Sound = { Chance = 1.0, Pool = { { Item = "oil_pot", Weight = 1, Min = 1, Max = 2 }, { Item = "hearty_dish", Weight = 1, Min = 1, Max = 1 } } },
 		},
@@ -316,9 +317,9 @@ local Loot = {
 			Always = { { Item = "grave_silver", Min = 3, Max = 4 }, { Item = "hollow_ember", Min = 1, Max = 1 } },
 			Sound = { Chance = 0.5, Pool = { { Item = "oil_pot", Weight = 1, Min = 1, Max = 2 } } },
 		},
-		-- The four pages of the Catacombs, all read.
+		-- The pages of the Catacombs, all read: the sexton's book is under the last one.
 		deed_catacomb_pages = {
-			Always = { { Item = "grave_silver", Min = 3, Max = 4 }, { Item = "saints_medal", Min = 1, Max = 1 } },
+			Always = { { Item = "grave_silver", Min = 3, Max = 4 }, { Item = "saints_medal", Min = 1, Max = 1 }, { Item = "page_graveyard_bell", Min = 1, Max = 1 } },
 		},
 		-- The two pages of the King's Wood, both read.
 		deed_forest_pages = {
@@ -333,7 +334,7 @@ local Loot = {
 				{ Item = "oil_pot", Chance = 0.3, Min = 1, Max = 1 },
 			},
 		},
-		-- The two chests of the Great Pit: up the miners' ladders, and at the bottom.
+		-- The miners' chest in the first dark tunnel of the Great Pit, behind the winch.
 		pit_chest = {
 			Gold = { Chance = 0.8, Min = 4, Max = 9 },
 			Drops = {

@@ -4,8 +4,8 @@
 	What a camp's bench can make (docs/systems/Spoils.md §6.1, Trials.md §6). A camp
 	is lit in the mouth of every passage once its gate is open (Server/World/
 	CampService): a fire to stand by, a bench, a chest, and the place the fallen come
-	back to. The bench is instant and has four buttons; the point is that after the
-	Kitchens a player WANTS cloth, and after the Smithy wants iron.
+	back to. The bench is instant and has four buttons; the point is that after one
+	place a player WANTS cloth, and after another iron.
 
 	Read via: Config.get("Camp")
 
