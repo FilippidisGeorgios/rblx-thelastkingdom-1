@@ -628,6 +628,11 @@ local PestHouse = {
 	SongWindow = { x = 142.8, Wide = 2.5, Sill = 4.7, Head = 7.1 },
 	-- the picture beside it (configs/Album: a picture that is in the game already)
 	Picture = { id = "song", at = V(142.2, FLOOR + 2, -207), turn = 90 },
+	-- THE RULE as he left it for his father, beside the front door, where everybody has to take his torch: chalk, no higher than a boy of
+	-- eight reaches, three strokes under it and the toy of this place beside it (Shared/World/ChalkHand; `At`: its middle, on the face of the wall).
+	-- This bay of the wall is boarded and not plastered: on pale plaster, in the light of a torch, chalk is not seen (`Boards`: from x to x, their feet, their heads)
+	Chalk = { At = V(8.4, 5.15, -87), Boards = { 4.8, 12.7, 3.45, 7.75 }, Rows = { "She fears fire.", "Do not let", "yours go out." }, Toy = "lamb", High = 0.5, Wide = 0.065, Seed = 6 },
+	Name = { Text = "NELL", High = 0.42, Wide = 0.055, Seed = 8 }, -- her name, by the same hand, on the board of her bed
 	-- the four small lamps over the last door
 	Lamps = { Y = FLOOR + 9.3, Z = -218.7, X = { 149.4, 151.8, 154.2, 156.6 } },
 

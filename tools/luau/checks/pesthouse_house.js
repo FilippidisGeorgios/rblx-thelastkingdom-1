@@ -119,11 +119,22 @@ const flood = (x0, z0, shut, north = -219) => { // (what is behind the last door
 	const of = (n) => parts.filter((p) => p.$name === n), at = (p) => X.cframeOf(p), head = of('Head').find((p) => /^Lamb/.test(name(p)));
 	const under = head && kit.ray(V(at(head)), [0, -1, 0], 4, of('ChildBedLinen')), gap = under ? under.d - X.prop(head, 'Size').Y / 2 : 9;
 	if (gap > 0.1 || gap < -0.15) bad(`the lamb's head is ${gap.toFixed(2)} over its pillow`);
-	const strokes = of('Chalk'), off = strokes.map((p) => { const c = at(p), board = kit.ray([c.X, c.Y, c.Z + 1], [0, 0, -1], 3, of('ChildBed')); return board ? c.Z - (c.Z + 1 - board.d) : 9; });
+	const strokes = of('Chalk').filter((p) => !/^Rule/.test(name(p))), off = strokes.map((p) => { const c = at(p), board = kit.ray([c.X, c.Y, c.Z + 1], [0, 0, -1], 3, of('ChildBed')); return board ? c.Z - (c.Z + 1 - board.d) : 9; });
 	if (strokes.length !== 11 || off.some((d) => d < -0.02 || d > 0.05)) bad(`her name on the bed board: ${strokes.length} strokes, off it by ${off.map((d) => d.toFixed(2)).join(' ')}`);
 	const print = (function find(i) { return X.isA(i, 'Decal') && i.$name === 'Print' ? i : i.$children.reduce((f, c) => f || find(c), null); })(house);
 	if (!print || !/^rbxassetid:\/\/\d+$/.test(String(X.prop(print, 'Texture')))) bad('the frame beside the cot has no picture in it');
 	else if (say) console.log(`the lamb's head ${gap.toFixed(2)} over its pillow, her name in ${strokes.length} strokes, the picture ${X.prop(print, 'Texture')}`);
+}
+
+{ // THE RULE in the boy's hand beside the front door: word for word (docs/Story.md), on its boards, no higher than he reaches, and nothing before
+	// it for whoever comes from the yard or takes his torch
+	const strokes = parts.filter((p) => /^Rule\.Chalk/.test(name(p))), at = (p) => V(X.cframeOf(p)), others = parts.filter((p) => !/^Rule\.Chalk/.test(name(p)) && X.prop(p, 'Transparency') < 0.95);
+	const C = place.luau(`local C = require(game.ReplicatedStorage.Config.PestHouse).Chalk return table.concat(C.Rows, " ") .. "|" .. C.Toy`)[0];
+	if (C !== 'She fears fire. Do not let yours go out.|lamb') bad(`the chalk says "${C}"`);
+	const top = Math.max(...strokes.map((p) => at(p)[1])) - G, off = strokes.filter((p) => { const c = at(p), wall = kit.ray([c[0], c[1], c[2] + 1], [0, 0, -1], 3, others); return !wall || Math.abs(wall.d - 1) > 0.02; });
+	const eyes = [[4, G + 5, -70], [5, G + 5, -80], [9, G + 5, -79]], hidden = eyes.map((e) => strokes.filter((p) => { const c = at(p), way = c.map((v, i) => v - e[i]), far = Math.hypot(...way), h = kit.ray(e, way.map((v) => v / far), far - 0.08, others); return !!h; }).length);
+	if (strokes.length < 150 || off.length || top > 4.75 || hidden.some((n) => n > strokes.length * 0.04)) bad(`the rule in chalk: ${strokes.length} strokes, ${off.length} not on the boards, the highest ${top.toFixed(1)} over the ground, hidden from the yard, from the torch, from before it: ${hidden.join(', ')}`);
+	else if (say) console.log(`the rule in chalk: ${strokes.length} strokes, the highest ${top.toFixed(1)} over the ground, hidden from the yard, from the torch, from before it: ${hidden.join(', ')}`);
 }
 
 { // no two faces that look different lie in one plane where somebody can see it: seen from wherever one comes to, in the house, in the yard before it, behind the last door
