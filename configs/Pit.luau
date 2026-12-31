@@ -90,6 +90,7 @@ local Pit = {
 		Scale = 4.1,
 		Tall = 30,
 		Eyes = 27, -- how high his eyes are over his feet
+		Root = 9.95, -- and the middle of his body (its HumanoidRootPart)
 		Breast = 21.5, -- and the place where his hands hold the mast
 		Mast = 54,
 		Chain = 4.4, -- from the end of the mast to the middle of the crystal
@@ -253,30 +254,36 @@ local Pit = {
 	},
 	End = {
 		-- he kneels here, and looks into the mouth
-		Kneel = Vector3.new(53, -40, -1112),
+		Kneel = Vector3.new(58.5, -40, -1109.5),
 		Mouth = Vector3.new(69, -36, -1101),
+		Hand = Vector3.new(70, -33.6, -1106.4), -- his left hand, over the rails
 		LampAt = Vector3.new(60.5, -25.5, -1111),
 		--[[
 			While the cart runs. Each key: { seconds, feet x, feet z, degrees he looks, lamp x, y, z, kneel 0..1, reach 0..1 }. He is
-			kneeling, his arm over the mouth; gets up and strides through the middle to the west; strikes over the rails at the third beat
-			(528 degrees); turns after them, and reaches for them once more as they fly over his head.
+			kneeling, his arm over the mouth; gets up and turns with them, his lamp in their backs; goes through the middle to meet them on
+			the south side, and strikes over the rails at the third beat (462 degrees); turns after them, and reaches for them once more
+			as they fly over the edge. (He goes through all of these without stopping at any: Lamp's `through`.)
 		]]
 		Ride = {
-			{ 0, 53, -1112, 34, 60.5, -25.5, -1111, 1, 0.4 },
-			{ 1.8, 53, -1112, 34, 66, -28.6, -1108, 1, 0.6 },
-			{ 2.7, 53, -1112, 10, 67, -27, -1112, 0.95, 0.7 },
-			{ 3.6, 53, -1112, -50, 58, -22, -1130, 0.6, 0.6 },
-			{ 4.6, 44, -1111, -80, 40, -18, -1138, 0, 0.5 },
-			{ 6.4, 13, -1108, -118, -4, -14, -1134, 0, 0.5 },
-			{ 8.3, -22, -1106, -165, -56, -8, -1128, 0, 0.7 },
-			{ 9.1, -33, -1105, -186, -82, -13.5, -1117, 0, 1 },
-			{ 9.9, -34, -1104, -204, -78, -14.5, -1078, 0, 1 },
-			{ 11, -26, -1103, -240, -48, -9, -1062, 0, 0.7 },
-			{ 13.2, -4, -1102, -282, 12, -6, -1066, 0, 0.5 },
-			{ 15, 17, -1101, -325, 50, 0, -1076, 0, 0.8 },
-			{ 16.4, 29, -1103, -352, 73, 2, -1101, 0, 1 },
-			{ 17.6, 29, -1103, -372, 66, -12, -1112, 0.2, 0.9 },
-			{ 20, 16, -1103, -380, 40, -32, -1112, 0.7, 0.3 },
+			{ 0, 58.5, -1109.5, 39, 60.5, -25.5, -1111, 1, 0.4 },
+			{ 1.8, 58.5, -1109.5, 39, 66, -28.6, -1108, 1, 0.6 },
+			{ 2.7, 58, -1109.5, 14, 67, -27, -1112, 0.95, 0.7 },
+			{ 3.7, 55.5, -1109, -48, 58, -21, -1130, 0.55, 0.6 },
+			{ 4.8, 50.5, -1107, -98, 40, -15.5, -1137, 0, 0.45 },
+			{ 6.4, 40, -1101, -134, 14, -13, -1127, 0, 0.4 },
+			{ 8.3, 28, -1094, -162, -6, -10, -1107, 0, 0.4 },
+			{ 9.9, 19.5, -1087.5, -186, -17, -9, -1086, 0, 0.5 },
+			{ 10.9, 15.5, -1085, -212, -18, -8.5, -1056, 0, 0.9 },
+			{ 11.5, 14.5, -1084.5, -228, -13.5, -9.5, -1045.5, 0, 1 },
+			{ 12, 14.5, -1084.5, -232, -17.6, -12.6, -1046.2, 0, 1 },
+			{ 12.5, 14.6, -1085, -240, -23, -8.5, -1050, 0, 1 },
+			{ 13.6, 16.5, -1087, -286, 14, -5, -1053, 0, 0.8 },
+			{ 14.6, 21, -1090.5, -318, 46, -3, -1063, 0, 0.7 },
+			{ 15.5, 28, -1095.5, -345, 68, -1, -1082, 0, 0.9 },
+			{ 16.2, 32.5, -1099, -365, 81, -0.5, -1103, 0, 1 },
+			{ 17.2, 33.5, -1101, -378, 72, -8, -1114, 0.15, 0.9 },
+			{ 18.3, 30, -1102, -380, 55, -20, -1113, 0.5, 0.6 },
+			{ 20, 25, -1102, -380, 42, -31, -1111, 0.75, 0.3 },
 		},
 	},
 
@@ -330,7 +337,7 @@ local Pit = {
 		Beats = {
 			{ deg = 717, kind = "arm" }, -- he kneels at the mouth, and his arm is over it
 			{ deg = 621, kind = "bucket" }, -- the ore bucket swings back
-			{ deg = 528, kind = "mast" }, -- he has stood up, and strikes
+			{ deg = 462, kind = "mast" }, -- he has got up and come through the middle, and strikes
 			{ deg = 402, kind = "beam" }, -- a beam of the gallery has come down
 		},
 		Forgives = 0.28, -- seconds before and after

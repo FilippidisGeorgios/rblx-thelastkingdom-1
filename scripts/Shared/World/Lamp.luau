@@ -165,6 +165,26 @@ local function turned(from: number, to: number, dt: number, rate: number): numbe
 	return from + d * smooth(dt / whole)
 end
 
+-- Through the keys of the ride without stopping at any (each: { seconds, … }), `t` 0..1 between the `i`th and the next.
+local function through(keys: { { number } }, i: number, t: number, column: number): number
+	local a, b = keys[i], keys[i + 1]
+	local before, after = keys[i - 1], keys[i + 2]
+	local long = b[1] - a[1]
+	local p, q = a[column], b[column]
+	local m = if before then (q - before[column]) / (b[1] - before[1]) * long else 0
+	local n = if after then (after[column] - p) / (after[1] - a[1]) * long else 0
+	local t2, t3 = t * t, t * t * t
+	return (2 * t3 - 3 * t2 + 1) * p + (t3 - 2 * t2 + t) * m + (3 * t2 - 2 * t3) * q + (t3 - t2) * n
+end
+
+-- What hangs at `a` from him, brought round him to `b` (never through him: he turns with it).
+local function round(a: Vector3, b: Vector3, t: number): Vector3
+	local r0, r1 = level(a).Magnitude, level(b).Magnitude
+	local from = math.atan2(a.Z, a.X)
+	local at = from + wrap(math.atan2(b.Z, b.X) - from) * t
+	return way(at) * (r0 + (r1 - r0) * t) + Vector3.new(0, a.Y + (b.Y - a.Y) * t, 0)
+end
+
 function Lamp.pose(P: any, road: any, state: State, now: number, cartY: number): Pose
 	local l = P.Lamp
 	local dt = math.max(0, now - state.t)
@@ -212,12 +232,13 @@ function Lamp.pose(P: any, road: any, state: State, now: number, cartY: number):
 		local whole = Lamp.comes(P, state)
 		pose.feet, pose.walk, pose.speed = walked(P, state.from, stand, dt - l.Coming, P.Overseer.Speed)
 		local toward = level(target - pose.feet)
-		pose.yaw = turned(state.yaw, math.atan2(toward.Z, toward.X), dt, P.Overseer.Turn)
 		local share = smooth((dt - l.Coming * 0.6) / (whole - l.Coming * 0.6))
+		-- (his body turns to them first, and the lamp comes after it on its long mast)
+		local d = wrap(math.atan2(toward.Z, toward.X) - state.yaw)
+		pose.yaw = state.yaw + d * math.min(smooth(dt / math.max(0.35, math.abs(d) / P.Overseer.Turn)), share + 0.3)
 		pose.reach = share
-		local p = state.lamp:Lerp(target, share)
 		-- (it swings up a little on its way, and comes down on them from above)
-		pose.lamp = p + Vector3.new(0, 7 * math.sin(math.pi * share) * (0.35 + 0.65 * share), 0)
+		pose.lamp = round(state.lamp - state.from, target - stand, share) + Vector3.new(pose.feet.X, state.from.Y + (stand.Y - state.from.Y) * share + 7 * math.sin(math.pi * share) * (0.35 + 0.65 * share), pose.feet.Z)
 		pose.near = share > 0.55
 		pose.fan = not pose.near
 		local beam = level(target - pose.lamp)
@@ -295,27 +316,37 @@ function Lamp.end_(P: any, road: any, state: State, now: number, pose: Pose): Po
 		end
 		local a, b = keys[i], keys[i + 1]
 		local t = math.clamp((dt - a[1]) / (b[1] - a[1]), 0, 1)
-		local e = smooth(t)
-		local x, z = a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t
+		local x, z = through(keys, i, t, 2), through(keys, i, t, 3)
 		pose.feet = Vector3.new(x, Lamp.ground(P, x, z), z)
+		-- (how far he has walked in all: his steps go on from key to key)
+		local gone = 0
+		for n = 1, i - 1 do
+			gone += math.sqrt((keys[n + 1][2] - keys[n][2]) ^ 2 + (keys[n + 1][3] - keys[n][3]) ^ 2)
+		end
 		local long = math.sqrt((b[2] - a[2]) ^ 2 + (b[3] - a[3]) ^ 2)
 		pose.speed = if t < 1 then long / (b[1] - a[1]) else 0
-		pose.walk = long * t
-		pose.yaw = math.rad(a[4]) + wrap(math.rad(b[4] - a[4])) * e
-		pose.lamp = Vector3.new(a[5], a[6], a[7]):Lerp(Vector3.new(b[5], b[6], b[7]), e)
-		pose.kneel = a[8] + (b[8] - a[8]) * e
-		pose.reach = a[9] + (b[9] - a[9]) * e
+		pose.walk = gone + long * t
+		pose.yaw = math.rad(through(keys, i, t, 4))
+		pose.lamp = Vector3.new(through(keys, i, t, 5), through(keys, i, t, 6), through(keys, i, t, 7))
+		pose.kneel = math.clamp(through(keys, i, t, 8), 0, 1)
+		pose.reach = math.clamp(through(keys, i, t, 9), 0, 1)
 		pose.beam = pose.yaw
 		return pose
 	end
 	-- Gone: the dust lies over him; far down a red light goes on, slowly round
-	local a = state.yaw + dt * 0.12
+	local at = math.atan2(state.from.Z - P.Centre.Z, state.from.X - P.Centre.X)
+	local a = at + dt * 0.12
 	local p = P.Centre + way(a) * 24
-	pose.feet = Vector3.new(p.X, P.Floor, p.Z)
-	pose.yaw = a + math.pi / 2
+	-- (from wherever he was, in his own time)
+	local e = smooth(dt / 5)
+	local feet = Vector3.new(p.X, P.Floor, p.Z)
+	local x, z = state.from.X + (feet.X - state.from.X) * e, state.from.Z + (feet.Z - state.from.Z) * e
+	pose.feet = Vector3.new(x, Lamp.ground(P, x, z), z)
+	pose.yaw = state.yaw + wrap(a + math.pi / 2 - state.yaw) * e
 	pose.walk = dt * 0.12 * 24
 	pose.speed = 0.12 * 24
-	pose.lamp = pose.feet + way(pose.yaw) * 9 + Vector3.new(0, 9, 0)
+	pose.lamp = state.lamp:Lerp(feet + way(pose.yaw) * 9 + Vector3.new(0, 9, 0), e)
+	pose.kneel = 0.75 * (1 - smooth(dt / 2.4))
 	pose.beam = pose.yaw
 	pose.near, pose.fan = true, false
 	return pose
