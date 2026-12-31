@@ -324,7 +324,7 @@ for 1 / 4 / 8 players: 7 / 8 / 10 in every area, 8 / 9 / 10 in the third, none i
 
 | n | Name, z | Gate in → gate out (x, z) | What runs there now | What is to come: hunter, rule | The dead now (for one) | Parts, lights | Pictures of the album (`configs/Album.luau`, `Places`): move them with their house |
 |---|---|---|---|---|---|---|---|
-| 1 | Pest House, 20 to -230 | the arrival (0, -46) → (153, -230) | `pesthouse` ([PestHouse.md](PestHouse.md)): the Nurse; she fears fire, do not let yours go out | stays | 7 sleepers, each woken by the dark | 1936 in the house, 11 | none |
+| 1 | Pest House, 20 to -230 | the arrival (0, -46) → (153, -230) | `pesthouse` ([PestHouse.md](PestHouse.md)): the Nurse; she fears fire, do not let yours go out | stays | 7 sleepers, each woken by the dark | 1950 in the house, 11 | none |
 | 2 | Stables, to -480 | (153, -230) → (-153, -480) | `WinchService`: find the handle, raise the gate | horses' graves, the Face Thief: hold your light to a face before you come near | 4 shamblers, 3 runners in 4 waves | 4435, 36 | (-154.8, 6.5, -400.5), (146.8, 6.5, -304.5) |
 | 3 | Kitchens, to -730 | (-153, -480) → (153, -730) | `supper`: the bell, four cauldrons; deed `cellar` | cistern, the Drowned One: it feels the water, stay out of it | 3 shamblers, 2 runners, 1 brute; 2 crawlers below | 3836, 70 | (-114.5, 6.5, -687), (-27, 6.8, -702.2) |
 | 4 | Catacombs, to -980 | (153, -730) → (-153, -980) | `catacombs`; deed `letters` | the Embalmer too, from behind | 7 crawlers | 1210, 23 | marks picture_a, picture_b |

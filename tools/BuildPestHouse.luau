@@ -39,6 +39,7 @@ local function fresh(module: Instance): any
 end
 
 local cfg = fresh(ReplicatedStorage.Config.PestHouse)
+local album = fresh(ReplicatedStorage.Config.Album)
 
 local V3 = Vector3.new
 local rad = math.rad
@@ -87,6 +88,7 @@ local MAT: { [string]: any } = {
 	wool = { Mat.Fabric, "TLK_OldWool", RGB(98, 90, 82), 0.09 },
 	leather = { Mat.Leather, nil, RGB(70, 54, 42), 0.12 },
 	parchment = { Mat.Fabric, "TLK_Parchment", RGB(206, 194, 166), 0.03 },
+	chalk = { Mat.Concrete, nil, RGB(205, 200, 186), 0.02 }, -- (rough, or it shines: Shared/Fear/Chalk)
 	water = { Mat.Glass, nil, RGB(44, 52, 52), 0 },
 	dark = { Mat.SmoothPlastic, nil, RGB(8, 8, 9), 0 },
 	ember = { Mat.Neon, nil, RGB(196, 74, 26), 0.05 },
@@ -1642,12 +1644,29 @@ end
 
 local function nook(): Instance
 	local R = group(house.Rooms, "nook", "Folder")
-	-- a child's cot, small, among all the large ones; a lamb of rag on its pillow, the picture beside it
+	-- a child's cot, small, among all the large ones; a lamb of rag in it, the picture beside it
 	local s = solidOf("cot", 142.4, -212.6)
+	local blanket: MeshPart? = nil
 	if s then
 		local at = CFrame.new(s.x, F, s.z)
 		piece(R, "WorksKit/ChildBed_Wood", at, 1, "ChildBed")
-		piece(R, "WorksKit/ChildBed_Linen", at, 1, "ChildBedLinen")
+		blanket = piece(R, "WorksKit/ChildBed_Linen", at, 1, "ChildBedLinen")
+		-- HER NAME, in chalk, on the outside of the bed board, where one comes past: a child's letters, no two of them as high
+		local board = group(R, "NameOnBoard")
+		local LETTERS: { { { number } } } = {
+			{ { 0, 0, 0.04, 1 }, { 0.04, 1, 0.56, 0.02 }, { 0.56, 0.02, 0.6, 1.06 } }, -- N
+			{ { 0, 0, 0.03, 0.96 }, { 0.03, 0.96, 0.5, 1.03 }, { 0.02, 0.5, 0.42, 0.55 }, { 0, 0, 0.52, 0.05 } }, -- E
+			{ { 0.05, 1.02, 0, 0 }, { 0, 0, 0.5, 0.05 } }, -- L
+			{ { 0.02, 0.94, 0.04, -0.05 }, { 0.04, -0.05, 0.5, 0.09 } }, -- L
+		}
+		for i, letter in LETTERS do
+			for _, l in letter do
+				local function on(x: number, y: number): Vector3
+					return V3(s.x - 0.72 + (i - 1) * 0.38 + x * 0.4, F + 1.98 + y * 0.4, s.z + 2.98)
+				end
+				beam(board, "Chalk", on(l[1], l[2]), on(l[3], l[4]), 0.055, 0.05, "chalk", Vector3.zAxis)
+			end
+		end
 	end
 	local st = solidOf("stool", 142.2, -207)
 	if st then
@@ -1660,26 +1679,50 @@ local function nook(): Instance
 				candle:Destroy()
 				made -= 4
 			end
+			local print_ = pic:FindFirstChild("Print", true)
+			if print_ and print_:IsA("Decal") then
+				print_.Texture = album.Pictures[cfg.Picture.id].image
+			end
 		end
 	end
 	local be = solidOf("bench", 163.6, -211)
 	if be then
 		furnish(R, "bench", frameOf(be), be.w, be.d, be.high)
 	end
-	-- THE LAMB: rags tied with thread. Two buttons, and it has been held a great deal
+	--[[
+		THE LAMB: rags tied with thread, two buttons, and it has been held a great deal; one ear is singed (it lay too near a fever fire).
+		Somebody has put it to bed: its head on the pillow, its face to the room, the blanket up to its chest and two feet over the edge.
+		(All of it hangs on where its head lies, `cfg.Lamb.At`.)
+	]]
 	local lamb = group(house, "Lamb")
-	local at = CFrame.new(cfg.Lamb.At) * CFrame.Angles(0, rad(64), 0)
-	egg(lamb, "Body", V3(0.72, 0.62, 1.02), at, "linen")
-	egg(lamb, "Head", V3(0.46, 0.46, 0.5), at * CFrame.new(0, 0.3, -0.56), "linen")
-	egg(lamb, "Muzzle", V3(0.26, 0.24, 0.26), at * CFrame.new(0, 0.24, -0.79), "linenGrey")
+	local lies = cfg.Lamb.At
+	local head = CFrame.lookAt(lies, lies + V3(0.62, 0.34, -0.7), V3(0, 1, 0.3))
+	egg(lamb, "Head", V3(0.46, 0.46, 0.5), head, "linen")
+	egg(lamb, "Muzzle", V3(0.26, 0.24, 0.26), head * CFrame.new(0, -0.06, -0.23), "linenGrey")
 	for _, x in { -1, 1 } do
-		egg(lamb, "Ear", V3(0.12, 0.3, 0.2), at * CFrame.new(x * 0.26, 0.28, -0.5) * CFrame.Angles(0, 0, rad(x * 28)), "linenGrey")
-		egg(lamb, "Eye", V3(0.07, 0.07, 0.05), at * CFrame.new(x * 0.12, 0.38, -0.77), "leather")
-		for _, z in { -0.3, 0.32 } do
-			egg(lamb, "Leg", V3(0.2, 0.44, 0.2), at * CFrame.new(x * 0.22, -0.32, z), "linenGrey")
+		local ear = head * CFrame.new(x * 0.26, 0, 0.04) * CFrame.Angles(0, 0, rad(x * 28))
+		egg(lamb, "Eye", V3(0.07, 0.07, 0.05), head * CFrame.new(x * 0.12, 0.08, -0.21), "leather")
+		if x < 0 then
+			egg(lamb, "Ear", V3(0.12, 0.3, 0.2), ear, "linenGrey")
+		else
+			egg(lamb, "Ear", V3(0.12, 0.2, 0.2), ear * CFrame.new(0, 0.05, 0), "linenGrey")
+			egg(lamb, "EarSinged", V3(0.11, 0.17, 0.17), ear * CFrame.new(0, -0.06, 0), "soot")
+		end
+		local a, b = lies + V3(x * 0.2 - 0.04, -0.27, -0.42), lies + V3(x * 0.25 - 0.04, -0.17, -0.86)
+		egg(lamb, "Foot", V3(0.19, 0.19, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), "linenGrey")
+	end
+	local nape, breast = lies + V3(0, -0.1, -0.08), lies + V3(-0.04, -0.52, -0.5)
+	egg(lamb, "Neck", V3(0.32, 0.32, (breast - nape).Magnitude), CFrame.lookAt((nape + breast) / 2, breast), "linen")
+	pole(lamb, "Collar", nape:Lerp(breast, 0.44), nape:Lerp(breast, 0.56), 0.18, "wool")
+	egg(lamb, "Body", V3(0.72, 0.62, 1.02), CFrame.new(lies + V3(-0.04, -0.62, -0.8)), "linen")
+	-- the blanket over it, of the same cloth as the cot's: a small mound, and round it the cloth it lifts; the sheet turned down over its chest
+	for _, m in { { V3(1.02, 0.86, 1.6), V3(-0.04, -0.66, -1.15) }, { V3(2.1, 0.44, 2.3), V3(-0.04, -0.64, -1.25) } } do
+		local over = egg(lamb, "TuckedIn", m[1], CFrame.new(lies + m[2]), "linen")
+		if blanket then
+			over.Material, over.MaterialVariant, over.Color = blanket.Material, blanket.MaterialVariant, blanket.Color
 		end
 	end
-	drum(lamb, "Collar", (at * CFrame.new(0, 0.12, -0.42)).Position, 0.44, 0.08, "wool")
+	egg(lamb, "Fold", V3(1.12, 0.27, 0.36), CFrame.new(lies + V3(-0.04, -0.43, -0.54)) * CFrame.Angles(rad(-14), 0, 0), "linen")
 
 	-- the four small lamps over the last door, dark until the fires burn
 	local L = group(house, "Lamps", "Folder")

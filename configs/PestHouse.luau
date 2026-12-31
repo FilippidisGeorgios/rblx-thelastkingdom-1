@@ -621,11 +621,11 @@ local PestHouse = {
 	},
 
 	--======================================================================
-	-- THE CHILD'S CORNER
+	-- THE CHILD'S CORNER (docs/Story.md: Nell, a lamb of rag with one singed ear, tucked into the last bed)
 	--======================================================================
-	Lamb = { At = V(142.4, FLOOR + 2.7, -211.6), Reach = 7, Hold = 0.4 },
+	Lamb = { At = V(142.44, FLOOR + 2.16, -210.8), Reach = 7, Hold = 0.4 }, -- (its head, on the pillow)
 	-- the picture beside it (configs/Album: a picture that is in the game already)
-	Picture = { id = "supper", at = V(142.2, FLOOR + 2, -207), turn = 90 },
+	Picture = { id = "song", at = V(142.2, FLOOR + 2, -207), turn = 90 },
 	-- the four small lamps over the last door
 	Lamps = { Y = FLOOR + 9.3, Z = -218.7, X = { 149.4, 151.8, 154.2, 156.6 } },
 

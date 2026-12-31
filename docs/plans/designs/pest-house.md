@@ -82,7 +82,7 @@ z -220  +----------------+-----------------+---------------+--- LAST DOOR (153,-
 - From outside: a long low plaster house with a steep thatch or shingle roof, windows boarded, moss-free, two storeys nowhere. Its height stays under the curtain wall (62) and it shuts the yard from wall to wall, so that there is nothing else to do than to go in.
 - Built like the houses of the castle (`tools/BuildWards.luau`: `frameWall`, `boards`, `roof`, `beam`, `prop`, its `MAT`). Beds: `Props.Bed`, `TombKit.Cot`; curtains, sheets and veils: `TombKit.Shroud_Linen` where it fits, else thin parts of `TLK_OldLinen` with a slight fold; jars, shelves, table, biers, chest, book, candle, torch: `TombKit`.
 - Nothing green, no cross, no sign of any religion, no blood, nobody hanging, no body with wounds. Straw, linen, ash, iron, wood, steam.
-- Under 2600 parts (it has 1936). Lights (11): the hearth, the torch in its ring beside the front door, four baskets, five shared lights of the corridor; and the held torches. No others.
+- Under 2600 parts (it has 1950). Lights (11): the hearth, the torch in its ring beside the front door, four baskets, five shared lights of the corridor; and the held torches. No others.
 - It is dark as the Catacombs are: a zone `TLK_LightZone` with a profile of its own (`PestHouse`: nothing of sky or ambient, fog 8 to 34 black), the held torch the only light that a body carries. Two rooms have an air of their own: the corridor (`PestCorridor`, fog 60 to 170: one must see its end) and the cold room (`PestMoon`, a dark blue haze, fog 5 to 74).
 
 ## 4. Words (all of them)
@@ -121,6 +121,7 @@ Four kinds of players and two friends went through it offline, from door to door
 | a friend's torch lights one like a candle does | it gives only as much as it has | two friends lit each other for ever and needed no fire |
 | dips of the flame in the last 5 s of its own time | by real time, one in 1.4 s | who ran saw three flashes in half a second (more than [Fear.md](../../systems/Fear.md) allows) |
 | who dies wakes in the yard | by the last fever fire that burns, else in the yard; after the wind by the third, which takes again by itself when nobody is left standing | the way back was longer than the way that was left; whoever did not know the way died on it up to seven times in a Hard run |
+| a lamb of rag in the cot, a framed picture | the lamb is tucked in, one ear singed, NELL in chalk on the bed board; the picture is `song` | the story was locked the same day ([Story.md](../../Story.md) §4); and the lamb had hung in the air over its blanket |
 | one check `pesthouse.js`, an entry `pest` of the theatre | `pesthouse_house`, `_play`, `_screen`, `_film` (and what they share: `_stage`, `_eyes`, `_tape`, `_people`) | the house, the server, the screen and the picture ask different things; the film plays what the server really did, which the theatre cannot |
 
 **Measured (31 December 2026):** one who reads and walks 4:53 to 5:05, no deaths, 16 to 18 s of flame left at the first fire, 12 to 18 at the second, 13 to 21 at the third, 11 s in the dark after the wind; in the hardest run 5:10 to 5:28, no deaths. One who runs 3:52 to 3:58 (0 to 1 deaths); who never reads 4:45 to 5:22 (0 to 1); who loses his way 6:06 to 10:42 (1 to 2); who stands about 9:33 (none); two friends 4:48 (none). They see her 10 to 27 times.

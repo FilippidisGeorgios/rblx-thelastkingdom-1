@@ -1,6 +1,7 @@
 # The Pest House (area 1)
 
 The first place every player sees: one long low house from wall to wall, where the sick were shut in. A torch in your left hand, and the last nurse. **She fears fire. Do not let yours go out.**
+When the bells rang she went from bed to bed, put out the candles so that the sick could sleep, and tucked them in ([Story.md](../Story.md) §3). She still does.
 Decided in [designs/pest-house.md](../plans/designs/pest-house.md); how a place with a hunter is made in general: [Hunters.md](Hunters.md).
 
 ## 1. What happens
@@ -12,7 +13,7 @@ Decided in [designs/pest-house.md](../plans/designs/pest-house.md); how a place 
 5. **The linen room.** A maze of hanging sheets. They swing when you brush by. Once, in the light of your own torch, something tall goes beside you on the cloth; it stops when you stop, and then it goes on alone.
 6. **The still room.** Shelves like walls; the third fire stands at the far wall, under a boarded window. You light it. A breath later the window bursts in: wind, every flame out, that one too, and the shut door beside it flies open. *"One candle still burns."* **Run.**
 7. **The cold room.** 130 studs between covered biers, through patches of moon, to one candle as small as a star. She is behind you. The torch lit there throws her back; the last basket goes up beside it, and she is gone for good.
-8. **Quiet.** Candles burn again all over the house, four lamps over the last door. In the corner a child's cot, in it a lamb of rag, beside it a framed picture. Touch it: "Papa..." The last door opens to the gate and the camp.
+8. **Quiet.** Candles burn again all over the house, four lamps over the last door. In the corner a child's cot; on its board in chalk NELL, in it, tucked in, a lamb of rag with one singed ear; beside it a framed picture (`song`). Touch the lamb: "Papa..." The last door opens to the gate and the camp.
 
 **The sleepers** (seven of the common dead) lie in beds, under sheets, behind the shelves, on biers. One gets up beside somebody who stands in the dark. In a ring of light he stops, brings both arms before his face and stands so.
 
@@ -130,6 +131,6 @@ Not one of these has been seen in Roblox yet (31 December 2026). In this order:
 6. The wind, and the cold room behind it: does one see posts and biers, and the candle.
 7. The catch: her face from 3.8 to 1.8 studs.
 8. Two players: a friend's torch as a point of light, fire given with E.
-9. A phone: 1936 parts and 11 lights (the hearth, the torch by the door, four fires, five shared ones in the corridor); in no room more than one of them with shadows, in the corridor none.
+9. A phone: 1950 parts and 11 lights (the hearth, the torch by the door, four fires, five shared ones in the corridor); in no room more than one of them with shadows, in the corridor none.
 
 Sounds that are wanting and have a stand-in: her humming, a small bell, wind, a window that breaks, wet linen, a child's "Papa".

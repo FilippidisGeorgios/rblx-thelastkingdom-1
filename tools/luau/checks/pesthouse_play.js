@@ -221,6 +221,14 @@ const scenes = {
 				return free[key]
 			end
 			local out = {}
+			-- (the lamb's mark comes only when the last fire burns: here it is asked for beforehand, as Trial/PestHouse makes it)
+			local lamb = Instance.new("Part")
+			lamb.Name, lamb.Anchored, lamb.CanCollide, lamb.CanQuery, lamb.CanTouch = "Lamb", true, false, false, false
+			lamb.Size, lamb.Position = Vector3.new(0.4, 0.4, 0.4), H.Lamb.At
+			local take = Instance.new("ProximityPrompt")
+			take.MaxActivationDistance = H.Lamb.Reach
+			take.Parent = lamb
+			lamb.Parent = workspace
 			for _, prompt in workspace:GetDescendants() do
 				local at = prompt.Parent
 				local spot = if prompt:IsA("ProximityPrompt") and at then (if at:IsA("Attachment") then at.WorldPosition elseif at:IsA("BasePart") then at.Position else nil) else nil
@@ -246,7 +254,7 @@ const scenes = {
 				end
 			end
 			return out`)[0]);
-		const name = (r) => `${r[0] === 'Prompt' ? r[1] : r[0]} (${r[5].toFixed(0)}, ${r[6].toFixed(1)}, ${r[7].toFixed(0)})`, few = rows.filter((r) => r[2] < 5), through = rows.filter((r) => r[4] > 0);
+		const name = (r) => `${/Prompt$/.test(r[0]) ? r[1] : r[0]} (${r[5].toFixed(0)}, ${r[6].toFixed(1)}, ${r[7].toFixed(0)})`, few = rows.filter((r) => r[2] < 5), through = rows.filter((r) => r[4] > 0);
 		say(rows.length > 55 && !few.length, `${rows.length} marks; each is offered from ${Math.min(...rows.map((r) => r[2]))} places at least${few.length ? `; too few: ${few.map((r) => `${name(r)} ${r[2]} (hidden ${r[3]})`).join('; ')}` : ''}`);
 		say(!through.length, `none of them through a wall${through.length ? `: ${through.map((r) => `${name(r)} ${r[4]}`).join('; ')}` : ''}`);
 	},

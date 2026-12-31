@@ -123,6 +123,18 @@ function met(x, z, w, shut = false) {
 	}
 }
 
+{ // the child's corner, by the true shapes (its cot is so high that anything over it counted as held): the lamb's head lies on the pillow, her
+	// name is on the board and not before it, and there is a picture in the frame
+	const of = (n) => parts.filter((p) => p.$name === n), at = (p) => X.cframeOf(p), head = of('Head').find((p) => /^Lamb/.test(name(p)));
+	const under = head && kit.ray(V(at(head)), [0, -1, 0], 4, of('ChildBedLinen')), gap = under ? under.d - X.prop(head, 'Size').Y / 2 : 9;
+	if (gap > 0.1 || gap < -0.15) bad(`the lamb's head is ${gap.toFixed(2)} over its pillow`);
+	const strokes = of('Chalk'), off = strokes.map((p) => { const c = at(p), board = kit.ray([c.X, c.Y, c.Z + 1], [0, 0, -1], 3, of('ChildBed')); return board ? c.Z - (c.Z + 1 - board.d) : 9; });
+	if (strokes.length !== 11 || off.some((d) => d < -0.02 || d > 0.05)) bad(`her name on the bed board: ${strokes.length} strokes, off it by ${off.map((d) => d.toFixed(2)).join(' ')}`);
+	const print = (function find(i) { return X.isA(i, 'Decal') && i.$name === 'Print' ? i : i.$children.reduce((f, c) => f || find(c), null); })(house);
+	if (!print || !/^rbxassetid:\/\/\d+$/.test(String(X.prop(print, 'Texture')))) bad('the frame beside the cot has no picture in it');
+	else if (say) console.log(`the lamb's head ${gap.toFixed(2)} over its pillow, her name in ${strokes.length} strokes, the picture ${X.prop(print, 'Texture')}`);
+}
+
 // 5. the whole of it stays under the castle's wall, and where it was meant to stand
 for (const p of parts) { const c = X.cframeOf(p), r = X.prop(p, 'Size').Y / 2; if (c.Y + r > 62) bad(`${name(p)} is higher than the castle's wall`); if (c.Z > -78) bad(`${name(p)} stands in the arrival yard`); }
 
