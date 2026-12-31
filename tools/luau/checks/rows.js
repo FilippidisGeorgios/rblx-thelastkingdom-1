@@ -2,7 +2,8 @@
 /*
 	checks/rows.js - the Weeping Rows as tools/BuildRows.luau builds them, asked offline (docs/systems/WeepingRows.md).
 
-		node tools/luau/checks/rows.js [count ways tight doors keep ropes reach seats]        (nothing named: all of it, about 15 s)
+		node tools/luau/checks/rows.js [count ways tight doors keep ropes reach seats flicker hang]
+		                                                              (nothing named: all but the last two, 3 s; those: a minute)
 
 	count   how many parts, and that none stands outside the walls
 	ways    where the women's map says "free" nothing solid stands in somebody's way, from his ankles to over his head
@@ -12,6 +13,8 @@
 	ropes   no rope of the gate goes through a roof
 	reach   bells, candles, winch, letters, rattle: seen from where somebody stands who wants them
 	seats   nobody sits in a wall, and whoever leans on one has one behind her
+	flicker which faces that can be seen lie in one plane with another (tools/luau/planes.js)
+	hang    what touches nothing that stands (tools/luau/hangs.js)
 */
 const { build, V } = require('./rows_place.js');
 const X = require('../roblox.js');
@@ -202,6 +205,27 @@ if (want('seats')) {
 		}
 	} }
 	good(`${n} seats looked at`);
+}
+
+if (wanted.includes('flicker')) {
+	const { fights } = require('../planes.js');
+	const eyes = [];
+	for (const r of rooms) for (let x = r.X0 + 1.5; x < r.X1; x += 4) for (let z = r.Z0 + 1.5; z < r.Z1; z += 4) if (z > -1718) eyes.push([x, (r.kind === 'house' ? F : G) + 4.8, z]);
+	const open = new Set(X.partsOf(place.find(`${b.AREA}.Doors`)));
+	const short = (p) => { const n = X.fullName(p); return n.startsWith(b.AREA) ? n.slice(b.AREA.length + 1) : n.split('.').slice(-2).join('.'); };
+	const { pairs, seen } = fights({ kit, mine: parts, others: all.filter((p) => !parts.includes(p) && X.cframeOf(p).Y < 60), eyes, open, name: short });
+	for (const [name, places] of [...seen]) { const over = places.filter((q) => Number(q.split(',')[1]) > G + 0.05); if (over.length) seen.set(name, over); else seen.delete(name); } // (what lies in the earth nobody sees)
+	for (const [name, places] of [...seen].sort((p, q) => q[1].length - p[1].length)) bad(`${name}: ${places.length} times, first ${places[0]}`);
+	if (!seen.size) good(`${pairs} pairs of faces in one plane, none of them to be seen`);
+}
+
+if (wanted.includes('hang')) {
+	const { hangs } = require('../hangs.js');
+	const things = parts.filter((p) => X.prop(p, 'Transparency') < 1), count = {};
+	const holds = (p, lo) => lo[1] < G + 0.2 || /\.(Chalk)\./.test(X.fullName(p));
+	for (const h of hangs({ kit, things, holds })) { const n = X.fullName(h.part).slice(b.AREA.length + 1); (count[n] = count[n] || []).push(V(X.cframeOf(h.part)).map((v) => v.toFixed(1)).join(',')); }
+	for (const [n, l] of Object.entries(count)) bad(`${n} hangs in the air: ${l.length}, first ${l[0]}`);
+	if (!Object.keys(count).length) good(`${things.length} things, not one hangs in the air`);
 }
 
 console.log(wrong ? `\n${wrong} WRONG  (${((Date.now() - t0) / 1000).toFixed(1)} s)` : `\nall well  (${((Date.now() - t0) / 1000).toFixed(1)} s)`);

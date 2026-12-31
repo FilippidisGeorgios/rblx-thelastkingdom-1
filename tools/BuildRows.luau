@@ -415,9 +415,10 @@ local function lookOf(L: number, narrow: boolean?): Look
 	}
 end
 
--- where the post number `i` stands on a wall of so many bays: never half outside it
+-- Where the post number `i` stands on a wall of so many bays. The first and the last stand a hair out of its ends: no two faces that can
+-- be seen may lie in one plane, or they flicker (tools/luau/planes.js finds them).
 local function postAt(i: number, bays: number, L: number): number
-	return if L < 0.8 then L / 2 else math.clamp(L * i / bays, 0.36, L - 0.36)
+	return if L < 0.8 then L / 2 else math.clamp(L * i / bays, 0.33, L - 0.33)
 end
 
 -- timber on the face of a wall: `z` is that face, the timber stands a little out of it
@@ -434,7 +435,7 @@ end
 local function deadWindow(m: Instance, W: CFrame, x: number, y0: number, y1: number, wide: number, z: number, how: string)
 	local mid = (y0 + y1) / 2
 	light(part(m, "Dark", V(wide, y1 - y0, 0.12), W * CFrame.new(x, mid, z - 0.02), "dark"))
-	timber(m, W, x - wide / 2 - 0.2, y0 - 0.15, x + wide / 2 + 0.2, y0 - 0.15, z, 0.4)
+	timber(m, W, x - wide / 2 - 0.2, y0 - 0.15, x + wide / 2 + 0.2, y0 - 0.15, z - 0.05, 0.4)
 	local leaf = wide / 2
 	for _, s in { -1, 1 } do
 		if how == "one" and s == 1 then
@@ -491,14 +492,15 @@ local function over(m: Instance, W: CFrame, L: number, D: number, o: Look, windo
 	part(m, "Under", V(L, 0.3, D + J), W * CFrame.new(L / 2, y0 - 0.15, (D - J) / 2), "planks", Color3.fromRGB(84, 74, 64))
 	timber(m, W, 0.1, y0 + 0.45, L - 0.1, y0 + 0.45, face, 0.95)
 	local n = math.max(2, math.floor(L / 3.4))
+	local sunk = jit(0.06)
 	for i = 0, n do
 		local x = 0.35 + (L - 0.7) * i / n
-		light(part(m, "Joist", V(0.5, 0.55, J + 0.5), W * CFrame.new(x, y0 - 0.5, -J / 2 - 0.05), "oakDark"))
+		light(part(m, "Joist", V(0.5, 0.55, J + 0.66), W * CFrame.new(x, y0 - 0.5 + sunk, -J / 2 - 0.13), "oakDark"))
 	end
 	-- the walls
 	part(m, "Plaster", V(L, o.up, 0.5), W * CFrame.new(L / 2, (y0 + y1) / 2, face + 0.25), "daub", o.tint)
-	for _, x in { 0.2, L - 0.2 } do
-		part(m, "Side", V(0.4, o.up, D + J - 0.5), W * CFrame.new(x, (y0 + y1) / 2, (D - J) / 2 + 0.25), "daub", o.tint)
+	for _, x in { 0.24, L - 0.24 } do
+		part(m, "Side", V(0.4, o.up, D + J - 0.54), W * CFrame.new(x, (y0 + y1) / 2, (D - J) / 2 + 0.23), "daub", o.tint)
 	end
 	part(m, "Back", V(L - 0.8, o.up, 0.4), W * CFrame.new(L / 2, (y0 + y1) / 2, D - 0.2), "daub", o.tint)
 	if o.up > 3 and backSeen(W, L, D) then
@@ -600,10 +602,10 @@ local function front(parent: Instance, W: CFrame, L_: number, D: number, openLef
 		o.up, o.gable, o.pitch, o.chimney = 1.6, false, 40, false
 	end
 	local deep = math.max(D, 1.4)
-	part(m, "Plinth", V(L, 1.6, 1.1), W * CFrame.new(L / 2, 0.7, 0.4), "rubble", Color3.fromRGB(88, 85, 80))
+	part(m, "Plinth", V(L + 0.12, 1.6, 1.1), W * CFrame.new(L / 2, 0.7, 0.4), "rubble", Color3.fromRGB(88, 85, 80))
 	part(m, "Plaster", V(L, LOW - 1.6, 0.6), W * CFrame.new(L / 2, 1.3 + (LOW - 1.6) / 2, 0.36), "daub", o.tint)
 	-- (of the walls nobody sees only those are there that the end of a row shows)
-	for _, e in { { open = openLeft, x = 0.2, left = true }, { open = openRight, x = L - 0.2, left = false } } do
+	for _, e in { { open = openLeft, x = 0.24, left = true }, { open = openRight, x = L - 0.24, left = false } } do
 		if e.open then
 			part(m, "Side", V(0.4, LOW - 0.3, deep - 0.7), W * CFrame.new(e.x, (LOW - 0.3) / 2, deep / 2 + 0.33), "daub", o.tint)
 			sideTimber(m, W, L, deep, o.jetty, o.up, e.left, stone)
@@ -613,7 +615,7 @@ local function front(parent: Instance, W: CFrame, L_: number, D: number, openLef
 	local bays = math.max(2, math.floor(L / 4.4 + 0.5))
 	for i = 0, bays do
 		local x = postAt(i, bays, L)
-		timber(m, W, x, 1.4, x, LOW - 0.5, 0.06)
+		timber(m, W, x, 1.4, x, LOW - 0.79, 0.06)
 	end
 	local doorIn = rng:NextInteger(1, bays)
 	local windowIn = if bays > 2 or chance(0.6) then (doorIn % bays) + 1 else 0
@@ -652,7 +654,7 @@ local function blind(parent: Instance, W: CFrame, L_: number, D: number, high: n
 	W = W * CFrame.new(0.04, 0, jit(0.05) + 0.06)
 	local t = tint or pick(WASH)
 	local deep = math.clamp(D, 0.8, 3.4)
-	part(m, "Plinth", V(L, 1.5, 0.9), W * CFrame.new(L / 2, 0.65, 0.35), "rubble", Color3.fromRGB(88, 85, 80))
+	part(m, "Plinth", V(L + 0.12, 1.5, 0.9), W * CFrame.new(L / 2, 0.65, 0.35), "rubble", Color3.fromRGB(88, 85, 80))
 	part(m, "Plaster", V(L, high, deep - 0.1), W * CFrame.new(L / 2, high / 2, deep / 2 + 0.05), "daub", t)
 	local bays = math.max(1, math.floor(L / 5.2 + 0.5))
 	for i = 0, bays do
@@ -666,6 +668,36 @@ local function blind(parent: Instance, W: CFrame, L_: number, D: number, high: n
 	local slope = (deep + 1) / math.cos(lean)
 	part(m, "Roof", V(L + 0.3, 0.5, slope), W * CFrame.new(L / 2, high + (deep + 1) * math.tan(lean) / 2 - 0.3, deep / 2 - 0.5) * CFrame.Angles(lean, 0, 0), "shingles", Color3.fromRGB(112, 108, 104))
 	return m
+end
+
+-- What is left of a stretch when the sides of the houses round the corner are taken away: where one of them stands on the line of the
+-- lane already, it is the wall.
+local built: { Rect } = {}
+local function bare(e: Edge): { Edge }
+	local alongX = e.side == "N" or e.side == "S"
+	local cuts: { { number } } = {}
+	for _, r in built do
+		local face = if e.side == "N" then r.Z0 elseif e.side == "S" then r.Z1 elseif e.side == "E" then r.X0 else r.X1
+		local c0, c1 = if alongX then r.X0 else r.Z0, if alongX then r.X1 else r.Z1
+		if math.abs(face - e.at) < 0.2 and c1 > e.from + 0.1 and c0 < e.to - 0.1 then
+			table.insert(cuts, { c0, c1 })
+		end
+	end
+	table.sort(cuts, function(p, q)
+		return p[1] < q[1]
+	end)
+	local list: { Edge } = {}
+	local from = e.from
+	for _, c in cuts do
+		if c[1] - from > 0.3 then
+			table.insert(list, { side = e.side, at = e.at, from = from, to = c[1], room = e.room })
+		end
+		from = math.max(from, c[2])
+	end
+	if e.to - from > 0.3 then
+		table.insert(list, { side = e.side, at = e.at, from = from, to = e.to, room = e.room })
+	end
+	return list
 end
 
 --==========================================================================
@@ -686,57 +718,71 @@ local function endSeen(side: string, at: number, finish: number, dir: number): b
 	return false
 end
 
+-- One bare stretch: houses of twelve to eighteen studs, as many as go into it.
+local function row(f: Instance, e: Edge): (number, number)
+	local long = e.to - e.from
+	local n = math.max(1, math.floor(long / 15 + 0.5))
+	if long / n > 18.5 then
+		n += 1
+	end
+	local widths, sum = {}, 0
+	for _ = 1, n do
+		local w = rand(0.84, 1.16)
+		table.insert(widths, w)
+		sum += w
+	end
+	local houses, blinds = 0, 0
+	local from = e.from
+	for i = 1, n do
+		local to = if i == n then e.to else from + widths[i] / sum * long
+		local deep = room(e.side, e.at, from, to, 11.5)
+		local W, L = frameOf(e.side, e.at, from, to)
+		local foot = footprint(e.side, e.at, from, to, math.max(deep, 1.3))
+		if deep >= 5 and L >= 7.5 then
+			local first, last = i == 1 and endSeen(e.side, e.at, from, -1), i == n and endSeen(e.side, e.at, to, 1)
+			if e.side == "S" or e.side == "E" then
+				first, last = last, first -- (their frame begins at the other end)
+			end
+			local street = e.room.id == "gate_street"
+			-- (the first house of Gate Street has the wall with the rule for its side; those at its end are low: over them one sees the keep)
+			front(f, W, L, deep, first, last, street and e.side == "E" and i == n, street, e.room.id == "long_row" and e.side == "S" and from < -146)
+			table.insert(built, foot)
+			houses += 1
+		else
+			blind(f, W, L, deep, if L < 7.5 then rand(12.5, 14) else rand(13, 16.5))
+			blinds += 1
+		end
+		table.insert(taken, foot)
+		from = to
+	end
+	return houses, blinds
+end
+
 local function fronts()
 	local f = section("Fronts")
 	rng = Random.new(72)
 	reckonTaken()
+	table.clear(built)
 	local houses, blinds = 0, 0
 	local list = edges(FRONTS)
 	-- the long ones first: they get the room
 	table.sort(list, function(a, b)
 		return a.to - a.from > b.to - b.from
 	end)
-	for _, e in list do
-		local long = e.to - e.from
-		if e.room.id == "court" and e.side == "S" and e.from > -149 then
-			-- beside the mouth of the street stands only a garden wall: over it one sees the keep
-			local W, L = frameOf(e.side, e.at, e.from, e.to)
+	for _, whole in list do
+		if whole.room.id == "court" and whole.side == "S" and whole.from > -149 then
+			-- beside the mouth of the street a wall of stone, and on it the rule
+			local W, L = frameOf(whole.side, whole.at, whole.from, whole.to)
 			local m = model(f, "GardenWall")
-			part(m, "Stone", V(L, 7.4, 1.4), W * CFrame.new(L / 2, 3.6, 0.72), "rubble", Color3.fromRGB(104, 100, 95))
-			part(m, "Coping", V(L + 0.2, 0.5, 2), W * CFrame.new(L / 2, 7.5, 0.72), "stone", Color3.fromRGB(92, 89, 84))
-			table.insert(taken, footprint(e.side, e.at, e.from, e.to, 1.6))
-			continue
-		end
-		-- houses of twelve to eighteen studs, as many as go into it
-		local n = math.max(1, math.floor(long / 15 + 0.5))
-		if long / n > 18.5 then
-			n += 1
-		end
-		local widths, sum = {}, 0
-		for _ = 1, n do
-			local w = rand(0.84, 1.16)
-			table.insert(widths, w)
-			sum += w
-		end
-		local from = e.from
-		for i = 1, n do
-			local to = if i == n then e.to else from + widths[i] / sum * long
-			local deep = room(e.side, e.at, from, to, 11.5)
-			local W, L = frameOf(e.side, e.at, from, to)
-			if deep >= 5 and L >= 7.5 then
-				local first, last = i == 1 and endSeen(e.side, e.at, from, -1), i == n and endSeen(e.side, e.at, to, 1)
-				if e.side == "S" or e.side == "E" then
-					first, last = last, first -- (their frame begins at the other end)
-				end
-				-- (the first house of Gate Street has the wall with the rule for its side)
-				front(f, W, L, deep, first, last, e.room.id == "gate_street" and e.side == "E" and i == n, e.room.id == "gate_street", e.room.id == "long_row" and e.side == "S" and from < -146)
-				houses += 1
-			else
-				blind(f, W, L, deep, if L < 7.5 then rand(12.5, 14) else rand(13, 16.5))
-				blinds += 1
+			part(m, "Stone", V(L, 7.4, 1.4), W * CFrame.new(L / 2, 3.6, 0.6), "rubble", Color3.fromRGB(104, 100, 95))
+			part(m, "Coping", V(L + 0.2, 0.5, 2), W * CFrame.new(L / 2, 7.5, 0.6), "stone", Color3.fromRGB(92, 89, 84))
+			table.insert(taken, footprint(whole.side, whole.at, whole.from, whole.to, 1.6))
+		else
+			for _, e in bare(whole) do
+				local h, b = row(f, e)
+				houses += h
+				blinds += b
 			end
-			table.insert(taken, footprint(e.side, e.at, from, to, math.max(deep, 1.3)))
-			from = to
 		end
 	end
 	say(("fronts: %d houses, %d blind walls, %d parts"):format(houses, blinds, #f:GetDescendants()))
@@ -769,14 +815,16 @@ local function yards()
 	for _, e in edges({ yard = true, alley = true }) do
 		local W, L = frameOf(e.side, e.at, e.from, e.to)
 		if e.room.kind == "alley" then
-			local from = e.from
-			local n = math.max(1, math.floor(L / 13 + 0.5))
-			for i = 1, n do
-				local to = e.from + (e.to - e.from) * i / n
-				local w, long = frameOf(e.side, e.at, from, to)
-				blind(f, w, long, room(e.side, e.at, from, to, 3.4), rand(11.5, 15))
-				sides += 1
-				from = to
+			for _, s in bare(e) do
+				local from = s.from
+				local n = math.max(1, math.floor((s.to - s.from) / 13 + 0.5))
+				for i = 1, n do
+					local to = s.from + (s.to - s.from) * i / n
+					local w, long = frameOf(s.side, s.at, from, to)
+					blind(f, w, long, room(s.side, s.at, from, to, 3.4), rand(11.5, 15))
+					sides += 1
+					from = to
+				end
 			end
 		elseif L > 9 and chance(0.42) then
 			local m = model(f, "GardenWall")
@@ -817,9 +865,9 @@ local function pierced(m: Instance, W: CFrame, L: number, high: number, T: numbe
 	-- timber round each hole, on both faces
 	for _, h in holes do
 		for _, z in { 0, T + 0.12 } do
-			timber(m, W, h.x0 - 0.3, math.max(h.y0 - 0.5, 0.2), h.x0 - 0.3, h.y1 + 0.6, z, 0.6)
-			timber(m, W, h.x1 + 0.3, math.max(h.y0 - 0.5, 0.2), h.x1 + 0.3, h.y1 + 0.6, z, 0.6)
-			timber(m, W, h.x0 - 0.6, h.y1 + 0.32, h.x1 + 0.6, h.y1 + 0.32, z, 0.6)
+			timber(m, W, h.x0 - 0.26, math.max(h.y0 - 0.5, 0.2), h.x0 - 0.26, h.y1 + 0.58, z, 0.6)
+			timber(m, W, h.x1 + 0.26, math.max(h.y0 - 0.5, 0.2), h.x1 + 0.26, h.y1 + 0.58, z, 0.6)
+			timber(m, W, h.x0 - 0.62, h.y1 + 0.26, h.x1 + 0.62, h.y1 + 0.26, z, 0.6)
 		end
 	end
 end
@@ -940,7 +988,7 @@ local function realHouse(f: Instance, doors: Instance, windows: Instance, r: any
 	local W, L = frameOf(side, at, (if alongX then r.X0 else r.Z0) - 1, (if alongX then r.X1 else r.Z1) + 1)
 	local D = (if alongX then r.Z1 - r.Z0 else r.X1 - r.X0) + 2
 	local o = lookOf(L)
-	o.gable = L < 19 and chance(0.4)
+	o.gable = D > L or chance(0.3) -- (a deep house turns its gable to the lane, or its roof would be as high as a church's)
 	local floor = F - G
 	local function own(x: number, z: number): Vector3
 		return W:PointToObjectSpace(V(x, G, z))
@@ -974,8 +1022,8 @@ local function realHouse(f: Instance, doors: Instance, windows: Instance, r: any
 	for _, x in { 0.5, L - 0.5 } do
 		part(m, "Wall", V(1, LOW - 0.3, D - 2), W * CFrame.new(x, (LOW - 0.3) / 2, D / 2), "daub", o.tint)
 	end
-	part(m, "Plinth", V(L + 0.1, 1.1, 0.5), W * CFrame.new(L / 2, -0.1, 0.1), "rubble", Color3.fromRGB(88, 85, 80))
-	for _, x in { 0.36, L - 0.36 } do
+	part(m, "Plinth", V(L + 0.12, 1.1, 0.5), W * CFrame.new(L / 2, -0.1, 0.1), "rubble", Color3.fromRGB(88, 85, 80))
+	for _, x in { 0.33, L - 0.33 } do
 		timber(m, W, x, 0.4, x, LOW - 0.5, 0)
 	end
 	-- FLOOR, CEILING, BEAMS
@@ -1058,7 +1106,7 @@ local function realHouse(f: Instance, doors: Instance, windows: Instance, r: any
 		part(m, "Mattress", V(broad - 0.3, 0.6, long - 0.4), c * CFrame.new(0, 1.55, 0), "linen", CLOTH[2])
 		light(part(m, "Blanket", V(broad - 0.1, 0.24, long * 0.62), c * CFrame.new(0, 1.92, -long * 0.17), "burlap", pick({ Color3.fromRGB(96, 84, 70), Color3.fromRGB(84, 90, 92), Color3.fromRGB(104, 88, 62) })))
 		light(part(m, "Pillow", V(broad - 0.9, 0.36, 1), c * CFrame.new(0, 1.98, long / 2 - 0.9) * CFrame.Angles(rad(-6), 0, 0), "linen", CLOTH[1]))
-		part(m, "HeadBoard", V(broad, 3.1, 0.3), c * CFrame.new(0, 1.55, long / 2 - 0.1), "oakDark")
+		part(m, "HeadBoard", V(broad + 0.12, 3.1, 0.3), c * CFrame.new(0, 1.55, long / 2 - 0.08), "oakDark")
 	end
 	local he = has.hearth
 	if he then
@@ -1095,7 +1143,7 @@ local function houses()
 	local w = H.window(H.First.house) :: any
 	local side = ({ N = "S", S = "N", E = "W", W = "E" } :: any)[w.out]
 	local W = frameOf(side, w.z + 0.5, w.x - H.Window.Wide / 2, w.x + H.Window.Wide / 2)
-	local shutter = leafOf(windows:FindFirstChild(H.First.house) :: any, "Shutter", W, 0, H.Window.Wide, F - G + H.Window.Sill, H.Window.Head - H.Window.Sill, -0.16, false)
+	local shutter = leafOf(windows:FindFirstChild(H.First.house) :: any, "Shutter", W, 0, H.Window.Wide, F - G + H.Window.Sill, H.Window.Head - H.Window.Sill, -0.24, false)
 	shutter:SetAttribute("Opens", -168)
 	say(("houses: eight, %d doors, %d parts"):format(#doors:GetChildren(), #f:GetDescendants() + #doors:GetDescendants() + #windows:GetDescendants()))
 end
@@ -1326,15 +1374,15 @@ function make.sheet(m, s)
 		light(beam(m, "Post", (c * CFrame.new(x * (long / 2 + 0.2), -0.4, 0)).Position, (c * CFrame.new(x * (long / 2 + 0.3), 8.2, jit(0.2))).Position, 0.36, 0.36, "oakDark"))
 	end
 	-- the line sags a little
-	local a, b = c * CFrame.new(-long / 2 - 0.25, 7.9, 0), c * CFrame.new(long / 2 + 0.25, 7.9, 0)
-	local mid = c * CFrame.new(0, 7.45, 0)
+	local a, b = c * CFrame.new(-long / 2 - 0.25, 7.54, 0), c * CFrame.new(long / 2 + 0.25, 7.54, 0)
+	local mid = c * CFrame.new(0, 7.42, 0)
 	light(pole(m, "Line", a.Position, mid.Position, 0.06, "burlap"))
 	light(pole(m, "Line", mid.Position, b.Position, 0.06, "burlap"))
 	local n = math.max(1, math.floor(long / 5.4 + 0.5))
 	for i = 1, n do
 		local wide = long / n - 0.3
 		local x = (i - (n + 1) / 2) * long / n
-		cloth(m, "Sheet", c * CFrame.new(x, 7.42 + jit(0.06), 0) * CFrame.Angles(0, rad(jit(2.4)), 0), wide, rand(6.2, 6.8), rand(0.7, 1.1), pick(CLOTH), i % 2 == 0)
+		cloth(m, "Sheet", c * CFrame.new(x, 7.5, 0) * CFrame.Angles(0, rad(jit(2.4)), 0), wide, rand(6.2, 6.8), rand(0.7, 1.1), pick(CLOTH), i % 2 == 0)
 	end
 end
 
@@ -1354,6 +1402,7 @@ function make.stall(m, s)
 			part(m, "Back", V(long - 0.5, 1.5, 0.18), c * CFrame.new(0, 1.2 + i * 1.8, deep / 2 - 0.2), "planks", Color3.fromRGB(104, 92, 80))
 		end
 	end
+	light(beam(m, "Rail", (c * CFrame.new(-long / 2 + 0.1, 7.2, -deep / 2 + 0.22)).Position, (c * CFrame.new(long / 2 - 0.1, 7.2, -deep / 2 + 0.22)).Position, 0.24, 0.3, "oakDark"))
 	-- its cloth: once striped, now one grey; a third of it hangs down torn
 	local pitch = math.atan2(1.2, deep - 0.4)
 	local gone = rng:NextInteger(1, 3)
@@ -1388,20 +1437,20 @@ function make.well(m, s)
 	end
 	for i = 0, n - 1 do
 		local a = i / n * 2 * math.pi
-		part(m, "Rim", V(2 * math.pi * r / n + 0.05, 0.36, 1.1), c * CFrame.Angles(0, a, 0) * CFrame.new(0, 2.82, -(r - 0.5)), "stone", Color3.fromRGB(122, 118, 111))
+		part(m, "Rim", V(2 * math.pi * r / n + 0.05, 0.36, 1.1), c * CFrame.Angles(0, a, 0) * CFrame.new(0, 2.82 + (i % 2) * 0.04, -(r - 0.5)), "stone", Color3.fromRGB(122, 118, 111))
 	end
 	light(drum(m, "Dark", c * CFrame.new(0, 0.04, 0), r - 0.7, 0.1, "dark"))
 	wall(m, "Stop", V(3.4, 2.9, 3.4), c * CFrame.new(0, 1.45, 0))
 	-- two posts, a roller, a rope with a pail, a small roof
 	local f = c * CFrame.Angles(0, rad(40), 0)
 	for _, x in { -1, 1 } do
-		light(beam(m, "Post", (f * CFrame.new(x * (r - 0.4), 2.6, 0)).Position, (f * CFrame.new(x * (r - 0.4), 8.4, 0)).Position, 0.44, 0.44, "oakDark"))
+		light(beam(m, "Post", (f * CFrame.new(x * (r - 0.4), 2.6, 0)).Position, (f * CFrame.new(x * (r - 0.4), 9.75, 0)).Position, 0.44, 0.44, "oakDark"))
 	end
 	light(pole(m, "Roller", (f * CFrame.new(-r + 0.3, 6.2, 0)).Position, (f * CFrame.new(r - 0.3, 6.2, 0)).Position, 0.3, "oak"))
 	light(pole(m, "Rope", (f * CFrame.new(0.3, 6, -0.3)).Position, (f * CFrame.new(0.3, 1.2, -0.3)).Position, 0.07, "burlap"))
 	light(drum(m, "Pail", f * CFrame.new(1.6, 3, 1.5), 0.55, 1, "planks"))
 	for _, z in { -1, 1 } do
-		light(part(m, "Roof", V(r * 2 + 1, 0.3, 2.9), f * CFrame.new(0, 9.1, z * 1.05) * CFrame.Angles(rad(z * 40), 0, 0), "shingles", Color3.fromRGB(110, 106, 102)))
+		light(part(m, "Roof", V(r * 2 + 1 + z * 0.05, 0.3, 2.9), f * CFrame.new(0, 9.1, z * 1.05) * CFrame.Angles(rad(z * 40), 0, 0), "shingles", Color3.fromRGB(110, 106, 102)))
 	end
 end
 
@@ -1432,12 +1481,12 @@ function make.hens(m, s)
 	light(part(m, "Hatch", V(1.5, 1.7, 0.14), c * CFrame.new(-long * 0.2 + 1.5, 2.7, -deep / 2 + 0.28), "planks"))
 	light(beam(m, "Plank", (c * CFrame.new(-long * 0.2, 1.7, -deep / 2 + 0.3)).Position, (c * CFrame.new(-long * 0.2 - 2.6, 0.1, -deep / 2 + 0.1)).Position, 1, 0.16, "planks"))
 	for _, z in { -1, 1 } do
-		light(part(m, "Roof", V(long + 0.3, 0.3, deep / 2 + 0.9), c * CFrame.new(0, 5.85, z * (deep / 4 + 0.05)) * CFrame.Angles(rad(z * 28), 0, 0), "shingles", Color3.fromRGB(110, 106, 102)))
+		light(part(m, "Roof", V(long + 0.3 + z * 0.05, 0.3, deep / 2 + 0.9), c * CFrame.new(0, 5.85, z * (deep / 4 + 0.05)) * CFrame.Angles(rad(z * 28), 0, 0), "shingles", Color3.fromRGB(110, 106, 102)))
 	end
 	wall(m, "Stop", V(long, 6.6, deep), c * CFrame.new(0, 3.3, 0))
 	-- feathers and straw are all that is left
-	for _ = 1, 7 do
-		light(part(m, "Straw", V(rand(0.8, 1.6), 0.08, 0.2), c * CFrame.new(rand(-long / 2, long / 2), 0.06, -deep / 2 - rand(0, 1.6)) * CFrame.Angles(0, rand(0, 3), 0), "hay", Color3.fromRGB(150, 138, 108)))
+	for i = 1, 7 do
+		light(part(m, "Straw", V(rand(0.8, 1.6), 0.08, 0.2), c * CFrame.new(rand(-long / 2, long / 2), 0.02 + i * 0.02, -deep / 2 - rand(0, 1.6)) * CFrame.Angles(0, rand(0, 3), 0), "hay", Color3.fromRGB(150, 138, 108)))
 	end
 end
 
@@ -1476,9 +1525,9 @@ function make.fallen(m, s)
 		local g = c * CFrame.new(0.4, 2.5 + i * 0.4, z) * CFrame.Angles(0, rad(jit(7)), rad(if i == 1 then 47 else 39))
 		part(m, "Front", V(8.6, 0.6, wide * 0.46), g, "daub", tint)
 		for k = -1, 1 do
-			light(part(m, "Timber", V(9, 0.4, 0.7), g * CFrame.new(0.2, 0.42, k * wide * 0.17), "oakDark"))
+			light(part(m, "Timber", V(9 + k * 0.1, 0.4 + k * 0.05, 0.7), g * CFrame.new(0.2, 0.46, k * wide * 0.17), "oakDark"))
 		end
-		light(part(m, "Timber", V(0.7, 0.42, wide * 0.44), g * CFrame.new(1.4, 0.44, 0), "oakDark"))
+		light(part(m, "Timber", V(0.7, 0.5, wide * 0.44), g * CFrame.new(1.4, 0.52, 0), "oakDark"))
 	end
 	part(m, "Slab", V(5.4, 0.5, wide * 0.7), c * CFrame.new(2.2, 6.6, 0.4) * CFrame.Angles(rad(6), rad(4), rad(24)), "shingles", Color3.fromRGB(110, 106, 102))
 	for _ = 1, 9 do
@@ -1682,7 +1731,7 @@ local function works()
 		local eave = wallAt + out * (lip + 0.5)
 		eave = V(eave.X, roofUnder(wallAt + out * lip) + 0.4, eave.Z)
 		local ridge, top = wallAt, G
-		for back = 0, 9, 0.5 do
+		for back = 0, 16, 0.5 do
 			local y = roofUnder(wallAt - out * back)
 			if y > top then
 				ridge, top = wallAt - out * back, y
@@ -1713,7 +1762,7 @@ local function works()
 	for _, z in { r.Z0, r.Z1 } do
 		beam(shed, "Post", V(r.X0 + 0.3, G - 0.3, z), V(r.X0 + 0.3, G + 10.2, z), 0.7, 0.7, "oakDark")
 	end
-	beam(shed, "Lintel", V(r.X0 + 0.3, G + 10, r.Z0 - 0.4), V(r.X0 + 0.3, G + 10, r.Z1 + 0.4), 0.7, 0.8, "oakDark")
+	beam(shed, "Lintel", V(r.X0 + 0.3, G + 10, r.Z0 - 0.4), V(r.X0 + 0.3, G + 10, r.Z1 + 0.4), 0.8, 0.8, "oakDark")
 	part(shed, "Roof", V(lx + 2.6, 0.45, lz + 1.6), CFrame.new(cx - 0.6, G + 11, cz) * CFrame.Angles(0, 0, rad(10)), "shingles", Color3.fromRGB(110, 106, 102))
 	wall(shed, "Stop", V(lx + 1, 20, lz + 1), CFrame.new(cx, G + 21.6, cz)).CanQuery = false
 
