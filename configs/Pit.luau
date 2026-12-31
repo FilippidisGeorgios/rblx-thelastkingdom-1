@@ -106,6 +106,7 @@ local Pit = {
 	-- HIS LIGHT (Shared/World/Lamp)
 	--======================================================================
 	Lamp = {
+		Colour = Color3.fromRGB(206, 226, 222),
 		Before = 14, -- so far before him it hangs while he goes round
 		Over = 9, -- so high over the cart
 		High = 3, -- never higher
@@ -187,6 +188,7 @@ local Pit = {
 		From = 253, -- degrees: here the road is broken off,
 		To = 262.5, -- and here it goes on
 		Wide = 9,
+		Up = 80, -- degrees: so it stands before it is let down
 		Seconds = 5, -- of turning, for one pair of hands
 		More = 0.7, -- each further pair counts so much
 		Falls = 1.5, -- the bridge comes down
@@ -199,12 +201,18 @@ local Pit = {
 		Out = 15, -- how far the arm reaches over the drop
 		Points = 447.5, -- where the rails part; the cart's middle stands `Stop` before it
 		Stop = 6.2,
+		Lean = -34, -- degrees: so the lever stands; pulled, it leans as far the other way
 		Hold = 2.2,
 		Turns = 1.2,
 		Adit = 426,
 	},
 	Rock = {
 		At = 621,
+		Radius = 4.2,
+		-- the bucket hangs from this height, on so long a rope, and is held back by so many degrees
+		Pivot = 1,
+		Rope = 25.9,
+		Back = 42,
 		Stop = 9.6,
 		Hold = 0.8,
 		Swings = 1.15, -- the bucket is there
@@ -221,7 +229,7 @@ local Pit = {
 	-- so far apart may two shelters be (tools/luau/checks/pit.js)
 	Shelter = 30,
 	-- degrees of the boards that stand on the edge, and of the pockets in the wall
-	Screens = { 204, 222, 277, 302, 324, 344, 421, 462, 480, 506, 530, 566, 588, 636, 660, 682 },
+	Screens = { 179, 204, 222, 246, 277, 302, 324, 344, 367, 421, 453, 465, 482, 508, 530, 566, 588, 628.5, 642, 662, 682 },
 	Pockets = { 211, 290, 334, 378, 470, 498, 556, 646, 690 },
 	Miners = { 197, 232, 286, 313, 455, 490, 548, 577 }, -- the stone ones on the road; those at the bottom are the builder's
 
@@ -233,6 +241,9 @@ local Pit = {
 		Wide = 11,
 		High = 10,
 		Room = { From = 16, To = 38, Wide = 17, High = 12 }, -- studs behind the mouth
+		-- the tunnel goes into a shoulder of rock that stands out from the wall: north of the mouth, so far in (w) at the floor, as
+		-- far as `Full` degrees, and none of it from `To` on
+		Shoulder = { Z = -1103.4, W = 58, Full = 30, To = 48, Top = 50 },
 	},
 	End = {
 		-- he kneels here, and looks into the mouth
@@ -269,6 +280,13 @@ local Pit = {
 	Ride = {
 		Size = Vector3.new(5, 3.4, 10),
 		Seats = 8,
+		-- where one sits: four planks (studs behind the middle of the cart), two on each; so high over the line of the road
+		Rows = { -3.3, -1.1, 1.1, 3.3 },
+		Beside = 1.05,
+		SeatAt = 3.2,
+		Under = 4.6, -- what hangs over the rails hangs so high: one who crouches passes under it
+		Start = 0, -- (its middle, studs along the ride)
+		PostSide = 5, -- the post with the rope one cuts: so far to its side
 		From = 26, -- its middle stands so far inside the tunnel (studs behind the mouth)
 		--[[
 			Here it leaves the road, onto a trestle that hangs over the drop; it climbs, crosses over the road, and ends in the air. Each key:

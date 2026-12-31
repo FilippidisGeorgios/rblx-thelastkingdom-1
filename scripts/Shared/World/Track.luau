@@ -32,6 +32,7 @@ export type Shape = {
 	point: (degrees: number, w: number, y: number?) -> Vector3,
 	polar: (x: number, z: number) -> (number, number),
 	floor: (degrees: number) -> number,
+	bare: (degrees: number) -> number,
 	first: number,
 	last: number,
 }
@@ -87,7 +88,7 @@ function Track.shape(def: any): Shape
 	local w, y = smooth(keys, 2), smooth(keys, 3)
 	local a, b, centre = def.Rim.A, def.Rim.B, def.Centre
 	local first, last = keys[1][1], keys[#keys][1]
-	local shape = { w = w, y = y, first = first, last = last }
+	local shape = { w = w, y = y, first = first, last = last } :: any
 
 	function shape.point(degrees: number, win: number, high: number?): Vector3
 		local r = math.rad(degrees)
@@ -109,8 +110,19 @@ function Track.shape(def: any): Shape
 		return low, math.deg(math.atan2(dz / (b - low), dx / (a - low))) % 360
 	end
 
-	-- So far in from the rim the floor begins: under the inner edge of the lowest round there.
+	-- So far in from the rim the floor begins: under the inner edge of the lowest round there; before the tunnel's shoulder.
+	local shoulder = def.Tunnel and def.Tunnel.Shoulder
 	function shape.floor(degrees: number): number
+		local at = degrees % 360
+		if shoulder and at > 0 and at < shoulder.To then
+			local bare = shape.bare(at)
+			local share = math.clamp((shoulder.To - at) / (shoulder.To - shoulder.Full), 0, 1)
+			return bare + math.max(0, shoulder.W - bare) * share * share * (3 - 2 * share)
+		end
+		return shape.bare(at)
+	end
+	-- (the same as if there were no shoulder)
+	function shape.bare(degrees: number): number
 		local at = degrees % 360
 		while at + 360 <= last do
 			at += 360
