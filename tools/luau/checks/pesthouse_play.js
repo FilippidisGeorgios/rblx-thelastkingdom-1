@@ -277,8 +277,11 @@ function whole(kinds, seeds) {
 			const G = start(kind.split(','), seed).play(900), [least, most, dead] = LAW[kind] || [60, 900, 9]; times.push(G.doneAt);
 			if (danger) { const quick = 1 + 0.1 * danger / 100, full = 25 - 5 * danger / 100, p = G.people[0].log; say(Math.abs(G.nurse.pace - quick) < 1e-6 && Math.abs(p.full - full) < 0.01, `danger ${danger}: she is ${G.nurse.pace.toFixed(3)} as quick, a flame lasts ${f1(p.full)} s`); }
 			const deaths = G.people.map((p) => p.log.deaths.length), left = G.people.flatMap((p) => p.log.fires).sort((a, b) => a.t - b.t);
+			// (a hunter who is not there is no fair one: she is seen, and nobody walks about in the dark for ever)
+			const absent = G.people.filter((p) => p.log.met.length < 5 || (p.log.longest || 0) > 40).map((p) => `${p.name} is left alone: seen ${p.log.met.length} times, ${f1(p.log.longest || 0)} s in the dark at a stretch`);
+			if (absent.length) say(false, absent.join('; '));
 			say(G.doneAt !== undefined && G.doneAt >= least && G.doneAt <= most && Math.max(...deaths) <= dead, `${kind}, seed ${seed}: ${G.doneAt === undefined ? 'NOT DONE after 900 s' : `${Math.floor(G.doneAt / 60)}:${String(Math.floor(G.doneAt % 60)).padStart(2, '0')}`}; deaths ${deaths}; flame left at the fires ${left.map((f) => `${f.id} ${f.left}`).join(', ')}`);
-			for (const p of G.people) { const l = p.log; console.log(`         ${p.name}: seen her ${l.met.length} times, nearest ${f1(l.nearest)}; torch out ${l.out} times, ${f1(l.dark)} s in the dark; relit ${l.relit}, from a friend ${l.friend}, candles lit ${l.candles}; ${l.way.toFixed(0)} studs; got up ${G.risen}${l.deaths.map((d) => `; died at ${d.t.toFixed(0)} s in ${d.room} (${d.at.map((v) => v.toFixed(0))}), by ${d.by}`).join('')}`); }
+			for (const p of G.people) { const l = p.log; console.log(`         ${p.name}: seen her ${l.met.length} times, nearest ${f1(l.nearest)}; torch out ${l.out} times, ${f1(l.dark)} s in the dark (${f1(l.longest || 0)} at a stretch); relit ${l.relit}, from a friend ${l.friend}, candles lit ${l.candles}; ${l.way.toFixed(0)} studs; got up ${G.risen}${l.deaths.map((d) => `; died at ${d.t.toFixed(0)} s in ${d.room} (${d.at.map((v) => v.toFixed(0))}), by ${d.by}`).join('')}`); }
 		}
 	}
 }

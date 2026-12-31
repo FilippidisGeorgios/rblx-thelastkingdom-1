@@ -182,7 +182,7 @@ class Person {
 			// (the wind: it is dark all round, and it is said. What he still knows of is what he sees now)
 			if (was.left > 1.5) { for (const c of Object.values(this.known.candles)) c.on = false; for (const f of Object.values(this.known.fires)) if (f.id === 'still') f.on = false; this.log.wind = +t.toFixed(1); this.goal = null; this.toward = null; this.wait = { till: t + 1.4, face: [this.G.blown.x, this.G.blown.z], stays: true }; }
 		}
-		if (this.alive && !this.caught && (!this.torch || !this.torch.lit) && this.dark()) this.log.dark += DT;
+		if (this.alive && !this.caught && (!this.torch || !this.torch.lit) && this.dark()) { this.log.dark += DT; this.inDark = (this.inDark || 0) + DT; this.log.longest = Math.max(this.log.longest || 0, this.inDark); } else this.inDark = 0;
 		const n = this.G.nurse; if (this.alive && n.here && this.dark()) this.log.nearest = Math.min(this.log.nearest, hyp(n.x - this.at[0], n.z - this.at[1]));
 	}
 	room() { const c = this.G.map.cell(...this.at); return c < 0 ? '' : this.G.map.rooms[c]; }

@@ -55,7 +55,7 @@ local DOOR_NEAR = 11 -- somebody with a torch so near the front door from outsid
 local DRAWN = 1.3 -- seconds in which a blanket is drawn over a head (Controllers/LinenController draws it)
 
 type Candle = { id: string, at: Vector3, room: string?, pair: number?, lit: boolean, model: Instance, flame: BasePart?, prompt: ProximityPrompt }
-type Basket = { id: string, at: Vector3, number: number, burning: boolean, counted: boolean, model: Instance, prompt: ProximityPrompt }
+type Basket = { id: string, at: Vector3, ring: Ring, number: number, burning: boolean, counted: boolean, model: Instance, prompt: ProximityPrompt }
 type Sleeper = { id: string, at: Vector3, up: Vector3, dark: number, entity: string?, held: boolean, over: boolean }
 type Ring = { at: Vector3, r: number }
 
@@ -356,6 +356,7 @@ function PestHouse.create(ctx: any, _def: any)
 		local b: Basket = {
 			id = def.id,
 			at = def.at,
+			ring = { at = def.at, r = F.Ring },
 			number = number,
 			burning = false,
 			counted = false,
@@ -424,7 +425,8 @@ function PestHouse.create(ctx: any, _def: any)
 		return if star then star.at else house.Fires[#house.Fires].at
 	end
 
-	local sight: { people: { any }, rings: { Ring }, next: Vector3?, front: number? } = { people = {}, rings = {}, next = nil, front = nil }
+	local sight: { people: { any }, rings: { Ring }, fires: { Ring }, next: Vector3?, front: number? } =
+		{ people = {}, rings = {}, fires = {}, next = nil, front = nil }
 	local look: (number) -> ()
 
 	gust = function()
@@ -749,6 +751,7 @@ function PestHouse.create(ctx: any, _def: any)
 		local people, rings = sight.people, sight.rings
 		table.clear(people)
 		table.clear(rings)
+		table.clear(sight.fires)
 		local scene = nurse.brain().state == "Scene"
 		for _, player in Players:GetPlayers() do
 			local character = player.Character
@@ -769,7 +772,8 @@ function PestHouse.create(ctx: any, _def: any)
 		sight.next = nil
 		for _, b in baskets do
 			if b.burning then
-				table.insert(rings, { at = b.at, r = F.Ring })
+				table.insert(rings, b.ring)
+				table.insert(sight.fires, b.ring)
 			elseif not b.counted and not sight.next then
 				sight.next = b.at
 			end

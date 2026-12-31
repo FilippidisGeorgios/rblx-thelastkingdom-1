@@ -39,6 +39,7 @@ export type Person = { id: any, at: Vector3, look: Vector3, lit: boolean } -- li
 export type Sight = {
 	people: { Person }, -- the living, in the house or before it
 	rings: { Ring }, -- every ring of light there is
+	fires: { Ring }?, -- those of them that stay where they are: the fever fires that burn now
 	next: Vector3?, -- the fever fire they have to go to next
 	front: number?, -- the corridor: x of the last candle that went out
 }
@@ -68,7 +69,7 @@ export type Brain = typeof(setmetatable(
 		planned: number,
 		target: any,
 		dark: { [any]: number },
-		fires: { Ring }, -- the fever fires that burn
+		fires: { Ring }, -- the fever fires that the house is cut by
 		sides: { number }?, -- the sides they have cut the house in (nil: none burns)
 		among: { [number]: boolean }, -- on which of them somebody is, in this step
 		hers: number, -- on which she is (0: all the same)
@@ -260,13 +261,23 @@ function NurseBrain.parted(self: Brain, at: Vector3, side: number): boolean
 	return its ~= 0 and its ~= side
 end
 
--- (when a fire has caught, and when a door has opened)
-local function cut(self: Brain)
-	self.sides = if #self.fires > 0 then self.plan:sides(self.fires) else nil
+-- The fires that burn are not those of the last time (one was lit, the wind took one): the house is cut anew.
+local function cut(self: Brain, fires: { Ring })
+	local same = #fires == #self.fires
+	for i, f in fires do
+		same = same and self.fires[i].at == f.at
+	end
+	if not same then
+		self.fires = table.clone(fires)
+		self.sides = if #fires > 0 then self.plan:sides(fires) else nil
+	end
 end
 
 -- Who is where, for this step.
-local function sort(self: Brain, people: { Person })
+local NONE: { Ring } = {}
+local function sort(self: Brain, sight: Sight)
+	local people = sight.people
+	cut(self, sight.fires or NONE)
 	table.clear(self.among)
 	self.hers, self.alone = 0, false
 	if not self.sides then
@@ -429,8 +440,6 @@ end
 
 -- A fever fire has caught at `at`. True: it caught her too (she cries out).
 function NurseBrain.fired(self: Brain, now: number, at: Vector3): boolean
-	table.insert(self.fires, { at = at, r = self.house.Fire.Ring })
-	cut(self)
 	if self.state == "Wait" or self.over then
 		return false
 	end
@@ -512,7 +521,7 @@ local function gone(self: Brain, now: number, sight: Sight, events: { Event })
 	if self.over or now < self.till then
 		return
 	end
-	sort(self, sight.people)
+	sort(self, sight)
 	local h = haunt(self, sight, self.cfg.Again, true)
 	if not h then
 		self.till = now + 1
@@ -969,7 +978,7 @@ function NurseBrain.gust(self: Brain, now: number, star: Vector3, sight: Sight)
 	end
 	local behind = self.plan -- (what is on this side of the door)
 	self.plan = self.all
-	cut(self)
+	self.fires, self.sides = {}, nil -- (there is more of the house now: cut anew when she next asks)
 	self.state = "Run"
 	self.gesture = true
 	if apart(star, self.star) > 2 then
@@ -1043,7 +1052,7 @@ function NurseBrain.step(self: Brain, now: number, dt: number, sight: Sight): { 
 	elseif self.state == "Run" then
 		run(self, now, dt, sight, events)
 	else
-		sort(self, sight.people)
+		sort(self, sight)
 		local met = touched(self, sight)
 		if met then
 			table.insert(events, { kind = "take", id = met.id, at = self.at })

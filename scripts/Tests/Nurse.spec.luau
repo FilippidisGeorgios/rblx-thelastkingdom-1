@@ -74,7 +74,7 @@ local function stage(seed: number?, pace: number?)
 				table.insert(living, { id = b.id, at = b.at, look = b.look, lit = b.lit })
 			end
 		end
-		return { people = living, rings = S.rings(), next = S.next, front = S.front }
+		return { people = living, rings = S.rings(), fires = S.fires, next = S.next, front = S.front }
 	end
 	function S.count(kind: string): number
 		local n = 0
@@ -829,6 +829,19 @@ return function(t: any)
 		S.free(V(-139.5, House.Floor, -125))
 		S.run(30)
 		assert(a.alive and not b.alive)
+	end)
+
+	t.test("the wind takes a fire: what it had shut is open again", function()
+		local S = stage(6)
+		S.add("a", V(-17, House.Floor, -143), true)
+		S.free(V(-46, House.Floor, -103))
+		light(S, 1)
+		S.run(N.Gone.Fire + 3)
+		local brain = S.brain
+		assert(brain.sides and brain:parted(V(-46, 0, -103), brain.plan:sideOf(brain.sides, -17, -143)))
+		table.clear(S.fires)
+		S.run(1)
+		assert(brain.sides == nil and not brain:parted(V(-46, 0, -103), 1), "she goes round a fire that is out")
 	end)
 
 	t.test("a friend's light in a doorway is no such fire: she does not get round it, and is not lost for good either", function()
