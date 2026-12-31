@@ -80,7 +80,18 @@ Specs: `PestHouse`, `Nurse`, `NurseMotion`, `Torch`, `DeathGroup`, `BareHands`, 
 
 In a running Studio (`tools/play`, docs/Pipelines.md §9): `_G.area(1)`; `_G.dev(1,"house","state")`; `"light","ward"|"linen"|"still"|"last"` (a fire burns; `still` brings the wind); `"candle","c08a",false`; `"risen"`. `god` on = nobody is there for her. `_G.prompts()`: which E can nobody ever see.
 
-What somebody who reads and walks needs: 5:00 to 5:22, no deaths, 10 to 15 s of flame left at the first fire, 13 at the second, 15 to 21 at the third, about 12 s in the dark after the wind. Who runs: 3:25 to 5:25 and up to one death. Who loses his way in the dark: 7:18 and two deaths. Who only stands about: 9:30, no death. Two friends: 6:00, no death.
+Measured (31 December 2026), from the arrival to the open door; the deaths in brackets, one number for each seed:
+
+| Who | An ordinary run | The hardest there is (`danger=100`) |
+|---|---|---|
+| reads and walks | 5:02, 4:53, 5:05 (0, 0, 0) | 5:10, 5:28 (0, 0) |
+| runs | 3:52, 3:52, 3:58 (0, 0, 1) | 3:28 (0) |
+| never reads | 5:22, 5:19, 4:45 (1, 0, 1) | 3:37, 4:54 (1, 3) |
+| has lost his way | 7:12, 6:06, 10:42 (1, 1, 2) | 5:50, 5:09 (2, 1) |
+| stands about | 9:33 (0) | 7:43 (0), with new players |
+| two friends | 4:48 (0 and 0) | 5:28 (0 and 1), with new players |
+
+Whoever reads and walks has 16 to 18 s of flame left at the first fire, 12 to 18 at the second, 13 to 21 at the third (in the hardest run 13 to 15, 8 to 15, 9 to 16), and is about 11 s in the dark after the wind. They see her 10 to 27 times: fewer than five, or 40 s in the dark at a stretch without her, the check calls a fault of the place, as it does a death too many.
 
 ## 6. What was decided on the way
 

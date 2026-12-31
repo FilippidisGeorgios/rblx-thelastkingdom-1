@@ -7,10 +7,11 @@
 - **A torch in the left hand is the clock** (25 s, running burns three times as fast), lit again at four fever fires, at candles and at a friend's. **Its flame leans away from the Nurse**:
   every flame of the house does, on every screen, and nobody says so.
 - **The Nurse**: tall, veiled, no feet, no steps. The candles of the corridor go out towards you; you take a step, she takes one back. She comes only to who has no light, and a touch is death.
-- The third fire brings the wind: every flame out, 130 studs in the dark to one candle.
+- The third fire brings the wind: every flame out, 130 studs in the dark to one candle. Whoever falls there wakes by that fire, which has taken again.
 - **Whoever is alone wakes free and at once, in every area** (`Domain/DeathGroup`); with friends as before.
 - Written down: `docs/systems/PestHouse.md` (what it is, how it is tried, what Studio must still show), `docs/plans/designs/pest-house.md` §6 (what playing it changed).
-- Measured offline: who reads and walks needs 5:00 to 5:22 and dies not once; 1936 parts, 11 lights; every "E" can be asked for from where one can stand.
+- Measured offline: who reads and walks needs about five minutes and dies not once, in the hardest run neither; who has lost his way 6 to 11 minutes, with one or two deaths; 1936 parts,
+  11 lights; every "E" can be asked for from where one can stand.
 
 ## Outside the game: the advert film and the pictures of the page (29 December 2026)
 
