@@ -39,7 +39,7 @@ local Pages = {
 		Title = "The overseer's count",
 		Sign = "Gerrit Hale",
 		Lines = {
-			"- Sixty-one went down this morning.",
+			"- Thirty-four went down this morning.",
 			"- I hold the lamp until the last one is up.",
 			"- I am still counting.",
 		},
