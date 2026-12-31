@@ -15,7 +15,7 @@ const path = require('node:path');
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 
 const WORKERS = 4; // each has a place of its own; more would cost memory and save little
-const LIMIT = 30; // seconds for one case; the slowest takes less than one
+const LIMIT = 90; // seconds for one case; the slowest (FrightsA, the rules for the thread) takes half a minute when the computer is busy
 
 //==========================================================================
 // In a worker: the specs it is given, one after the other
