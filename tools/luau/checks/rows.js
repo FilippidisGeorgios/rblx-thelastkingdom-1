@@ -1,6 +1,6 @@
 'use strict';
 /*
-	checks/rows.js - the Weeping Rows as tools/BuildRows.luau builds them, asked offline (docs/systems/WeepingRows.md).
+	checks/rows.js - the Weeping Rows as tools/BuildRows.luau builds them, asked offline (docs/plans/designs/weeping-rows.md).
 
 		node tools/luau/checks/rows.js [count ways tight doors keep ropes reach seats flicker hang]
 		                                                              (nothing named: all but the last two, 3 s; those: a minute)

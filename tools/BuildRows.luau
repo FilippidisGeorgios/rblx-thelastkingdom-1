@@ -6,7 +6,7 @@
 	       or one piece: "shelf" | "ground" | "fronts" | "yards" | "houses" | "things" | "works" | "marks" | "body"
 	       (each may be run again at any time: it takes away what it made before)
 
-	Builds the WEEPING ROWS (area 7, docs/systems/WeepingRows.md) in the stead of the cheerful street:
+	Builds the WEEPING ROWS (area 7, docs/plans/designs/weeping-rows.md) in the stead of the cheerful street:
 
 	  shelf     everything of the old area goes, whole, to ServerStorage.Assets.Retired.Area7 (its torches on the castle's walls too: no lamp
 	            burns in here)

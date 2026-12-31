@@ -1,7 +1,7 @@
 --!strict
 --[[
 	MournerBrain
-	The seven women of the Weeping Rows (area 7, docs/systems/WeepingRows.md): what each of them notices, when she stops weeping, whom she
+	The seven women of the Weeping Rows (area 7, docs/plans/designs/weeping-rows.md): what each of them notices, when she stops weeping, whom she
 	runs after and what ends it, and how a candle in her window brings her home. No Instances and no services: it is told what is true now
 	(`step`) and says what happened; `Trial/Mourner` carries it out in the world.
 

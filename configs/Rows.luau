@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Config: Rows
-	Every number and every word of the WEEPING ROWS (area 7, docs/systems/WeepingRows.md): the lanes, the houses and their doors, where
+	Every number and every word of the WEEPING ROWS (area 7, docs/plans/designs/weeping-rows.md): the lanes, the houses and their doors, where
 	the women sit, what wakes them, how they run, what a candle in a window does, the three bells on the rope of the gate.
 	The houses are built by `tools/BuildRows.luau` from the lists below, and the ways through the lanes are reckoned from the same lists
 	(Shared/World/PestPlan): what is moved here is moved for the builder, for the women and for the check together.
