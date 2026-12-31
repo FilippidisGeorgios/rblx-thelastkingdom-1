@@ -45,6 +45,18 @@ local Caught = {
 		Rush = { Id = "rbxassetid://9119479417", Volume = 2, Speed = 0.72, Cut = 1.0 }, -- the water breaks
 		Blow = { Id = "rbxassetid://9119388384", Volume = 2.4, Speed = 0.56, Start = 0.2, Cut = 2.6 },
 	},
+	-- (he does not come: his hook takes you up to his eyes. Where you are on the way says Controllers/OverseerController)
+	overseer = {
+		FaceUp = 0.1,
+		From = 9,
+		To = 7,
+		Fov = 50,
+		Shake = 0.55,
+		Range = 24, -- how far the light on his face goes: it is a great face
+		Glow = Color3.fromRGB(206, 226, 222),
+		Rush = { Id = "rbxassetid://9116799404", Volume = 2, Speed = 0.42, Cut = 2.3 }, -- iron groaning, all round you
+		Blow = { Id = "rbxassetid://9119388384", Volume = 2.4, Speed = 0.5, Start = 0.2, Cut = 2.6 },
+	},
 }
 
 return table.freeze(Caught)

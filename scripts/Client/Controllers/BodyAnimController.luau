@@ -455,6 +455,11 @@ end
 --==========================================================================
 local function chooseState(body: Body, now: number, along: number, v: Vector3): string
 	local humanoid = body.humanoid
+	if body.character:GetAttribute("ScenePose") ~= nil then
+		-- (held where it is by whoever gave it the pose: on the hill, or in a cart with nothing under it for a moment)
+		body.airAt = nil
+		return "idle"
+	end
 	local state = if body.mine then humanoid:GetState() else nil
 	if humanoid.Sit then
 		body.airAt = nil
@@ -567,6 +572,12 @@ local function sampleState(body: Body, name: string, layer: Layer, clips: { [str
 			table.clear(scratchB)
 			ClipPlayer.sample(pose, layer.time, scratchB, 1)
 			mix(out, scratchB, sceneW)
+			-- (in the miners' cart one ducks where one sits)
+			if body.scenePose == "ride" and body.duck > 0.001 then
+				table.clear(scratchB)
+				ClipPlayer.sample(clips.pose_duck, layer.time, scratchB, 1)
+				mix(out, scratchB, sceneW * body.duck)
+			end
 		end
 		-- turning on the spot: the feet shuffle round instead of sliding
 		local shuffle = math.clamp((math.abs(body.turn) - 0.9) / 4, 0, 0.42)
@@ -1300,6 +1311,12 @@ local function stepBody(body: Body, dt: number, now: number, clips: { [string]: 
 		return
 	end
 	body.fall = nil
+	-- a body of stone stands as it was when the light took it (Server/World/Trial/Stone)
+	if body.character:GetAttribute("Stone") ~= nil and next(body.last) ~= nil then
+		shouldersHome(body)
+		ClipPlayer.write(body.rig, body.last, nil)
+		return
+	end
 	-- a body at work is posed by WorkPoseController
 	if body.character:GetAttribute("WorkPose") ~= nil then
 		shouldersHome(body)

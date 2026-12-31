@@ -31,6 +31,7 @@ local UserInputService = game:GetService("UserInputService")
 local Client = script.Parent.Parent
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Held = require(ReplicatedStorage.Shared.Util.Held)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
 local StaminaBar = require(Client.UI.StaminaBar)
 local IconButton = require(Client.UI.IconButton)
@@ -95,7 +96,7 @@ local function tryRoll()
 	if not (humanoid and root and root:IsA("BasePart")) or humanoid.Health <= 0 or humanoid.Sit then
 		return
 	end
-	if player:GetAttribute("Crouching") == true then
+	if player:GetAttribute("Crouching") == true or Held.is(character) then
 		return
 	end
 	local state = humanoid:GetState()

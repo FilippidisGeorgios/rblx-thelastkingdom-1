@@ -33,6 +33,7 @@ export type Handle = {
 	holdBegan: (prompt: ProximityPrompt) -> (),
 	holdEnded: (prompt: ProximityPrompt) -> (),
 	done: (prompt: ProximityPrompt) -> (),
+	struck: () -> (), -- the key was struck once more (for what asks for many: Controllers/StoneController): the boss jumps
 	destroy: () -> (),
 }
 
@@ -367,6 +368,10 @@ function PromptUi.create(gui: ScreenGui): Handle
 				held, flash = 1, 1
 				run()
 			end
+		end,
+		struck = function()
+			flash = math.max(flash, 0.38)
+			run()
 		end,
 		destroy = function()
 			unwatch()

@@ -467,6 +467,7 @@ local function mover(m: Model, body: BasePart, solid: { [string]: boolean }?)
 	end
 	body.CanTouch = false
 	m.PrimaryPart = body
+	m:SetAttribute("Home", body.CFrame) -- (where it stood when it was built: whoever comes late finds it elsewhere)
 	m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 end
 

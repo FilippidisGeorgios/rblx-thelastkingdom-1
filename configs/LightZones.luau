@@ -116,6 +116,21 @@ local LightZones = {
 			FadeOut = 3,
 		},
 
+		-- the Great Pit (docs/systems/GreatPit.md): a hole in the night. The moon does not come down into it; the light that is there goes
+		-- round. And dust in the air, so that his light is seen in it as he sweeps, and the far wall is only guessed
+		Pit = {
+			Ambient = Color3.fromRGB(9, 11, 13),
+			OutdoorAmbient = Color3.fromRGB(12, 15, 18),
+			Brightness = 0.22,
+			ExposureCompensation = 0.55,
+			EnvironmentDiffuseScale = 0.05,
+			EnvironmentSpecularScale = 0.05,
+			AtmosphereDensity = 0,
+			Fog = { Start = 20, End = 270, Color = Color3.fromRGB(13, 16, 18) },
+			FadeIn = 2.4,
+			FadeOut = 2.4,
+		},
+
 		-- the eyes under the water of that lake (put on by LightZoneController.over, by no box). A body's length is seen
 		Under = {
 			Ambient = Color3.fromRGB(10, 16, 20),

@@ -39,6 +39,7 @@ local WeaponVisualService = require(script.Parent.WeaponVisualService)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Constants = require(ReplicatedStorage.Shared.Constants)
+local Held = require(ReplicatedStorage.Shared.Util.Held)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
 
 local RangedCombatService = {}
@@ -114,7 +115,7 @@ local function onDraw(player: Player)
 		return
 	end
 	local attacker = CombatService.getEntity(entityId(player))
-	if not attacker or not attacker:isAlive() then
+	if not attacker or not attacker:isAlive() or Held.is(player.Character) then
 		return
 	end
 	local now = os.clock()

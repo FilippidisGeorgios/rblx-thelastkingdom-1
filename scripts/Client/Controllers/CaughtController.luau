@@ -33,6 +33,15 @@ CaughtController.Name = "CaughtController"
 local player = Players.LocalPlayer
 local busy = false
 
+--[[
+	One of them does not come to you: he takes you up to him (the Overseer's hook, 2026-12-31). `eyes` says at every picture where your
+	eyes are on the way; from there his face is looked at, however far it is. Nil, and it is as with the others.
+]]
+local carriers: { [string]: () -> Vector3? } = {}
+function CaughtController.carry(kind: string, eyes: () -> Vector3?)
+	carriers[kind] = eyes
+end
+
 local function flatSound(spec: any)
 	local s = Instance.new("Sound")
 	s.SoundId = spec.Id
@@ -96,7 +105,7 @@ local function faceOf(by: Model): BasePart?
 	return if head and head:IsA("BasePart") then head else by.PrimaryPart
 end
 
-local function play(by: Model, seconds: number, spec: any)
+local function play(by: Model, seconds: number, spec: any, carrier: (() -> Vector3?)?)
 	local camera = Workspace.CurrentCamera
 	local character = player.Character
 	local eyes = character and character:FindFirstChild("Head")
@@ -119,7 +128,7 @@ local function play(by: Model, seconds: number, spec: any)
 	-- a little light on his face from below, as if the lantern swung up: it goes out with the lantern
 	local glow = Instance.new("PointLight")
 	glow.Color = spec.Glow
-	glow.Range = 9
+	glow.Range = spec.Range or 9
 	glow.Brightness = 0
 	glow.Shadows = false
 	local lamp = Instance.new("Attachment")
@@ -154,6 +163,11 @@ local function play(by: Model, seconds: number, spec: any)
 		end
 		local near = spec.From + (spec.To - spec.From) * math.clamp((t - 0.16) / 0.6, 0, 1) ^ 2
 		local at = mid + out * near + Vector3.new(0, -0.15 + 0.1 * t, 0)
+		local up = carrier and carrier()
+		if up and (up - mid).Magnitude > 0.5 then
+			at = up
+			out = (up - mid).Unit
+		end
 		local want = CFrame.lookAt(at, mid)
 		-- (from the eyes to there; the first moment is only the turn of the head)
 		local cf = from:Lerp(want, math.clamp(k, 0, 1.06))
@@ -241,7 +255,7 @@ function CaughtController.Start()
 			return
 		end
 		local cfg = Config.get("Caught")
-		play(payload.by, tonumber(payload.seconds) or 1, cfg[payload.kind] or cfg.doctor)
+		play(payload.by, tonumber(payload.seconds) or 1, cfg[payload.kind] or cfg.doctor, carriers[payload.kind])
 	end)
 end
 

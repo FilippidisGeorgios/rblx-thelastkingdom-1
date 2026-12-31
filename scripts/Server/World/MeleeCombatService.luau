@@ -34,6 +34,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Constants = require(ReplicatedStorage.Shared.Constants)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local Struck = require(ReplicatedStorage.Shared.Combat.Struck)
+local Held = require(ReplicatedStorage.Shared.Util.Held)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
 
 local MeleeCombatService = {}
@@ -115,7 +116,7 @@ local function onAttack(player: Player, aim: any, look: any)
 	end
 
 	local attacker = CombatService.getEntity(playerEntityId(player))
-	if not attacker or not attacker:isAlive() then
+	if not attacker or not attacker:isAlive() or Held.is(player.Character) then
 		return
 	end
 
