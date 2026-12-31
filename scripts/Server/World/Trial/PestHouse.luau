@@ -566,8 +566,12 @@ function PestHouse.create(ctx: any, _def: any)
 	end
 
 	local function stepSleepers(dt: number)
-		for _, s in sleepers do
-			if not s.over then
+		-- (so many of them for so many players: asked now, and not when the house was made ready. Nobody but the first had come in then)
+		local many = Scaling.many(house.Sleepers.Many, #Players:GetPlayers())
+		for i, s in sleepers do
+			if not s.over and i > many then
+				continue
+			elseif not s.over then
 				local near = false
 				for _, p in sight.people do
 					if apart(p.at, s.at) < house.Sleepers.Near and math.abs(p.at.Y - s.at.Y) < 9 and house.roomAt(p.at) == house.roomAt(s.at) then
@@ -939,12 +943,8 @@ function PestHouse.create(ctx: any, _def: any)
 				end
 			end
 		end
-		-- so many of the sleepers for so many players
-		local many = Scaling.many(house.Sleepers.Many, #Players:GetPlayers())
-		for i, def in house.Sleepers.List do
-			if i <= many then
-				table.insert(sleepers, { id = def.id, at = def.at, up = def.up, dark = 0, entity = nil, held = false, over = false })
-			end
+		for _, def in house.Sleepers.List do
+			table.insert(sleepers, { id = def.id, at = def.at, up = def.up, dark = 0, entity = nil, held = false, over = false })
 		end
 
 		-- where a stick and its first fire come from

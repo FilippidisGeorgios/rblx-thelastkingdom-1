@@ -142,6 +142,13 @@ const scenes = {
 			me.at = [at.x + 14, at.z]; yield* me.stay(0.6); say(!more(G).up[0].guard, 'out of it, it goes on');
 		});
 		act(G, 90);
+		// the eighth of them is there for a party of four and not for one alone (who comes when area 1 has long begun counts, too)
+		for (const kinds of [['puppet'], ['puppet', 'puppet', 'puppet', 'puppet']]) {
+			const G = start(kinds), [me] = G.people, s = G.cfg.Sleepers.List[7];
+			me.does(function* () { yield* begins(me); later(G); me.at = [s.up[0], s.up[2] - 3]; G.place.luau('require(game:GetService("ServerScriptService").Server.World.TorchService).snuff((...))', me.player); yield* me.stay(4); say((more(G).up.length > 0) === (kinds.length > 1), `the sleeper ${s.id} ${more(G).up.length ? 'gets up' : 'is not there'} for ${kinds.length}`); });
+			for (const p of G.people.slice(1)) p.does(function* () { yield* p.stay(1); });
+			act(G, 40);
+		}
 	},
 
 	/* THE LAST FIRE AND THE LAST DOOR. */
