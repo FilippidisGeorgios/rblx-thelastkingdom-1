@@ -67,6 +67,7 @@ Attributes on the enemy `Model`, written by the server (`EnemyAIService`), read 
 | `Variant` | number | gait variant 1–3, fixed at spawn |
 | `Move` | number | current speed, for blending walk against run |
 | `Hit` | number | hit-direction code, for the flinch and for the death fall |
+| `Guard` | `true` or `"face"` | `true`: the shield is up (the King). `"face"`: both forearms before the face, as from a light too strong; it goes over whatever the body does, and the head does not look at anybody meanwhile (the sleepers of the Pest House, `ZombieAnims.SHADE`) |
 
 `State` changes are the *only* thing the server sends about motion. Damage is applied by the server at
 the **Strike** state's start (plus the clip's contact offset), to whoever is in the cone *then*; the

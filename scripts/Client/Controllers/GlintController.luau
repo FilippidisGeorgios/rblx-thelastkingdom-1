@@ -64,6 +64,7 @@ export type Glint = {
 
 local cfg: any = nil
 local catacombs: any = nil
+local pestHouse: any = nil
 local holder: Folder? = nil
 local glints: { [BasePart]: Glint } = {}
 
@@ -220,6 +221,16 @@ local function lanterns()
 				drop(flame)
 			end
 		end
+		-- a burning torch in the Pest House: far off it is a point as well
+		local torch = body and body:FindFirstChild("HeldTorch")
+		local core = torch and torch:FindFirstChild("Core")
+		if body and torch and core and core:IsA("BasePart") then
+			if torch:GetAttribute("TorchLit") == true and pestHouse.isDark(body:GetPivot().Position) then
+				add(core, "lantern")
+			else
+				drop(core)
+			end
+		end
 	end
 end
 
@@ -266,6 +277,7 @@ function GlintController.Init() end
 function GlintController.Start()
 	cfg = Config.get("LightZones").Glints
 	catacombs = Config.get("Catacombs")
+	pestHouse = Config.get("PestHouse")
 	local f = Instance.new("Folder")
 	f.Name = "TLK_Glints"
 	f.Parent = Workspace

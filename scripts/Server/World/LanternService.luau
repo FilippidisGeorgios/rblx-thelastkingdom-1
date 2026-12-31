@@ -194,14 +194,15 @@ local function hasLantern(player: Player): boolean
 	return ok and n > 0
 end
 
--- Below the ground and in the King's Wood the lantern is the only light a body carries: the glow of a blade or a charm
--- is put out while they are there, and lit again as they come out. (The lantern's own light is never touched.)
+-- Below the ground, in the King's Wood and in the pest house the lantern (or the torch) is the only light a body carries: the glow of
+-- a blade or a charm is put out while they are there, and lit again as they come out. (Their own light is never touched.)
 local function quietOtherLights(character: Model)
 	local at = character:GetPivot().Position
-	local quiet = Config.get("Catacombs").isDark(at) or Config.get("Forest").contains(at)
+	local quiet = Config.get("Catacombs").isDark(at) or Config.get("Forest").contains(at) or Config.get("PestHouse").isDark(at)
 	local held = character:FindFirstChild(MODEL)
+	local torch = character:FindFirstChild("HeldTorch")
 	for _, d in character:GetDescendants() do
-		if d:IsA("Light") and not (held and d:IsDescendantOf(held)) then
+		if d:IsA("Light") and not (held and d:IsDescendantOf(held)) and not (torch and d:IsDescendantOf(torch)) then
 			if quiet and d.Enabled then
 				d:SetAttribute("TLK_QuietWas", true)
 				d.Enabled = false
@@ -300,10 +301,11 @@ function LanternService.Start()
 		if type(on) ~= "boolean" then
 			return
 		end
-		-- both hands on a spear or a bow: the lantern stays on the belt
+		-- both hands on a spear or a bow, or a torch in the left one: the lantern stays on the belt
 		local inHand = WeaponVisualService.inHand(player)
 		local def = inHand and Config.get("Gear").Weapons[inHand]
-		if not on and def and def.TwoHanded then
+		local character = player.Character
+		if not on and ((def and def.TwoHanded) or (character and character:FindFirstChild("HeldTorch"))) then
 			return
 		end
 		LanternService.setBelt(player, on)

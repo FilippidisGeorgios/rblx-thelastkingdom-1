@@ -180,6 +180,7 @@ type Agent = {
 local set: ZombieAnims.Set? = nil
 local built = 0 -- bodies set up so far (each one's motion starts from its own number)
 local sway: (Agent, number) -> ()
+local guard: (Agent) -> ()
 local agents: { [Model]: Agent } = {}
 local frame = 0
 
@@ -304,21 +305,38 @@ local function apply(agent: Agent)
 		end
 	end
 	-- Strike and Recover belong to the attack clip already running. A state the action does not belong to fades it.
-	if agent.action and state ~= "Windup" and state ~= "Strike" and state ~= "Recover" and state ~= "Aggro" and state ~= "Death" then
+	if agent.action and state ~= "Windup" and state ~= "Strike" and state ~= "Recover" and state ~= "Aggro" and state ~= "Death" and model:GetAttribute("Guard") ~= "face" then
 		if agent.action.hold then
 			agent.action.out = true
 		end
 	end
+	if model:GetAttribute("Guard") == "face" then
+		guard(agent) -- (it is still light: the arms stay up, or come up again)
+	end
 end
 
--- The server's "Guard" (the King's shield up): a held block over whatever the body is doing; an attack ends it.
-local function guard(agent: Agent)
+--[[
+	The server's "Guard": true is the King's shield up, a held block over whatever the body is doing; "face" are the arms of a
+	dead one with empty hands before its face, in a light it cannot bear (Server/World/Trial/PestHouse). An attack ends both.
+]]
+function guard(agent: Agent)
 	local s = set
 	if not s or not s.attack.block then
 		return
 	end
-	local state = agent.model:GetAttribute("State")
-	if agent.model:GetAttribute("Guard") == true and state ~= "Death" and state ~= "Windup" and state ~= "Strike" then
+	local state, how = agent.model:GetAttribute("State"), agent.model:GetAttribute("Guard")
+	local busy = state == "Death" or state == "Windup" or state == "Strike"
+	local shade, now = s.attack.shade, agent.action
+	if how == "face" and not busy then
+		if now and now.clip == shade and not now.out then
+			return
+		end
+		setAction(agent, shade, true, ZombieAnims.SHADE_IN)
+		agent.actionGrips, agent.actionHands = nil, if armed(agent) then nil else s.hands.shade
+		agent.blockGrips = false
+	elseif how ~= "face" and now and now.clip == shade then
+		now.out = true
+	elseif how == true and not busy then
 		setAction(agent, s.attack.block, true, ZombieAnims.BLOCK_IN)
 		agent.actionGrips, agent.actionHands = nil, nil
 		agent.blockGrips = true
@@ -606,7 +624,8 @@ local function compose(agent: Agent, dt: number)
 		agent.nextTry = os.clock() + 0.5
 		agent.scribe = ScribeMotion.new(agent.model) -- nil until his desk has streamed in
 	end
-	ZombieMotion.look(motion, rig, pose, dt, at, if agent.scribe then nil elseif watching and watching.Parent then watching.Position else nil, if dying then (if agent.alive then 0.45 else 0) else (LOOK[state :: any] or 0.6))
+	local hides = agent.action ~= nil and set ~= nil and agent.action.clip == set.attack.shade -- (a face that is hidden looks at nobody)
+	ZombieMotion.look(motion, rig, pose, dt, at, if agent.scribe or hides then nil elseif watching and watching.Parent then watching.Position else nil, if dying then (if agent.alive then 0.45 else 0) else (LOOK[state :: any] or 0.6))
 	-- the weapon's path: each fist along its track (an attack) or to its guard (a block), blended by the action's weight
 	local act = agent.action
 	if act and (agent.actionGrips or agent.blockGrips) then

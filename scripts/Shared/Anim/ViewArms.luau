@@ -8,6 +8,7 @@
 	  place       the hand's own thing (a sword's hilt): the arm bends as an arm does (its elbow down and out)
 	  placeLower  a thing on the forearm (the shield)
 	  framed      a board that stands in a corner of the picture, kept clear of what is written on the screen
+	  cornered    a thin thing low at the left of it (the torch), at the same spot on every screen
 	  Sway        the weight of a thing in the hand: it hangs back when you turn, sinks when you jump, goes with your step
 
 	Both return the seat of the shoulder (in the chest's space) and write the arm's three joints into the pose
@@ -178,6 +179,17 @@ function ViewArms.framed(place: CFrame, of: Vector3, own: Vector3, fov: number, 
 	local wide = half / MEASURED
 	local x = math.min(at.X * wide, clear * half * at.Z) -- (ahead is -Z)
 	return CFrame.new(x - at.X, at.Y * (wide - 1), 0) * seated
+end
+
+--[[
+	Something thin that is held low at the side of the picture (the torch of the Pest House). `place` is written down for a picture 80
+	degrees high and half as wide again as a square and more (16 to 9); in another it stands at the same share of the height and of the
+	width. On a very broad screen it goes no farther out than a fifth more: there the eye would lose it.
+]]
+local BROAD = 16 / 9
+function ViewArms.cornered(place: Vector3, fov: number, aspect: number): Vector3
+	local high = math.tan(math.rad(fov) / 2) / MEASURED
+	return Vector3.new(place.X * high * math.clamp(aspect / BROAD, 0.72, 1.2), place.Y * high, place.Z)
 end
 
 return ViewArms

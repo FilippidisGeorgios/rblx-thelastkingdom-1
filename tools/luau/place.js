@@ -111,7 +111,7 @@ function fromDisk(world, at, name) {
 }
 const HIDDEN = new Set(['ServerScriptService', 'ServerStorage']); // a client never gets to see what is in these
 function build(world, root, node, name, parent) { // a node of a project file
-	if (world.side === 'client' && HIDDEN.has(name)) return;
+	if (world.side === 'client' && HIDDEN.has(name) && !world.whole) return;
 	const isService = parent === world.game;
 	let instance = isService ? world.service(name) : null;
 	if (node.$path !== undefined) {
@@ -154,6 +154,7 @@ class Place {
 		this.patience = 600; // seconds of game time that `call` waits for a function that yields
 		this.luauNames = options.luauNames || definedNames(root);
 		world.skipped = []; // files and properties of the project that mean nothing here
+		world.whole = options.whole === true; // a client's place that holds the server's modules too (a check may ask one of them; none is started)
 		world.chunkOf = (script) => this.chunkOf(script);
 		const constants = path.join(root, 'scripts', 'Shared', 'Constants.luau');
 		const id = (name) => { const m = fs.existsSync(constants) && new RegExp(`\\b${name}\\s*=\\s*(\\d+)`).exec(fs.readFileSync(constants, 'latin1')); return m ? Number(m[1]) : 0; };

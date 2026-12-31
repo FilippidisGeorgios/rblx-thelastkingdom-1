@@ -30,8 +30,8 @@
 	}
 	A PRESSURE module has the same shape (`start`/`stop`) and a ctx without `done`.
 
-	Area 1 predates this and runs its own service (BarricadeService), which still
-	calls AreaService.clear. It is not listed in configs/Trials.
+	Area 1 ran its own service before this (World/BarricadeService), which still
+	calls AreaService.clear; it rests while configs/Trials has a row for area 1.
 
 	One trial may be the work of TWO areas (the Drowned Yards are the second and the
 	third): its row says which it clears (`clears = { 2, 3 }`).
@@ -88,6 +88,7 @@ local TASKS: { [string]: any } = {
 	cellar = require(script.Parent.Trial.Cellar),
 	catacombs = require(script.Parent.Trial.Catacombs),
 	forest = require(script.Parent.Trial.Forest),
+	pesthouse = require(script.Parent.Trial.PestHouse),
 	yards = require(script.Parent.Trial.Yards),
 	supper = require(script.Parent.Trial.Supper),
 	home = require(script.Parent.Trial.Home),

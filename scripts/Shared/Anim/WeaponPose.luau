@@ -13,6 +13,7 @@
 	  BLADE  (2026-12-29) the hilt is where Shared/Anim/SwordMoves says, its edge the way it goes, and the whole body
 	         under it: the chest turned and leaned, the hips, and the feet that step into the cut (`stance`).
 	  SHIELD the shield stands where it is told, the forearm behind it, the elbow as far from the shoulder as an arm is long.
+	  TORCH  (2026-12-31) the stick stands before the left shoulder, held out from the face, whatever the legs do.
 
 	Everything is worked out in the body's own space from the pose itself (Shared/Anim/ClipPlayer `chest`, `link`,
 	`reach`), not from where the parts were last frame, so the hands do not lag a running body by a frame.
@@ -317,6 +318,23 @@ function WeaponPose.shield(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, inLo
 	pose.LeftLowerArm = (pose.LeftLowerArm or IDENTITY):Lerp(l, weight)
 	pose.LeftHand = (pose.LeftHand or IDENTITY):Lerp(IDENTITY, weight)
 	return CFrame.new(shift) * want
+end
+
+--[[
+	THE TORCH, in the left hand. `inHand` is the stick in the fist (its +Y runs along it), `at` where the fist holds it and `way` which way it goes
+	(root space, the body standing), `pitch` the look: it follows a third of it, so that whoever looks at his feet does not burn them.
+	`carried`: how far the chest is from where it stands (a crouch, the step).
+]]
+local TORCH_LOOK = 0.34
+function WeaponPose.torch(rig: ClipPlayer.Rig, pose: { [string]: CFrame }, inHand: CFrame, at: Vector3, way: Vector3, pitch: number, carried: Vector3, weight: number)
+	if weight <= 0 then
+		return
+	end
+	local turn = CFrame.Angles(pitch * TORCH_LOOK, 0, 0)
+	local up = unit(turn:VectorToWorldSpace(way), Vector3.yAxis)
+	local z = across(Vector3.zAxis, up, Vector3.xAxis)
+	local rot = CFrame.fromMatrix(Vector3.zero, up:Cross(z), up, z)
+	grasped(rig, pose, "Left", inHand, NECK + carried + turn:VectorToWorldSpace(at - NECK), rot, ELBOW.Left, weight, true)
 end
 
 --[[

@@ -361,6 +361,25 @@ local Enemies = {
 	},
 
 	--[[
+		THE NURSE (area 1, the Pest House: docs/systems/PestHouse.md). She fears fire and nothing else: no weapon reaches her. No `AI`
+		block: `Server/World/Trial/Nurse` moves her by `Domain/NurseBrain`. Her numbers are `configs/PestHouse.Nurse`; her body is
+		made by `tools/BuildNurse.luau`.
+	]]
+	the_nurse = {
+		DisplayName = "The Nurse",
+		Faction = "Enemies",
+		Archetype = "Boss",
+		MaxHealth = 100000,
+		Armour = 0.1,
+		Stats = {},
+		DamageType = "Physical",
+		Resistances = {},
+		Tier = "Boss",
+		Abilities = {},
+		Body = { "dead_nurse" }, -- (a veil, a linen face, a grey gown to the floor)
+	},
+
+	--[[
 		THE DOCTOR (area 4, the Catacombs: docs/systems/Catacombs.md).
 
 		A plague doctor who cured the dead and was experimented on for it: blind, huge, and he hears everything. He has NO

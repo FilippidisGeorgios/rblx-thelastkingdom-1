@@ -19,7 +19,8 @@
 	SOMETHING ELSE FOR A MOMENT (`over`, 2026-12-30). Whose eyes are under the water of the Drowned Yards has the light of that,
 	wherever the boxes are: Client/Controllers/YardsController says so and takes it back.
 
-	Streaming: the boxes are found by their tag and follow it as they stream in and out.
+	Streaming: the boxes are found by their tag and follow it as they stream in and out. The server may give a box another `Profile`
+	while it stands (the last room of the Pest House, once its fire burns): whoever is in it sees the one go over into the other.
 
 	Place: client (boots in both places; the Hub has no zones, so it does nothing there).
 ]]
@@ -52,7 +53,7 @@ local HAZE_SECONDS = 1.2 -- in which the place's own haze comes back
 local ELSEWHERE = 14 -- studs from the body: from here on it is not its own eyes that see
 
 local cfg: any = nil
-local parts: { [BasePart]: { profile: string, priority: number } } = {}
+local parts: { [BasePart]: { profile: string, priority: number, told: RBXScriptConnection? } } = {}
 local baseline: { [string]: any } = {}
 local atmosphere: Atmosphere? = nil
 local current: string? = nil -- the profile now applied, nil = the place's own light
@@ -75,7 +76,8 @@ local function capture()
 	end
 end
 
-local function register(instance: Instance)
+local register: (Instance) -> ()
+function register(instance: Instance)
 	if not instance:IsA("BasePart") then
 		return
 	end
@@ -85,7 +87,16 @@ local function register(instance: Instance)
 		return
 	end
 	local priority = instance:GetAttribute("Priority")
-	parts[instance] = { profile = profile, priority = if type(priority) == "number" then priority else 0 }
+	local before = parts[instance]
+	parts[instance] = {
+		profile = profile,
+		priority = if type(priority) == "number" then priority else 0,
+		told = if before
+			then before.told
+			else instance:GetAttributeChangedSignal("Profile"):Connect(function()
+				register(instance)
+			end),
+	}
 end
 
 -- The dark at the end of sight: near (`fog`), or away (nil).
@@ -216,8 +227,12 @@ function LightZoneController.Start()
 		end
 		CollectionService:GetInstanceAddedSignal(cfg.Tag):Connect(register)
 		CollectionService:GetInstanceRemovedSignal(cfg.Tag):Connect(function(instance)
-			if instance:IsA("BasePart") then
-				parts[instance] = nil
+			local box = if instance:IsA("BasePart") then parts[instance] else nil
+			if box then
+				parts[instance :: BasePart] = nil
+				if box.told then
+					box.told:Disconnect()
+				end
 			end
 		end)
 		while true do

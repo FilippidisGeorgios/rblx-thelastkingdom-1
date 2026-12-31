@@ -96,6 +96,11 @@ With the mouse free: "Hang the lantern on your belt" (it hangs at the left hip a
 lantern in your hand". Taking a bow or the shield in hand hangs it up by itself. In the hand, the
 left arm holds it up and the hand is kept level so it hangs straight.
 
+## The torch of the Pest House (`World/TorchService`, since 0.67.0)
+
+It is held in the left hand like the lantern: taking it hangs the lantern on the belt and the shield on the back; the sword stays in the right hand. A bow or a spear wants both hands, and the
+game says so. In one's own view it stands low at the left edge, held by the avatar's own hand (no hand is drawn that is not theirs). It cannot be put away: it is gone once its bearer is 34 studs from the house. See `PestHouse.md`.
+
 ## Still to do
 
 - The developer's choice: what the armoury hands out (and whether a player with no bow carries a quiver).

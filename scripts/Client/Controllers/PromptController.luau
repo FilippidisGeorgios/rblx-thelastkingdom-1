@@ -13,6 +13,10 @@
 
 	A prompt whose point is on something that can be seen is opened in its place (its thing must not move).
 
+	WHO CAN USE IT. A prompt may say what it asks for (attribute `Needs`): a candle has fire only for somebody whose torch is out.
+	Whoever knows the answer gives it once (`PromptController.needs`); a prompt that is not for this player is not opened, so that no E
+	stands there that does nothing. The server asks the same question again when the key was held.
+
 	With `Style = Custom` Roblox keeps the key and the hold and leaves the drawing to us; one that was made without it (the
 	racks and doors of the Hub, anything from the toolbox) is told so here.
 
@@ -49,6 +53,7 @@ type Known = {
 
 local known: { [ProximityPrompt]: Known } = {}
 local open: Known? = nil
+local answers: { [string]: (prompt: ProximityPrompt) -> boolean } = {} -- by the word in `Needs`
 
 local function ours(prompt: ProximityPrompt): boolean
 	return prompt.Style == Enum.ProximityPromptStyle.Custom
@@ -88,6 +93,17 @@ end
 function PromptController.home(prompt: ProximityPrompt): Vector3?
 	local k = known[prompt]
 	return homeOf(k or { prompt = prompt, own = 0, home = nil, links = {} })
+end
+
+-- `answer` says of a prompt with `Needs = name` whether it is for this player just now.
+function PromptController.needs(name: string, answer: (prompt: ProximityPrompt) -> boolean)
+	answers[name] = answer
+end
+
+local function forMe(prompt: ProximityPrompt): boolean
+	local needs = prompt:GetAttribute("Needs")
+	local answer = if type(needs) == "string" then answers[needs] else nil
+	return answer == nil or answer(prompt)
 end
 
 local function shut(k: Known)
@@ -183,7 +199,7 @@ function PromptController.Start()
 			if prompt.Enabled then
 				local home = homeOf(k)
 				-- (a cheap look first: nearly all of them are far away)
-				if home and (home - body).Magnitude < math.max(k.own, 10) + 8 then
+				if home and (home - body).Magnitude < math.max(k.own, 10) + 8 and forMe(prompt) then
 					local anchor = prompt.Parent :: Instance
 					local override = (prompt:GetAttribute("Reach") or anchor:GetAttribute("Reach")) :: number?
 					local w = PromptRule.weigh(rule, body, eye, look, home, PromptRule.reach(rule, k.own, override))

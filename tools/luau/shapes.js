@@ -13,6 +13,9 @@
 	A mesh of the kit tells in its attribute `Own` where its own origin lies (the builders use it too), so a part that a tool
 	has set, turned and made larger can be put back over the model it was made from. A mesh of one of the files that is not in the kit
 	is laid into the part's box, with the half turn that Studio's importer gives every model.
+
+	A tool may give a mesh another name than its file has ("Sheet" for the folds of a cloak): shapes(place, kit, files, { Sheet: 'Body_cloak' }),
+	or the part says it itself, in the attribute `Cut` ("Body_cloak").
 */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -65,16 +68,17 @@ function roundOf(part) {
 	return kind === 'Sphere' || kind === 'Ball' ? ROUND.ball : kind === 'Cylinder' ? ROUND.drum : kind === 'Wedge' ? ROUND.wedge : null;
 }
 
-function shapes(place, kitName, files) {
+function shapes(place, kitName, files, names = {}) {
 	const kits = (Array.isArray(kitName) ? kitName : kitName ? [kitName] : []).map((name) => place.find(name)), known = new Map(), done = new Map();
 	for (const f of files) for (const [name, m] of models(path.resolve(place.root, f))) if (!known.has(name)) known.set(name, m);
 	const attribute = X.classInfo('Instance').members.GetAttribute.fn;
 	const originals = new Map(kits.flatMap((kit) => kit.$children).filter((c) => X.isA(c, 'BasePart')).map((c) => [c.$name, c]));
+	const modelOf = (part) => { const cut = attribute(part, 'Cut'); return known.get(typeof cut === 'string' ? cut : Object.hasOwn(names, part.$name) ? names[part.$name] : part.$name); };
 
 	function triangles(part) {
 		const c = X.cframeOf(part), size = V(X.prop(part, 'Size')), before = done.get(part);
 		if (before && before.c === c) return before.t;
-		const first = originals.get(part.$name), model = known.get(part.$name), frame = first && attribute(first, 'Own');
+		const first = originals.get(part.$name), model = modelOf(part), frame = first && attribute(first, 'Own');
 		let world, faces;
 		if (model && frame instanceof X.CFrame) {
 			const was = V(X.prop(first, 'Size')), k = size.map((v, i) => v / was[i]);
@@ -116,7 +120,7 @@ function shapes(place, kitName, files) {
 
 	function solid(parts) {
 		// (a mesh that is not of the kit is known only as its box: a large one, a tree's crown, would be a wall)
-		const list = parts.filter((p) => X.prop(p, 'CanCollide') && X.prop(p, 'CanQuery') && (known.has(p.$name) || !X.isA(p, 'MeshPart') || Math.max(...V(X.prop(p, 'Size'))) < 9));
+		const list = parts.filter((p) => X.prop(p, 'CanCollide') && X.prop(p, 'CanQuery') && (modelOf(p) || !X.isA(p, 'MeshPart') || Math.max(...V(X.prop(p, 'Size'))) < 9));
 		const at = new Float64Array(list.length * 4), { world } = place, before = world.hooks.raycast;
 		list.forEach((p, i) => { const c = X.cframeOf(p); at.set([c.X, c.Y, c.Z, Math.hypot(...V(X.prop(p, 'Size'))) / 2], i * 4); });
 		world.hooks.raycast = (origin, direction, params, shape) => {

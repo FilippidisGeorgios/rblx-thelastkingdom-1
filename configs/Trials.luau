@@ -2,8 +2,9 @@
 --[[
 	Config: Trials
 	What each area ASKS of the party (docs/systems/Trials.md). One entry per
-	area that has a data-driven trial; area 1 predates this and runs its own
-	service (BarricadeService), which still calls AreaService.clear itself.
+	area that has a data-driven trial. Area 1 ran its own service before
+	(World/BarricadeService), which calls AreaService.clear itself; it does so
+	again when its row here is taken out.
 
 	Read via: Config.get("Trials")
 
@@ -32,6 +33,7 @@
 
 local Catacombs = require(script.Parent.Catacombs)
 local Forest = require(script.Parent.Forest)
+local PestHouse = require(script.Parent.PestHouse)
 local Pit = require(script.Parent.Pit)
 local Yards = require(script.Parent.Yards)
 
@@ -48,6 +50,29 @@ for _, page in Forest.Pages do
 end
 
 local Trials: { [number]: any } = {
+	--======================================================================
+	-- 1 — The Pest House (2026-12-30; the barred passage it replaces is World/BarricadeService and still works: take this row out).
+	--
+	-- The sick were brought here, and one woman stayed with them. She fears fire. A torch from the ring by the door burns down in your
+	-- hand; four fever fires open the way out. Everything is one task (`Trial/PestHouse`, docs/systems/PestHouse.md), its numbers and
+	-- words are `configs/PestHouse`.
+	--======================================================================
+	[1] = {
+		-- the sleepers get up by themselves, and there is the Nurse: no wave in the yard
+		ownsWaves = true,
+
+		phases = {
+			{
+				id = "house",
+				hint = PestHouse.Lines.Torch, -- (the task writes its own line from there on)
+				tasks = { { id = "house", kind = "pesthouse" } },
+			},
+		},
+
+		pressure = {},
+		deeds = {},
+	},
+
 	--======================================================================
 	-- 2 and 3 — the Drowned Yards (2026-12-30, docs/systems/DrownedYards.md): the stables and the kitchens under one lake.
 	--

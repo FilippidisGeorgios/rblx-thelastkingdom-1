@@ -17,7 +17,7 @@ export type Place = { id: string, area: number, after: number, name: string, rul
 local Places = {
 	Road = "The road",
 	List = {
-		{ id = "ward", area = 1, after = 0, name = "The Outer Ward" },
+		{ id = "ward", area = 1, after = 0, name = "The Pest House", rule = "She fears fire." },
 		{ id = "yards", area = 2, after = 1, name = "The Drowned Yards", rule = "It feels the water." },
 		{ id = "catacombs", area = 4, after = 3, name = "The Catacombs", rule = "He is blind. He hears." },
 		{ id = "pit", area = 5, after = 4, name = "The Great Pit", rule = "His light turns you to stone." },

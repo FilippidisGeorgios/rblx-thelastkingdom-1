@@ -7,9 +7,11 @@
 
 	ground: tools/luau/earth.js (its skin is drawn); kit: tools/luau/shapes.js (the real shapes of our meshes); parts: what is to
 	be seen. The light is one lamp (`lamp: { at, range, power }`, else in the hand of whoever looks) and a little of it everywhere
-	(`even`, 0..1); `lamps`: more of them, each with its `color` [r, g, b] 0..1; `fog: [from, to]` in studs, `fov` in degrees from top
-	to bottom, `width`, `height`. No shadows, no pictures on the things, flat sides: it is good for asking "does this stand where it
+	(`even`, 0..1); `lamps`: more of them, each with its `color` [r, g, b] 0..1; `fog: [from, to]` in studs, `haze: [r, g, b]` 0..255 (what
+	is seen where it ends: black), `fov` in degrees from top to bottom, `width`, `height`. No shadows, no pictures on the things, flat sides: it is good for asking "does this stand where it
 	should", not "is this beautiful".
+	`sheer: true`: what is half see-through is drawn after all the rest and lets it through (else it is drawn solid).
+	`soft: true`: what is brighter than six tenths is pressed together instead of cut off, as the engine does it (near a fire all was white).
 	`meshes: [{ pos, nrm, idx, tone }]`: skins of many small triangles with round sides (bodies.js); `sheets: [{ at, size, spots }]`:
 	what is drawn on the screen at a place in the world, over everything (a BillboardGui that is AlwaysOnTop).
 */
@@ -34,12 +36,16 @@ function png(file, width, height, rgb) {
 }
 
 function look(o) {
-	const { width = 960, height = 540, fov = 70, from, to, even = 0.12, fog = null } = o;
+	const { width = 960, height = 540, fov = 70, from, to, even = 0.12, fog = null, haze } = o;
 	const f = unit(sub(to, from)), r = unit(cross(f, [0, 1, 0])), u = cross(r, f), k = height / 2 / Math.tan(fov * Math.PI / 360);
 	const lamp = { at: [0, 1, 2].map((i) => from[i] + r[i] * 0.9 - u[i] * 0.9 + f[i] * 0.9), range: 22, power: 1.5, color: [1, 1, 1], ...o.lamp };
 	const lamps = [lamp, ...(o.lamps || [])].filter((l) => l.power > 0);
 	const far = o.far || 120, depth = new Float32Array(width * height).fill(Infinity), out = new Uint8ClampedArray(width * height * 3).fill(3);
-	const draw = (tri, color, glows) => {
+	const top = o.soft ? (v) => (v <= 153 ? v : 153 + 102 * (1 - Math.exp((153 - v) / 102))) : (v) => v;
+	if (haze) for (let q = 0; q < out.length; q++) out[q] = haze[q % 3];
+	const h3 = haze || [0, 0, 0];
+	const draw = (tri, color, glows, solid = 1) => {
+		const cut = glows ? (v) => v : top;
 		const c = tri.map((p) => { const d = sub(p, from); return [dot(d, r), dot(d, u), dot(d, f)]; });
 		if (c.every((p) => p[2] < 0.15) || c.every((p) => p[2] > far)) return;
 		let poly = c.map((p, i) => ({ c: p, w: tri[i] }));
@@ -59,7 +65,7 @@ function look(o) {
 				if (wa < 0 || wb < 0 || wd < 0) continue;
 				const iz = wa * a.z + wb * b.z + wd * d.z, z = 1 / iz, q = y * width + x;
 				if (z >= depth[q]) continue;
-				depth[q] = z;
+				if (solid === 1) depth[q] = z;
 				const w = [0, 1, 2].map((j) => (wa * a.z * a.w[j] + wb * b.z * b.w[j] + wd * d.z * d.w[j]) * z);
 				let red = 1, green = 1, blue = 1;
 				if (!glows) {
@@ -70,7 +76,8 @@ function look(o) {
 					}
 				}
 				const air = fog ? Math.max(0, Math.min(1, (fog[1] - z) / (fog[1] - fog[0]))) : 1;
-				out[q * 3] = color[0] * red * air; out[q * 3 + 1] = color[1] * green * air; out[q * 3 + 2] = color[2] * blue * air;
+				const lost = 1 - air;
+				if (solid === 1) { out[q * 3] = cut(color[0] * red * air + h3[0] * lost); out[q * 3 + 1] = cut(color[1] * green * air + h3[1] * lost); out[q * 3 + 2] = cut(color[2] * blue * air + h3[2] * lost); } else [red, green, blue].forEach((v, j) => { out[q * 3 + j] += (Math.min(255, cut(color[j] * v * air + h3[j] * lost)) - out[q * 3 + j]) * solid; });
 			}
 		}
 	};
@@ -91,7 +98,7 @@ function look(o) {
 				red += much * m.color[0]; green += much * m.color[1]; blue += much * m.color[2];
 			}
 			const air = fog ? Math.max(0, Math.min(1, (fog[1] - deep) / (fog[1] - fog[0]))) : 1;
-			col[i * 3] = tone[0] * red * air; col[i * 3 + 1] = tone[1] * green * air; col[i * 3 + 2] = tone[2] * blue * air;
+			col[i * 3] = top(tone[0] * red * air + h3[0] * (1 - air)); col[i * 3 + 1] = top(tone[1] * green * air + h3[1] * (1 - air)); col[i * 3 + 2] = top(tone[2] * blue * air + h3[2] * (1 - air));
 		}
 		for (let t = 0; t < idx.length; t += 3) {
 			const a = idx[t], b = idx[t + 1], c = idx[t + 2];
@@ -113,14 +120,19 @@ function look(o) {
 		const g = o.ground, near = (v, z) => Math.floor(v / 4 - z) >> 1, R = Math.ceil(far / 8);
 		for (let cx = near(from[0], g.x0) - R; cx <= near(from[0], g.x0) + R; cx++) for (let cz = near(from[2], g.z0) - R; cz <= near(from[2], g.z0) + R; cz++) for (const [A, B, C, m] of g.column(cx, cz)) draw([A, B, C], EARTH[require('./earth.js').NAMES[m]] || [110, 100, 90], false);
 	}
+	const later = [];
 	for (const p of o.parts || []) {
 		const unseen = X.prop(p, 'Transparency') > 0.9;
 		if (unseen && p.$name !== 'Trunk') continue; // (a trunk stands in for its tree, whose own mesh nobody here can read)
 		const c = X.prop(p, 'Color'), color = unseen ? [74, 60, 48] : [c.R * 255, c.G * 255, c.B * 255], glows = X.prop(p, 'Material').Name === 'Neon', at = V(X.cframeOf(p).Position);
 		if (Math.hypot(...sub(at, from)) - Math.hypot(...V(X.prop(p, 'Size'))) / 2 > far) continue;
+		const solid = o.sheer && !unseen ? 1 - X.prop(p, 'Transparency') : 1;
+		if (solid < 0.97) { later.push({ p, color, glows, solid, deep: Math.hypot(...sub(at, from)) }); continue; }
 		for (const t of o.kit.triangles(p)) draw(t, color, glows);
 	}
 	for (const m of o.meshes || []) drawMesh(m);
+	// (the sides that look away are not drawn at all: a thin cloth has two, and only one of them veils what is behind it)
+	for (const { p, color, glows, solid } of later.sort((a, b) => b.deep - a.deep)) for (const t of o.kit.triangles(p)) if (dot(cross(sub(t[1], t[0]), sub(t[2], t[0])), sub(from, t[0])) > 0) draw(t, color, glows, solid);
 	for (const s of o.sheets || []) { // drawn last, over everything: spots { x, y (studs right and up of `at`), w, h, turn, color, show, round }
 		const d = sub(s.at, from), deep = dot(d, f);
 		if (deep < 0.3) continue;

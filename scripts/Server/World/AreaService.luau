@@ -139,7 +139,7 @@ local PALETTE = {
 	they are shown in game; the Greek names live in the tools and the docs.
 ]]
 local AREAS = {
-	{ label = "OUTER WARD", subtitle = "Barricaded from the inside." },
+	{ label = "PEST HOUSE", subtitle = "Keep your fire alive." }, -- the Outer Ward (docs/systems/PestHouse.md)
 	{ label = "THE DROWNED YARDS", subtitle = "It feels the water." }, -- the stables and the kitchens, under one lake (docs/systems/DrownedYards.md)
 	{ label = "THE DROWNED YARDS", subtitle = "It feels the water." }, -- (one place with the second: configs/Castle.Joined)
 	{ label = "CATACOMBS", subtitle = "Do not run. Do not speak." },

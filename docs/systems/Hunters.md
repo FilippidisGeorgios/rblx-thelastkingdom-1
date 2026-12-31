@@ -74,13 +74,13 @@ The row of an area in `configs/Trials.luau`:
 
 Outside: `TrialService.onDeed(handler: (number, string) -> ())`, `isRunning(area: number): boolean`, and for tests `forceComplete(area: number)`,
 `devDone(area: number, id: string)`, `devHandle(area: number, id: string): any?` (your `dev` table: `.dev.hunter`). Kinds there are: light toll read gather cook feed
-forge burn chop mine board siege rescue letters dig mangonel king unseal scribe exit cellar catacombs forest supper home breach ram; pressure: rising tide surge.
+forge burn chop mine board siege rescue letters dig mangonel king unseal scribe exit cellar catacombs forest pesthouse supper home breach ram; pressure: rising tide surge.
 
 **Traps.** `stop()` is called twice: it must bear it. The folder is never destroyed: what you put in it stays, so `stop()` switches your prompts off. Deeds are not
 stopped when the gate opens. Nobody catches an error in `create` or `start`: the line, the deeds and the gate never come. So ask for every mark first, and if one is
-missing `ctx.warn` and `ctx.done()`: **never shut the party in**. Never call `AreaService.clear` yourself. Areas 1 and 2 are not in this table:
-`World/BarricadeService` and `World/WinchService` begin there in their own `Start()` (`AreaService.onEnter(1, …)`, `(2, …)`) and must be told not to when those areas
-get a row; their waves are `configs/Encounters.area_1` and `area_2`, which `ownsWaves = true` keeps away.
+missing `ctx.warn` and `ctx.done()`: **never shut the party in**. Never call `AreaService.clear` yourself. The old works of areas 1 and 2
+(`World/BarricadeService`, `World/WinchService`) begin in their own `Start()` and stand still while those areas have a row in `configs/Trials`;
+their waves are `configs/Encounters.area_1` and `area_2`, which `ownsWaves = true` keeps away.
 
 ### 2.2 For the trial: `Trial/`
 | Module | Signatures | Mind |
@@ -92,7 +92,7 @@ get a row; their waves are `configs/Encounters.area_1` and `area_2`, which `owns
 | `Cue`, `Catch` | `Cue.play(at: Vector3, cue: any)`, cue = `{ Id, Speed?, Volume?, Reach?, From?, To? }` · `Catch.free(player: Player): boolean` · `Catch.take(by: Model, sourceId: string, player: Player, kind: string): boolean` | one sound at a place for everybody, heard to `Reach` (80) studs · the touch of a hunter, 3.4 |
 | `Horde` | `Horde.new(area: number, warn: (string) -> (), changed: ((number, number) -> ())?): Horde`, then with a dot `.send(groups: { Group }, around: Vector3?): number`, `.alive(): number`, `.fallen(): number`, `.near(at: Vector3, reach: number): boolean`, `.stop()`, `.leave()` | groups `{ id, count, full?, from, spread? }`, `from` = "North", "East", "West" (6) or a point; with `around` they climb out of the ground 44 to 62 studs off |
 | `Torch` | `Torch.give(player: Player, seconds: number): boolean` · `isLit(player: Player): boolean` · `remaining(player: Player): number` · `consume(player: Player)` · `onExpired(fn: (Player) -> ())` | a stick in the right hand that burns down (light 18). It gives no light in the Catacombs and the wood (`World/LanternService` puts it out there) |
-| `Light` | the task `kind = "light"`: `braziers`, `sources`, `torchSeconds`, `holdSeconds`, `sourceHoldSeconds` | carry fire from flame to flame; a lit one has `Lit = true` and is a source itself. Whole, and used nowhere: made for fires that a nurse fears |
+| `Light` | the task `kind = "light"`: `braziers`, `sources`, `torchSeconds`, `holdSeconds`, `sourceHoldSeconds` | carry fire from flame to flame; a lit one has `Lit = true` and is a source itself. Whole, and used nowhere: the Pest House has a torch and fires of its own (`World/TorchService`, `Trial/PestHouse`) |
 | `Rising`, `Tide`, `Surge` | pressure kinds: graves by `Section` until its brazier is `Lit`; a trickle; one rush | they count for the 7 to 10 |
 | `Place` | `Place.floorAt(x: number, z: number, ignore: { Instance }?): number?` · `Place.isClear(at: Vector3, radius: number, ignore: { Instance }?): boolean` · `Place.find(zone: { x0, x1, z0, z1 }, count: number, radius: number, apart: number, avoid: { Vector3 }?, ignore: { Instance }?, rng: Random): { Vector3 }` | bare spots in the open yards only: its ray comes from y 60 and it knows no floor below y -4 |
 
@@ -173,7 +173,11 @@ Every hunter needs all six: a reason to come, a reason to go, a time to breathe,
 The server sets him down ten times a second (`model:PivotTo`); no Humanoid, no physics; the screens draw him smooth. **In a maze** `maze:path(cell, goal)` from
 centre to centre: he is 3 wide and 7.3 high, a passage 9.4 by 9.6, and nothing may stand in its middle. **In the open** `PathfindingService` (radius 2.2, height 9),
 asked again after 1.6 s or when the goal has moved 6. **In one bare room** straight on (9.2). Start with `Pace.next`, turn by a `Lerp` of 0.3 a tick, `Run` from 14
-studs a second, else `Walk`. Every speed goes through `Scaling.paced` once, at birth. No way there: give up, never go through a wall.
+studs a second, else `Walk`. Every speed goes through `Scaling.paced` once, at birth (in area 1 at every step: §7). No way there: give up, never go through a wall.
+
+**A light that stays shuts a door for him too.** Whoever may not go through a ring of light is parted from the players by every fire they light in a way through: the
+Nurse stood behind the first one for ten minutes, wanted to come ten times a second, and nobody met her any more. So she knows on which side of the burning fires
+people are (`PestPlan.sides`), and goes over to them when nobody sees it. And near over a wall may be far to go: choose his places by the way, not by the distance.
 
 ### 3.4 The touch
 `Catch.take(model, id, player, kind)` writes `Caught = kind` on the character, sets the HUNTER down 2.7 before them, face to face, holds them for `Catch.SECONDS` =
@@ -213,8 +217,9 @@ by `Shared/Anim/Stills`: `Stills.new(rig, root, kind)`, `Stills.pose(s, row, at,
 | slower than you | `Hunt` 17 x 1.1 stays under 24 x 0.85 | `Stalk` 13 x 1.1 stays under 16 |
 | never | he goes past whoever stands still by the wall | he is never put down where somebody would see it happen |
 
-A death costs little: what is done stays done (levers, fires, what they carry). A friend within 10 studs lifts them in 3 s for nothing; 100 gold wakes them at the
-last camp, at most every 15 s; both with half their health. Who does neither for 60 s is out of the run.
+A death costs little: what is done stays done (levers, fires, what they carry). **Whoever is alone wakes free at the last camp, at once and always** (DeathSystem.md
+§7.1). With friends in the run one of them lifts them in 3 s for nothing, within 10 studs, or 100 gold wakes them at the last camp, at most every 15 s; both with half
+their health. Who does not choose for 60 s wakes if he is alone, and waits for a friend if he is not.
 
 ### 3.8 A new body must be entered here
 | File | What |
@@ -291,7 +296,10 @@ Before anything new is made: look here, then `assets/Models/*/*.glb`, then make 
   `scripts/Tests/LightZone.spec.luau` allows only the fields that are listed there, the same for every player.
 - The lantern: range 9.4, brightness 1.68 in the dark places; friends' lanterns add up to nine tenths of one more (`Shared/LanternLight`). Elsewhere 0.3 of itself.
 - **What a dark place is stands by name in five files**: `World/LanternService` (`quietOtherLights`), `Controllers/LanternShadeController` (`isDark`),
-  `DreadController` (`inWood`), `GlintController` (`lanterns`, `candle`), `FrightController`. A new one must be added in each.
+  `DreadController` (`inWood`), `GlintController` (`lanterns`, `candle`), `FrightController`. A new one must be looked at in each. The Pest House needed only three: `LanternService`
+  (the lantern goes to the belt), `LanternShadeController.besideFire` (the own hand beside the flame), `GlintController` (a friend's torch); the heart goes by `Hunts`, the small
+  frights by their own list (`configs/Frights.Areas`: tombs and wood).
+- A zone may change its `Profile` while it stands (the last room, when its door opens): `LightZoneController` listens.
 - A fire: `Util.flame`, or light 34 wide and 2.4 strong for a watch-fire, 1.2 and 44 for a camp. The developer's word: wider, not brighter. Tag a fire that is lit or
   put out by the game `TLK_Lod` and set its attribute `LodWant`; no light on a body.
 - The camp stands in the first 16 studs behind every gate and lights 44: the dark begins after it.
@@ -316,7 +324,7 @@ for 1 / 4 / 8 players: 7 / 8 / 10 in every area, 8 / 9 / 10 in the third, none i
 
 | n | Name, z | Gate in → gate out (x, z) | What runs there now | What is to come: hunter, rule | The dead now (for one) | Parts, lights | Pictures of the album (`configs/Album.luau`, `Places`): move them with their house |
 |---|---|---|---|---|---|---|---|
-| 1 | Outer Ward, 20 to -230 | the arrival (0, -46) → (153, -230) | `BarricadeService`: cut three lashings | pest house, the Plague Nurse: she fears fire, do not let yours go out | 7 shamblers in 3 waves | 4860, 92 | none |
+| 1 | Pest House, 20 to -230 | the arrival (0, -46) → (153, -230) | `pesthouse` ([PestHouse.md](PestHouse.md)): the Nurse; she fears fire, do not let yours go out | stays | 7 sleepers, each woken by the dark | 1950 in the house, 11 | none |
 | 2 | Stables, to -480 | (153, -230) → (-153, -480) | `WinchService`: find the handle, raise the gate | horses' graves, the Face Thief: hold your light to a face before you come near | 4 shamblers, 3 runners in 4 waves | 4435, 36 | (-154.8, 6.5, -400.5), (146.8, 6.5, -304.5) |
 | 3 | Kitchens, to -730 | (-153, -480) → (153, -730) | `supper`: the bell, four cauldrons; deed `cellar` | cistern, the Drowned One: it feels the water, stay out of it | 3 shamblers, 2 runners, 1 brute; 2 crawlers below | 3836, 70 | (-114.5, 6.5, -687), (-27, 6.8, -702.2) |
 | 4 | Catacombs, to -980 | (153, -730) → (-153, -980) | `catacombs`; deed `letters` | the Embalmer too, from behind | 7 crawlers | 1210, 23 | marks picture_a, picture_b |
@@ -328,7 +336,7 @@ for 1 / 4 / 8 players: 7 / 8 / 10 in every area, 8 / 9 / 10 in the third, none i
 
 | n | What stands there: middle (x, z), width x depth, height | Worth keeping |
 |---|---|---|
-| 1 | Barracks (-118, -177) 50x26, 41; Guardhouse (-99, -55) 21x26; GatekeepersLodging (69, -40) 21x26; SergeantsHouse (99, -100) 24x23; Armoury (161, -40) 22x42; BurntStore (57, -200) 20x17; StoreShed (-160, -30) 17x25; MusterYard (-74, -126) 69x61; Barricade (28, -117) 129x49; Ruin (128, -142) 24x26; LastStand (128, -178) 29x34 | the arrival pad (x ±35, z -82 to -10) and the scene on it; the Barracks' walls, the largest house of all |
+| 1 | the yard: Guardhouse (-99, -55) 21x26; GatekeepersLodging (69, -40) 21x26; Armoury (161, -40) 22x42; StoreShed (-160, -30) 17x25. North of z -84 the Pest House, x -162 to 168: washing room, corridor, ward, linen room, still room, cold room. What stood there (Barracks, MusterYard, Barricade ...) lies in `ServerStorage.Assets.Retired.Area1` | the arrival pad (x ±35, z -82 to -10) and the scene on it |
 | 2 | Stables (55, -412) 61x39, 37; Paddock (41, -349) 102x111, open earth; HayBarn (-30, -414) 29x34; GroomsCottage (149, -300) and (-157, -405) 23x23; Forge (-117, -318) 19x22; TackRoom (110, -413) 15x17; CarriageShed (-74, -254) 35x21 | the winch and its gate; the Paddock for graves |
 | 3 | KitchenHall (-85, -639) 40x29, 43; Supper (16, -577) 45x45; Bakehouse (55, -548) 26x21; Granary (111, -600) 21x18; CooksHouse (-110, -689) 22x18; Dairy (-30, -700) 19x22; Garden (30, -665) 60x50; Well (-25, -590); **Cellar** (-61, -688) 74x60, floor y -14 | cellar, crawl and the small vault (x -44 to -26, z -716 to -700). The great cistern is measured, not built: x -104 to -16, z -656 to -576, floor y -32 (`docs/plans/designs/kitchens-pit.md`) |
 | 4 | the hill to y 58; mouth (141, -787), way up (-152, -923); below it 14 x 11 cells of 16 from x -124, z -748, floor y -70 | all of it: the second hunter comes into the same maze |
@@ -350,6 +358,12 @@ for 1 / 4 / 8 players: 7 / 8 / 10 in every area, 8 / 9 / 10 in the third, none i
   (`Scaling.paced`). Never more hunters, never less warning.
 - **Testing.** `configs/Testing`: while `On`, a tester (Studio, or the owner after `/test`) who falls gets up where they fell after 2 s (`GetUp`), safe for 4; their
   arrow ends anything (`BowEndsAnything`; therefore `entity.onSlay`). All of it goes off before publishing.
+
+- **Area 1 begins before the run does.** `DeathService.beginRun` comes a moment after its trial's `start`: it forgets where anybody wakes, and only then the Danger is
+  known. So a trial of area 1 asks `Scaling.hunterPace()` at every step, says its waking place again in `DeathService.onRunBegin`, and counts the players when it
+  needs the number (at the start only the first of a party has come in).
+- **Whoever falls again and again in one place** must not have a longer way back each time. Where the last camp is a whole room behind, give them a nearer one (in the
+  Pest House the fire the wind has blown out takes again when nobody is left standing: one simulated player had died seven times on the way back to it).
 
 ## 8. Trying it without Studio
 `tools/luau/` runs the game's own files outside Studio ([its README](../../tools/luau/README.md)). From the root of the repository:
@@ -376,7 +390,8 @@ vault: { root: 'Workspace.Gameplay.Battleground.Decorations.Area3.Vault', more: 
 **A check of your own** (copy `checks/huntsman.js`): `open('world', { side: 'server', seed })`, `part('ForgottenLands', [paths]).into(place, path)`,
 `earth(…).under(place)`, then the trial with a `ctx` of your own that writes down `note`, `hint`, `done`; `place.addPlayer({ name: 'Edda' })`, their root's `CFrame`
 and `AssemblyLinearVelocity` set by hand every 0.05 s, `place.run(0.05)`. Ask: is the rule told before the first catch? Can one who walks, who runs, who stands
-still, who never reads get out? Does he come through a wall? What if everybody is dead?
+still, who never reads get out? Does he come through a wall? What if everybody is dead? And ask how often he was SEEN, not only who died: a hunter who is stuck
+somewhere kills nobody and looks like a fair one (`checks/pesthouse_play.js whole lost 3` found it: play somebody who does stupid things).
 
 For Studio stay: how it looks at Medium quality (the theatre knows no textures of earth and bodies, no shadows, no mist), sound, physics, the pace, streaming, two
 real players. There the area is started by walking into it, or by `TrialService.devHandle(3, "vault").dev`. Tools go in as a bundle (`node tools/mksync.js world`);
@@ -399,7 +414,7 @@ real players. There the area is started by walking into it, or by `TrialService.
 ### 9.1 What nobody has built yet
 | Needed by | What is missing |
 |---|---|
-| nurse, face thief, weeping women, the flooded place | a lantern before area 4; one that dims, goes out, is lit again or is covered; a sense for "who carries light" |
+| face thief, weeping women | a light before area 4 that dims, goes out and is lit again is there: `World/TorchService` with `Shared/World/TorchFlame` ([PestHouse.md](PestHouse.md)), `TorchService.isLit(player)` says who carries light. One that is covered is not |
 | the thing in the water | any water inside the walls, its wake, being pulled under, something to throw, planks and barrels to lay; no sound of water |
 | the overseer | a cone of light that sweeps and asks what it falls on; a player held as stone and freed by a friend (only `Catch` holds anybody) |
 | weeping women | several hunters at once, each asleep or woken by herself (both trials have one body); a weeping voice |

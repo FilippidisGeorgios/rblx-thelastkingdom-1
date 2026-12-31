@@ -57,6 +57,7 @@ local Economy = {
 	-- Anti-P2W revive rules (GDD §15 / systems/Economy.md). Gold-based for now; a Robux
 	-- path is a documented follow-up. A FREE teammate revive path always exists.
 	Revive = {
+		-- (with friends in the run. Whoever is alone wakes for nothing and at once: Server/Domain/DeathGroup.wakes)
 		GoldCost = 100, -- self-revive costs earnings (anti-P2W)
 		ReviveHealthPercent = 0.5, -- revive at reduced HP (anti-P2W)
 		RewardPenaltyPercent = 0, -- reserved: trim end rewards after a paid revive

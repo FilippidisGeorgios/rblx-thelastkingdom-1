@@ -40,6 +40,9 @@
 	it. Break off to fight, come back, and the lashing is exactly as frayed as
 	you left it — you lose at most the 1.6 seconds you were part way through.
 
+	SINCE 2026-12-30 the Pest House stands here (configs/Trials[1], Trial/PestHouse) and this service rests. Take that row out, and
+	it is the way out of area 1 again.
+
 	Place: Forgotten Lands ONLY (Server/World). Phase: Areas.
 ]]
 
@@ -51,6 +54,7 @@ local GameService = require(Server.Services.GameService)
 local AreaService = require(script.Parent.AreaService)
 local PropModels = require(Server.Domain.PropModels)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Constants = require(ReplicatedStorage.Shared.Constants)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
 
@@ -638,6 +642,11 @@ function BarricadeService.Init() end
 
 function BarricadeService.Start()
 	if GameService.getPlaceRole() ~= Constants.PlaceRole.World then
+		return
+	end
+
+	if Config.get("Trials")[AREA] then
+		log:info("rests — area 1 has a trial of its own")
 		return
 	end
 

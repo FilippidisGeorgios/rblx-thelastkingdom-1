@@ -10,6 +10,10 @@
 	THE OTHER WAY ROUND (2026-12-27): in the yards and the houses, where there is other light, the same lantern made every pale wall a
 	white sheet, and the widow's house (area 7) had no night left in it. There a lantern gives `Lantern.Outside` of its light.
 
+	A BURNING TORCH (2026-12-31, the Pest House: World/TorchService) is held as near to the hand and is brighter: the same shade for it.
+	What becomes of its flame and its light is Controllers/FlameController's. A lantern in that house gives what it gives in any house: there
+	the torch is the light.
+
 	THE LANTERNS OF THE OTHERS (2026-12-30, the developer: with many players "the whole place is lit very easily"). In the dark each
 	of them gives a share of its light and of its reach on this screen, and those that stand together share one amount
 	(Shared/LanternLight). While you lie fallen and look over a friend's shoulder, that friend's lantern is yours. They cast no shadow: so short a light does not reach through the earth, and eight shadow-casting
@@ -75,6 +79,16 @@ local function isDark(at: Vector3): boolean
 	return Config.get("Catacombs").isDark(at) or Config.get("Forest").contains(at)
 end
 
+-- What shines beside his own hands just now, in the dark.
+local function besideFire(character: Model): boolean
+	local at = character:GetPivot().Position
+	local torch = character:FindFirstChild("HeldTorch")
+	if torch and torch:GetAttribute("TorchLit") == true then
+		return Config.get("PestHouse").isDark(at)
+	end
+	return character:FindFirstChild("HeldLantern") ~= nil and isDark(at)
+end
+
 -- the lanterns of the others (the player's own is DreadController's, which also makes it waver)
 local function lanterns()
 	local cfg = Config.get("Catacombs").Lantern
@@ -130,14 +144,7 @@ local function step()
 	if character then
 		blades(character)
 	end
-	local held = character and character:FindFirstChild("HeldLantern")
-	if not character or not held then
-		if next(was) then
-			back()
-		end
-		return
-	end
-	if not isDark(character:GetPivot().Position) then
+	if not character or not besideFire(character) then
 		if next(was) then
 			back()
 		end

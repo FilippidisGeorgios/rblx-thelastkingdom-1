@@ -122,6 +122,7 @@ local BY_KIND: { [string]: string } = {
 	the_huntsman = "stalk",
 	the_drowned = "stalk", -- (its own poses are drawn by Client/Controllers/DrownedController)
 	plague_doctor = "king",
+	the_nurse = "king", -- (only where nobody poses her: Client/Controllers/NurseController does)
 	cured_villager = "living",
 	cured_villager_bow = "living",
 	prisoner_villager = "living",

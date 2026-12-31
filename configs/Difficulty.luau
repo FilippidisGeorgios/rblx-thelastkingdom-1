@@ -68,10 +68,11 @@ local Difficulty = {
 	--======================================================================
 	Areas = {
 		[1] = {
-			Label = "Outer Ward",
+			-- The first who cannot be killed: the Nurse, and her rule.
+			Label = "Pest House",
 			EnemyHealthMult = 1.0,
 			EnemyDamageMult = 1.0,
-			Unlocks = { "undead_shambler" },
+			Unlocks = { "undead_shambler", "the_nurse" },
 		},
 		[2] = {
 			Label = "The Drowned Yards", -- (one place with the third: configs/Castle.Joined)

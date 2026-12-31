@@ -40,8 +40,8 @@ function LanternController.Start()
 	-- the belt: a line shown while the mouse is free
 	ViewController.chip("lantern", function(): string?
 		local held = lantern()
-		if not held then
-			return nil
+		if not held or (player.Character and player.Character:FindFirstChild("HeldTorch")) then
+			return nil -- (none; or a burning torch is in that hand: World/TorchService)
 		end
 		return if held:GetAttribute("OnBelt") == true then "Take the lantern in your hand" else "Hang the lantern on your belt"
 	end, function()

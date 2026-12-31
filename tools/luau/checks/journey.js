@@ -74,8 +74,10 @@ const area = (place, code) => place.luau(`local A = require(game.ServerScriptSer
 }
 {	const { place, who, at } = castle([{ far: 5 }]);
 	place.run(3.6);
-	if (area(place, 'return A.isCleared(1)') === true) bad('one who asked for nothing does not begin on the road');
-	console.log(`asks for nothing: ${at(who[0])}`);
+	// (bare as this castle is, there is no Pest House in it: its trial finds nothing and opens the first gate by itself. So: where do they stand, and is the second gate down?)
+	const p = at(who[0]);
+	if (!p || Math.abs(p[0]) > 40 || p[2] > 0 || p[2] < -84 || area(place, 'return A.isCleared(2)') === true) bad(`one who asked for nothing does not begin on the road but at ${p}`);
+	console.log(`asks for nothing: ${p}`);
 	// a tester's /go 5
 	place.luau('require(game.ServerScriptService.Server.World.JourneyService).wake(4, { (...) })', who[0]); place.run(2);
 	console.log(`/go 5: ${at(who[0])}`);

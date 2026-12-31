@@ -17,6 +17,10 @@ signals, services, vectors and frames, and a clock that moves only when it is to
     node tools/luau/checks/yards_screen.js          the whole of a player's screen in the yards, told what the server would say (5 seconds)
     node tools/luau/checks/journey.js               the train that remembers: a run that begins at a camp, one that is ridden again (10 seconds)
     node tools/luau/checks/drowned_look.js          the Drowned One's movements as strips, from its side, from above, from your eyes
+    node tools/luau/checks/pesthouse_house.js --say the Pest House built offline: does all stand on something, can one get everywhere (15 seconds)
+    node tools/luau/checks/pesthouse_play.js gust   its scenes on the real server; `whole careful 3`: from door to door, with the time and the deaths (`danger=100`: in the hardest run)
+    node tools/luau/checks/pesthouse_screen.js      a player's whole screen in it; `tapes`: what the server really did, given to that screen
+    node tools/luau/checks/pesthouse_film.js corridor out.png   the same as pictures from the player's eyes
     node tools/luau/checks/pit.js                   the Great Pit as it is built: its road, the ride, where his light never falls, what can be climbed (60 seconds)
     node tools/luau/checks/pit_play.js alone ride   its trial played by somebody who pushes, hides and breaks out, scene by scene (all of them: 3 minutes)
     node tools/luau/checks/pit_screen.js            the whole of a player's screen in the pit, told what the server would say (45 seconds)
@@ -38,7 +42,12 @@ From a script of your own:
 - `saved.js` brings things of a saved place (`backups/`) into the offline one: `saved('ForgottenLands').into(place, 'ServerStorage.Assets.TombKit')`.
 - `earth.js` is its terrain: `earth('ForgottenLands', { x: [..], y: [..], z: [..] }).under(place)`; tools read, write and fill it, rays meet it.
 - `shapes.js` gives the real triangles of our own meshes (rays can meet them: `kit.solid`), `look.js` takes a photograph of all that,
-  on the processor.
+  on the processor. A part whose attribute `Cut` names a mesh is drawn as that mesh. `haze: [r, g, b]`: what is seen where the fog ends; `soft`: bright places are pressed
+  together, as the engine does it, instead of white; `sheer`: what is half see-through lets the rest through.
+- `bodies.js` knows the bodies of the shelf; one made anew from another says so itself (attribute `BodyOf`, on the model or on one limb).
+- `open('world', { side: 'client', whole: true })` holds the server's modules too: a check of a screen may ask one of them (none is started).
+- **Server and screen together:** `checks/pesthouse_tape.js` lets the whole server play a scene, writes down what goes to one player (places, attributes, sounds, events) and gives it
+  to a client. What is not on the tape no check of a screen has seen: put every event on it.
 - `checks/` holds one check to a builder tool: it runs the tool offline and measures what came out. `checks/frights.js 5 1` lets
   somebody walk five minutes through the Catacombs with the game's own client running, and tells which frights came, and when.
 

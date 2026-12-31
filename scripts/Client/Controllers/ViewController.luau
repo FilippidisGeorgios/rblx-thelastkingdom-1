@@ -405,8 +405,10 @@ local function handOf(thing: string, character: Model): string?
 	elseif thing == "HeldLantern" then
 		local lantern = character:FindFirstChild(thing)
 		return if lantern and lantern:GetAttribute("OnBelt") ~= true then "Left" else nil
+	elseif thing == "HeldTorch" then
+		return "Left" -- (the burning one of the Pest House: World/TorchService)
 	end
-	return "Right" -- a torch, the pick: whatever else is put on a body is put in the right hand
+	return "Right" -- the pick, a lamp at work: whatever else is put on a body is put in the right hand
 end
 
 -- How much of a hand is drawn (0..1): only an edge of it may show, at the bottom of the picture (configs/View.Body.Edge).

@@ -93,12 +93,12 @@ are. A task that has pressure on it and a task that has none may share a phase: 
 
 ## 5. The nine, designed together
 
-> **Since 0.65.0 (2026-12-27)** areas 3, 5, 7 and 8 have new trials (`Works.md`), 4 and 6 new rules (`Catacombs.md`, `Forest.md`). What follows for them is the older design.
+> **Since 0.65.0 (2026-12-27)** areas 3, 5, 7 and 8 have new trials (`Works.md`), 4 and 6 new rules (`Catacombs.md`, `Forest.md`). **Since 0.67.0** area 1 is the Pest House (`PestHouse.md`), areas 2 and 3 are the Drowned Yards (`DrownedYards.md`). What follows for all of them is the older design.
 
 Each entry: **Asks · Pressure · Carries · Deeds · Rolled**. Chambers 1 and 2 are built; the rest are the
 plan, in the order they will be written. Numbers are provisional.
 
-### 1 — Outer Ward · *Cut your way in* **[BUILT]**
+### 1 — Outer Ward · *Cut your way in* **[BUILT; asleep since 0.67.0: it comes back when area 1 has no row in `configs/Trials`]**
 - **Asks:** three lashings, three cuts each (`hold`, banked).
 - **Pressure:** 15 shamblers in 3 waves.
 - **Deeds:** *The Standard* — the company banner is in the guardhouse, face down. (Reading it is the first

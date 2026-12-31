@@ -7,6 +7,7 @@ Every number of a sound lives in a config; no code names a clip.
 | `configs/Audio` | the world under everything, blows, steps, the siege engine, the things of a room, the screen's own sounds | `Client/Controllers/AudioController`, `EngineController`, `FixtureController`, `Client/UI/Sfx` |
 | `configs/Catacombs.Sounds` | the Doctor's step, the axe, "he has heard someone" | `Server/World/Trial/Cue` |
 | `configs/Forest.Sounds` | the hunting horn, a fire catching, oil poured, the Huntsman's step and blade, the far gate | `Server/World/Trial/Cue` |
+| `configs/PestHouse.Sounds`, `.Nurse.Hum` | a candle and a torch that take fire or go out, the four fires, the window, the wind, a blanket, her shriek; her song, a looped sound on her head that ends at 64 studs | `Server/World/Trial/Cue`, `Trial/Nurse` |
 
 ## 1. How loud: measured, not guessed
 
@@ -80,6 +81,12 @@ anything is sold. Nobody has listened to them yet.
 **The heart** (`configs/Catacombs.Dread`, `DreadController`): heard for anything that hunts and is near, not for the Doctor alone. 62 to 150 beats a minute; with each beat the
 edges close in, the picture draws together by 1.4 degrees, the flame dips and the pad knocks. Two ways are written, and one of them goes once Studio has been measured: beat by beat with a
 clip of ONE beat (`Heart.Beat`), or the library's long clip with the picture following its loudness (what plays today).
+
+## 3e. The Pest House (0.67.0, written, nobody has heard it in the game yet)
+
+Every sound is a clip the game already had, at another speed: nothing was uploaded. The volumes are taken from the places where the same clips were measured (a fire that catches 1.1, as in the
+wood; a small bell 2.15 times as fast, as the supper bell). **Not measured with `tools/SoundMeter.luau`:** the window (`Boards` with `Wind`) and the last fire (`Shout`, 1.6).
+Stand-ins that want a sound of their own: her humming (the lullaby, slowed to 0.72), the small bell, the wind, the window that breaks, wet linen, a child who says "Papa".
 
 ## 4. Not done
 

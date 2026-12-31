@@ -50,7 +50,7 @@ code stay as they are (1, 2 with 3, 4 … 9); no player ever sees a number.
 | 8 | Throne | the King | *Nothing hurts him. Let him break himself.* | bait, dodge, let him charge | weight |
 
 Laws for all of them:
-- Nobody who hunts is hurt by a weapon. A touch is death at once, **and it costs little: whoever is alone wakes free at the last camp, always** (today it asks 100 gold, and a new player has none).
+- Nobody who hunts is hurt by a weapon. A touch is death at once, **and it costs little: whoever is alone wakes free at the last camp, always** (done on 2026-12-31: DeathSystem.md §7.1; until then it asked 100 gold, and a new player has none).
 - Seven to ten of the common dead in a place, and in each they have something to do with the rule.
 - **Outdoors every hunter must be seen: a mist** (`Lighting.Fog`, no Atmosphere) in which he is a dark shape; tried in the wood on 30 December, the best picture of the game so far.
 - Every place has: a first showing that harms nobody, one loud minute, one second of quiet after it, and in that quiet **a toy and the framed picture beside it**.

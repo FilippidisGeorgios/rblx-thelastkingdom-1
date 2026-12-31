@@ -6,9 +6,12 @@
 	run participant's death status, and drives the choices, revive, teammate revive,
 	the spectate window, and the run-over (total wipe) that fails the mission.
 
-	Party-aware: a SOLO run is only offered Back to Lobby / Revive (no teammate-dependent
-	"Wait"); a multiplayer run also offers Wait, with free teammate revives. A run-over
+	Party-aware: whoever is alone is only offered Back to Lobby / Revive (no teammate-dependent
+	"Wait"); with friends in the run also Wait, with free teammate revives. A run-over
 	does NOT auto-restart — players get a Play Again prompt (handled by ChapterService).
+
+	WHOEVER IS ALONE WAKES FREE (2026-12-31), at the last camp, at once and always: alone from the start, or left alone by
+	friends who went home. Who then does not choose wakes too. The rule and its price: Domain/DeathGroup.alone, .wakes.
 
 	Mission = WHEN, Wave = HOW, Progression = WHAT YOU EARN, Death = WHAT HAPPENS WHEN
 	YOU FALL. What the player SEES of it is the client's (Controllers/DeathController, UI/DeathUi), fed by DeathEvent.
@@ -198,23 +201,80 @@ local function revive(player: Player, percent: number, at: CFrame?)
 	tellParty()
 end
 
+-- What it costs them just now to get up by themselves, and how long after the last time.
+local function price(player: Player): (number, number)
+	return DeathGroup.wakes(DeathGroup.alone(runStatuses(), player), Config.get("Economy").Revive)
+end
+
 local function trySelfRevive(player: Player)
-	local revCfg = Config.get("Economy").Revive
+	local cost, pause = price(player)
 	local now = os.clock()
-	if lastRevive[player] and now - lastRevive[player] < (revCfg.CooldownSeconds or 0) then
+	if lastRevive[player] and now - lastRevive[player] < pause then
 		fireDeath(player, { kind = "reviveDenied", reason = "cooldown" })
 		return
 	end
+	if cost > 0 then
+		local profile = DataService.get(player)
+		if not profile or (profile.currency or 0) < cost then
+			fireDeath(player, { kind = "reviveDenied", reason = "gold" })
+			return
+		end
+		profile.currency -= cost
+	end
+	lastRevive[player] = now
+	revive(player, Config.get("Economy").Revive.ReviveHealthPercent or 0.5)
+	log:info(("%s self-revived (-%d gold)"):format(player.Name, cost))
+end
+
+--[[
+	They lie there and have a choice. What it costs them depends on who else is in the run, so whoever is left alone while he lies there is
+	asked anew (`askThoseLeftAlone`). When the time is up without a choice: alone they wake as if they had chosen it, with friends they wait
+	for one of them. (`turn`: this question, not an earlier one of the same fall.)
+]]
+local asked: { [Player]: number } = {}
+local function ask(player: Player)
+	status[player] = Status.Down
 	local profile = DataService.get(player)
-	local cost = revCfg.GoldCost or 0
-	if not profile or (profile.currency or 0) < cost then
-		fireDeath(player, { kind = "reviveDenied", reason = "gold" })
+	local gold = if profile then profile.currency or 0 else 0
+	local cost = price(player)
+	local spectate = Config.get("Settings").Death.SpectateSeconds
+	fireDeath(player, {
+		kind = "downed",
+		canWait = not DeathGroup.alone(runStatuses(), player), -- nobody waits for a friend who is not there
+		spectateSeconds = spectate,
+		reviveCost = cost,
+		gold = gold,
+		canAfford = cost <= 0 or (profile ~= nil and gold >= cost),
+	})
+	tellParty()
+	local fallen = player.Character
+	local turn = (asked[player] or 0) + 1
+	asked[player] = turn
+	task.delay(spectate, function()
+		if status[player] ~= Status.Down or player.Character ~= fallen or asked[player] ~= turn then
+			return
+		end
+		if DeathGroup.alone(runStatuses(), player) then
+			trySelfRevive(player)
+			return
+		end
+		status[player] = Status.Waiting
+		fireDeath(player, { kind = "waiting" })
+		tellParty()
+		checkRunOver()
+	end)
+end
+
+-- Somebody has gone home. Whoever lies there and has nobody else now does not wait for nobody, and does not lose the run by it.
+local function askThoseLeftAlone()
+	if not runActive then
 		return
 	end
-	profile.currency -= cost
-	lastRevive[player] = now
-	revive(player, revCfg.ReviveHealthPercent or 0.5)
-	log:info(("%s self-revived (-%d gold)"):format(player.Name, cost))
+	for player, s in runStatuses() do
+		if player.Parent and (s == Status.Down or s == Status.Waiting) and DeathGroup.alone(runStatuses(), player) then
+			ask(player)
+		end
+	end
 end
 
 local function handleChoice(player: Player, choice: string)
@@ -230,19 +290,20 @@ local function handleChoice(player: Player, choice: string)
 		status[player] = Status.Left
 		fireDeath(player, { kind = "leftRun" })
 		tellParty()
+		askThoseLeftAlone()
 		checkRunOver()
 		if runActive then
 			for _, handler in leftHandlers do
 				task.spawn(handler, player)
 			end
 		end
-	elseif choice == Choice.Wait and isMultiplayer() then
+	elseif choice == Choice.Wait and not DeathGroup.alone(runStatuses(), player) then
 		status[player] = Status.Waiting
 		fireDeath(player, { kind = "waiting" })
 		tellParty()
 		checkRunOver()
 	end
-	-- A solo player is never offered Wait, so it is ignored here.
+	-- Whoever is alone is never offered Wait, so it is ignored here.
 end
 
 --[[
@@ -347,34 +408,8 @@ local function onPlayerDown(player: Player, entity: any)
 		end)
 		return
 	end
-	status[player] = Status.Down
-
-	local revCfg = Config.get("Economy").Revive
-	local profile = DataService.get(player)
-	local cost = revCfg.GoldCost or 0
-	local spectate = Config.get("Settings").Death.SpectateSeconds
-	fireDeath(player, {
-		kind = "downed",
-		canWait = isMultiplayer(), -- solo runs never offer teammate-dependent Wait
-		spectateSeconds = spectate,
-		reviveCost = cost,
-		gold = if profile then profile.currency or 0 else 0,
-		canAfford = (profile ~= nil) and ((profile.currency or 0) >= cost),
-	})
-	tellParty()
+	ask(player)
 	log:info(player.Name .. " is down")
-
-	-- Spectate timeout: an undecided player auto-resolves — solo leaves to lobby, a
-	-- multiplayer player waits for teammates. (`fallen`: this fall, not a later one of the same player.)
-	local fallen = player.Character
-	task.delay(spectate, function()
-		if status[player] == Status.Down and player.Character == fallen then
-			status[player] = if isMultiplayer() then Status.Waiting else Status.Left
-			fireDeath(player, { kind = if isMultiplayer() then "waiting" else "leftRun" })
-			tellParty()
-			checkRunOver()
-		end
-	end)
 end
 
 -- Free teammate revive (multiplayer only): a living run-mate holding position near a
@@ -546,11 +581,13 @@ function DeathService.Start()
 		lifting[player] = nil
 		lastRevive[player] = nil
 		reviveProgress[player] = nil
+		asked[player] = nil
 		-- the last one standing went away: the fallen are not left waiting for nobody
 		local index = table.find(runPlayers, player)
 		if index then
 			table.remove(runPlayers, index)
 			tellParty()
+			askThoseLeftAlone()
 			checkRunOver()
 		end
 	end)

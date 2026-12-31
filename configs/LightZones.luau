@@ -108,6 +108,52 @@ local LightZones = {
 			FadeOut = 2.4,
 		},
 
+		--[[
+			The Pest House (docs/systems/PestHouse.md): the wards are as black as the Catacombs, and what is lit there is lit by a flame
+			that somebody carried in. A little farther to see than under the ground: the rooms are wide, a torch lights eighteen
+			studs, and what stands just beyond it must be guessed.
+		]]
+		PestHouse = {
+			Ambient = Color3.fromRGB(0, 0, 0),
+			OutdoorAmbient = Color3.fromRGB(0, 0, 0),
+			Brightness = 0,
+			ExposureCompensation = 0.55,
+			EnvironmentDiffuseScale = 0,
+			EnvironmentSpecularScale = 0,
+			AtmosphereDensity = 0,
+			Fog = { Start = 8, End = 34, Color = Color3.fromRGB(0, 0, 0) },
+			FadeIn = 1.4,
+			FadeOut = 1.6,
+		},
+		-- its washing room and the corridor of the candles: the same dark, but one sees to the far end of it. What goes out there is seen
+		-- to go out
+		PestCorridor = {
+			Ambient = Color3.fromRGB(0, 0, 0),
+			OutdoorAmbient = Color3.fromRGB(0, 0, 0),
+			Brightness = 0,
+			ExposureCompensation = 0.55,
+			EnvironmentDiffuseScale = 0,
+			EnvironmentSpecularScale = 0,
+			AtmosphereDensity = 0,
+			Fog = { Start = 60, End = 170, Color = Color3.fromRGB(0, 0, 0) },
+			FadeIn = 1.2,
+			FadeOut = 1.6,
+		},
+		-- its cold room, which they cross without a light: a thin cold haze under the holes in the roof, as in the King's Wood. What stands
+		-- in the way is black before it, and so is whoever comes after them
+		PestMoon = {
+			Ambient = Color3.fromRGB(2, 2, 3),
+			OutdoorAmbient = Color3.fromRGB(2, 2, 3),
+			Brightness = 0,
+			ExposureCompensation = 0.55,
+			EnvironmentDiffuseScale = 0,
+			EnvironmentSpecularScale = 0,
+			AtmosphereDensity = 0,
+			Fog = { Start = 5, End = 74, Color = Color3.fromRGB(17, 22, 32) },
+			FadeIn = 0.9,
+			FadeOut = 1.4,
+		},
+
 		-- the Drowned Yards (docs/systems/DrownedYards.md): the place's own night, which on black water is the best of all lights; with
 		-- the breath of the water in it, so that the far wall is grey and what comes over the lake comes out of something
 		Yards = {

@@ -74,18 +74,33 @@ Implemented (Changelog 0.10.0), party-aware:
   each run participant's death status. Death is detected via `CombatService.EntityDied`
   (players), and a player can only enter Downed once per life.
 - **Choices** over `RequestDeathChoice`, offered by party size:
-  - *Solo*: **Back to Lobby** (leave — respawn idle at spawn; real Hub teleport is a follow-up)
-    and **Revive** (gold — anti-P2W: cost + cooldown + reduced HP).
-  - *Party (2+)*: also **Wait for teammates**, with **free teammate revive** (a living run-mate
-    holding position near a downed player revives them at no cost).
+  - *Alone*: **Back to Lobby** (leave — respawn idle at spawn; real Hub teleport is a follow-up)
+    and **Revive**, which costs nothing (§7.1).
+  - *Party (2+)*: **Revive** for gold (cost + cooldown + reduced HP) and **Wait for teammates**, with **free teammate
+    revive** (a living run-mate holding position near a downed player revives them at no cost).
 - **Spectate window** (`Settings.Death.SpectateSeconds`) → an undecided player auto-resolves
-  (solo → lobby, party → wait).
+  (alone → up at the last camp, party → wait).
 - **Run-over** (pure `Server/Domain/DeathGroup`: no one Alive and no one still deciding) → the
   mission FAILS. There is **no auto-restart**: everyone respawns idle at spawn and gets a manual
   **Play Again** prompt (`RequestPlayAgain` → `ChapterService` restarts the chapter).
 - **Client `DeathController`**: minimal — prints the offered choices, keys 1/2/(3) and R for
   Play Again (no UI/camera).
 - **Config**: `Economy.Revive` (cost/HP/cooldown/teammate) and `Settings.Death`.
+
+### 7.1 Whoever is alone wakes free (2026-12-31)
+
+In the areas with a hunter a touch is death at once. Until now it asked 100 gold, and a new player has none: his first death was the end of
+his run. So: **alone, one wakes at the last camp for nothing, at once, however often** (half the health, as before).
+
+- *Alone* is whoever has nobody else in the run: from the start, or left alone by friends who went home (`DeathGroup.alone`; a friend who lies
+  there or waits is still a friend). The price is `DeathGroup.wakes(alone, Economy.Revive)`: `0, 0`, or gold and seconds as before.
+- Whoever lies there or waits for a friend when the last friend goes home is asked anew, for nothing, and does not lose the run by it.
+- Who does not choose within `Settings.Death.SpectateSeconds` wakes too when he is alone (until now he was sent home).
+- With friends all is as it was: 100 gold, not twice in 15 s, or lifted by a friend for nothing where one lies.
+- Where he wakes the areas say (`DeathService.setRespawnPoint`): the last camp, and in the Pest House the last fire that burns (the third, which the wind blows out,
+  takes again by itself when nobody is left standing). `beginRun` forgets the place: an area that has begun before says it again (`DeathService.onRunBegin`).
+
+Checked by `scripts/Tests/DeathGroup.spec` and, on the whole server, `node tools/luau/checks/pesthouse_play.js wakes`.
 
 Not yet (follow-ups): Robux revive (`MarketplaceService`), diegetic death parchment + spectate
 camera (Tier 3), real Hub teleport on Lobby, and cross-place party re-formation.
