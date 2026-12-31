@@ -6,7 +6,7 @@ Decided in [designs/pest-house.md](../plans/designs/pest-house.md); how a place 
 
 ## 1. What happens
 
-1. **The yard.** A torch burns in a ring beside the door of the house. E: *Take the torch*. The door opens for whoever carries one, and falls shut behind them.
+1. **The yard.** A torch burns in a ring beside the door of the house, and beside the torch, on the boards of the wall, stands in chalk what a boy of eight wrote for his father: the rule, three strokes, a lamb (`Chalk` in the config, `Shared/World/ChalkHand`). E: *Take the torch*. The door opens for whoever carries one, and falls shut behind them.
 2. **The washing room.** A fire on the hearth, basins, aprons on hooks, a tub of new torches, the page on a stand. The torch does not burn down yet.
 3. **The corridor**, 122 long, thirty candles. The farthest pair goes out; then the next, one every half second, towards you, each with a small breath. Between the last pair that burns and the dark she stands, veiled, tall as the door. The dark stops at the edge of your torch. **Your flame leans away from her.** You take a step: *she takes one back.* She goes backwards before you to the end, round the corner, and your flame stands up straight. From now on the torch burns down, and she may take you.
 4. **The great ward.** Beds behind curtains, somebody in some of them. Far in the north an iron basket: the first fever fire. It gives light over half the ward and a whole new flame, and those who lie awake there draw their blankets over their heads.
@@ -117,6 +117,7 @@ Whoever reads and walks has 16 to 18 s of flame left at the first fire, 12 to 18
 - **A server offline has no walls** for a ray unless they are given to it (`tools/luau/boxes.js`): an E "through the wall" was a wall that was not there.
 - **The corridor is longer than what streaming promises** (64 studs; it is 122): on a small phone its far end, or the zone that makes it dark, might have come in bits. Every piece of the house (shell, doors,
   candles, fires, each room) is an Atomic model now: there whole, or not there. `OptimiseCastle` does that only for the direct children of an area.
+- **Chalk wants something dark under it.** On the pale plaster beside the door the rule was all there and nobody would have seen it by the light of a torch. That bay of the wall is boarded now, and it can be read from the yard.
 - **A box is not a shape.** The check said that everything stood on something, and it laid a box round every thing to say so. The cloth of a cot sags half a stud between its rails: thirty pillows, all the
   blankets and whoever lay under them hung over it, the first page of the game over its stand, a kettle on no hook. `tools/luau/hangs.js` asks the surfaces themselves.
 - **Two faces in one plane flicker**, in Roblox and nowhere offline: a grainy strip in one picture of the outer wall gave it away, and then there were 270, the worst in the corridor, where the
@@ -138,7 +139,7 @@ Not one of these has been seen in Roblox yet (31 December 2026). In this order:
 6. The wind, and the cold room behind it: does one see posts and biers, and the candle.
 7. The catch: her face from 3.8 to 1.8 studs.
 8. Two players: a friend's torch as a point of light, fire given with E.
-9. A phone: 1958 parts, 573,000 triangles (the ward has most: 214,000; what stood in area 1 before had 619,000) and 11 lights (the hearth, the torch by the door, four fires, five shared ones in the corridor); in no room more than one of them with shadows, in the corridor none. If it is too much: the hanging cloth is one model of 3010 triangles, sixty-nine times (`CLOAK` in the builder);
+9. A phone: 2137 parts (179 of them the chalk and its boards), 575,000 triangles (the ward has most: 214,000; what stood in area 1 before had 619,000) and 11 lights (the hearth, the torch by the door, four fires, five shared ones in the corridor); in no room more than one of them with shadows, in the corridor none. If it is too much: the hanging cloth is one model of 3010 triangles, sixty-nine times (`CLOAK` in the builder);
    a sheet made for it, of some 400, would take away a third of the whole.
 
 Sounds that are wanting and have a stand-in: her humming, a small bell, wind, a window that breaks, wet linen, a child's "Papa".

@@ -18,6 +18,7 @@
 	    Shared     the five soft lights of the corridor      Lamps     the four over the last door
 	    Lying      what lies where a sleeper lies            Hiding    those who draw the blanket over their head
 	    Solid      unseen: what a body meets                 Zones     unseen: the dark (configs/LightZones)
+	    Rule       the rule in chalk, on boards, beside the front door
 
 	WHAT GOES AWAY. The old outer ward behind the arrival yard (the barricade, the barracks, the sergeants' house ...) is not thrown away:
 	ServerStorage.Assets.Retired.Area1, each thing with the attribute `From` = where it stood in the tree. Nothing south of the yard's
@@ -40,6 +41,7 @@ end
 
 local cfg = fresh(ReplicatedStorage.Config.PestHouse)
 local album = fresh(ReplicatedStorage.Config.Album)
+local ChalkHand = fresh(ReplicatedStorage.Shared.World.ChalkHand)
 
 local V3 = Vector3.new
 local rad = math.rad
@@ -187,6 +189,14 @@ end
 -- a drum that stands: `wide` across, `high`, its foot at `foot`
 local function drum(parent: Instance, name: string, foot: Vector3, wide: number, high: number, key: string): Part
 	return pole(parent, name, foot, foot + V3(0, high, 0), wide / 2, key)
+end
+
+-- What the boy wrote. `board`: where his nought lies on the wall, looking INTO it. Neighbouring strokes are not as thick: where they cross, no two faces
+-- lie in one plane.
+local function chalk(parent: Instance, board: CFrame, lines: any, wide: number)
+	for i, p in ChalkHand.plates(board, lines, wide, Random.new(SEED)) do
+		part(parent, "Chalk", V3(p.long, p.wide, 0.062 + 0.014 * (i % 3)), p.cframe, "chalk")
+	end
 end
 
 -- an egg: a part whose block is drawn as a ball of any three measures
@@ -1702,22 +1712,9 @@ local function nook(): Instance
 		local at = CFrame.new(s.x, F, s.z)
 		piece(R, "WorksKit/ChildBed_Wood", at, 1, "ChildBed")
 		blanket = piece(R, "WorksKit/ChildBed_Linen", at, 1, "ChildBedLinen")
-		-- HER NAME, in chalk, on the outside of the bed board, where one comes past: a child's letters, no two of them as high
-		local board = group(R, "NameOnBoard")
-		local LETTERS: { { { number } } } = {
-			{ { 0, 0, 0.04, 1 }, { 0.04, 1, 0.56, 0.02 }, { 0.56, 0.02, 0.6, 1.06 } }, -- N
-			{ { 0, 0, 0.03, 0.96 }, { 0.03, 0.96, 0.5, 1.03 }, { 0.02, 0.5, 0.42, 0.55 }, { 0, 0, 0.52, 0.05 } }, -- E
-			{ { 0.05, 1.02, 0, 0 }, { 0, 0, 0.5, 0.05 } }, -- L
-			{ { 0.02, 0.94, 0.04, -0.05 }, { 0.04, -0.05, 0.5, 0.09 } }, -- L
-		}
-		for i, letter in LETTERS do
-			for _, l in letter do
-				local function on(x: number, y: number): Vector3
-					return V3(s.x - 0.72 + (i - 1) * 0.38 + x * 0.4, F + 1.98 + y * 0.4, s.z + 2.98)
-				end
-				beam(board, "Chalk", on(l[1], l[2]), on(l[3], l[4]), 0.055, 0.05, "chalk", Vector3.zAxis)
-			end
-		end
+		-- HER NAME, in chalk, on the outside of the bed board, where one comes past
+		local name = ChalkHand.write(cfg.Name.Text, cfg.Name.High, Random.new(cfg.Name.Seed))
+		chalk(group(R, "NameOnBoard"), CFrame.new(s.x - name.wide / 2, F + 1.98, s.z + 2.98), name.lines, cfg.Name.Wide)
 	end
 	local st = solidOf("stool", 142.2, -207)
 	if st then
@@ -1855,6 +1852,21 @@ local function unseenThings()
 	end
 end
 
+-- THE RULE in chalk beside the front door (docs/Story.md §4). By itself, whole, and built last: nothing before it is thrown otherwise for it.
+local function rule()
+	local C = cfg.Chalk
+	local R = whole(house, "Rule")
+	local x0, x1, y0, y1 = table.unpack(C.Boards)
+	local many = 9
+	for i = 1, many do
+		-- upright boards between the timbers, every other one a hair prouder: the seams are seen, and the chalk lies on all of them
+		local w = (x1 - x0) / many
+		local p = box(R, "Board", x0 + w * (i - 1), x0 + w * i, y0, y1, C.At.Z, C.At.Z + 0.12 + 0.014 * (i % 2), "planks")
+		dress(p, "planks", rand(0.5, 0.62))
+	end
+	chalk(R, CFrame.new(C.At + V3(0, 0, 0.127)), ChalkHand.board(C.Rows, C.Toy, C.High, C.Seed).lines, C.Wide)
+end
+
 --==========================================================================
 local function build(): string
 	local area = decorations()
@@ -1899,6 +1911,8 @@ local function build(): string
 	done("nook")
 	unseenThings()
 	done("unseen")
+	rule()
+	done("rule")
 	local drawnIn = neighbours(false)
 	local parts, lights = 0, 0
 	for _, d in house:GetDescendants() do
