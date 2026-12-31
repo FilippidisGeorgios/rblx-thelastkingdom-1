@@ -187,6 +187,9 @@ function PromptController.Start()
 		if not character or not root or not camera then
 			return nil
 		end
+		if character:GetAttribute("Stone") ~= nil then
+			return nil -- (a stone has no hands; its E breaks it out: Client/Controllers/StoneController)
+		end
 		local head = character:FindFirstChild("Head") :: BasePart?
 		local body = root.Position
 		local eye = if head then head.Position else body + Vector3.yAxis * 1.6

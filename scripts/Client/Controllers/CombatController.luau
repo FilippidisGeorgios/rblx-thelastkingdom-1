@@ -34,6 +34,7 @@ local Client = script.Parent.Parent
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Constants = require(ReplicatedStorage.Shared.Constants)
+local Held = require(ReplicatedStorage.Shared.Util.Held)
 local Logger = require(ReplicatedStorage.Shared.Util.Logger)
 local WeaponBar = require(Client.UI.WeaponBar)
 local IconButton = require(Client.UI.IconButton)
@@ -72,7 +73,7 @@ end
 local function alive(): boolean
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	return humanoid ~= nil and humanoid.Health > 0
+	return humanoid ~= nil and humanoid.Health > 0 and not Held.is(character)
 end
 
 local function inHand(): Carried?

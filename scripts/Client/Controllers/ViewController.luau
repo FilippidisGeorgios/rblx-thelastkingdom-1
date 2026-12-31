@@ -660,6 +660,8 @@ function ViewController.risen(look: Vector3?)
 	end
 end
 
+local turnBy = 0 -- (ViewController.turn: what carries you has turned by so much since the last picture)
+
 -- before Roblox's camera reads them: where the eyes are, how wide they see
 -- THE MOUSE STAYS HELD (2026-11-14, the developer: "in full screen with the mouse locked, the camera sticks"). After
 -- Roblox's own menu, an alt-tab or a click on the window's edge in full screen, the engine can leave the mouse loose until
@@ -688,6 +690,12 @@ local function stepBefore(dt: number)
 		camera.CFrame = joltClean
 	end
 	joltShown = nil
+	if turnBy ~= 0 then
+		if camera and camera.CameraType == Enum.CameraType.Custom then
+			camera.CFrame = CFrame.new(camera.CFrame.Position) * CFrame.Angles(0, turnBy, 0) * camera.CFrame.Rotation
+		end
+		turnBy = 0
+	end
 	keepHeld()
 	drawArrow()
 	pinBody(humanoid, camera)
@@ -878,6 +886,11 @@ end
 -- at every picture for as long as it lasts; not said, it is over.
 function ViewController.afloat(eyes: Vector3?, lean: number)
 	afloatEyes, afloatLean, afloatAt = eyes, lean, os.clock()
+end
+
+-- What you sit in turns, and your eyes with it (Client/Controllers/RideController): `radians` to the left, once more at every picture.
+function ViewController.turn(radians: number)
+	turnBy += radians
 end
 
 -- A knock to the eyes for a moment (a pick striking stone): `offset` in studs, for `seconds`.

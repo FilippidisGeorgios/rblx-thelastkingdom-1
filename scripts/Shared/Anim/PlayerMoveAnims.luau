@@ -969,6 +969,51 @@ local function sitFrames(): { Frame }
 	return { { time = 0, pose = pose }, { time = 1, pose = pose } }
 end
 
+--[[
+	In the miners' cart of the Great Pit (2026-12-31, configs/Pit.Ride): on a plank a stud over its floor, the feet braced ahead, both
+	hands on the plank before; and `ducked`: folded over the knees, the arms over the head, everything lower than the cart's side.
+	The boards rattle, and whoever sits on them with them. The middle of the body is `Ride.Sits` over the plank.
+]]
+local function rideFrames(ducked: boolean): { Frame }
+	local frames: { Frame } = {}
+	local N = 16
+	local thigh, knee, flat = legIK(if ducked then 0.95 else 1.12, 0.88, 0)
+	for k = 0, N do
+		local t = k / N
+		local a = math.sin(TAU * t * 5) * 0.6 + math.sin(TAU * t * 3 + 1) * 0.4
+		local b = math.sin(TAU * t * 4 + 2) * 0.6 + math.sin(TAU * t * 7) * 0.4
+		local pose: Pose = {
+			RightUpperLeg = deg(thigh, 0, 5), LeftUpperLeg = deg(thigh, 0, -5),
+			RightLowerLeg = deg(knee, 0, 0), LeftLowerLeg = deg(knee, 0, 0),
+			RightFoot = deg(flat, 0, -5), LeftFoot = deg(flat, 0, 5),
+		}
+		if ducked then
+			pose.LowerTorso = deg(-14, 0, 0)
+			-- (the legs stay where they are when the hips tip)
+			pose.RightUpperLeg = deg(thigh + 14, 0, 6)
+			pose.LeftUpperLeg = deg(thigh + 14, 0, -6)
+			pose.UpperTorso = deg(-52 + 1.6 * a, 1.2 * b, 0)
+			pose.Head = deg(-22 + 1.4 * b, 0, 0)
+			pose.RightUpperArm = deg(150, 0, 14)
+			pose.LeftUpperArm = deg(150, 0, -14)
+			pose.RightLowerArm = deg(118, 0, 0)
+			pose.LeftLowerArm = deg(118, 0, 0)
+		else
+			pose.LowerTorso = deg(4, 0, 0)
+			pose.RightUpperLeg = deg(thigh - 4, 0, 5)
+			pose.LeftUpperLeg = deg(thigh - 4, 0, -5)
+			pose.UpperTorso = deg(-9 + 1.8 * a, 0, 1.6 * b)
+			pose.Head = deg(6 + 1.5 * b, 0, -1.2 * b)
+			pose.RightUpperArm = deg(52 + 2.5 * a, 0, 7)
+			pose.LeftUpperArm = deg(52 - 2.5 * a, 0, -7)
+			pose.RightLowerArm = deg(26, 0, 0)
+			pose.LeftLowerArm = deg(26, 0, 0)
+		end
+		frames[k + 1] = { time = t * 1.6, ease = "flat", pose = pose }
+	end
+	return frames
+end
+
 local function climbFrames(): { Frame }
 	local frames: { Frame } = {}
 	local N = 8
@@ -1099,6 +1144,8 @@ function PlayerMoveAnims.clips(set: number): { [string]: ClipDef }
 		pose_crouch = { frames = scenePoseFrames("crouch"), looped = true },
 		pose_hips = { frames = scenePoseFrames("hips"), looped = true },
 		pose_lookback = { frames = scenePoseFrames("lookback"), looped = true },
+		pose_ride = { frames = rideFrames(false), looped = true },
+		pose_duck = { frames = rideFrames(true), looped = true },
 		jump = { frames = jumpFrames(s), looped = false },
 		fall = { frames = fallFrames(s), looped = true },
 		roll = { frames = (rollFrames()), looped = false },

@@ -150,6 +150,7 @@ local Pit = {
 		Friend = 2.5, -- a friend's hands (hold E)
 		FriendNear = 7,
 		Safe = 1.6, -- afterwards the light does nothing for so long
+		Comes = 0.3, -- so long the grey takes to go over a body
 		Marks = 2, -- how many of the four marks of a body the light must reach
 		Shatter = 26, -- pieces of stone that fly off
 	},
@@ -394,7 +395,6 @@ local Pit = {
 		Hold = "Hold on!",
 		Rule = "His light turns you to stone. Hide.",
 		HowToPush = "Walk against the cart to push it",
-		Press = "Press E again and again!",
 		Friend = "%s is stone. Break them free!",
 		Heard = "He has heard it.",
 		Coming = "He is coming.",
@@ -418,6 +418,7 @@ local Pit = {
 		Rope = { "Cut", "Rope" },
 		Fuse = { "Light", "Fuse" },
 		Friend = { "Break", "Stone" },
+		Press = { "Again and again!", "Break the stone" },
 		Board = { "Get in", "Cart" },
 		Go = { "Cut", "Rope" },
 	},

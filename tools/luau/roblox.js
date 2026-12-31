@@ -620,15 +620,14 @@ function massOf(part) {
 	return Math.fround(size.X * size.Y * size.Z * (custom ? custom.Density : 0.7));
 }
 
-const worldOf = (attachment) => {
+const underOf = (attachment) => { // what it hangs on, in the world
 	const parent = attachment.$parent;
-	const from = isA(parent, 'BasePart') ? cframeOf(parent) : isA(parent, 'Attachment') ? worldOf(parent) : IDENTITY;
-	return multiply(from, attachment.$values.CFrame || IDENTITY);
+	return isA(parent, 'BasePart') ? cframeOf(parent) : isA(parent, 'Attachment') ? worldOf(parent) : IDENTITY;
 };
-const intoWorld = (attachment, cf) => { // sets it so that its place in the world becomes cf
-	const own = attachment.$values.CFrame || IDENTITY;
-	putAt(attachment, multiply(multiply(own, inverse(worldOf(attachment))), cf));
-};
+const worldOf = (attachment) => multiply(underOf(attachment), attachment.$values.CFrame || IDENTITY);
+// sets it so that its place in the world becomes cf (reckoned from what it hangs on, not from where it was: an error of the last
+// figure would double with every time it is set, and after a hundred pictures be greater than the world)
+const intoWorld = (attachment, cf) => putAt(attachment, multiply(inverse(underOf(attachment)), cf));
 describe('Attachment', {
 	props: {
 		...placed((self) => self.$values.CFrame || IDENTITY),

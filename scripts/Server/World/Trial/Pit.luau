@@ -604,9 +604,6 @@ function Pit.create(ctx: any, _def: any)
 		root.CFrame = seated(index, ride:at(cfg.Ride.Start))
 		character:SetAttribute("ScenePose", "ride")
 		character:SetAttribute("Rides", index)
-		if goPrompt then
-			goPrompt.Enabled = true
-		end
 	end
 
 	local function go(t: number, living: { One })
@@ -711,7 +708,10 @@ function Pit.create(ctx: any, _def: any)
 				if t - first > cfg.Ride.Most then
 					go(t, living)
 				elseif goPrompt then
-					goPrompt:SetAttribute("Ready", all or t - first > cfg.Ride.Wait)
+					-- (nothing is offered that does nothing)
+					local may = all or t - first > cfg.Ride.Wait
+					goPrompt:SetAttribute("Ready", may)
+					goPrompt.Enabled = may
 				end
 			end
 			return
@@ -773,6 +773,7 @@ function Pit.create(ctx: any, _def: any)
 		local cut = cfg.Prompts.Go
 		local g = Util.prompt(ctx.folder, placeOf("Go"), "PitGo", cut[1], cut[2], cfg.Ride.Hold, 9)
 		g.Enabled = false
+		g:SetAttribute("Reach", 8) -- (it is cut from the seats of the first plank)
 		goPrompt = g
 		table.insert(connections, g.Triggered:Connect(function(player: Player)
 			if rideAt or not seats[player] or g:GetAttribute("Ready") ~= true then
@@ -872,6 +873,7 @@ function Pit.create(ctx: any, _def: any)
 	local function inEarnest(t: number)
 		showing = nil
 		shownAt = t
+		say("ShownAt", t) -- (from here on the picture of whoever stands in it goes grey: Client/Controllers/StoneController)
 		if boss then
 			boss.begin(t, (cartNow(t)))
 		end
@@ -1213,7 +1215,7 @@ function Pit.create(ctx: any, _def: any)
 				keep("Ride." .. name)
 			end
 			local t = clock()
-			for _, name in { "BridgeAt", "LeverAt", "RopeAt", "LitAt", "BlastAt", "RideAt" } do
+			for _, name in { "ShownAt", "BridgeAt", "LeverAt", "RopeAt", "LitAt", "BlastAt", "RideAt" } do
 				say(name, nil)
 			end
 			say("Stretch", 1)

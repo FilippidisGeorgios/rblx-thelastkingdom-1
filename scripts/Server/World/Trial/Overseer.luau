@@ -46,6 +46,7 @@ function Overseer.create(P: any, road: any, shape: any, hooks: Hooks): any
 
 	local model = master:Clone()
 	model.Name = "Overseer"
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- (every screen moves him: it must have all of him)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
