@@ -31,7 +31,7 @@ local GROUND = 2
 local FLOOR = 2.4
 local DOOR = { Wide = 4.4, High = 7.6 }
 local SILL, HEAD = 3.3, 6.6 -- a window, over the floor of its house
-local BELL_HIGH = 10.6 -- the mouth of a bell, over the ground
+local BELL_HIGH = 7 -- the mouth of a bell, over the ground: it hangs under the jetty of the house, where a raised arm reaches its tongue
 
 --==========================================================================
 -- THE LANES, THE YARDS AND THE HOUSES ONE CAN GO THROUGH (inner faces)
@@ -191,7 +191,7 @@ local WOMEN: { Woman } = {
 -- WHAT STANDS IN THE LANES, THE YARDS AND THE HOUSES (`high`: from 6 on it hides somebody). A sheet hides, and a player walks through it.
 --==========================================================================
 local WELL = { x = -9, z = -1603.4, r = 2.7 }
-local MAST = { x = 8, z = -1617, High = 34 }
+local MAST = { x = 8, z = -1617, High = 40 } -- the pole they danced round, in the summer before the war
 local solids: { Solid } = {}
 local function solid(what: string, x: number, z: number, w: number, d: number, high: number, turn: number?)
 	table.insert(solids, { what = what, x = x, z = z, w = w, d = d, high = high, turn = turn })
@@ -217,7 +217,7 @@ solid("wood", -115.6, -1613, 2.6, 7, 4.4)
 solid("cart", -61, -1616.4, 9, 4.4, 4.6)
 -- the square
 solid("well", WELL.x, WELL.z, 5.4, 5.4, 3)
-solid("post", MAST.x, MAST.z, 1.6, 1.6, MAST.High)
+solid("post", MAST.x, MAST.z, 2.4, 2.4, MAST.High)
 solid("stall", -24, -1586, 8, 4, 8.4)
 solid("stall", 24, -1617, 4, 8, 8.4)
 solid("barrels", 30.6, -1583.4, 4, 4, 3.6)
@@ -265,7 +265,8 @@ solid("shed", 47, -1665, 12, 8, 9)
 solid("wood", 68, -1698, 9, 3, 4.4)
 solid("sheet", 90, -1678, 0.5, 13, 7.4)
 solid("sheet", 78, -1671, 12, 0.5, 7.4)
-solid("tub", 106, -1696, 4, 4, 2.6)
+solid("tub", 94, -1697.4, 4, 4, 2.6)
+solid("stones", 108, -1696.2, 13, 8.6, 6.4) -- (what the tower behind has lost: they lay there before the yard did)
 solid("cart", 62, -1684, 10, 5, 4.6, 18)
 
 -- in the houses: the table under the window, the bed and the cold hearth across the room from the way through it
@@ -382,7 +383,7 @@ local Rows = {
 	--======================================================================
 	-- THE BELLS, THE MAST, THE WINCH, THE GATE
 	--======================================================================
-	Bell = { High = BELL_HIGH, Hold = 2, Reach = 8, Out = 1.5 },
+	Bell = { High = BELL_HIGH, Hold = 2, Reach = 8, Out = 2.2 }, -- `Out`: it hangs so far before the wall, on an arm
 	Bells = {
 		{ id = "joan", x = 95, z = -1536, out = "N" },
 		{ id = "ellen", x = -95, z = -1666, out = "S" },
@@ -405,7 +406,8 @@ local Rows = {
 	Start = { At = V(-154, 5, -1500), Look = V(-154, 5, -1540) },
 	Chalk = { At = V(-141, 5.2, -1519.3), face = 180 }, -- on the wall beside the mouth of the street
 	-- the one window high in the keep: it goes out when the first of them steps into the street
-	Keep = { At = V(-60, 232, -2050), Out = -1518.5, Fade = 1.6 },
+	-- (straight over the end of Gate Street: whoever comes in sees it between the roofs, and nothing stands before it)
+	Keep = { At = V(-154, 232, -2050), Out = -1518.5, Fade = 1.6 },
 
 	--======================================================================
 	-- THE FIRST SHOWING: the wind has Anne's shutter, and her candle burns
