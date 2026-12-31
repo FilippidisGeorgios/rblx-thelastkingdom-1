@@ -10,10 +10,12 @@
 - The third fire brings the wind: every flame out, 130 studs in the dark to one candle. Whoever falls there wakes by that fire, which has taken again.
 - **Whoever is alone wakes free and at once, in every area** (`Domain/DeathGroup`); with friends as before.
 - Written down: `docs/systems/PestHouse.md` (what it is, how it is tried, what Studio must still show), `docs/plans/designs/pest-house.md` §6 (what playing it changed).
-- Measured offline: who reads and walks needs about five minutes and dies not once, in the hardest run neither; who has lost his way 6 to 11 minutes, with one or two deaths; 1961 parts,
-  11 lights; every "E" can be asked for from where one can stand.
+- Measured offline: who reads and walks needs about five minutes and dies not once, in the hardest run neither; who has lost his way 6 to 11 minutes, with one or two deaths; 1958 parts,
+  11 lights, 573,000 triangles (what stood there before: 619,000); every "E" can be asked for from where one can stand.
 - **A new question for every builder** (`tools/luau/planes.js`): which faces lie in one plane, look different and can be seen. In Roblox they flicker, offline nothing does, so nobody had
   noticed: the Pest House had 270 of them, now none. The same question put to the Drowned Yards found 289, to the Great Pit 46.
+- **And another** (`tools/luau/hangs.js`): what hangs in the air, by its true shape. By boxes all was well; by shapes the first page of the game hung half a stud over its stand, and every pillow,
+  blanket and body over its bed. The blankets were boards besides: now they are the cloth of the cot, which falls over its side.
 
 ## Outside the game: the advert film and the pictures of the page (29 December 2026)
 

@@ -315,6 +315,26 @@ local function cloth(parent: Instance, name: string, at: CFrame, wide: number, h
 	return p
 end
 
+-- Linen laid together, `size` large, its middle on `at`: what lies in the shelf's chest.
+local function folded(parent: Instance, size: Vector3, at: CFrame, key: string): BasePart
+	local k = shelf("TombKit/Chest/Chest_Linen")
+	local p: BasePart
+	if k and k:IsA("MeshPart") then
+		p = k:Clone()
+		p.Size = size
+		p.CFrame = at
+		p.Name = "Folded"
+		touch(p, false)
+		dress(p, key)
+		p.Parent = parent
+		made += 1
+	else
+		p = part(parent, "Folded", size, at, key)
+	end
+	p.CastShadow = false
+	return p
+end
+
 --==========================================================================
 -- FLAMES
 --==========================================================================
@@ -853,7 +873,7 @@ local function outside()
 	-- the bundle of straw on its pole: so a house with the fever was marked. Nobody had to be able to read
 	local mark = group(O, "Bundle")
 	pole(mark, "Pole", V3(0, EAVE - 2, face - 0.4), V3(0, EAVE + 0.5, face + 5.2), 0.17, "oakPale")
-	pole(mark, "Cord", V3(0, EAVE + 0.4, face + 4.9), V3(0, EAVE - 1, face + 4.9), 0.05, "oakPale")
+	pole(mark, "Cord", V3(0, EAVE + 0.4, face + 4.9), V3(0, EAVE - 2, face + 4.9), 0.05, "oakPale")
 	local tie = V3(0, EAVE - 2.1, face + 4.9)
 	for i = 0, 10 do
 		-- stalks bound at the neck: short ears above, long straw below, and wider the farther from the string
@@ -1097,7 +1117,10 @@ local function flames()
 	end
 	-- a kettle on its crane
 	beam(h, "Crane", V3(wx - 0.4, F + 5.4, H.Z + 3.2), V3(wx - 3.7, F + 5.4, H.Z), 0.22, 0.26, "iron")
-	pole(h, "Chain", V3(H.X, F + 5.4, H.Z), V3(H.X, F + 4.3, H.Z), 0.07, "iron")
+	pole(h, "Chain", V3(H.X, F + 5.4, H.Z), V3(H.X, F + 5.12, H.Z), 0.07, "iron")
+	for _, s in { -1, 1 } do
+		pole(h, "Bail", V3(H.X, F + 5.16, H.Z), V3(H.X + s * 1.17, F + 4.6, H.Z), 0.05, "iron") -- (from the hook to the kettle's ears)
+	end
 	piece(h, "WorksKit/Cauldron_Iron", CFrame.new(H.X, F + 4.6, H.Z), 0.55, "Kettle")
 
 	-- THE TORCH IN ITS RING, by the front door ---------------------------------
@@ -1196,7 +1219,7 @@ local function wash(): Instance
 	local st = solidOf("stand", 0, -98.4)
 	if st then
 		piece(R, "WorksKit/Lectern_Wood", CFrame.new(st.x, F, st.z) * CFrame.Angles(0, math.pi, 0), 0.82, "Stand")
-		local page = part(R, "Page", V3(1.3, 0.05, 1.7), CFrame.new(st.x, F + 3.36, st.z + 0.14) * CFrame.Angles(rad(28), 0, 0), "parchment")
+		local page = part(R, "Page", V3(1.3, 0.05, 1.7), CFrame.new(st.x, F + 2.825, st.z + 0.14) * CFrame.Angles(rad(28), 0, 0), "parchment") -- (on the board, which slopes as much)
 		page.CastShadow = false
 	end
 
@@ -1210,7 +1233,7 @@ local function wash(): Instance
 			water.CastShadow = false
 		end
 		for i = 0, 2 do
-			part(R, "Folded", V3(2.1 - 0.1 * i, 0.34, 1.6), CFrame.new(15.6, F + tb.high + 0.17 + 0.34 * i, tb.z) * CFrame.Angles(0, rad(rand(-5, 5)), 0), "linen")
+			folded(R, V3(2.1 - 0.1 * i, 0.34, 1.6), CFrame.new(15.6, F + tb.high + 0.17 + 0.34 * i, tb.z) * CFrame.Angles(0, rad(rand(-5, 5)), 0), "linen")
 		end
 	end
 
@@ -1220,6 +1243,7 @@ local function wash(): Instance
 	for i = 0, 4 do
 		local x = -13.6 + 2.9 * i
 		cloth(R, "Apron", CFrame.new(x, F + 6.6, z + 0.5), 2, 4.6, 0.8, if i % 2 == 0 then "linen" else "linenGrey")
+		box(R, "Peg", x - 0.08, x + 0.08, F + 6.3, F + 6.46, z, z + 0.72, "oakPale")
 	end
 	box(R, "Peg", 0.9, 1.1, F + 9.6, F + 9.8, r.Z0, z + 0.7, "oakPale")
 	box(R, "PegBoard", 0.5, 1.5, F + 9.2, F + 10.2, r.Z0, z - 0.06, "beam")
@@ -1299,18 +1323,27 @@ local function corridor(): Instance
 	return R
 end
 
--- what lies under a blanket: knees, hips, shoulders. `at` = the middle of the bed's upper side, -Z = where the head is
-local function lump(parent: Instance, at: CFrame, key: string, head: boolean?)
-	local over = part(parent, "Blanket", V3(2.72, 0.2, if head == false then 4.9 else 5.9), at * CFrame.new(0, 0.1, if head == false then 0.75 else 0.2), key)
-	over.CastShadow = false
-	local color = over.Color
+-- The blanket of a cot is the cot's own cloth, which hangs over its side in folds: in the colour of a blanket. (It was a board of wool once.)
+local function blanket(cot: Instance?, key: string): Color3
+	local over = cot and cot:FindFirstChild("Sheet_Cloth", true)
+	if over and over:IsA("BasePart") then
+		dress(over, key)
+		return over.Color
+	end
+	return MAT[key][3]
+end
+
+-- what lies under it: knees, hips, shoulders. `at` = the middle of the bed's upper side, -Z = where the head is
+local function lump(parent: Instance, at: CFrame, key: string, color: Color3, head: boolean?)
 	local function one(size: Vector3, x: number, y: number, z: number)
 		egg(parent, "Lump", size, at * CFrame.new(x, y, z), key).Color = color -- (one blanket, one colour)
 	end
-	one(V3(2.1, 1.3, 3.4), 0, 0.3, -0.75)
-	one(V3(1.6, 1, 4.6), rand(-0.12, 0.12), 0.2, 1.35)
+	-- (first the whole of it, low and wide: the cloth does not begin at the skin)
+	one(V3(2.75, 0.8, if head == false then 5.2 else 6), 0, -0.06, if head == false then 0.7 else 0.3)
+	one(V3(2.1, 1.5, 3.4), 0, 0.36, -0.75)
+	one(V3(1.6, 1.15, 4.6), rand(-0.12, 0.12), 0.27, 1.35)
 	if head ~= false then
-		one(V3(1.1, 1.05, 1.3), 0, 0.42, -2.45)
+		one(V3(1.1, 1.05, 1.3), 0, 0.5, -2.45)
 	end
 end
 
@@ -1355,7 +1388,7 @@ local function ward(): Instance
 	local beds = group(R, "Beds", "Folder")
 	local heads = whole(house, "Hiding")
 	local lying = house.Lying
-	local top = 1.95 * cfg.Bed[1] / 5.9 -- how high the sheet of a cot is
+	local top = 1.527 * cfg.Bed[1] / 5.9 -- how high one lies in a cot: its cloth sags between the rails (which are at 1.95)
 	local nth = 0
 	for _, b in cfg.Beds do
 		nth += 1
@@ -1373,17 +1406,19 @@ local function ward(): Instance
 			end
 			continue
 		end
-		stand(beds, "TombKit/Cot", at, cfg.Bed[1] / 5.9, "Bed")
+		local cot = stand(beds, "TombKit/Cot", at, cfg.Bed[1] / 5.9, "Bed")
 		local sheet = at * CFrame.new(0, top, 0)
 		egg(beds, "Pillow", V3(2, 0.62, 1.15), sheet * CFrame.new(0, 0.2, -2.75), "linen")
 		if b.who == "." then
-			part(beds, "Blanket", V3(2.5, 0.42, 1.3), sheet * CFrame.new(0, 0.22, 2.4) * CFrame.Angles(0, rad(rand(-4, 4)), 0), "wool")
+			folded(beds, V3(2.4, 0.46, 1.4), sheet * CFrame.new(0, 0.12, 2.1) * CFrame.Angles(0, rad(rand(-4, 4)), 0), "wool")
 		elseif b.who == "o" or b.who == "x" then
-			lump(beds, sheet, if nth % 3 == 0 then "linenGrey" else "wool")
+			local key = if nth % 3 == 0 then "linenGrey" else "wool"
+			lump(beds, sheet, key, blanket(cot, key))
 		elseif b.who == "h" then
 			-- he lies with his head out, and looks at the ceiling
 			local g = group(heads, ("Head%d"):format(#heads:GetChildren() + 1))
-			lump(g, sheet, "wool", false)
+			local color = blanket(cot, "wool")
+			lump(g, sheet, "wool", color, false)
 			local face = shelf("Undead/dead_starved/Head")
 			if face and face:IsA("BasePart") then
 				local head = face:Clone()
@@ -1400,11 +1435,12 @@ local function ward(): Instance
 			end
 			-- (large enough that nothing of the head looks out of it, however it breathes)
 			local over = egg(g, "Over", V3(2.1, 1.34, 2.2), sheet * CFrame.new(0, 0.44, -0.9), "wool")
+			over.Color = color
 			over:SetAttribute("To", sheet * CFrame.new(0, 0.74, -2.65))
 		else
 			-- a sleeper: he is in it, and later he is not
 			local g = group(lying, "ward" .. b.who)
-			lump(g, sheet, "wool")
+			lump(g, sheet, "wool", blanket(cot, "wool"))
 		end
 	end
 
@@ -1505,7 +1541,7 @@ local function linen(): Instance
 			elseif s.what == "table" then
 				furnish(R, "table", frameOf(s), s.w, s.d, s.high)
 				for i = 0, 3 do
-					part(R, "Folded", V3(2, 0.36 + 0.3 * (i % 2), 1.7), CFrame.new(s.x - 4 + 2.4 * i, F + s.high + 0.18 + 0.15 * (i % 2), s.z) * CFrame.Angles(0, rad(rand(-6, 6)), 0), "linen")
+					folded(R, V3(2, 0.36 + 0.3 * (i % 2), 1.7), CFrame.new(s.x - 4 + 2.4 * i, F + s.high + 0.18 + 0.15 * (i % 2), s.z) * CFrame.Angles(0, rad(rand(-6, 6)), 0), "linen")
 				end
 			end
 		end

@@ -41,6 +41,7 @@ From a script of your own:
 
 - `saved.js` brings things of a saved place (`backups/`) into the offline one: `saved('ForgottenLands').into(place, 'ServerStorage.Assets.TombKit')`.
 - `earth.js` is its terrain: `earth('ForgottenLands', { x: [..], y: [..], z: [..] }).under(place)`; tools read, write and fill it, rays meet it.
+- `hangs.js` tells what hangs in the air, by true shapes and not by boxes. Ask it in the check of every new place.
 - `planes.js` tells which faces of a built place lie in one plane, look different and can be seen: in Roblox they flicker, in our pictures nothing does. Ask it in the check of every new place
   (`checks/pesthouse_house.js` does).
 - `shapes.js` gives the real triangles of our own meshes (rays can meet them: `kit.solid`), `look.js` takes a photograph of all that,

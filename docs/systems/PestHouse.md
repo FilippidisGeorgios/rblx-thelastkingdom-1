@@ -69,7 +69,7 @@ A state is an attribute, a moment is an event. Nothing goes over the wire for a 
 
 | Command | What it asks | How long |
 |---|---|---|
-| `node tools/luau/checks/pesthouse_house.js --say` | builds the house: parts, lights, does everything stand on something, do no two faces flicker, can one get everywhere, does "undo" give all back | 15 s |
+| `node tools/luau/checks/pesthouse_house.js --say` | builds the house: parts, lights, triangles, does everything touch what holds it (by true shapes), do no two faces flicker, can one get everywhere, does "undo" give all back | 15 s |
 | `node tools/luau/checks/pesthouse_play.js [scene ...]` | the real server: `corridor fires gust runner bed last two marks wakes` | 90 s |
 | `node tools/luau/checks/pesthouse_play.js whole careful 3` | from door to door by somebody who knows nothing of it, three seeds: time, deaths, flame left at each fire. Also `runner careless lost stander careful,friend` | 30 to 60 s each |
 | the same with `danger=100` at the end | the hardest run there is: she a tenth quicker, a flame 20 s (Hard with new players is 26) | |
@@ -117,6 +117,8 @@ Whoever reads and walks has 16 to 18 s of flame left at the first fire, 12 to 18
 - **A server offline has no walls** for a ray unless they are given to it (`tools/luau/boxes.js`): an E "through the wall" was a wall that was not there.
 - **The corridor is longer than what streaming promises** (64 studs; it is 122): on a small phone its far end, or the zone that makes it dark, might have come in bits. Every piece of the house (shell, doors,
   candles, fires, each room) is an Atomic model now: there whole, or not there. `OptimiseCastle` does that only for the direct children of an area.
+- **A box is not a shape.** The check said that everything stood on something, and it laid a box round every thing to say so. The cloth of a cot sags half a stud between its rails: thirty pillows, all the
+  blankets and whoever lay under them hung over it, the first page of the game over its stand, a kettle on no hook. `tools/luau/hangs.js` asks the surfaces themselves.
 - **Two faces in one plane flicker**, in Roblox and nowhere offline: a grainy strip in one picture of the outer wall gave it away, and then there were 270, the worst in the corridor, where the
   shut doors stood in the same plane as the boards of the wall. `tools/luau/planes.js` asks for it now. (Do not let `SeamAudit.mend` loose on this house: it shuts every slit under half a stud,
   and those between boards, flags and the leaves of the doors are meant.)
@@ -128,7 +130,7 @@ Whoever reads and walks has 16 to 18 s of flame left at the first fire, 12 to 18
 
 Not one of these has been seen in Roblox yet (31 December 2026). In this order:
 
-1. Edit mode: `BuildPestHouse`, then `BuildNurse` (it needs `dead_starved` and `living_woman` on the shelf). Each says in one line what it built.
+1. Edit mode: `BuildPestHouse`, then `BuildNurse` (it needs `dead_starved` and `living_woman` on the shelf), then `OptimiseCastle` as after every builder. Each says in one line what it did.
 2. The yard, from (0, 5, -70) looking north: does the house shut the yard, is the torch the first thing one sees.
 3. Play, `configs/Testing.GetUp = false` (else a tester gets up where they fell and never sees the waking). The corridor from (-26, 5, -103) looking west: how bright are thirty candles with five lights; is she there before one is told.
 4. The own torch: is it low enough, does the hand hold it, does the flame lean plainly. And `_G.prompts()`, once in the house: the offline tool does not know the inside of a mesh.
@@ -136,6 +138,7 @@ Not one of these has been seen in Roblox yet (31 December 2026). In this order:
 6. The wind, and the cold room behind it: does one see posts and biers, and the candle.
 7. The catch: her face from 3.8 to 1.8 studs.
 8. Two players: a friend's torch as a point of light, fire given with E.
-9. A phone: 1961 parts and 11 lights (the hearth, the torch by the door, four fires, five shared ones in the corridor); in no room more than one of them with shadows, in the corridor none.
+9. A phone: 1958 parts, 573,000 triangles (the ward has most: 214,000; what stood in area 1 before had 619,000) and 11 lights (the hearth, the torch by the door, four fires, five shared ones in the corridor); in no room more than one of them with shadows, in the corridor none. If it is too much: the hanging cloth is one model of 3010 triangles, sixty-nine times (`CLOAK` in the builder);
+   a sheet made for it, of some 400, would take away a third of the whole.
 
 Sounds that are wanting and have a stand-in: her humming, a small bell, wind, a window that breaks, wet linen, a child's "Papa".

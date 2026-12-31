@@ -19,7 +19,7 @@ const SHELF = ['TombKit', 'WorksKit', 'BodyKit', 'AlbumKit', 'Props', 'PropsRaw.
 /* The files our own meshes came from, and which of them a thing of the house is that the tool has given another name. */
 const FILES = ['tombs/tombs2', 'tombs/tombs', 'vault/vault', 'works/works', 'garth/garth', 'hall/hall', 'props/props', 'album/frame', 'body/body'].map((n) => `assets/Models/${n}.glb`);
 const NAMES = {
-	Sheet: 'Body_cloak', Curtain: 'Body_cloak', Apron: 'Body_cloak', Covered: 'Shroud_Linen', Bier: 'Bier_Wood', Basket: 'Brazier_Iron', Coal: 'Brazier_Coal', Stand: 'Lectern_Wood',
+	Sheet: 'Body_cloak', Curtain: 'Body_cloak', Apron: 'Body_cloak', Folded: 'Chest_Linen', Covered: 'Shroud_Linen', Bier: 'Bier_Wood', Basket: 'Brazier_Iron', Coal: 'Brazier_Coal', Stand: 'Lectern_Wood',
 	Kettle: 'Cauldron_Iron', Bucket: 'Bucket_Wood', BucketIron: 'Bucket_Iron', Logs: 'PitLogs_Wood', ChildBed: 'ChildBed_Wood', ChildBedLinen: 'ChildBed_Linen', Wax: 'Candle_2_Wax', Brand: 'Torch_Brand', Flame1: 'Flame', Flame2: 'Flame', Flame3: 'Flame', Flame4: 'Flame',
 };
 

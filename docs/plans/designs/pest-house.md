@@ -82,7 +82,7 @@ z -220  +----------------+-----------------+---------------+--- LAST DOOR (153,-
 - From outside: a long low plaster house with a steep thatch or shingle roof, windows boarded, moss-free, two storeys nowhere. Its height stays under the curtain wall (62) and it shuts the yard from wall to wall, so that there is nothing else to do than to go in.
 - Built like the houses of the castle (`tools/BuildWards.luau`: `frameWall`, `boards`, `roof`, `beam`, `prop`, its `MAT`). Beds: `Props.Bed`, `TombKit.Cot`; curtains, sheets and veils: `TombKit.Shroud_Linen` where it fits, else thin parts of `TLK_OldLinen` with a slight fold; jars, shelves, table, biers, chest, book, candle, torch: `TombKit`.
 - Nothing green, no cross, no sign of any religion, no blood, nobody hanging, no body with wounds. Straw, linen, ash, iron, wood, steam.
-- Under 2600 parts (it has 1961). Lights (11): the hearth, the torch in its ring beside the front door, four baskets, five shared lights of the corridor; and the held torches. No others.
+- Under 2600 parts (it has 1958). Lights (11): the hearth, the torch in its ring beside the front door, four baskets, five shared lights of the corridor; and the held torches. No others.
 - It is dark as the Catacombs are: a zone `TLK_LightZone` with a profile of its own (`PestHouse`: nothing of sky or ambient, fog 8 to 34 black), the held torch the only light that a body carries. Two rooms have an air of their own: the corridor (`PestCorridor`, fog 60 to 170: one must see its end) and the cold room (`PestMoon`, a dark blue haze, fog 5 to 74).
 
 ## 4. Words (all of them)

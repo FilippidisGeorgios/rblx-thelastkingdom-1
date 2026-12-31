@@ -11,7 +11,7 @@
 	(there is no gravity offline: what is not anchored falls only in the real Studio), and does every piece of the Nurse hang on her by a joint.
 */
 const path = require('node:path');
-const { stage, unjoined, AREA, WARD, X } = require('./pesthouse_stage.js'), { fights } = require('../planes.js');
+const { stage, unjoined, AREA, WARD, X } = require('./pesthouse_stage.js'), { fights } = require('../planes.js'), { hangs } = require('../hangs.js');
 
 const say = process.argv.includes('--say'), wrong = [];
 const bad = (text) => { wrong.push(text); console.log(`WRONG  ${text}`); };
@@ -24,7 +24,9 @@ const [inside] = place.luau('local c = ... return function(x, z) return c.contai
 
 // 1. how much of it there is
 const lights = house.$children.length && (function count(i) { return (X.isA(i, 'Light') ? 1 : 0) + i.$children.reduce((n, c) => n + count(c), 0); })(house);
-if (say) console.log(`${parts.length} parts, ${lights} lights`);
+const weighs = parts.reduce((n, p) => n + (X.prop(p, 'Transparency') < 1 ? kit.triangles(p).length : 0), 0);
+if (say) console.log(`${parts.length} parts, ${lights} lights, ${weighs} triangles`);
+if (weighs > 6e5) bad(`${weighs} triangles: heavier than the area that stood here before (619,000)`);
 if (parts.length >= 2600) bad(`${parts.length} parts, not under 2600`);
 if (lights !== 11) bad(`${lights} lights, not 11 (the torch by the door, the hearth, four fires, five shared)`);
 
@@ -94,27 +96,15 @@ const flood = (x0, z0, shut, north = -219) => { // (what is behind the last door
 	for (const [id, x0, x1, z0, z1] of rooms) { const n = all.filter(([x, z]) => x > x0 && x < x1 && z > z0 && z < z1).length; if (n < (x1 - x0) * (z1 - z0) * 0.4) bad(`of the ${id} only ${n} places can be reached`); }
 }
 
-// 4. nothing hangs in the air: every thing that is seen touches another that touches the house's floors, walls or roofs
+// 4. nothing hangs in the air: every thing that is seen touches, by its true shape, another that touches the house's floors, walls or roofs
 {
 	const seen = parts.filter((p) => X.prop(p, 'Transparency') < 0.95 && p.$name !== 'Shaft' && p.$name !== 'Flame').map((p) => {
 		const lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9];
 		for (const t of kit.triangles(p)) for (const q of t) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], q[i]); hi[i] = Math.max(hi[i], q[i]); }
-		return { p, lo, hi, held: /^Shell\./.test(name(p)) };
+		return { p, lo, hi };
 	});
-	const rows = new Map(), key = (i, j) => i * 1000 + j;
-	for (const s of seen) for (let i = Math.floor(s.lo[0] / 8); i <= Math.floor(s.hi[0] / 8); i++) for (let j = Math.floor(s.lo[2] / 8); j <= Math.floor(s.hi[2] / 8); j++) { if (!rows.has(key(i, j))) rows.set(key(i, j), []); rows.get(key(i, j)).push(s); }
-	const NEAR = 0.12, next = seen.filter((s) => s.held || s.lo[1] <= G + 0.05);
-	for (const s of next) s.held = true;
-	while (next.length) {
-		const s = next.pop();
-		for (let i = Math.floor((s.lo[0] - NEAR) / 8); i <= Math.floor((s.hi[0] + NEAR) / 8); i++) for (let j = Math.floor((s.lo[2] - NEAR) / 8); j <= Math.floor((s.hi[2] + NEAR) / 8); j++) for (const o of rows.get(key(i, j)) || []) {
-			if (o.held || [0, 1, 2].some((k) => o.lo[k] > s.hi[k] + NEAR || o.hi[k] < s.lo[k] - NEAR)) continue;
-			o.held = true;
-			next.push(o);
-		}
-	}
 	const loose = new Map();
-	for (const s of seen) if (!s.held) loose.set(name(s.p), [...(loose.get(name(s.p)) || []), s.lo.map((v, i) => ((v + s.hi[i]) / 2).toFixed(1)).join(',')]);
+	for (const s of hangs({ kit, things: seen.map((s) => s.p), holds: (p, lo) => /^Shell\./.test(name(p)) || lo[1] <= G + 0.05 })) loose.set(name(s.part), [...(loose.get(name(s.part)) || []), s.lo.map((v, i) => ((v + s.hi[i]) / 2).toFixed(1)).join(',')]);
 	for (const [n, l] of loose) bad(`${n} hangs in the air: ${l.length}, at ${l.slice(0, 3).join(' | ')}`);
 	// and what has feet has them on the floor: not in the air, not sunk
 	for (const s of seen) {
